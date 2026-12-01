@@ -25,14 +25,13 @@ turn up now and then, in the sky and on the hills. See `NOTES.md` if you want mo
 
 ## Building from source
 
-Install the build-time dependencies (you need the development packages for SDL3, SDL3_ttf, and Fontconfig,
-either from your distro or built from source):
+Install the build-time dependencies:
 
     $ sudo apt-get install build-essential pkg-config libsdl3-dev libsdl3-ttf-dev libfontconfig-dev
 
-Then compile and install as usual:
+Then compile:
 
-    $ make && sudo make install
+    $ make
 
 ### Arch Linux
 
