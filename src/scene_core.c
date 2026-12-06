@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 31 };
+enum { FULLSCREEN_KINDS = 32 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1679,6 +1679,52 @@ static void draw_demoscene_spectral_grid(RenderTarget *surface, Uint32 phase, in
   }
 }
 
+static void draw_demoscene_pinwheel(RenderTarget *surface, Uint32 phase, int scale,
+                                    double fade) {
+  const int blades = 8, segments = 14;
+  const Uint8 colors[2][3] = {{62, 207, 255}, {255, 143, 74}};
+  double time = phase / 2400.0;
+  double rotation = time * 0.62;
+  double cx = surface->w * 0.5, cy = surface->h * 0.5;
+
+  for (int blade = 0; blade < blades; blade++) {
+    double base_angle = blade * SCENE_TAU / blades + rotation;
+    for (int segment = 0; segment < segments; segment++) {
+      double t0 = segment / (double)segments;
+      double t1 = (segment + 1.0) / segments;
+      double r0 = 0.075 + t0 * 0.68;
+      double r1 = 0.075 + t1 * 0.68;
+      double a0 = base_angle + 0.34 * t0 * t0;
+      double a1 = base_angle + 0.34 * t1 * t1;
+      double half0 = 0.05 * (0.45 + 0.55 * sin(t0 * 3.14159265));
+      double half1 = 0.05 * (0.45 + 0.55 * sin(t1 * 3.14159265));
+      double side0 = half0 / r0;
+      double side1 = half1 / r1;
+      int inner_left_x = (int)(cx + cos(a0 - side0) * r0 * scale * 0.48);
+      int inner_left_y = (int)(cy + sin(a0 - side0) * r0 * scale * 0.48);
+      int inner_right_x = (int)(cx + cos(a0 + side0) * r0 * scale * 0.48);
+      int inner_right_y = (int)(cy + sin(a0 + side0) * r0 * scale * 0.48);
+      int outer_left_x = (int)(cx + cos(a1 - side1) * r1 * scale * 0.48);
+      int outer_left_y = (int)(cy + sin(a1 - side1) * r1 * scale * 0.48);
+      int outer_right_x = (int)(cx + cos(a1 + side1) * r1 * scale * 0.48);
+      int outer_right_y = (int)(cy + sin(a1 + side1) * r1 * scale * 0.48);
+      int color_group = blade % 2;
+      Uint8 red = (Uint8)(colors[color_group][0] * (0.72 + 0.28 * t0));
+      Uint8 green = (Uint8)(colors[color_group][1] * (0.72 + 0.28 * t0));
+      Uint8 blue = (Uint8)(colors[color_group][2] * (0.72 + 0.28 * t0));
+      Uint8 alpha = (Uint8)((120 + 50 * t0) * fade);
+
+      filledTrigonRGBA(surface, inner_left_x, inner_left_y, outer_left_x, outer_left_y,
+                       outer_right_x, outer_right_y, red, green, blue, alpha);
+      filledTrigonRGBA(surface, inner_left_x, inner_left_y, outer_right_x, outer_right_y,
+                       inner_right_x, inner_right_y, red, green, blue, alpha);
+    }
+  }
+
+  filledCircleRGBA(surface, (int)cx, (int)cy, scale / 17, 26, 37, 61, (Uint8)(220 * fade));
+  filledCircleRGBA(surface, (int)cx, (int)cy, scale / 28, 243, 246, 255, (Uint8)(235 * fade));
+}
+
 
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
@@ -1779,8 +1825,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
       draw_demoscene_glyph_scroller(surface, phase, scale, fade);
     } else if (kind == 29) {
       draw_demoscene_lens_rings(surface, phase, scale, fade);
-    } else {
+    } else if (kind == 30) {
       draw_demoscene_spectral_grid(surface, phase, scale, fade);
+    } else {
+      draw_demoscene_pinwheel(surface, phase, scale, fade);
     }
   }
 }
