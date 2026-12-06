@@ -20,6 +20,8 @@ turn up now and then, in the sky and on the hills. See `NOTES.md` if you want mo
 - SDL3
 - SDL3_ttf
 - Fontconfig
+- PangoCairo (for script shaping and font fallback)
+- Noto fonts (`fonts-noto-core` and `fonts-noto-cjk`) for broad regional glyph coverage
 - ttf-dejavu (optional; fallback if the bundled date font is unavailable)
 - XScreenSaver (optional, X11)
 
@@ -27,7 +29,7 @@ turn up now and then, in the sky and on the hills. See `NOTES.md` if you want mo
 
 Install the build-time dependencies:
 
-    $ sudo apt-get install build-essential pkg-config libsdl3-dev libsdl3-ttf-dev libfontconfig-dev
+    $ sudo apt-get install build-essential pkg-config libsdl3-dev libsdl3-ttf-dev libfontconfig-dev libpango1.0-dev fonts-noto-core fonts-noto-cjk
 
 Then compile:
 
@@ -35,12 +37,12 @@ Then compile:
 
 ### Arch Linux
 
-    $ sudo pacman -S --needed base-devel pkgconf sdl3 sdl3_ttf fontconfig
+    $ sudo pacman -S --needed base-devel pkgconf sdl3 sdl3_ttf fontconfig pango noto-fonts noto-fonts-cjk
     $ make && sudo make install
 
 ### openSUSE (Leap and Tumbleweed)
 
-    $ sudo zypper in +pattern:devel_C_C++ SDL3-devel SDL3_ttf-devel fontconfig-devel
+    $ sudo zypper in +pattern:devel_C_C++ SDL3-devel SDL3_ttf-devel fontconfig-devel pango-devel
     $ make && sudo make install
 
 `make install` puts the program in `/usr/libexec/xscreensaver`. If your XScreenSaver looks for its programs
@@ -64,11 +66,11 @@ With Wayland, XScreenSaver is still being worked on to be compatible.  Otherwise
 Options: `-root` (fullscreen), `-noflip`, `-ampm`, `-leadingzero`, `-w`, `-h`, `-r WxH`, `-s SCALE`,
 `-anykeyclose`, `-effect NAME[:KIND]` and `-seed N`. Run `gluqlo -help` for the full list.
 
-The date uses your system's `LC_TIME` locale when it can render the translated date text. It uses
-the bundled Chakra Petch Bold font where its glyphs are available, and a matching installed font for
-other scripts. If the locale, font coverage, or text shaping is unavailable, it displays the
-language-independent `YYYY · MM · DD` format instead. Set `GLUQLO_DATE_FONT=/path/to/font.ttf` to
-override the primary date font.
+The date uses your system's `LC_TIME` locale, PangoCairo shaping, and Fontconfig fallback. The bundled
+Chakra Petch Bold remains the primary face; regional fonts supply missing scripts. Install Noto core
+and CJK font packages for broad coverage. If a locale still has no matching glyphs, the date uses the
+language-independent `YYYY · MM · DD` format instead of displaying missing-glyph boxes. Set
+`GLUQLO_DATE_FONT=/path/to/font.ttf` to override the primary date font.
 
 ### Testing effects
 

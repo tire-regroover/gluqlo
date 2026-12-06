@@ -39,6 +39,8 @@ void pixelRGBA(RenderTarget *, int, int, Uint8, Uint8, Uint8, Uint8) {}
 
 struct Candidate {
   const char *label;
+  const char *family;
+  const char *pattern;
   const char *path;
 };
 
@@ -47,20 +49,9 @@ int main(void) {
   if (!TTF_Init()) return 1;
 
   const Candidate cands[] = {
-      {"Previous: DejaVu Sans Bold", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"},
-      {"Barlow Condensed Bold", "/tmp/font_candidates/BarlowCondensed-Bold.ttf"},
-      {"Barlow Condensed SemiBold", "/tmp/font_candidates/BarlowCondensed-SemiBold.ttf"},
-      {"Barlow Semi Condensed Bold", "/tmp/font_candidates/BarlowSemiCondensed-Bold.ttf"},
-      {"IBM Plex Sans Condensed Bold", "/tmp/font_candidates/IBMPlexSansCondensed-Bold.ttf"},
-      {"IBM Plex Sans Condensed SemiBold", "/tmp/font_candidates/IBMPlexSansCondensed-SemiBold.ttf"},
-      {"PT Sans Narrow Bold", "/tmp/font_candidates/PTSansNarrow-Bold.ttf"},
-      {"Rajdhani SemiBold", "/tmp/font_candidates/Rajdhani-SemiBold.ttf"},
-      {"Chakra Petch SemiBold", "/tmp/font_candidates/ChakraPetch-SemiBold.ttf"},
-      {"New default: Chakra Petch Bold", "/tmp/font_candidates/ChakraPetch-Bold.ttf"},
-      {"Oxanium SemiBold", "/tmp/font_candidates/Oxanium-SemiBold.ttf"},
-      {"Share Tech Regular", "/tmp/font_candidates/ShareTech-Regular.ttf"},
-      {"Saira Semi Condensed Bold", "/tmp/font_candidates/SairaSemiCondensed-Bold.ttf"},
-      {"Space Grotesk SemiBold", "/tmp/font_candidates/SpaceGrotesk-SemiBold.ttf"},
+      {"Previous: DejaVu Sans Bold", "DejaVu Sans", "DejaVu Sans:style=Bold", NULL},
+      {"Regional fallback: Noto Sans Bold", "Noto Sans", "Noto Sans:style=Bold", NULL},
+      {"New default: Chakra Petch Bold", NULL, NULL, "assets/ChakraPetch-Bold.ttf"},
   };
   const int N = (int)(sizeof(cands) / sizeof(cands[0]));
 
@@ -110,7 +101,7 @@ int main(void) {
   render_ampm(screen, &hbox, 0);
   render_digits(screen, &mbox, 1, mbuf, mbuf, 20, 19);
 
-  TTF_Font *label_font = TTF_OpenFont("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 15.0f);
+  TTF_Font *label_font = TTF_OpenFont("assets/ChakraPetch-Bold.ttf", 15.0f);
   SDL_Color label_col = {150, 158, 178, 255};
   float date_font_size = (float)(768 / 16.0);
   const char *sample = "2026 \xC2\xB7 12 \xC2\xB7 06";
@@ -136,7 +127,16 @@ int main(void) {
     }
 
     // Rendered date centered in the row
-    TTF_Font *df = TTF_OpenFont(cands[i].path, date_font_size);
+    char matched_font[1024];
+    const char *font_path = cands[i].path;
+    if (cands[i].pattern) {
+      if (!find_font_via_fontconfig(cands[i].pattern, cands[i].family, matched_font,
+                                    sizeof(matched_font))) {
+        continue;
+      }
+      font_path = matched_font;
+    }
+    TTF_Font *df = font_path ? TTF_OpenFont(font_path, date_font_size) : NULL;
     if (df) {
       SDL_Surface *ds = render_date_surface_with_spacing(df, sample, DATE_COLOR);
       if (ds) {

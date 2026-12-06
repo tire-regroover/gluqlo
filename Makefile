@@ -4,9 +4,9 @@ DATE_FONT_PATH=/usr/share/gluqlo/ChakraPetch-Bold.ttf
 DATE_FONT_INSTALL_PATH=$(FONTDIR)/ChakraPetch-Bold.ttf
 # Source files use C++ features (bool, mixed declarations), so compile with -x c++.
 CXXFLAGS?=-O2
-CXXFLAGS+=-Wall -MMD -MP $(shell pkg-config --cflags sdl3 sdl3-ttf fontconfig) \
+CXXFLAGS+=-Wall -MMD -MP $(shell pkg-config --cflags sdl3 sdl3-ttf fontconfig pangocairo) \
 	-DFONT='"$(FONTDIR)/gluqlo.ttf"' -DDATE_FONT_PATH='"$(DATE_FONT_PATH)"'
-LDFLAGS=$(shell pkg-config --libs sdl3 sdl3-ttf fontconfig) -lm
+LDFLAGS=$(shell pkg-config --libs sdl3 sdl3-ttf fontconfig pangocairo) -lm
 
 SRCS=src/gluqlo.c src/gfx_primitives.c src/scene_core.c src/ships_battles.c \
 	src/hill_events_01.c src/hill_events_02.c src/sky_events_01.c \
