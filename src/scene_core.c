@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 15 };
+enum { FULLSCREEN_KINDS = 16 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1054,6 +1054,47 @@ static void draw_demoscene_vectorball(RenderTarget *surface, Uint32 phase, int s
 }
 
 
+static void draw_demoscene_checker_floor(RenderTarget *surface, Uint32 phase, double fade) {
+  const int cols = 16, rows = 10;
+  const int indices[6] = {0, 1, 2, 1, 3, 2};
+  double horizon = surface->h * (0.41 + 0.018 * sin(phase / 2800.0));
+  double drift = sin(phase / 2100.0) * 0.035;
+
+  SDL_SetRenderDrawBlendMode(surface->renderer, SDL_BLENDMODE_BLEND);
+  for (int row = 0; row < rows; row++) {
+    double near0 = row / (double)rows;
+    double near1 = (row + 1.0) / rows;
+    double depth0 = 0.08 + near0 * near0;
+    double depth1 = 0.08 + near1 * near1;
+    double y0 = horizon + depth0 * (surface->h - horizon);
+    double y1 = horizon + depth1 * (surface->h - horizon);
+    double half0 = surface->w * (0.045 + depth0 * 0.61);
+    double half1 = surface->w * (0.045 + depth1 * 0.61);
+
+    for (int col = 0; col < cols; col++) {
+      double left = -1.0 + 2.0 * col / cols + drift;
+      double right = -1.0 + 2.0 * (col + 1) / cols + drift;
+      float tint_r = (row + col) & 1 ? 0.12f : 0.78f;
+      float tint_g = (row + col) & 1 ? 0.50f : 0.15f;
+      float tint_b = (row + col) & 1 ? 0.95f : 0.72f;
+      float tint_a = (float)(((row + col) & 1 ? 0.44 : 0.40) * fade);
+      SDL_Vertex vertices[4];
+      vertices[0].position = {(float)(surface->w * 0.5 + left * half0), (float)y0};
+      vertices[1].position = {(float)(surface->w * 0.5 + right * half0), (float)y0};
+      vertices[2].position = {(float)(surface->w * 0.5 + left * half1), (float)y1};
+      vertices[3].position = {(float)(surface->w * 0.5 + right * half1), (float)y1};
+      for (int corner = 0; corner < 4; corner++) {
+        vertices[corner].color = {tint_r, tint_g, tint_b, tint_a};
+        vertices[corner].tex_coord = {0.0f, 0.0f};
+      }
+      SDL_RenderGeometry(surface->renderer, NULL, vertices, 4, indices, 6);
+    }
+  }
+  lineRGBA(surface, 0, (int)horizon, surface->w, (int)horizon, 255, 91, 214,
+           (Uint8)(155.0 * fade));
+}
+
+
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
   EffectWindow window;
@@ -1120,8 +1161,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
     draw_demoscene_data_rain(surface, phase, scale, fade, seed);
   } else if (kind == 13) {
     draw_demoscene_copper_bars(surface, phase, scale, fade);
-  } else {
+  } else if (kind == 14) {
     draw_demoscene_vectorball(surface, phase, scale, fade);
+  } else {
+    draw_demoscene_checker_floor(surface, phase, fade);
   }
 }
 
