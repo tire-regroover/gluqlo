@@ -37,14 +37,11 @@ Review of `gluqlo.c` (~2450 lines) done before adding and fixing effects.
 - Aurora is one helper (`draw_aurora`), used by the weather and the fullscreen event.
   Ground ridge heights come from `ridge_height()`.
 - `fullscreen` has 33 timed kinds: four ambient scene effects plus twenty-nine original demoscene-style
-  effects: plasma, star tunnel, vector torus, raster waves, perspective grid, amber oscilloscope,
-  blue wireframe terrain, ice-cyan cube tunnel, green data rain, copper bars, vectorball, and a
-  perspective checkerboard floor, rotozoom, procedural fire, branching lightning, moire rings, double
-  helix, particle starbursts, rotating kaleidoscope, a rotating perspective 3D fractal tree, and a
-  glowing icosahedron, a depth-sorted dot tunnel, a three-lobed particle swarm, and a seven-petal
-  polar rose, a sine-wave glyph scroller, an anamorphic lens flare, a spectral height grid, and a
-  two-tone curved-blade pinwheel, and a procedurally lit vector city.
-  Their geometry scales to the target.
+  effects: plasma; star tunnel; vector torus; raster waves; perspective grid; amber oscilloscope;
+  wireframe terrain; cube tunnel; data rain; copper bars; vectorball; checkerboard floor; rotozoom;
+  fire; branching lightning; moire rings; double helix; particle starbursts; kaleidoscope; 3D fractal
+  tree; icosahedron; dot tunnel; particle swarm; polar rose; glyph scroller; lens flare; spectral grid;
+  curved-blade pinwheel; and vector city. Their geometry scales to the target.
 - Overlays (`foreground`, `screen_fade`) force the backdrop to be redrawn (once per flip, then reused),
   and card-local rain/snow only draws on cards redrawn that frame, so alpha no longer piles up.
 - Argument parsing checks that values exist and are valid; `-r` no longer crashes. Bad options exit 1.
