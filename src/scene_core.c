@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 23 };
+enum { FULLSCREEN_KINDS = 24 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1365,6 +1365,59 @@ static void draw_demoscene_kaleidoscope(RenderTarget *surface, Uint32 phase, int
 }
 
 
+static void draw_demoscene_fractal_branch_3d(RenderTarget *surface, double x, double y, double z,
+                                             double yaw, double pitch, double length, int depth,
+                                             int max_depth, double camera_yaw, Uint32 phase,
+                                             int scale, double fade) {
+  if (depth <= 0 || length < 0.008) return;
+
+  double dx = sin(yaw) * cos(pitch);
+  double dy = sin(pitch);
+  double dz = cos(yaw) * cos(pitch);
+  double x2 = x + dx * length;
+  double y2 = y + dy * length;
+  double z2 = z + dz * length;
+  double camera_cos = cos(camera_yaw), camera_sin = sin(camera_yaw);
+  double x0r = x * camera_cos + z * camera_sin;
+  double z0r = -x * camera_sin + z * camera_cos;
+  double x1r = x2 * camera_cos + z2 * camera_sin;
+  double z1r = -x2 * camera_sin + z2 * camera_cos;
+  double perspective0 = 2.8 / (2.8 - z0r);
+  double perspective1 = 2.8 / (2.8 - z1r);
+  double px0 = surface->w * 0.5 + x0r * scale * 0.82 * perspective0;
+  double py0 = surface->h * 0.8 - y * scale * 0.72 * perspective0;
+  double px1 = surface->w * 0.5 + x1r * scale * 0.82 * perspective1;
+  double py1 = surface->h * 0.8 - y2 * scale * 0.72 * perspective1;
+  double growth = 1.0 - depth / (double)max_depth;
+  double emphasis = fullscreen_edge_emphasis(surface, scale, (px0 + px1) * 0.5,
+                                              (py0 + py1) * 0.5);
+  Uint8 red = (Uint8)(110.0 + growth * 145.0);
+  Uint8 green = (Uint8)(218.0 - growth * 95.0);
+  Uint8 blue = (Uint8)(255.0 - growth * 42.0);
+  Uint8 alpha = (Uint8)((155.0 + growth * 100.0) * fade * emphasis);
+  int width = depth > 6 ? 5 : depth > 4 ? 3 : 2;
+  thickLineRGBA(surface, (int)px0, (int)py0, (int)px1, (int)py1, width, red, green, blue, alpha);
+
+  double sway = sin(phase / 2300.0 + depth * 0.6) * 0.1;
+  draw_demoscene_fractal_branch_3d(surface, x2, y2, z2, yaw - 0.78 + sway,
+                                  pitch - 0.08 + sway * 0.3, length * 0.72, depth - 1,
+                                  max_depth, camera_yaw, phase, scale, fade);
+  draw_demoscene_fractal_branch_3d(surface, x2, y2, z2, yaw + 0.78 - sway,
+                                  pitch - 0.08 - sway * 0.3, length * 0.72, depth - 1,
+                                  max_depth, camera_yaw, phase, scale, fade);
+}
+
+
+static void draw_demoscene_fractal_tree_3d(RenderTarget *surface, Uint32 phase, int scale,
+                                           double fade) {
+  double camera_yaw = phase / 6000.0;
+  draw_demoscene_fractal_branch_3d(surface, -0.56, -0.22, 0.0, -0.25, 1.32, 0.28,
+                                   8, 8, camera_yaw, phase, scale, fade);
+  draw_demoscene_fractal_branch_3d(surface, 0.56, -0.22, 0.0, 0.25, 1.32, 0.28,
+                                   8, 8, camera_yaw, phase, scale, fade);
+}
+
+
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
   EffectWindow window;
@@ -1448,8 +1501,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
       draw_demoscene_helix(surface, phase, scale, fade);
     } else if (kind == 21) {
       draw_demoscene_starburst(surface, phase, scale, fade, seed);
-    } else {
+    } else if (kind == 22) {
       draw_demoscene_kaleidoscope(surface, phase, scale, fade);
+    } else {
+      draw_demoscene_fractal_tree_3d(surface, phase, scale, fade);
     }
   }
 }
