@@ -64,7 +64,11 @@ With Wayland, XScreenSaver is still being worked on to be compatible.  Otherwise
 Options: `-root` (fullscreen), `-noflip`, `-ampm`, `-leadingzero`, `-w`, `-h`, `-r WxH`, `-s SCALE`,
 `-anykeyclose`, `-effect NAME[:KIND]` and `-seed N`. Run `gluqlo -help` for the full list.
 
-The date uses the bundled Chakra Petch Bold font. Set `GLUQLO_DATE_FONT=/path/to/font.ttf` to override it.
+The date uses your system's `LC_TIME` locale when it can render the translated date text. It uses
+the bundled Chakra Petch Bold font where its glyphs are available, and a matching installed font for
+other scripts. If the locale, font coverage, or text shaping is unavailable, it displays the
+language-independent `YYYY · MM · DD` format instead. Set `GLUQLO_DATE_FONT=/path/to/font.ttf` to
+override the primary date font.
 
 ### Testing effects
 

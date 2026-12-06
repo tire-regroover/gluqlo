@@ -115,9 +115,11 @@ Testing options:
     (allowing natural overhang tucks like `41` while enforcing a minimum clearance guard) and balance
     outer sidebearings across the card with an edge margin clamp.
 - Date display (`render_date_surface_with_spacing()`, `resolve_date_font_path()`):
-  - Uses optical pair kerning against `"nn"` with comma tucking under the preceding glyph's
-    lower-right contour and normalized word spacing.
-  - Uses the bundled Chakra Petch Bold font by default (`GLUQLO_DATE_FONT` overrides it), then falls
-    back to installed bold and regular sans-serif fonts if the bundled font is unavailable.
-- `preview.png` is an earlier typography capture showing the previous `DejaVu Sans Bold` date font;
-  the program now defaults to bundled Chakra Petch Bold.
+  - Uses the system `LC_TIME` locale for translated weekday and month names when supported.
+  - Uses bundled Chakra Petch Bold for supported Latin text and installed script-capable fonts when
+    needed; unsupported locales, missing glyphs, or unavailable shaping fall back to `YYYY · MM · DD`.
+  - Keeps the language-independent numeric date styled with extra tracking and optical pair kerning.
+  - Uses Chakra Petch Bold by default (`GLUQLO_DATE_FONT` overrides it), then falls back to installed
+    bold and regular sans-serif fonts if the bundled font is unavailable.
+- `preview.png` is an earlier typography capture showing the previous English date text and
+  `DejaVu Sans Bold` font.

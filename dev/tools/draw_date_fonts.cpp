@@ -47,7 +47,7 @@ int main(void) {
   if (!TTF_Init()) return 1;
 
   const Candidate cands[] = {
-      {"Current: DejaVu Sans Bold", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"},
+      {"Previous: DejaVu Sans Bold", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"},
       {"Barlow Condensed Bold", "/tmp/font_candidates/BarlowCondensed-Bold.ttf"},
       {"Barlow Condensed SemiBold", "/tmp/font_candidates/BarlowCondensed-SemiBold.ttf"},
       {"Barlow Semi Condensed Bold", "/tmp/font_candidates/BarlowSemiCondensed-Bold.ttf"},
@@ -56,7 +56,7 @@ int main(void) {
       {"PT Sans Narrow Bold", "/tmp/font_candidates/PTSansNarrow-Bold.ttf"},
       {"Rajdhani SemiBold", "/tmp/font_candidates/Rajdhani-SemiBold.ttf"},
       {"Chakra Petch SemiBold", "/tmp/font_candidates/ChakraPetch-SemiBold.ttf"},
-      {"Chakra Petch Bold", "/tmp/font_candidates/ChakraPetch-Bold.ttf"},
+      {"New default: Chakra Petch Bold", "/tmp/font_candidates/ChakraPetch-Bold.ttf"},
       {"Oxanium SemiBold", "/tmp/font_candidates/Oxanium-SemiBold.ttf"},
       {"Share Tech Regular", "/tmp/font_candidates/ShareTech-Regular.ttf"},
       {"Saira Semi Condensed Bold", "/tmp/font_candidates/SairaSemiCondensed-Bold.ttf"},
@@ -113,7 +113,7 @@ int main(void) {
   TTF_Font *label_font = TTF_OpenFont("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 15.0f);
   SDL_Color label_col = {150, 158, 178, 255};
   float date_font_size = (float)(768 / 16.0);
-  const char *sample = "Sunday, November 22, 2026";
+  const char *sample = "2026 \xC2\xB7 12 \xC2\xB7 06";
 
   for (int i = 0; i < N; i++) {
     int ry = clock_h + i * row_h;

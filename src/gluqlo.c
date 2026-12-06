@@ -8,6 +8,7 @@
 #include "clock_render.h"
 
 #include <errno.h>
+#include <locale.h>
 #include <time.h>
 
 const char *TITLE = "Gluqlo L-Space";
@@ -95,6 +96,11 @@ int main(int argc, char **argv) {
   profile_rendering = getenv("GLUQLO_PROFILE") != NULL;
 
   Uint32 wid = 0;
+  bool ctype_locale_set = setlocale(LC_CTYPE, "") != NULL;
+  bool time_locale_set = setlocale(LC_TIME, "") != NULL;
+  if (!ctype_locale_set || !time_locale_set) {
+    fprintf(stderr, "Unable to set the date locale; using the numeric date format.\n");
+  }
 
   for (int i = 1; i < argc; i++) {
     if (strcmp("--help", argv[i]) == 0 || strcmp("-help", argv[i]) == 0) {

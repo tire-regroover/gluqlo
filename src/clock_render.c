@@ -4,7 +4,11 @@
 #include "backdrop.h"
 #include "sky_events.h"
 #include <fontconfig/fontconfig.h>
+#include <ctype.h>
+#include <langinfo.h>
 #include <limits.h>
+#include <locale.h>
+#include <strings.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -17,6 +21,8 @@
 
 static char resolved_clock_font[1024] = "";
 static char resolved_date_font[1024] = "";
+
+static bool is_readable_file(const char *path);
 
 static int date_y = 0;
 SDL_Texture *date_texture_cache = NULL;
@@ -708,7 +714,7 @@ static SDL_Surface *render_date_surface_with_spacing(TTF_Font *font, const char 
   }
   if (n_cp == 0) return NULL;
 
-  double tracking = font_h * 0.085;
+  double tracking = font_h * 0.14;
   if (tracking < 2.0) tracking = 2.0;
   int vpad = font_h / 16;
   if (vpad < 2) vpad = 2;
@@ -828,6 +834,157 @@ static SDL_Surface *render_date_surface_with_spacing(TTF_Font *font, const char 
   return dst;
 }
 
+static bool date_text_supported(TTF_Font *font, const char *text) {
+  const char *p = text;
+  size_t len = strlen(text);
+  while (len > 0) {
+    Uint32 cp = SDL_StepUTF8(&p, &len);
+    if (cp == 0 || !TTF_FontHasGlyph(font, cp)) return false;
+  }
+  return true;
+}
+
+static bool get_locale_language(char *language, size_t language_size) {
+  const char *locale_name = setlocale(LC_TIME, NULL);
+  if (!locale_name || !*locale_name || !strcasecmp(locale_name, "C") ||
+      !strncasecmp(locale_name, "C.", 2) || !strcasecmp(locale_name, "POSIX")) {
+    return false;
+  }
+
+  size_t length = strcspn(locale_name, "_.@");
+  if (length == 0 || length >= language_size) return false;
+  for (size_t i = 0; i < length; i++) {
+    if (!isalpha((unsigned char)locale_name[i])) return false;
+    language[i] = (char)tolower((unsigned char)locale_name[i]);
+  }
+  language[length] = '\0';
+  return true;
+}
+
+static TTF_Font *find_font_for_date_text(const char *text, const char *language,
+                                         float font_size) {
+  if (!FcInit()) return NULL;
+
+  FcCharSet *charset = FcCharSetCreate();
+  FcPattern *pattern = FcPatternCreate();
+  if (!charset || !pattern) {
+    if (charset) FcCharSetDestroy(charset);
+    if (pattern) FcPatternDestroy(pattern);
+    return NULL;
+  }
+
+  const char *p = text;
+  size_t len = strlen(text);
+  while (len > 0) {
+    Uint32 cp = SDL_StepUTF8(&p, &len);
+    if (cp == 0 || !FcCharSetAddChar(charset, (FcChar32)cp)) {
+      FcCharSetDestroy(charset);
+      FcPatternDestroy(pattern);
+      return NULL;
+    }
+  }
+  FcPatternAddString(pattern, FC_FAMILY, (const FcChar8 *)"sans-serif");
+  FcPatternAddInteger(pattern, FC_WEIGHT, FC_WEIGHT_BOLD);
+  FcPatternAddString(pattern, FC_LANG, (const FcChar8 *)language);
+  FcPatternAddCharSet(pattern, FC_CHARSET, charset);
+  FcCharSetDestroy(charset);
+  FcConfigSubstitute(NULL, pattern, FcMatchPattern);
+  FcDefaultSubstitute(pattern);
+
+  FcResult result;
+  FcFontSet *matches = FcFontSort(NULL, pattern, FcTrue, NULL, &result);
+  FcPatternDestroy(pattern);
+  if (!matches) return NULL;
+
+  TTF_Font *font = NULL;
+  for (int i = 0; i < matches->nfont && !font; i++) {
+    FcChar8 *path = NULL;
+    if (FcPatternGetString(matches->fonts[i], FC_FILE, 0, &path) != FcResultMatch ||
+        !path || !is_readable_file((const char *)path)) {
+      continue;
+    }
+    TTF_Font *candidate = TTF_OpenFont((const char *)path, font_size);
+    if (candidate && date_text_supported(candidate, text)) {
+      font = candidate;
+    } else if (candidate) {
+      TTF_CloseFont(candidate);
+    }
+  }
+  FcFontSetDestroy(matches);
+  return font;
+}
+
+static Uint32 date_text_script(const char *text) {
+  Uint32 latin = TTF_GetGlyphScript('A');
+  Uint32 common = TTF_GetGlyphScript(' ');
+  const char *p = text;
+  size_t len = strlen(text);
+  while (len > 0) {
+    Uint32 cp = SDL_StepUTF8(&p, &len);
+    if (cp == 0) break;
+    Uint32 script = TTF_GetGlyphScript(cp);
+    if (script != latin && script != common) return script;
+  }
+  return latin;
+}
+
+static bool date_script_is_rtl(Uint32 script) {
+  char tag[5] = "";
+  TTF_TagToString(script, tag, sizeof(tag));
+  static const char *rtl_scripts[] = {"Arab", "Hebr", "Syrc", "Thaa",
+                                      "Nkoo", "Adlm", "Rohg", "Mend"};
+  for (size_t i = 0; i < sizeof(rtl_scripts) / sizeof(rtl_scripts[0]); i++) {
+    if (strcmp(tag, rtl_scripts[i]) == 0) return true;
+  }
+  return false;
+}
+
+static SDL_Surface *render_localized_date(TTF_Font *font, const char *text, SDL_Color color) {
+  Uint32 script = date_text_script(text);
+  Uint32 latin = TTF_GetGlyphScript('A');
+  bool is_latin = script == latin;
+  TTF_Font *render_font = font;
+  TTF_Font *font_to_close = NULL;
+
+  if (!date_text_supported(render_font, text)) {
+    char language[16];
+    if (!get_locale_language(language, sizeof(language))) return NULL;
+    font_to_close = find_font_for_date_text(text, language, TTF_GetFontSize(font));
+    render_font = font_to_close;
+    if (!render_font) return NULL;
+  }
+
+  if (is_latin && render_font == font) {
+    return render_date_surface_with_spacing(render_font, text, color);
+  }
+
+  if (!is_latin) {
+    int hb_major = 0, hb_minor = 0, hb_patch = 0;
+    TTF_GetHarfBuzzVersion(&hb_major, &hb_minor, &hb_patch);
+    if (hb_major == 0 ||
+        !TTF_SetFontScript(render_font, script) ||
+        !TTF_SetFontDirection(render_font,
+                              date_script_is_rtl(script) ? TTF_DIRECTION_RTL : TTF_DIRECTION_LTR)) {
+      if (font_to_close) TTF_CloseFont(font_to_close);
+      return NULL;
+    }
+  }
+
+  SDL_Surface *surface = TTF_RenderText_Blended(render_font, text, 0, color);
+  if (font_to_close) TTF_CloseFont(font_to_close);
+  return surface;
+}
+
+static bool format_localized_date(const struct tm *date, char *text, size_t text_size) {
+  const char *codeset = nl_langinfo(CODESET);
+  if (!codeset || (strcasecmp(codeset, "UTF-8") != 0 && strcasecmp(codeset, "UTF8") != 0)) {
+    return false;
+  }
+  char language[16];
+  if (!get_locale_language(language, sizeof(language))) return false;
+  return strftime(text, text_size, "%A, %d %B %Y", date) > 0;
+}
+
 
 void render_clock(int maxsteps, int step, bool ambient_frame) {
   static Uint64 last_profile_report = 0;
@@ -899,11 +1056,21 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
   }
 
   if (_time->tm_yday != date_surface_yday) {
-    char date[128];
-    strftime(date, sizeof(date), "%A, %B", _time);
-    snprintf(date + strlen(date), sizeof(date) - strlen(date), " %d, %d", _time->tm_mday,
-             _time->tm_year + 1900);
-    SDL_Surface *new_date_surface = render_date_surface_with_spacing(font_date, date, DATE_COLOR);
+    char date[256];
+    char numeric_date[64];
+    SDL_Surface *new_date_surface = NULL;
+    if (format_localized_date(_time, date, sizeof(date))) {
+      new_date_surface = render_localized_date(font_date, date, DATE_COLOR);
+    }
+    if (new_date_surface && new_date_surface->w > screen->w * 0.9f) {
+      SDL_DestroySurface(new_date_surface);
+      new_date_surface = NULL;
+    }
+    if (!new_date_surface) {
+      snprintf(numeric_date, sizeof(numeric_date), "%04d \xC2\xB7 %02d \xC2\xB7 %02d",
+               _time->tm_year + 1900, _time->tm_mon + 1, _time->tm_mday);
+      new_date_surface = render_date_surface_with_spacing(font_date, numeric_date, DATE_COLOR);
+    }
     if (!new_date_surface) {
       fprintf(stderr, "Unable to render date: %s\n", SDL_GetError());
     } else {
@@ -1075,12 +1242,13 @@ static bool find_font_via_fontconfig(const char *pattern_str, const char *requir
 static bool font_supports_date_text(const char *path) {
   TTF_Font *probe = TTF_OpenFont(path, 16.0f);
   if (!probe) return false;
-  // gluqlo.ttf only contains '0'-'9', 'A', 'M', 'P'; reject fonts missing full
-  // alphabet.
-  static const char *required = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz,";
+  static const char *required = "0123456789 \xC2\xB7";
   bool ok = true;
-  for (const char *p = required; *p; p++) {
-    if (!TTF_FontHasGlyph(probe, (Uint32)(unsigned char)*p)) {
+  const char *p = required;
+  size_t len = strlen(required);
+  while (len > 0) {
+    Uint32 cp = SDL_StepUTF8(&p, &len);
+    if (cp == 0 || !TTF_FontHasGlyph(probe, cp)) {
       ok = false;
       break;
     }
