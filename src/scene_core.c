@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 14 };
+enum { FULLSCREEN_KINDS = 15 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1020,6 +1020,40 @@ static void draw_demoscene_copper_bars(RenderTarget *surface, Uint32 phase, int 
 }
 
 
+static void draw_demoscene_vectorball(RenderTarget *surface, Uint32 phase, int scale,
+                                      double fade) {
+  const int latitudes = 11, longitudes = 26;
+  double spin = phase / 2100.0;
+  double tilt = 0.62 + 0.22 * sin(phase / 3900.0);
+  int cx = surface->w / 2, cy = surface->h / 2;
+
+  for (int lat = 1; lat < latitudes; lat++) {
+    double phi = SCENE_TAU * 0.5 * lat / latitudes;
+    for (int lon = 0; lon < longitudes; lon++) {
+      double theta = SCENE_TAU * lon / longitudes + spin;
+      double x = sin(phi) * cos(theta);
+      double y = sin(phi) * sin(theta);
+      double z = cos(phi);
+      double tilted_y = y * cos(tilt) - z * sin(tilt);
+      double tilted_z = y * sin(tilt) + z * cos(tilt);
+      double rx = x * cos(spin * 0.61) + tilted_z * sin(spin * 0.61);
+      double rz = -x * sin(spin * 0.61) + tilted_z * cos(spin * 0.61);
+      double perspective = 1.7 / (1.7 - rz * 0.48);
+      double px = cx + rx * scale * 0.31 * perspective;
+      double py = cy + tilted_y * scale * 0.31 * perspective;
+      double hue = theta + phase / 5000.0;
+      Uint8 red = (Uint8)(128 + 127 * cos(hue));
+      Uint8 green = (Uint8)(128 + 127 * cos(hue - 2.0943951));
+      Uint8 blue = (Uint8)(128 + 127 * cos(hue - 4.1887902));
+      double emphasis = fullscreen_edge_emphasis(surface, scale, px, py);
+      int radius = 1 + (int)((rz + 1.0) * scale / 700.0);
+      filledCircleRGBA(surface, (int)px, (int)py, radius, red, green, blue,
+                       (Uint8)((105.0 + 145.0 * (rz + 1.0) * 0.5) * fade * emphasis));
+    }
+  }
+}
+
+
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
   EffectWindow window;
@@ -1084,8 +1118,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
     draw_demoscene_cube_tunnel(surface, phase, scale, fade);
   } else if (kind == 12) {
     draw_demoscene_data_rain(surface, phase, scale, fade, seed);
-  } else {
+  } else if (kind == 13) {
     draw_demoscene_copper_bars(surface, phase, scale, fade);
+  } else {
+    draw_demoscene_vectorball(surface, phase, scale, fade);
   }
 }
 
