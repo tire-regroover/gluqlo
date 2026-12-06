@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 28 };
+enum { FULLSCREEN_KINDS = 29 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1562,6 +1562,43 @@ static void draw_demoscene_polar_rose(RenderTarget *surface, Uint32 phase, int s
   }
 }
 
+static void draw_demoscene_glyph_scroller(RenderTarget *surface, Uint32 phase, int scale,
+                                          double fade) {
+  static const Uint8 glyphs[5][7] = {
+      {14, 17, 16, 23, 17, 17, 14},  // G
+      {16, 16, 16, 16, 16, 16, 31},  // L
+      {17, 17, 17, 17, 17, 17, 14},  // U
+      {14, 17, 17, 17, 21, 18, 13},  // Q
+      {14, 17, 17, 17, 17, 17, 14},  // O
+  };
+  static const int message[6] = {0, 1, 2, 3, 1, 4};
+  const int cell = scale / 66 > 3 ? scale / 66 : 3;
+  const int message_width = 36 * cell;
+  double time = phase / 2200.0;
+  double scroll = fmod(time * scale * 0.34, message_width);
+  double center_y = surface->h * 0.5;
+
+  for (int repeat = -1; repeat <= 2; repeat++) {
+    double start_x = surface->w - scroll + repeat * message_width;
+    for (int character = 0; character < 6; character++) {
+      for (int column = 0; column < 5; column++) {
+        double x = start_x + (character * 6 + column) * cell;
+        if (x < -cell || x >= surface->w + cell) continue;
+        double wave = sin(x * 0.008 + time) * scale * 0.105 +
+                      sin(x * 0.003 - time * 0.7) * scale * 0.045;
+        for (int row = 0; row < 7; row++) {
+          if (!(glyphs[message[character]][row] & (1 << (4 - column)))) continue;
+          double y = center_y + (row - 3) * cell + wave;
+          double emphasis = fullscreen_edge_emphasis(surface, scale, x, y);
+          int radius = 1 + (int)(0.5 * (1.0 + sin(x * 0.015 + time)) * cell * 0.16);
+          Uint8 alpha = (Uint8)((155.0 + 90.0 * sin(x * 0.01 + time)) * fade * emphasis);
+          filledCircleRGBA(surface, (int)x, (int)y, radius, 105, 226, 255, alpha);
+        }
+      }
+    }
+  }
+}
+
 
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
@@ -1656,8 +1693,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
       draw_demoscene_dot_tunnel(surface, phase, scale, fade);
     } else if (kind == 26) {
       draw_demoscene_particle_swarm(surface, phase, scale, fade);
-    } else {
+    } else if (kind == 27) {
       draw_demoscene_polar_rose(surface, phase, scale, fade);
+    } else {
+      draw_demoscene_glyph_scroller(surface, phase, scale, fade);
     }
   }
 }
