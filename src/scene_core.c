@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 20 };
+enum { FULLSCREEN_KINDS = 21 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1250,6 +1250,44 @@ static void draw_demoscene_moire_rings(RenderTarget *surface, Uint32 phase, int 
 }
 
 
+static void draw_demoscene_helix(RenderTarget *surface, Uint32 phase, int scale, double fade) {
+  const int segments = 96;
+  double time = phase / 1700.0;
+  int stroke = scale / 280;
+  if (stroke < 2) stroke = 2;
+  double x0 = 0.0, y0a = surface->h * 0.5, y0b = y0a;
+
+  for (int segment = 1; segment <= segments; segment++) {
+    double nx = segment / (double)segments;
+    double angle = nx * SCENE_TAU * 1.65 + time;
+    double x1 = nx * surface->w;
+    double y1a = surface->h * 0.5 + sin(angle) * scale * 0.18;
+    double y1b = surface->h * 0.5 + sin(angle + SCENE_TAU * 0.5) * scale * 0.18;
+    double depth_a = 0.5 + 0.5 * cos(angle);
+    double depth_b = 1.0 - depth_a;
+    double emphasis_a = fullscreen_edge_emphasis(surface, scale, (x0 + x1) * 0.5,
+                                                  (y0a + y1a) * 0.5);
+    double emphasis_b = fullscreen_edge_emphasis(surface, scale, (x0 + x1) * 0.5,
+                                                  (y0b + y1b) * 0.5);
+    thickLineRGBA(surface, (int)x0, (int)y0a, (int)x1, (int)y1a, stroke * 3, 32, 165, 255,
+                  (Uint8)((48.0 + 65.0 * depth_a) * fade * emphasis_a));
+    thickLineRGBA(surface, (int)x0, (int)y0a, (int)x1, (int)y1a, stroke, 97, 226, 255,
+                  (Uint8)((95.0 + 155.0 * depth_a) * fade * emphasis_a));
+    thickLineRGBA(surface, (int)x0, (int)y0b, (int)x1, (int)y1b, stroke * 3, 198, 35, 198,
+                  (Uint8)((48.0 + 65.0 * depth_b) * fade * emphasis_b));
+    thickLineRGBA(surface, (int)x0, (int)y0b, (int)x1, (int)y1b, stroke, 255, 116, 218,
+                  (Uint8)((95.0 + 155.0 * depth_b) * fade * emphasis_b));
+    if (segment % 6 == 0) {
+      lineRGBA(surface, (int)x1, (int)y1a, (int)x1, (int)y1b, 255, 220, 121,
+               (Uint8)(118.0 * fade));
+    }
+    x0 = x1;
+    y0a = y1a;
+    y0b = y1b;
+  }
+}
+
+
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
   EffectWindow window;
@@ -1327,8 +1365,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
       draw_demoscene_fire(surface, phase, scale, fade);
     } else if (kind == 18) {
       draw_demoscene_lightning(surface, phase, scale, fade, seed);
-    } else {
+    } else if (kind == 19) {
       draw_demoscene_moire_rings(surface, phase, scale, fade);
+    } else {
+      draw_demoscene_helix(surface, phase, scale, fade);
     }
   }
 }
