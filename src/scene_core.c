@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 24 };
+enum { FULLSCREEN_KINDS = 25 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1418,6 +1418,55 @@ static void draw_demoscene_fractal_tree_3d(RenderTarget *surface, Uint32 phase, 
 }
 
 
+static void draw_demoscene_icosahedron(RenderTarget *surface, Uint32 phase, int scale,
+                                       double fade) {
+  const double phi = 1.61803398875;
+  const double radius = sqrt(1.0 + phi * phi);
+  const double raw[12][3] = {
+      {-1, phi, 0}, {1, phi, 0}, {-1, -phi, 0}, {1, -phi, 0},
+      {0, -1, phi}, {0, 1, phi}, {0, -1, -phi}, {0, 1, -phi},
+      {phi, 0, -1}, {phi, 0, 1}, {-phi, 0, -1}, {-phi, 0, 1}};
+  double x[12], y[12], z[12];
+  int px[12], py[12];
+  double spin = phase / 2400.0, tilt = phase / 3700.0;
+
+  for (int vertex = 0; vertex < 12; vertex++) {
+    double vx = raw[vertex][0] / radius;
+    double vy = raw[vertex][1] / radius;
+    double vz = raw[vertex][2] / radius;
+    double rotated_x = vx * cos(spin) + vz * sin(spin);
+    double rotated_z = -vx * sin(spin) + vz * cos(spin);
+    y[vertex] = vy * cos(tilt) - rotated_z * sin(tilt);
+    z[vertex] = vy * sin(tilt) + rotated_z * cos(tilt);
+    x[vertex] = rotated_x;
+    double perspective = 2.8 / (2.8 - z[vertex] * 0.72);
+    px[vertex] = (int)(surface->w * 0.5 + x[vertex] * scale * 0.37 * perspective);
+    py[vertex] = (int)(surface->h * 0.5 - y[vertex] * scale * 0.37 * perspective);
+  }
+
+  for (int a = 0; a < 12; a++) {
+    for (int b = a + 1; b < 12; b++) {
+      double dx = raw[a][0] - raw[b][0];
+      double dy = raw[a][1] - raw[b][1];
+      double dz = raw[a][2] - raw[b][2];
+      if (dx * dx + dy * dy + dz * dz > 4.01) continue;
+      double depth = (z[a] + z[b]) * 0.5;
+      double emphasis = fullscreen_edge_emphasis(surface, scale, (px[a] + px[b]) * 0.5,
+                                                  (py[a] + py[b]) * 0.5);
+      Uint8 alpha = (Uint8)((105.0 + 130.0 * (depth + 1.0) * 0.5) * fade * emphasis);
+      thickLineRGBA(surface, px[a], py[a], px[b], py[b], 4, 55, 116, 255,
+                    (Uint8)(alpha * 0.42));
+      lineRGBA(surface, px[a], py[a], px[b], py[b], 116, 223, 255, alpha);
+    }
+  }
+  for (int vertex = 0; vertex < 12; vertex++) {
+    double emphasis = fullscreen_edge_emphasis(surface, scale, px[vertex], py[vertex]);
+    filledCircleRGBA(surface, px[vertex], py[vertex], scale / 180 > 2 ? scale / 180 : 2,
+                     255, 234, 173, (Uint8)(220.0 * fade * emphasis));
+  }
+}
+
+
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
   EffectWindow window;
@@ -1503,8 +1552,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
       draw_demoscene_starburst(surface, phase, scale, fade, seed);
     } else if (kind == 22) {
       draw_demoscene_kaleidoscope(surface, phase, scale, fade);
-    } else {
+    } else if (kind == 23) {
       draw_demoscene_fractal_tree_3d(surface, phase, scale, fade);
+    } else {
+      draw_demoscene_icosahedron(surface, phase, scale, fade);
     }
   }
 }
