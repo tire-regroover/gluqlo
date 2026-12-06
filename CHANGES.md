@@ -56,6 +56,6 @@ This file summarizes the user-facing changes made during this development sessio
 | 30 | Zooming, power-morphing 3D Mandelbulb |
 
 Kinds 29 and 30 are longer 3D fractal scenes, running for about 28–32 seconds each. The power-morphing
-Mandelbulb cycles through powers 6, 8, and 10. Other demoscene effects use the standard short slot.
+Mandelbulb continuously morphs through powers 6–10. Other demoscene effects use the standard short slot.
 Use `gluqlo -effect demoscene:KIND -seed 3` to preview an effect. There are 272 visual kinds across
 the whole program.

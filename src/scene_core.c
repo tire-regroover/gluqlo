@@ -1845,7 +1845,7 @@ static void draw_demoscene_vector_city(RenderTarget *surface, Uint32 phase, int 
   }
 }
 
-static double mandelbulb_distance(double cx, double cy, double cz, int power,
+static double mandelbulb_distance(double cx, double cy, double cz, double power,
                                   int *iteration_out, double *angle_out) {
   double zx = 0.0, zy = 0.0, zz = 0.0, derivative = 1.0, radius = 0.0;
   const int iterations = 8;
@@ -1857,10 +1857,7 @@ static double mandelbulb_distance(double cx, double cy, double cz, int power,
     double safe_radius = radius < 1e-8 ? 1e-8 : radius;
     double theta = acos(fmax(-1.0, fmin(1.0, zz / safe_radius)));
     double phi = atan2(zy, zx);
-    double radius_power_minus_one = 1.0;
-    for (int exponent = 1; exponent < power; exponent++) {
-      radius_power_minus_one *= radius;
-    }
+    double radius_power_minus_one = pow(radius, power - 1.0);
     double radius_power = radius_power_minus_one * radius;
     derivative = power * radius_power_minus_one * derivative + 1.0;
     theta *= power;
@@ -1879,10 +1876,10 @@ static double mandelbulb_distance(double cx, double cy, double cz, int power,
 
 
 static void draw_demoscene_mandelbulb(RenderTarget *surface, Uint32 phase, int scale,
-                                      double fade, int power, double zoom) {
-  int columns = scale / 10;
+                                      double fade, double power, double zoom) {
+  int columns = scale / 8;
   if (columns < 40) columns = 40;
-  if (columns > 64) columns = 64;
+  if (columns > 96) columns = 96;
   int rows = columns * surface->h / surface->w;
   if (rows < 30) rows = 30;
   int block_w = (surface->w + columns - 1) / columns;
@@ -1942,9 +1939,9 @@ static void draw_demoscene_mandelbulb(RenderTarget *surface, Uint32 phase, int s
       }
       double spiral = 0.5 + 0.5 * sin(hit_angle * 4.0 + hit_iteration * 0.7 + phase / 4100.0);
       double brightness = 0.32 + 0.68 * lighting;
-      Uint8 red = (Uint8)(13 + 49 * spiral * brightness);
-      Uint8 green = (Uint8)(64 + 177 * brightness + 14 * spiral);
-      Uint8 blue = (Uint8)(20 + 48 * brightness + 13 * (1.0 - spiral));
+      Uint8 red = (Uint8)(18 + 58 * spiral * brightness);
+      Uint8 green = (Uint8)(74 + 181 * brightness + 16 * spiral);
+      Uint8 blue = (Uint8)(22 + 54 * brightness + 15 * (1.0 - spiral));
       int x = column * block_w, y = row * block_h;
       int right = x + block_w - 1;
       int bottom = y + block_h - 1;
@@ -1952,7 +1949,7 @@ static void draw_demoscene_mandelbulb(RenderTarget *surface, Uint32 phase, int s
       if (bottom >= surface->h) bottom = surface->h - 1;
       double emphasis = fullscreen_edge_emphasis(surface, scale, x + block_w * 0.5,
                                                   y + block_h * 0.5);
-      Uint8 alpha = (Uint8)((155 + 75 * lighting) * fade * emphasis);
+      Uint8 alpha = (Uint8)((175 + 80 * lighting) * fade * emphasis);
       boxRGBA(surface, x, y, right, bottom, red, green, blue, alpha);
     }
   }
@@ -2086,7 +2083,7 @@ void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale) {
     double zoom = 1.0 + 0.06 * sin(phase / 4000.0);
     draw_demoscene_mandelbulb(surface, phase, scale, fade, 8, zoom);
   } else {
-    int power = 6 + 2 * ((phase / 9000) % 3);
+    double power = 8.0 + 2.0 * sin(phase / 9000.0 * SCENE_TAU);
     double zoom = 1.08 + 0.18 * sin(phase / 4500.0);
     draw_demoscene_mandelbulb(surface, phase, scale, fade, power, zoom);
   }

@@ -45,7 +45,7 @@ Review of `gluqlo.c` (~2450 lines) done before adding and fixing effects.
   fire; branching lightning; moire rings; double helix; particle starbursts; kaleidoscope; 3D fractal
   tree; icosahedron; dot tunnel; particle swarm; polar rose; glyph scroller; lens flare; spectral grid;
   curved-blade pinwheel; vector city; a raymarched, leaf-green 3D Mandelbulb with a Romanesco-like
-  fractal surface; and a zooming Mandelbulb that morphs between powers 6, 8, and 10. Both Mandelbulbs
+  fractal surface; and a zooming Mandelbulb that continuously morphs between powers 6 and 10. Both Mandelbulbs
   run for about 28-32 seconds; other kinds use the standard short slot. Geometry scales to the target.
 - Overlays (`foreground`, `screen_fade`) force the backdrop to be redrawn (once per flip, then reused),
   and card-local rain/snow only draws on cards redrawn that frame, so alpha no longer piles up.
