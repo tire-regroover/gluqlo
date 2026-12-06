@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 30 };
+enum { FULLSCREEN_KINDS = 31 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1632,6 +1632,53 @@ static void draw_demoscene_lens_rings(RenderTarget *surface, Uint32 phase, int s
            223, 246, 255, (Uint8)(140 * fade));
 }
 
+static void draw_demoscene_spectral_grid(RenderTarget *surface, Uint32 phase, int scale,
+                                        double fade) {
+  const int columns = 16, rows = 9;
+  double px[rows + 1][columns + 1], py[rows + 1][columns + 1];
+  double heights[rows + 1][columns + 1];
+  double horizon = surface->h * 0.31;
+  double time = phase / 2100.0;
+  double cx = surface->w * 0.5;
+
+  for (int row = 0; row <= rows; row++) {
+    double depth = row / (double)rows;
+    double half_width = surface->w * (0.035 + depth * 0.47);
+    for (int column = 0; column <= columns; column++) {
+      double across = column / (double)columns * 2.0 - 1.0;
+      double wave = sin(across * 7.0 + time) * cos(depth * 8.0 - time * 0.7) +
+                    0.28 * sin((across + depth) * 13.0 + time * 1.2);
+      px[row][column] = cx + across * half_width;
+      py[row][column] = horizon + depth * surface->h * 0.59 + wave * scale * 0.045;
+      heights[row][column] = wave;
+    }
+  }
+
+  for (int row = 0; row <= rows; row++) {
+    for (int column = 0; column <= columns; column++) {
+      for (int direction = 0; direction < 2; direction++) {
+        int next_row = row + direction;
+        int next_column = column + 1 - direction;
+        if (next_row > rows || next_column > columns) continue;
+        double across = (column + 0.5) / columns * 2.0 - 1.0;
+        double hue = (across + 1.0) * 3.14159265 +
+                     0.24 * (heights[row][column] + heights[next_row][next_column]);
+        Uint8 red = (Uint8)(128 + 127 * cos(hue));
+        Uint8 green = (Uint8)(128 + 127 * cos(hue - 2.0943951));
+        Uint8 blue = (Uint8)(128 + 127 * cos(hue - 4.1887902));
+        double x = (px[row][column] + px[next_row][next_column]) * 0.5;
+        double y = (py[row][column] + py[next_row][next_column]) * 0.5;
+        double emphasis = fullscreen_edge_emphasis(surface, scale, x, y);
+        double depth = (row + next_row) / (2.0 * rows);
+        Uint8 alpha = (Uint8)((72.0 + 62.0 * depth) * fade * emphasis);
+        lineRGBA(surface, (int)px[row][column], (int)py[row][column],
+                 (int)px[next_row][next_column], (int)py[next_row][next_column],
+                 red, green, blue, alpha);
+      }
+    }
+  }
+}
+
 
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
@@ -1730,8 +1777,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
       draw_demoscene_polar_rose(surface, phase, scale, fade);
     } else if (kind == 28) {
       draw_demoscene_glyph_scroller(surface, phase, scale, fade);
-    } else {
+    } else if (kind == 29) {
       draw_demoscene_lens_rings(surface, phase, scale, fade);
+    } else {
+      draw_demoscene_spectral_grid(surface, phase, scale, fade);
     }
   }
 }
