@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 27 };
+enum { FULLSCREEN_KINDS = 28 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1535,6 +1535,33 @@ static void draw_demoscene_particle_swarm(RenderTarget *surface, Uint32 phase, i
   }
 }
 
+static void draw_demoscene_polar_rose(RenderTarget *surface, Uint32 phase, int scale,
+                                      double fade) {
+  const int segments = 280, petals = 7;
+  double cx = surface->w * 0.5, cy = surface->h * 0.5;
+  double spin = phase / 5200.0;
+  double radius_scale = scale * 0.39;
+  double previous_x = cx + radius_scale * cos(spin);
+  double previous_y = cy + radius_scale * sin(spin) * 0.78;
+
+  for (int segment = 1; segment <= segments; segment++) {
+    double angle = segment * SCENE_TAU / segments;
+    double radius = cos(petals * angle + spin);
+    double x = cx + cos(angle + spin) * radius * radius_scale;
+    double y = cy + sin(angle + spin) * radius * radius_scale * 0.78;
+    double emphasis = fullscreen_edge_emphasis(surface, scale, (x + previous_x) * 0.5,
+                                                (y + previous_y) * 0.5);
+    double hue = sin(petals * angle + spin) > 0.0 ? 0.0 : 1.0;
+    Uint8 red = hue ? 239 : 75;
+    Uint8 green = hue ? 100 : 225;
+    Uint8 blue = hue ? 192 : 255;
+    lineRGBA(surface, (int)previous_x, (int)previous_y, (int)x, (int)y,
+             red, green, blue, (Uint8)(192.0 * fade * emphasis));
+    previous_x = x;
+    previous_y = y;
+  }
+}
+
 
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
@@ -1627,8 +1654,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
       draw_demoscene_icosahedron(surface, phase, scale, fade);
     } else if (kind == 25) {
       draw_demoscene_dot_tunnel(surface, phase, scale, fade);
-    } else {
+    } else if (kind == 26) {
       draw_demoscene_particle_swarm(surface, phase, scale, fade);
+    } else {
+      draw_demoscene_polar_rose(surface, phase, scale, fade);
     }
   }
 }
