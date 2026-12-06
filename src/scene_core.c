@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 21 };
+enum { FULLSCREEN_KINDS = 22 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1288,6 +1288,39 @@ static void draw_demoscene_helix(RenderTarget *surface, Uint32 phase, int scale,
 }
 
 
+static void draw_demoscene_starburst(RenderTarget *surface, Uint32 phase, int scale, double fade,
+                                     Uint32 seed) {
+  static const Uint8 colors[3][3] = {{255, 205, 91}, {99, 211, 255}, {255, 110, 178}};
+  const int rays = 54, bursts = 3;
+  double time = phase / 2200.0;
+
+  for (int burst = 0; burst < bursts; burst++) {
+    double progress = fmod(phase / 2400.0 + burst * 0.34, 1.0);
+    double cx = surface->w * (0.5 + 0.22 * cos(time * 0.4 + burst * 2.1));
+    double cy = surface->h * (0.5 + 0.16 * sin(time * 0.52 + burst * 1.8));
+    double radius = scale * (0.11 + 0.55 * progress);
+    const Uint8 *color = colors[burst];
+
+    for (int ray = 0; ray < rays; ray++) {
+      double angle = ray * SCENE_TAU / rays + burst * 0.11 + time * 0.08;
+      double variation = 0.62 + 0.38 * hash_noise(ray, burst, seed);
+      double end_radius = radius * variation;
+      double x1 = cx + cos(angle) * end_radius;
+      double y1 = cy + sin(angle) * end_radius;
+      double x0 = cx + cos(angle) * end_radius * 0.24;
+      double y0 = cy + sin(angle) * end_radius * 0.24;
+      double emphasis = fullscreen_edge_emphasis(surface, scale, (x0 + x1) * 0.5,
+                                                  (y0 + y1) * 0.5);
+      Uint8 alpha = (Uint8)((90.0 + 145.0 * (1.0 - progress)) * fade * emphasis);
+      thickLineRGBA(surface, (int)x0, (int)y0, (int)x1, (int)y1, 3,
+                    color[0], color[1], color[2], (Uint8)(alpha * 0.42));
+      lineRGBA(surface, (int)x0, (int)y0, (int)x1, (int)y1,
+               255, 240, 205, alpha);
+    }
+  }
+}
+
+
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
   EffectWindow window;
@@ -1367,8 +1400,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
       draw_demoscene_lightning(surface, phase, scale, fade, seed);
     } else if (kind == 19) {
       draw_demoscene_moire_rings(surface, phase, scale, fade);
-    } else {
+    } else if (kind == 20) {
       draw_demoscene_helix(surface, phase, scale, fade);
+    } else {
+      draw_demoscene_starburst(surface, phase, scale, fade, seed);
     }
   }
 }
