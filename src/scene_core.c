@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 17 };
+enum { FULLSCREEN_KINDS = 18 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1141,6 +1141,47 @@ static void draw_demoscene_rotozoom(RenderTarget *surface, Uint32 phase, double 
 }
 
 
+static void draw_demoscene_fire(RenderTarget *surface, Uint32 phase, int scale, double fade) {
+  const int cols = 32, rows = 22;
+  int cell_w = (surface->w + cols - 1) / cols;
+  int cell_h = (surface->h + rows - 1) / rows;
+  double time = phase / 800.0;
+
+  for (int row = 0; row < rows; row++) {
+    double height = (row + 0.5) / rows;
+    for (int col = 0; col < cols; col++) {
+      double nx = col / (double)cols;
+      double turbulence = sin(nx * 17.0 + time) * 0.42 +
+                          cos(nx * 31.0 - time * 0.73) * 0.26 +
+                          sin(nx * 53.0 + time * 0.43) * 0.12;
+      double heat = height - 0.16 + turbulence * (1.0 - height) * 0.92;
+      if (heat <= 0.0) continue;
+      heat = heat / 0.88;
+      if (heat > 1.0) heat = 1.0;
+      double emphasis = fullscreen_edge_emphasis(
+          surface, scale, (col + 0.5) * cell_w, (row + 0.5) * cell_h);
+      Uint8 red, green, blue;
+      if (heat < 0.33) {
+        red = (Uint8)(90 + 460 * heat);
+        green = (Uint8)(8 + 36 * heat);
+        blue = 8;
+      } else if (heat < 0.68) {
+        red = 255;
+        green = (Uint8)(50 + 410 * (heat - 0.33));
+        blue = 8;
+      } else {
+        red = 255;
+        green = 194;
+        blue = (Uint8)(12 + 205 * (heat - 0.68));
+      }
+      Uint8 alpha = (Uint8)((78.0 + 145.0 * heat) * fade * emphasis);
+      int x1 = col * cell_w, y1 = row * cell_h;
+      boxRGBA(surface, x1, y1, x1 + cell_w, y1 + cell_h, red, green, blue, alpha);
+    }
+  }
+}
+
+
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
   EffectWindow window;
@@ -1211,8 +1252,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
     draw_demoscene_vectorball(surface, phase, scale, fade);
   } else if (kind == 15) {
     draw_demoscene_checker_floor(surface, phase, fade);
-  } else {
+  } else if (kind == 16) {
     draw_demoscene_rotozoom(surface, phase, fade);
+  } else {
+    draw_demoscene_fire(surface, phase, scale, fade);
   }
 }
 

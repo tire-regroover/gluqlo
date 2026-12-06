@@ -88,12 +88,13 @@ Scenery events normally appear at random times. To see one right away, run only 
     $ gluqlo -effect fullscreen:14 # try the vectorball
     $ gluqlo -effect fullscreen:15 # try the checkerboard floor
     $ gluqlo -effect fullscreen:16 # try the rotozoom grid
+    $ gluqlo -effect fullscreen:17 # try the fire field
     $ gluqlo -seed 42              # start the scenery at a reproducible point
 
-`fullscreen` kinds 4–16 include plasma, a star tunnel, vector torus, raster waves, a perspective
+`fullscreen` kinds 4–17 include plasma, a star tunnel, vector torus, raster waves, a perspective
 grid, amber oscilloscope traces, blue wireframe terrain, an ice-cyan cube tunnel, green data rain,
 animated copper bars, a rotating multicolor vectorball, a perspective neon checkerboard, and a
-rotating, warping checker texture.
+rotating, warping checker texture, plus a rising procedural fire field.
 Their focused palettes avoid cycling through the whole rainbow. They scale to the viewport and work
 in both windowed and fullscreen modes.
 
