@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 32 };
+enum { FULLSCREEN_KINDS = 33 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1725,6 +1725,86 @@ static void draw_demoscene_pinwheel(RenderTarget *surface, Uint32 phase, int sca
   filledCircleRGBA(surface, (int)cx, (int)cy, scale / 28, 243, 246, 255, (Uint8)(235 * fade));
 }
 
+static void draw_demoscene_vector_city(RenderTarget *surface, Uint32 phase, int scale,
+                                       double fade, Uint32 seed) {
+  double time = phase / 5200.0;
+  double cx = surface->w * 0.5;
+  double horizon = surface->h * 0.43;
+
+  for (int lane = -2; lane <= 2; lane++) {
+    double spread = lane * scale * 0.16;
+    lineRGBA(surface, (int)cx, (int)horizon, (int)(cx + spread), surface->h,
+             73, 173, 221, (Uint8)(95 * fade));
+  }
+  for (int marker = 0; marker < 7; marker++) {
+    double depth = (marker + 1.0) / 8.0;
+    int y = (int)(horizon + depth * (surface->h - horizon));
+    int half_width = (int)(scale * depth * 0.82);
+    int dash = (int)(scale * (0.008 + depth * 0.015));
+    lineRGBA(surface, (int)cx - dash, y, (int)cx + dash, y,
+             115, 207, 255, (Uint8)(120 * fade));
+    if (marker % 2 == 0) {
+      lineRGBA(surface, (int)cx - half_width, y, (int)cx + half_width, y,
+               51, 114, 160, (Uint8)(35 * fade));
+    }
+  }
+
+  for (int layer = 0; layer < 3; layer++) {
+    double depth = 0.15 + layer * 0.29;
+    double perspective = 0.54 + depth * 0.8;
+    double base_y = horizon + depth * surface->h * 0.58;
+    for (int side = -1; side <= 1; side += 2) {
+      for (int building = 0; building < 4; building++) {
+        Uint32 hash = seed ^ (0x9e3779b9u * (1 + layer * 8 + (side + 1) * 4 + building));
+        hash ^= hash >> 16;
+        hash *= 0x7feb352du;
+        hash ^= hash >> 15;
+        double random_height = (hash & 0xffffu) / 65535.0;
+        double random_width = ((hash >> 16) & 0xffffu) / 65535.0;
+        double sway = sin(time * 0.28 + layer * 0.7 + building) * scale * 0.008;
+        double center_x = cx + side * scale * (0.15 + building * 0.17) * perspective + sway;
+        double width = scale * (0.075 + random_width * 0.045) * perspective;
+        double height = scale * (0.18 + random_height * 0.34) * perspective;
+        double top = base_y - height;
+        double left = center_x - width * 0.5;
+        double right = center_x + width * 0.5;
+        double offset = side * width * 0.28;
+        Uint8 red = (building + layer) % 2 ? 80 : 247;
+        Uint8 green = (building + layer) % 2 ? 202 : 165;
+        Uint8 blue = (building + layer) % 2 ? 255 : 86;
+        Uint8 outline_alpha = (Uint8)((90 + layer * 48) * fade);
+        Uint8 window_alpha = (Uint8)((55 + layer * 46) * fade);
+        int floors = 2 + (int)(random_height * 4);
+        int windows = 2 + (int)(random_width * 2);
+
+        lineRGBA(surface, (int)left, (int)top, (int)right, (int)top, red, green, blue,
+                 outline_alpha);
+        lineRGBA(surface, (int)left, (int)top, (int)left, (int)base_y, red, green, blue,
+                 outline_alpha);
+        lineRGBA(surface, (int)right, (int)top, (int)right, (int)base_y, red, green, blue,
+                 outline_alpha);
+        lineRGBA(surface, (int)left, (int)base_y, (int)right, (int)base_y, red, green, blue,
+                 outline_alpha);
+        lineRGBA(surface, (int)right, (int)top, (int)(right + offset),
+                 (int)(top - height * 0.08), red, green, blue, outline_alpha);
+        lineRGBA(surface, (int)(right + offset), (int)(top - height * 0.08),
+                 (int)(right + offset), (int)base_y, red, green, blue, outline_alpha);
+        lineRGBA(surface, (int)right, (int)base_y, (int)(right + offset), (int)base_y,
+                 red, green, blue, outline_alpha);
+        for (int window = 1; window <= windows; window++) {
+          double x = left + width * window / (windows + 1.0);
+          for (int floor = 1; floor <= floors; floor++) {
+            double y = top + height * floor / (floors + 1.0);
+            if (sin(time * 1.4 + layer + building + floor + window) > -0.75) {
+              filledCircleRGBA(surface, (int)x, (int)y, 1, red, green, blue, window_alpha);
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
 
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
@@ -1827,8 +1907,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
       draw_demoscene_lens_rings(surface, phase, scale, fade);
     } else if (kind == 30) {
       draw_demoscene_spectral_grid(surface, phase, scale, fade);
-    } else {
+    } else if (kind == 31) {
       draw_demoscene_pinwheel(surface, phase, scale, fade);
+    } else {
+      draw_demoscene_vector_city(surface, phase, scale, fade, seed);
     }
   }
 }
