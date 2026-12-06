@@ -81,7 +81,11 @@ Scenery events normally appear at random times. To see one right away, run only 
     $ gluqlo -effect list          # list effect names and their kinds
     $ gluqlo -effect rare_sky      # repeat one effect
     $ gluqlo -effect rare_sky:67   # force a specific kind
+    $ gluqlo -effect fullscreen:5  # try the star tunnel
     $ gluqlo -seed 42              # start the scenery at a reproducible point
+
+`fullscreen` kinds 4–8 are the new plasma, star tunnel, vector torus, raster waves, and perspective
+grid events. They are viewport-scaled and work in both windowed and fullscreen modes.
 
 ## Repository layout
 

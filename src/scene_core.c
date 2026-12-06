@@ -92,8 +92,6 @@ static bool rare_sky_accept(Uint32 slot, Uint32 seed) {
 }
 
 
-// Fullscreen kinds 4 and 5 are deliberate quiet slots (they keep the effect
-// rare).
 static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   (void)slot;
   return (seed >> 5) % 6 < 4;
@@ -110,7 +108,7 @@ const EffectSpec EFFECT_LONG_SCENE = {
     "long_scene", 210000, 0,    5, false,          2246822519u, 72000, 28000, 8,
     true,         6000,   7000, 7, GROUP_TAKEOVER, 2,           NULL};
 static const EffectSpec EFFECT_FULLSCREEN = {
-    "fullscreen",     90000, 1, 0, false, 0, 6500, 4000, 9, true, 1300, 1200, 4, GROUP_TAKEOVER, 3,
+    "fullscreen",     90000, 1, 0, false, 0, 6500, 4000, 9, true, 1300, 1200, 9, GROUP_TAKEOVER, 3,
     fullscreen_accept};
 const EffectSpec EFFECT_FLEET_BATTLE = {"fleet_battle", 240000, 1,    6, false,     0, 60000, 0, 0,
                                         false,          1400,   2200, 6, GROUP_SKY, 0, NULL};
@@ -566,6 +564,246 @@ void render_alien_weather(RenderTarget *surface, Uint32 ticks, int scale) {
 }
 
 
+static double fullscreen_edge_emphasis(const RenderTarget *surface, int scale, double x,
+                                       double y) {
+  double dx = (x - surface->w * 0.5) / scale;
+  double dy = (y - surface->h * 0.5) / scale;
+  return 0.25 + 0.75 * smooth_step(0.42, 0.9, sqrt(dx * dx + dy * dy));
+}
+
+
+static void draw_demoscene_plasma(RenderTarget *surface, Uint32 phase, int scale, double fade) {
+  enum { COLS = 24, ROWS = 14 };
+  SDL_Vertex vertices[(COLS + 1) * (ROWS + 1)];
+  int indices[COLS * ROWS * 6];
+  double time = phase / 1300.0;
+
+  for (int row = 0; row <= ROWS; row++) {
+    double ny = (double)row / ROWS;
+    for (int col = 0; col <= COLS; col++) {
+      double nx = (double)col / COLS;
+      double wave = sin(nx * SCENE_TAU * 1.7 + time) +
+                    cos(ny * SCENE_TAU * 1.25 - time * 0.83) +
+                    sin((nx + ny) * SCENE_TAU * 1.15 + time * 0.62);
+      double hue = (wave + 3.0) / 6.0 + phase / 10000.0;
+      double angle = hue * SCENE_TAU;
+      double emphasis = fullscreen_edge_emphasis(surface, scale, nx * surface->w, ny * surface->h);
+      float alpha = (float)((0.18 + 0.24 * (0.5 + 0.5 * sin(wave * 1.7))) * emphasis * fade);
+      SDL_Vertex *vertex = &vertices[row * (COLS + 1) + col];
+      vertex->position = {(float)(nx * surface->w), (float)(ny * surface->h)};
+      vertex->color = {(float)(0.5 + 0.5 * sin(angle)),
+                       (float)(0.5 + 0.5 * sin(angle + 2.0943951)),
+                       (float)(0.5 + 0.5 * sin(angle + 4.1887902)), alpha};
+      vertex->tex_coord = {0.0f, 0.0f};
+    }
+  }
+
+  int index = 0;
+  for (int row = 0; row < ROWS; row++) {
+    for (int col = 0; col < COLS; col++) {
+      int top_left = row * (COLS + 1) + col;
+      int top_right = top_left + 1;
+      int bottom_left = top_left + COLS + 1;
+      int bottom_right = bottom_left + 1;
+      indices[index++] = top_left;
+      indices[index++] = top_right;
+      indices[index++] = bottom_left;
+      indices[index++] = top_right;
+      indices[index++] = bottom_right;
+      indices[index++] = bottom_left;
+    }
+  }
+
+  SDL_SetRenderDrawBlendMode(surface->renderer, SDL_BLENDMODE_BLEND);
+  SDL_RenderGeometry(surface->renderer, NULL, vertices, (COLS + 1) * (ROWS + 1), indices,
+                     COLS * ROWS * 6);
+}
+
+
+static void draw_demoscene_star_tunnel(RenderTarget *surface, Uint32 phase, int scale,
+                                       double fade, Uint32 seed) {
+  static const Uint8 colors[3][3] = {{72, 220, 255}, {255, 88, 220}, {255, 206, 100}};
+  const int cx = surface->w / 2, cy = surface->h / 2;
+  double time = phase / 1900.0;
+
+  for (int ring = 0; ring < 6; ring++) {
+    double depth = fmod(ring / 6.0 + time / 2.6, 1.0);
+    double radius = 0.035 + depth * depth * 0.78;
+    double rotation = phase / 4500.0 + ring * 0.13 + (seed % 1000) * 0.001;
+    Uint8 alpha = (Uint8)((40.0 + depth * 145.0) * fade);
+    int color = ring % 3;
+    double px = cx + cos(rotation) * surface->w * 0.5 * radius;
+    double py = cy + sin(rotation) * surface->h * 0.5 * radius;
+    for (int segment = 1; segment <= 40; segment++) {
+      double angle = rotation + segment * SCENE_TAU / 40.0;
+      double nx = cx + cos(angle) * surface->w * 0.5 * radius;
+      double ny = cy + sin(angle) * surface->h * 0.5 * radius;
+      lineRGBA(surface, (int)px, (int)py, (int)nx, (int)ny, colors[color][0],
+               colors[color][1], colors[color][2], alpha);
+      px = nx;
+      py = ny;
+    }
+  }
+
+  for (int star = 0; star < 104; star++) {
+    double travel = fmod(star * 0.61803398875 + time * 0.52, 1.0);
+    if (travel < 0.06) continue;
+    double angle = star * 2.39996322973 + phase / 6200.0 + (seed % 997) * 0.004;
+    double old_travel = travel > 0.12 ? travel - 0.12 : 0.0;
+    double x1 = cx + cos(angle) * surface->w * 0.49 * travel * travel;
+    double y1 = cy + sin(angle) * surface->h * 0.49 * travel * travel;
+    double x0 = cx + cos(angle) * surface->w * 0.49 * old_travel * old_travel;
+    double y0 = cy + sin(angle) * surface->h * 0.49 * old_travel * old_travel;
+    int color = star % 3;
+    Uint8 alpha = (Uint8)((65.0 + 175.0 * travel) * fade);
+    thickLineRGBA(surface, (int)x0, (int)y0, (int)x1, (int)y1, travel > 0.82 ? 2 : 1,
+                  colors[color][0], colors[color][1], colors[color][2], alpha);
+    if (travel > 0.7) {
+      filledCircleRGBA(surface, (int)x1, (int)y1, scale / 280 > 1 ? scale / 280 : 1,
+                       210, 245, 255, (Uint8)(alpha * 0.8));
+    }
+  }
+}
+
+
+static void draw_demoscene_torus(RenderTarget *surface, Uint32 phase, int scale, double fade) {
+  enum { MAJOR_SEGMENTS = 24, MINOR_SEGMENTS = 10 };
+  double point_x[MAJOR_SEGMENTS][MINOR_SEGMENTS];
+  double point_y[MAJOR_SEGMENTS][MINOR_SEGMENTS];
+  double spin = phase / 2300.0;
+  double tilt = 0.72 + 0.24 * sin(phase / 4100.0);
+  double major_radius = scale * 0.31;
+  double minor_radius = scale * 0.135;
+  double focal_length = scale * 2.8;
+  double cos_tilt = cos(tilt), sin_tilt = sin(tilt);
+  double cos_spin = cos(spin), sin_spin = sin(spin);
+  double cos_roll = cos(spin * 0.37), sin_roll = sin(spin * 0.37);
+
+  for (int major = 0; major < MAJOR_SEGMENTS; major++) {
+    double u = major * SCENE_TAU / MAJOR_SEGMENTS + spin;
+    for (int minor = 0; minor < MINOR_SEGMENTS; minor++) {
+      double v = minor * SCENE_TAU / MINOR_SEGMENTS;
+      double ring = major_radius + minor_radius * cos(v);
+      double x = ring * cos(u);
+      double y = ring * sin(u);
+      double z = minor_radius * sin(v);
+      double tilted_y = y * cos_tilt - z * sin_tilt;
+      double tilted_z = y * sin_tilt + z * cos_tilt;
+      double rotated_x = x * cos_spin + tilted_z * sin_spin;
+      double rotated_z = -x * sin_spin + tilted_z * cos_spin;
+      double rolled_x = rotated_x * cos_roll - tilted_y * sin_roll;
+      double rolled_y = rotated_x * sin_roll + tilted_y * cos_roll;
+      double perspective = focal_length / (focal_length - rotated_z);
+      point_x[major][minor] = surface->w * 0.5 + rolled_x * perspective;
+      point_y[major][minor] = surface->h * 0.5 + rolled_y * perspective;
+    }
+  }
+
+  for (int major = 0; major < MAJOR_SEGMENTS; major++) {
+    int next_major = (major + 1) % MAJOR_SEGMENTS;
+    for (int minor = 0; minor < MINOR_SEGMENTS; minor++) {
+      int next_minor = (minor + 1) % MINOR_SEGMENTS;
+      double hue = minor / (double)MINOR_SEGMENTS + phase / 7600.0;
+      Uint8 red = (Uint8)(100 + 155 * (0.5 + 0.5 * cos(hue * SCENE_TAU)));
+      Uint8 green = (Uint8)(100 + 155 * (0.5 + 0.5 * cos((hue - 0.33) * SCENE_TAU)));
+      Uint8 blue = (Uint8)(100 + 155 * (0.5 + 0.5 * cos((hue - 0.67) * SCENE_TAU)));
+      double mid_x = (point_x[major][minor] + point_x[next_major][minor]) * 0.5;
+      double mid_y = (point_y[major][minor] + point_y[next_major][minor]) * 0.5;
+      Uint8 alpha = (Uint8)(190.0 * fade *
+                            fullscreen_edge_emphasis(surface, scale, mid_x, mid_y));
+      lineRGBA(surface, (int)point_x[major][minor], (int)point_y[major][minor],
+               (int)point_x[next_major][minor], (int)point_y[next_major][minor], red, green, blue,
+               alpha);
+      lineRGBA(surface, (int)point_x[major][minor], (int)point_y[major][minor],
+               (int)point_x[major][next_minor], (int)point_y[major][next_minor], red, green, blue,
+               alpha);
+    }
+  }
+}
+
+
+static void draw_demoscene_raster_waves(RenderTarget *surface, Uint32 phase, int scale,
+                                        double fade) {
+  static const Uint8 colors[3][3] = {{48, 225, 255}, {255, 66, 205}, {255, 186, 72}};
+  const int segments = 36;
+  int core_width = scale / 150;
+  if (core_width < 2) core_width = 2;
+  if (core_width > 8) core_width = 8;
+  double time = phase / 1250.0;
+
+  for (int band = 0; band < 3; band++) {
+    double x0 = 0.0;
+    double y0 = surface->h * (0.18 + band * 0.32) +
+                sin(time + band * 1.8) * surface->h * 0.025;
+    for (int segment = 1; segment <= segments; segment++) {
+      double nx = segment / (double)segments;
+      double x1 = nx * surface->w;
+      double y1 = surface->h * (0.18 + band * 0.32) +
+                  sin(nx * SCENE_TAU * 1.05 + time + band * 1.8) * surface->h * 0.075;
+      for (int layer = -1; layer <= 1; layer++) {
+        double offset = layer * scale * 0.018;
+        double mid_x = (x0 + x1) * 0.5;
+        double mid_y = (y0 + y1) * 0.5 + offset;
+        double emphasis = fullscreen_edge_emphasis(surface, scale, mid_x, mid_y);
+        Uint8 alpha = (Uint8)((layer == 0 ? 205.0 : 55.0) * fade * emphasis);
+        int width = layer == 0 ? core_width : core_width * 3;
+        thickLineRGBA(surface, (int)x0, (int)(y0 + offset), (int)x1, (int)(y1 + offset), width,
+                      colors[band][0], colors[band][1], colors[band][2], alpha);
+      }
+      x0 = x1;
+      y0 = y1;
+    }
+  }
+}
+
+
+static void draw_demoscene_grid(RenderTarget *surface, Uint32 phase, int scale, double fade) {
+  const double horizon = surface->h * (0.43 + 0.018 * sin(phase / 3100.0));
+  const int vertical_lines = 19, vertical_segments = 12, horizontal_rows = 13;
+
+  for (int line = 0; line < vertical_lines; line++) {
+    double bottom_x = surface->w * (-0.12 + line * 1.24 / (vertical_lines - 1));
+    double previous_x = surface->w * 0.5;
+    double previous_y = horizon;
+    for (int segment = 1; segment <= vertical_segments; segment++) {
+      double t = segment / (double)vertical_segments;
+      double curve = t * t;
+      double x = surface->w * 0.5 + (bottom_x - surface->w * 0.5) * curve +
+                 sin(phase / 1700.0 + t * 5.0 + line * 0.37) * scale * 0.009 * t;
+      double y = horizon + (surface->h - horizon) * t;
+      double emphasis = fullscreen_edge_emphasis(surface, scale, (x + previous_x) * 0.5,
+                                                  (y + previous_y) * 0.5);
+      Uint8 alpha = (Uint8)((35.0 + 105.0 * t) * fade * emphasis);
+      lineRGBA(surface, (int)previous_x, (int)previous_y, (int)x, (int)y,
+               line % 2 ? 80 : 65, line % 2 ? 225 : 170, 255, alpha);
+      previous_x = x;
+      previous_y = y;
+    }
+  }
+
+  for (int row = 0; row < horizontal_rows; row++) {
+    double depth = fmod(row / (double)horizontal_rows + phase / 5200.0, 1.0);
+    double base_y = horizon + depth * depth * (surface->h - horizon);
+    double previous_x = 0.0;
+    double previous_y = base_y;
+    for (int segment = 1; segment <= 32; segment++) {
+      double nx = segment / 32.0;
+      double x = nx * surface->w;
+      double y = base_y + sin(nx * SCENE_TAU + phase / 1800.0) * scale * 0.006 * depth;
+      double emphasis = fullscreen_edge_emphasis(surface, scale, (x + previous_x) * 0.5,
+                                                  (y + previous_y) * 0.5);
+      Uint8 alpha = (Uint8)((24.0 + 145.0 * depth) * fade * emphasis);
+      lineRGBA(surface, (int)previous_x, (int)previous_y, (int)x, (int)y, 75, 215, 255, alpha);
+      previous_x = x;
+      previous_y = y;
+    }
+  }
+
+  lineRGBA(surface, 0, (int)horizon, surface->w, (int)horizon, 255, 96, 220,
+           (Uint8)(125.0 * fade));
+}
+
+
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
   EffectWindow window;
@@ -573,12 +811,9 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
   Uint32 seed = window.seed;
   Uint32 phase = window.phase;
   double fade = window.fade;
-  // Kinds 4 and 5 are quiet slots that fullscreen_accept() already filters out.
-  // When forced, fold them back so the effect always shows something.
-  int kind = (seed >> 5) % 6;
-  if (forced_effect == &EFFECT_FULLSCREEN) kind %= 4;
+  int kind = (seed >> 16) % 9;
   kind = effect_kind(&EFFECT_FULLSCREEN, kind);
-  if (kind >= 4) return;
+  if (kind < 0 || kind >= 9) return;
   if (kind == 0) {
     boxRGBA(surface, 0, 0, surface->w - 1, surface->h - 1, 62, 94, 132, (Uint8)(10 * fade));
     // Top up to full strength without doubling up when the aurora weather is
@@ -602,7 +837,7 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
     filledCircleRGBA(surface, moon_x, moon_y, radius, 171, 183, 190, (Uint8)(190 * fade));
     filledCircleRGBA(surface, moon_x + radius / 3, moon_y, radius - radius / 7, 22, 27, 38,
                      (Uint8)(220 * fade));
-  } else {
+  } else if (kind == 3) {
     int flare_x = surface->w * (28 + (seed >> 12) % 44) / 100;
     int flare_y = surface->h * (18 + (seed >> 20) % 25) / 100;
     int radius = scale / 13;
@@ -615,6 +850,16 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
       int end_y = flare_y + (int)(sin(angle) * scale * 0.30);
       thickLineRGBA(surface, flare_x, flare_y, end_x, end_y, 1, 251, 174, 105, (Uint8)(18 * fade));
     }
+  } else if (kind == 4) {
+    draw_demoscene_plasma(surface, phase, scale, fade);
+  } else if (kind == 5) {
+    draw_demoscene_star_tunnel(surface, phase, scale, fade, seed);
+  } else if (kind == 6) {
+    draw_demoscene_torus(surface, phase, scale, fade);
+  } else if (kind == 7) {
+    draw_demoscene_raster_waves(surface, phase, scale, fade);
+  } else {
+    draw_demoscene_grid(surface, phase, scale, fade);
   }
 }
 
