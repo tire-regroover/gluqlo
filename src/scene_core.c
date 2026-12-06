@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 19 };
+enum { FULLSCREEN_KINDS = 20 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1225,6 +1225,31 @@ static void draw_demoscene_lightning(RenderTarget *surface, Uint32 phase, int sc
 }
 
 
+static void draw_demoscene_moire_rings(RenderTarget *surface, Uint32 phase, int scale,
+                                       double fade) {
+  const int ring_count = 15;
+  double max_radius = scale * 0.62;
+  double ring_gap = scale / 15.0;
+  double travel = fmod(phase * 0.12, ring_gap);
+
+  for (int source = 0; source < 2; source++) {
+    int cx = surface->w * (source == 0 ? 34 : 66) / 100;
+    int cy = surface->h * (source == 0 ? 44 : 56) / 100;
+    for (int ring = 0; ring < ring_count; ring++) {
+      double radius_value = fmod(travel + ring * ring_gap, max_radius);
+      int radius = (int)radius_value;
+      double emphasis = fullscreen_edge_emphasis(surface, scale, cx + radius, cy);
+      Uint8 alpha = (Uint8)((155.0 - 92.0 * radius_value / max_radius) * fade * emphasis);
+      if ((ring + source) & 1) {
+        circleRGBA(surface, cx, cy, radius, 83, 218, 255, alpha);
+      } else {
+        circleRGBA(surface, cx, cy, radius, 255, 74, 196, alpha);
+      }
+    }
+  }
+}
+
+
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
   EffectWindow window;
@@ -1300,8 +1325,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
   } else {
     if (kind == 17) {
       draw_demoscene_fire(surface, phase, scale, fade);
-    } else {
+    } else if (kind == 18) {
       draw_demoscene_lightning(surface, phase, scale, fade, seed);
+    } else {
+      draw_demoscene_moire_rings(surface, phase, scale, fade);
     }
   }
 }

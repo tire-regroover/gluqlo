@@ -36,10 +36,10 @@ Review of `gluqlo.c` (~2450 lines) done before adding and fixing effects.
   `-seed N` makes that reproducible; `-effect` starts at 0. `fleet_battle` no longer seeds from `time()`.
 - Aurora is one helper (`draw_aurora`), used by the weather and the fullscreen event.
   Ground ridge heights come from `ridge_height()`.
-- `fullscreen` has 19 timed kinds: four ambient scene effects plus fifteen original demoscene-style
+- `fullscreen` has 20 timed kinds: four ambient scene effects plus sixteen original demoscene-style
   effects: plasma, star tunnel, vector torus, raster waves, perspective grid, amber oscilloscope,
   blue wireframe terrain, ice-cyan cube tunnel, green data rain, copper bars, vectorball, and a
-  perspective checkerboard floor, rotozoom, procedural fire, and branching lightning.
+  perspective checkerboard floor, rotozoom, procedural fire, branching lightning, and moire rings.
   Their geometry scales to the target.
 - Overlays (`foreground`, `screen_fade`) force the backdrop to be redrawn (once per flip, then reused),
   and card-local rain/snow only draws on cards redrawn that frame, so alpha no longer piles up.
@@ -69,8 +69,8 @@ Review of `gluqlo.c` (~2450 lines) done before adding and fixing effects.
 - `rare_sky` has 139 kinds (23 classic + `sky_event_23..138`; the newer ones are in the work log); kinds 43-50 are hot air balloons, geese,
   meteor shower, triangle lights, skywriting loop, sky whale, storm cell and eclipse.
 - Unique visuals in total (kinds 0-22 of `rare_sky` are only 3 distinct classic visuals, so count those
-  as 3): 5 alien weather + 4 world jump + 5 long scene + 119 rare sky + 19 fullscreen + 4 foreground +
-  95 hill + 5 single-kind effects (screen fade, flyby, background battle, fleet battle, dogfight) = 256.
+  as 3): 5 alien weather + 4 world jump + 5 long scene + 119 rare sky + 20 fullscreen + 4 foreground +
+  95 hill + 5 single-kind effects (screen fade, flyby, background battle, fleet battle, dogfight) = 257.
   Every kind was smoke-tested with `-effect NAME:KIND` (see `dev/tools/check_event.sh`), and sky kinds
   were also drawn mid-screen at full size with `dev/tools/draw_sky.sh`. The plant growth is
   `draw_hill_garden()`, used by `long_scene` kind 0.

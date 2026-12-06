@@ -76,28 +76,8 @@ If a configured locale has no matching glyphs, the date uses the language-indepe
 
 ### Testing effects
 
-Scenery events normally appear at random times. To see one right away, run only that effect on repeat:
-
-    $ gluqlo -effect list          # list effect names and their kinds
-    $ gluqlo -effect rare_sky      # repeat one effect
-    $ gluqlo -effect rare_sky:67   # force a specific kind
-    $ gluqlo -effect fullscreen:5  # try the star tunnel
-    $ gluqlo -effect fullscreen:9  # try the amber oscilloscope
-    $ gluqlo -effect fullscreen:12 # try the green data rain
-    $ gluqlo -effect fullscreen:13 # try the copper bars
-    $ gluqlo -effect fullscreen:14 # try the vectorball
-    $ gluqlo -effect fullscreen:15 # try the checkerboard floor
-    $ gluqlo -effect fullscreen:16 # try the rotozoom grid
-    $ gluqlo -effect fullscreen:17 # try the fire field
-    $ gluqlo -effect fullscreen:18 # try the lightning storm
-    $ gluqlo -seed 42              # start the scenery at a reproducible point
-
-`fullscreen` kinds 4–18 include plasma, a star tunnel, vector torus, raster waves, a perspective
-grid, amber oscilloscope traces, blue wireframe terrain, an ice-cyan cube tunnel, green data rain,
-animated copper bars, a rotating multicolor vectorball, a perspective neon checkerboard, and a
-rotating, warping checker texture, a rising procedural fire field, and branching lightning.
-Their focused palettes avoid cycling through the whole rainbow. They scale to the viewport and work
-in both windowed and fullscreen modes.
+Use `gluqlo -effect list` to see the available events and kinds. Preview one with
+`gluqlo -effect fullscreen:19 -seed 3`. Fullscreen effects scale to both windowed and fullscreen views.
 
 ## Repository layout
 
