@@ -20,7 +20,7 @@ turn up now and then, in the sky and on the hills. See `NOTES.md` if you want th
 - SDL3
 - SDL3_ttf
 - Fontconfig
-- ttf-dejavu (optional, default for date font is DejaVu Sans Bold)
+- ttf-dejavu (optional, fallback if the bundled date font is unavailable)
 - XScreensaver (optional, X11)
 
 ## Building from source
@@ -62,6 +62,8 @@ Otherwise, you can just run it as is.
 Options: `-root` (fullscreen), `-noflip`, `-ampm`, `-leadingzero`, `-w`, `-h`, `-r WxH`, `-s SCALE`,
 `-anykeyclose`, `-effect NAME[:KIND]` and `-seed N`. Run `gluqlo -help` for the list.
 
+The date uses the bundled Chakra Petch Bold font. Set `GLUQLO_DATE_FONT=/path/to/font.ttf` to override it.
+
 ### Testing effects
 
 Scenery events normally appear at random times. To see one right away, run only that event on repeat:
@@ -81,6 +83,8 @@ Scenery events normally appear at random times. To see one right away, run only 
 ## Credits and licence
 
 - Gluqlo © 2014 Alexander Kovalenko; noflipqlo © 2010–2012 Jacek Kuźniarski.
+- Chakra Petch is by The Chakra Petch Project Authors and is licensed under the SIL Open Font License 1.1;
+  see [assets/ChakraPetch-OFL.txt](./assets/ChakraPetch-OFL.txt).
 - L-Space © 2026 tire-regroover, written with the help of AI coding assistants: GitHub Copilot using agents from Anthropic Claude, Google Gemini, OpenAI GPT, Hangzhou DeepSeek and Alibaba Qwen. Their output was directed and reviewed by tire-regroover.
 
 Released under the ISC licence, the same as upstream. See `LICENSE`.

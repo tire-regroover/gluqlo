@@ -117,7 +117,7 @@ Testing options:
 - Date display (`render_date_surface_with_spacing()`, `resolve_date_font_path()`):
   - Uses optical pair kerning against `"nn"` with comma tucking under the preceding glyph's
     lower-right contour and normalized word spacing.
-  - Prefers `DejaVu Sans Bold` (verified by family via fontconfig, with `Liberation Sans Bold`,
-    `Noto Sans Bold`, and bold/regular `sans` fallbacks; `GLUQLO_DATE_FONT` still overrides).
-- `preview.png` updated at 1:41 AM to showcase both single-digit (`1`) centering and pair (`41`)
-  kerning alongside the `DejaVu Sans Bold` date display.
+  - Uses the bundled Chakra Petch Bold font by default (`GLUQLO_DATE_FONT` overrides it), then falls
+    back to installed bold and regular sans-serif fonts if the bundled font is unavailable.
+- `preview.png` is an earlier typography capture showing the previous `DejaVu Sans Bold` date font;
+  the program now defaults to bundled Chakra Petch Bold.

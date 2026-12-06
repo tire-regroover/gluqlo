@@ -11,6 +11,9 @@
 #ifndef FONT
 #define FONT "gluqlo.ttf"
 #endif
+#ifndef DATE_FONT_PATH
+#define DATE_FONT_PATH "ChakraPetch-Bold.ttf"
+#endif
 
 static char resolved_clock_font[1024] = "";
 static char resolved_date_font[1024] = "";
@@ -1114,8 +1117,29 @@ static const char *resolve_date_font_path(void) {
     return resolved_date_font;
   }
 
-  // Prefer DejaVu Sans Bold (available on virtually all Linux/Arch/Pi systems),
-  // then fall back to bold sans-serif and regular sans-serif.
+  const char *base_path = SDL_GetBasePath();
+  char local_date_font[1024] = "";
+  char local_asset_date_font[1024] = "";
+  if (base_path) {
+    snprintf(local_date_font, sizeof(local_date_font), "%sChakraPetch-Bold.ttf", base_path);
+    snprintf(local_asset_date_font, sizeof(local_asset_date_font),
+             "%sassets/ChakraPetch-Bold.ttf", base_path);
+  }
+  const char *bundled_fonts[] = {
+      DATE_FONT_PATH,
+      local_date_font[0] ? local_date_font : NULL,
+      local_asset_date_font[0] ? local_asset_date_font : NULL,
+      "./ChakraPetch-Bold.ttf",
+      "./assets/ChakraPetch-Bold.ttf",
+  };
+  for (size_t i = 0; i < sizeof(bundled_fonts) / sizeof(bundled_fonts[0]); i++) {
+    if (is_readable_file(bundled_fonts[i]) && font_supports_date_text(bundled_fonts[i])) {
+      snprintf(resolved_date_font, sizeof(resolved_date_font), "%s", bundled_fonts[i]);
+      return resolved_date_font;
+    }
+  }
+
+  // Fall back to installed bold sans-serif fonts if the bundled date font is unavailable.
   static const struct {
     const char *family;
     const char *pattern;
