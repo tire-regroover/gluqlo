@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 18 };
+enum { FULLSCREEN_KINDS = 19 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1182,6 +1182,49 @@ static void draw_demoscene_fire(RenderTarget *surface, Uint32 phase, int scale, 
 }
 
 
+static void draw_demoscene_lightning_branch(RenderTarget *surface, int x1, int y1, int x2, int y2,
+                                             int depth, int scale, double fade, Uint32 seed) {
+  if (depth <= 0) {
+    thickLineRGBA(surface, x1, y1, x2, y2, 5, 65, 135, 255, (Uint8)(76.0 * fade));
+    thickLineRGBA(surface, x1, y1, x2, y2, 1, 202, 235, 255, (Uint8)(225.0 * fade));
+    return;
+  }
+
+  double jitter = (hash_noise(x1 + depth * 97, y1 - depth * 53, seed) - 0.5) * scale * 0.16;
+  int mx = (x1 + x2) / 2 + (int)jitter;
+  int my = (y1 + y2) / 2 +
+          (int)((hash_noise(y2 + depth * 31, x2 - depth * 71, seed) - 0.5) * scale * 0.08);
+
+  if (depth > 2 && hash_noise(mx + depth, my - depth, seed ^ 0x9e3779b9u) > 0.72) {
+    int branch_x = mx + (int)((hash_noise(mx, my, seed + depth) - 0.5) * scale * 0.32);
+    int branch_y = my + (y2 - my) * 2 / 3;
+    draw_demoscene_lightning_branch(surface, mx, my, branch_x, branch_y, depth - 2, scale, fade,
+                                    seed + depth * 7919u);
+  }
+  draw_demoscene_lightning_branch(surface, x1, y1, mx, my, depth - 1, scale, fade, seed + 17u);
+  draw_demoscene_lightning_branch(surface, mx, my, x2, y2, depth - 1, scale, fade, seed + 31u);
+}
+
+
+static void draw_demoscene_lightning(RenderTarget *surface, Uint32 phase, int scale, double fade,
+                                     Uint32 seed) {
+  Uint32 strike_seed = seed + (phase / 95) * 2246822519u;
+  double flash = 0.5 + 0.5 * sin(phase / 130.0);
+  if (flash > 0.92) {
+    boxRGBA(surface, 0, 0, surface->w - 1, surface->h - 1, 155, 202, 255,
+            (Uint8)((flash - 0.92) * 42.0 * fade));
+  }
+  int start_x = surface->w * (20 + strike_seed % 12) / 100;
+  int end_x = surface->w * (35 + (strike_seed >> 8) % 25) / 100;
+  draw_demoscene_lightning_branch(surface, start_x, 0, end_x, surface->h * 9 / 10, 7, scale, fade,
+                                  strike_seed);
+  start_x = surface->w * (70 + (strike_seed >> 16) % 15) / 100;
+  end_x = surface->w * (45 + (strike_seed >> 24) % 25) / 100;
+  draw_demoscene_lightning_branch(surface, start_x, surface->h / 12, end_x, surface->h * 4 / 5,
+                                  6, scale, fade, strike_seed ^ 0xa511e9b3u);
+}
+
+
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
   EffectWindow window;
@@ -1255,7 +1298,11 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
   } else if (kind == 16) {
     draw_demoscene_rotozoom(surface, phase, fade);
   } else {
-    draw_demoscene_fire(surface, phase, scale, fade);
+    if (kind == 17) {
+      draw_demoscene_fire(surface, phase, scale, fade);
+    } else {
+      draw_demoscene_lightning(surface, phase, scale, fade, seed);
+    }
   }
 }
 
