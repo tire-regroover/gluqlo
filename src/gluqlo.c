@@ -32,7 +32,7 @@ TTF_Font *font_mode = NULL;
 TTF_Font *font_date = NULL;
 
 const SDL_Color FONT_COLOR = {0xda, 0xda, 0xe2, 255};
-const SDL_Color DATE_COLOR = {0xc6, 0xc2, 0xcf, 255};
+const SDL_Color DATE_COLOR = {0xb9, 0xc6, 0xdf, 255};
 const SDL_Color BACKGROUND_COLOR = {0x12, 0x14, 0x1d, 255};
 const SDL_Color CARD_BORDER_COLOR = {0x37, 0x3d, 0x4e, 255};
 
