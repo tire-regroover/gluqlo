@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 25 };
+enum { FULLSCREEN_KINDS = 26 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1467,6 +1467,34 @@ static void draw_demoscene_icosahedron(RenderTarget *surface, Uint32 phase, int 
 }
 
 
+static void draw_demoscene_dot_tunnel(RenderTarget *surface, Uint32 phase, int scale,
+                                      double fade) {
+  const int rings = 14, dots_per_ring = 30;
+  double cx = surface->w * 0.5, cy = surface->h * 0.5;
+  double time = phase / 2200.0;
+
+  for (int ring = 0; ring < rings; ring++) {
+    double depth = fmod(ring / (double)rings + time / 2.8, 1.0);
+    double radius = 0.025 + depth * depth * 0.86;
+    double rotation = time * 0.26 + ring * 0.19;
+    int dot_radius = 1 + (int)(depth * scale / 230.0);
+    for (int dot = 0; dot < dots_per_ring; dot++) {
+      double angle = dot * SCENE_TAU / dots_per_ring + rotation;
+      double ripple = 1.0 + 0.045 * sin(angle * 5.0 + time + ring * 0.3);
+      double x = cx + cos(angle) * surface->w * 0.5 * radius * ripple;
+      double y = cy + sin(angle) * surface->h * 0.5 * radius * ripple;
+      double emphasis = fullscreen_edge_emphasis(surface, scale, x, y);
+      double hue = depth * SCENE_TAU + angle * 0.12;
+      Uint8 red = (Uint8)(128 + 127 * cos(hue));
+      Uint8 green = (Uint8)(128 + 127 * cos(hue - 2.0943951));
+      Uint8 blue = (Uint8)(128 + 127 * cos(hue - 4.1887902));
+      Uint8 alpha = (Uint8)((55.0 + 195.0 * depth) * fade * emphasis);
+      filledCircleRGBA(surface, (int)x, (int)y, dot_radius, red, green, blue, alpha);
+    }
+  }
+}
+
+
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
   EffectWindow window;
@@ -1554,8 +1582,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
       draw_demoscene_kaleidoscope(surface, phase, scale, fade);
     } else if (kind == 23) {
       draw_demoscene_fractal_tree_3d(surface, phase, scale, fade);
-    } else {
+    } else if (kind == 24) {
       draw_demoscene_icosahedron(surface, phase, scale, fade);
+    } else {
+      draw_demoscene_dot_tunnel(surface, phase, scale, fade);
     }
   }
 }
