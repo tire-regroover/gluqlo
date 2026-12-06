@@ -92,7 +92,7 @@ static bool rare_sky_accept(Uint32 slot, Uint32 seed) {
 }
 
 
-enum { ATMOSPHERE_KINDS = 4, DEMOSCENE_KINDS = 30, DEMOSCENE_LONG_DURATION = 28000 };
+enum { ATMOSPHERE_KINDS = 4, DEMOSCENE_KINDS = 31, DEMOSCENE_LONG_DURATION = 28000 };
 
 static int scheduled_visual_kind(Uint32 seed) {
   return (seed >> 16) % (ATMOSPHERE_KINDS + DEMOSCENE_KINDS);
@@ -1845,8 +1845,8 @@ static void draw_demoscene_vector_city(RenderTarget *surface, Uint32 phase, int 
   }
 }
 
-static double mandelbulb_distance(double cx, double cy, double cz, int *iteration_out,
-                                  double *angle_out) {
+static double mandelbulb_distance(double cx, double cy, double cz, int power,
+                                  int *iteration_out, double *angle_out) {
   double zx = 0.0, zy = 0.0, zz = 0.0, derivative = 1.0, radius = 0.0;
   const int iterations = 8;
   int iteration = 0;
@@ -1857,17 +1857,18 @@ static double mandelbulb_distance(double cx, double cy, double cz, int *iteratio
     double safe_radius = radius < 1e-8 ? 1e-8 : radius;
     double theta = acos(fmax(-1.0, fmin(1.0, zz / safe_radius)));
     double phi = atan2(zy, zx);
-    double radius_squared = radius * radius;
-    double radius_fourth = radius_squared * radius_squared;
-    double radius_seventh = radius_fourth * radius_squared * radius;
-    double radius_eighth = radius_seventh * radius;
-    derivative = 8.0 * radius_seventh * derivative + 1.0;
-    theta *= 8.0;
-    phi *= 8.0;
+    double radius_power_minus_one = 1.0;
+    for (int exponent = 1; exponent < power; exponent++) {
+      radius_power_minus_one *= radius;
+    }
+    double radius_power = radius_power_minus_one * radius;
+    derivative = power * radius_power_minus_one * derivative + 1.0;
+    theta *= power;
+    phi *= power;
     double sine = sin(theta);
-    zx = radius_eighth * sine * cos(phi) + cx;
-    zy = radius_eighth * sine * sin(phi) + cy;
-    zz = radius_eighth * cos(theta) + cz;
+    zx = radius_power * sine * cos(phi) + cx;
+    zy = radius_power * sine * sin(phi) + cy;
+    zz = radius_power * cos(theta) + cz;
   }
 
   *iteration_out = iteration;
@@ -1878,7 +1879,7 @@ static double mandelbulb_distance(double cx, double cy, double cz, int *iteratio
 
 
 static void draw_demoscene_mandelbulb(RenderTarget *surface, Uint32 phase, int scale,
-                                      double fade) {
+                                      double fade, int power, double zoom) {
   int columns = scale / 10;
   if (columns < 40) columns = 40;
   if (columns > 64) columns = 64;
@@ -1890,7 +1891,7 @@ static void draw_demoscene_mandelbulb(RenderTarget *surface, Uint32 phase, int s
   double time = phase / 26000.0;
   double rotation_y = 0.35 + time * 0.45;
   double rotation_x = -0.18 + sin(time * 0.8) * 0.22;
-  double camera_z = -3.1 + 0.18 * sin(time * SCENE_TAU);
+  double camera_z = -3.1 / zoom + 0.18 * sin(time * SCENE_TAU);
   double cos_y = cos(rotation_y), sin_y = sin(rotation_y);
   double cos_x = cos(rotation_x), sin_x = sin(rotation_x);
 
@@ -1899,9 +1900,9 @@ static void draw_demoscene_mandelbulb(RenderTarget *surface, Uint32 phase, int s
                    (Uint8)(22 * fade));
 
   for (int row = 0; row < rows; row++) {
-    double screen_y = 1.25 - 2.5 * (row + 0.5) / rows;
+    double screen_y = (1.25 - 2.5 * (row + 0.5) / rows) / zoom;
     for (int column = 0; column < columns; column++) {
-      double screen_x = (2.5 * (column + 0.5) / columns - 1.25) * aspect;
+      double screen_x = (2.5 * (column + 0.5) / columns - 1.25) * aspect / zoom;
       double direction_length = sqrt(screen_x * screen_x + screen_y * screen_y + 2.25);
       double dx = screen_x / direction_length;
       double dy = screen_y / direction_length;
@@ -1919,7 +1920,7 @@ static void draw_demoscene_mandelbulb(RenderTarget *surface, Uint32 phase, int s
         double rotated_z = -x * sin_y + z * cos_y;
         double fractal_y = y * cos_x - rotated_z * sin_x;
         double fractal_z = y * sin_x + rotated_z * cos_x;
-        double estimate = mandelbulb_distance(rotated_x, fractal_y, fractal_z,
+        double estimate = mandelbulb_distance(rotated_x, fractal_y, fractal_z, power,
                                               &hit_iteration, &hit_angle);
         if (estimate < 0.006) {
           hit_x = rotated_x;
@@ -2081,8 +2082,13 @@ void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale) {
     draw_demoscene_pinwheel(surface, phase, scale, fade);
   } else if (kind == 28) {
     draw_demoscene_vector_city(surface, phase, scale, fade, seed);
+  } else if (kind == 29) {
+    double zoom = 1.0 + 0.06 * sin(phase / 4000.0);
+    draw_demoscene_mandelbulb(surface, phase, scale, fade, 8, zoom);
   } else {
-    draw_demoscene_mandelbulb(surface, phase, scale, fade);
+    int power = 6 + 2 * ((phase / 9000) % 3);
+    double zoom = 1.08 + 0.18 * sin(phase / 4500.0);
+    draw_demoscene_mandelbulb(surface, phase, scale, fade, power, zoom);
   }
 }
 
