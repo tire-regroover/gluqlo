@@ -66,12 +66,13 @@ With Wayland, XScreenSaver is still being worked on to be compatible.  Otherwise
 Options: `-root` (fullscreen), `-noflip`, `-ampm`, `-leadingzero`, `-w`, `-h`, `-r WxH`, `-s SCALE`,
 `-anykeyclose`, `-effect NAME[:KIND]` and `-seed N`. Run `gluqlo -help` for the full list.
 
-The date uses your system's `LC_TIME` locale, PangoCairo shaping, and Fontconfig fallback. The bundled
-Chakra Petch Bold remains the primary face; regional fonts supply missing scripts. Install Noto core
-and CJK font packages for broad coverage. If no regional locale is configured (`C`/`POSIX`), the date
-uses the long English weekday-and-month format. If a configured locale has no matching glyphs, the
-date uses the language-independent `YYYY · MM · DD` format instead of displaying missing-glyph boxes.
-Set `GLUQLO_DATE_FONT=/path/to/font.ttf` to override the primary date font.
+The date uses your system's `LC_TIME` locale, converts its text encoding to UTF-8, and uses PangoCairo
+shaping with Fontconfig fallback. The bundled Chakra Petch Bold remains the primary face; regional
+fonts supply missing scripts. Install Noto core and CJK font packages for broad coverage. If no
+regional locale is configured (`C`/`POSIX`), the date uses the long English weekday-and-month format.
+If a configured locale has no matching glyphs, the date uses the language-independent
+`YYYY · MM · DD` format instead of displaying missing-glyph boxes. Set
+`GLUQLO_DATE_FONT=/path/to/font.ttf` to override the primary date font.
 
 ### Testing effects
 

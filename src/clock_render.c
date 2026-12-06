@@ -6,6 +6,7 @@
 #include <fontconfig/fontconfig.h>
 #include <pango/pangocairo.h>
 #include <ctype.h>
+#include <glib.h>
 #include <langinfo.h>
 #include <limits.h>
 #include <locale.h>
@@ -1054,17 +1055,36 @@ static SDL_Surface *render_localized_date(TTF_Font *font, const char *text, SDL_
   return render_pango_date_surface(font, text, color, max_width);
 }
 
-static bool format_localized_date(const struct tm *date, char *text, size_t text_size) {
-  const char *codeset = nl_langinfo(CODESET);
-  const char *locale_name = setlocale(LC_TIME, NULL);
-  if (!locale_name || !*locale_name) return false;
-  bool c_locale = !strcasecmp(locale_name, "C") || !strncasecmp(locale_name, "C.", 2) ||
-                  !strcasecmp(locale_name, "POSIX");
-  if (!c_locale &&
-      (!codeset || (strcasecmp(codeset, "UTF-8") != 0 && strcasecmp(codeset, "UTF8") != 0))) {
+static bool convert_locale_text_to_utf8(const char *source, const char *codeset, char *text,
+                                        size_t text_size) {
+  if (!source || !codeset || !*codeset || !text || text_size == 0) return false;
+
+  GError *error = NULL;
+  gsize bytes_written = 0;
+  gchar *utf8 = g_convert(source, -1, "UTF-8", codeset, NULL, &bytes_written, &error);
+  if (!utf8) {
+    fprintf(stderr, "Unable to convert date from %s to UTF-8: %s\n", codeset,
+            error ? error->message : "unknown conversion error");
+    if (error) g_error_free(error);
     return false;
   }
-  return strftime(text, text_size, "%A, %d %B %Y", date) > 0;
+  if (bytes_written >= text_size) {
+    fprintf(stderr, "Converted date exceeds the available output buffer\n");
+    g_free(utf8);
+    return false;
+  }
+
+  memcpy(text, utf8, bytes_written + 1);
+  g_free(utf8);
+  return true;
+}
+
+
+static bool format_localized_date(const struct tm *date, char *text, size_t text_size) {
+  const char *codeset = nl_langinfo(CODESET);
+  char locale_text[256];
+  if (strftime(locale_text, sizeof(locale_text), "%A, %d %B %Y", date) == 0) return false;
+  return convert_locale_text_to_utf8(locale_text, codeset, text, text_size);
 }
 
 

@@ -104,8 +104,21 @@ static bool test_c_locale_long_date(void) {
   return true;
 }
 
+static bool test_latin1_date_conversion(void) {
+  const char latin1_date[] = {'d', 'i', 'm', 'a', 'n', 'c', 'h', 'e', ' ', '6', ' ', 'd',
+                              (char)0xe9, 'c', 'e', 'm', 'b', 'r', 'e', ' ', '2', '0', '2',
+                              '6', '\0'};
+  char utf8_date[128];
+  if (!convert_locale_text_to_utf8(latin1_date, "ISO-8859-1", utf8_date, sizeof(utf8_date)) ||
+      strcmp(utf8_date, "dimanche 6 décembre 2026") != 0) {
+    fprintf(stderr, "ISO-8859-1 date text was not converted to UTF-8 correctly\n");
+    return false;
+  }
+  return true;
+}
+
 int main(void) {
-  if (!test_c_locale_long_date()) return 1;
+  if (!test_c_locale_long_date() || !test_latin1_date_conversion()) return 1;
   if (!SDL_Init(0) || !TTF_Init()) {
     fprintf(stderr, "Unable to initialize SDL_ttf: %s\n", SDL_GetError());
     return 1;
