@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 16 };
+enum { FULLSCREEN_KINDS = 17 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1095,6 +1095,52 @@ static void draw_demoscene_checker_floor(RenderTarget *surface, Uint32 phase, do
 }
 
 
+static void draw_demoscene_rotozoom(RenderTarget *surface, Uint32 phase, double fade) {
+  enum { COLS = 24, ROWS = 16, TILE_COUNT = COLS * ROWS };
+  SDL_Vertex vertices[TILE_COUNT * 4];
+  int indices[TILE_COUNT * 6];
+  double angle = phase / 3600.0;
+  double zoom = 0.82 + 0.28 * sin(phase / 2300.0);
+  double cs = cos(angle), sn = sin(angle);
+  int vertex = 0, index = 0;
+  SDL_SetRenderDrawBlendMode(surface->renderer, SDL_BLENDMODE_BLEND);
+
+  for (int row = 0; row < ROWS; row++) {
+    for (int col = 0; col < COLS; col++) {
+      double x0 = ((col / (double)COLS) - 0.5) * surface->w * 2.0 * zoom;
+      double x1 = (((col + 1.0) / COLS) - 0.5) * surface->w * 2.0 * zoom;
+      double y0 = ((row / (double)ROWS) - 0.5) * surface->h * 2.0 * zoom;
+      double y1 = (((row + 1.0) / ROWS) - 0.5) * surface->h * 2.0 * zoom;
+      double warp = sin(col * 0.31 + row * 0.23 + phase / 2100.0) * surface->h * 0.018;
+      double px[4] = {x0, x1, x0, x1};
+      double py[4] = {y0, y0, y1, y1};
+      bool bright = ((row + col) & 1) == 0;
+      float red = bright ? 0.9f : 0.12f;
+      float green = bright ? 0.16f : 0.58f;
+      float blue = bright ? 0.64f : 0.98f;
+      float alpha = (float)((bright ? 0.34 : 0.27) * fade);
+
+      for (int corner = 0; corner < 4; corner++) {
+        double x = px[corner];
+        double y = py[corner] + warp;
+        SDL_Vertex *v = &vertices[vertex++];
+        v->position = {(float)(surface->w * 0.5 + (x * cs - y * sn)),
+                       (float)(surface->h * 0.5 + (x * sn + y * cs))};
+        v->color = {red, green, blue, alpha};
+        v->tex_coord = {0.0f, 0.0f};
+      }
+      indices[index++] = vertex - 4;
+      indices[index++] = vertex - 3;
+      indices[index++] = vertex - 2;
+      indices[index++] = vertex - 3;
+      indices[index++] = vertex - 1;
+      indices[index++] = vertex - 2;
+    }
+  }
+  SDL_RenderGeometry(surface->renderer, NULL, vertices, vertex, indices, index);
+}
+
+
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
   EffectWindow window;
@@ -1163,8 +1209,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
     draw_demoscene_copper_bars(surface, phase, scale, fade);
   } else if (kind == 14) {
     draw_demoscene_vectorball(surface, phase, scale, fade);
-  } else {
+  } else if (kind == 15) {
     draw_demoscene_checker_floor(surface, phase, fade);
+  } else {
+    draw_demoscene_rotozoom(surface, phase, fade);
   }
 }
 
