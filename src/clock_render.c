@@ -462,37 +462,12 @@ static void draw_card_divider(RenderTarget *surface, SDL_Rect *background) {
 }
 
 
-static void draw_card_shadow(RenderTarget *surface, const SDL_Rect *background) {
-  if (!bg_texture) return;
-
-  int offset = background->w / 100;
-  if (offset < 2) offset = 2;
-  SDL_FRect shadow = {(float)(background->x + offset),
-                      (float)(background->y + offset * 2),
-                      (float)background->w, (float)background->h};
-
-  SDL_SetTextureColorMod(bg_texture, 90, 105, 145);
-  SDL_SetTextureAlphaMod(bg_texture, 24);
-  SDL_RenderTexture(surface->renderer, bg_texture, NULL, &shadow);
-
-  shadow.x += (float)offset;
-  shadow.y += (float)offset;
-  SDL_SetTextureAlphaMod(bg_texture, 44);
-  SDL_RenderTexture(surface->renderer, bg_texture, NULL, &shadow);
-
-  SDL_SetTextureColorMod(bg_texture, 255, 255, 255);
-  SDL_SetTextureAlphaMod(bg_texture, 255);
-}
-
-
 void render_digits(RenderTarget *surface, SDL_Rect *background, int card_idx, char digits[],
                    char prevdigits[], int maxsteps, int step) {
   bool is_h = surface->h < surface->w;
   int spc = (int)(is_h ? surface->h * .0125 : surface->w * .0125);
   SDL_FRect bg_dst = {(float)background->x, (float)background->y, (float)background->w,
                       (float)background->h};
-
-  draw_card_shadow(surface, background);
 
   if (step == maxsteps - 1) {
     if (!card_cache_tex[card_idx] || strcmp(card_cache_digits[card_idx], digits) != 0) {
