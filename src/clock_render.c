@@ -1057,9 +1057,11 @@ static SDL_Surface *render_localized_date(TTF_Font *font, const char *text, SDL_
 static bool format_localized_date(const struct tm *date, char *text, size_t text_size) {
   const char *codeset = nl_langinfo(CODESET);
   const char *locale_name = setlocale(LC_TIME, NULL);
-  if (!codeset || (strcasecmp(codeset, "UTF-8") != 0 && strcasecmp(codeset, "UTF8") != 0) ||
-      !locale_name || !*locale_name || !strcasecmp(locale_name, "C") ||
-      !strncasecmp(locale_name, "C.", 2) || !strcasecmp(locale_name, "POSIX")) {
+  if (!locale_name || !*locale_name) return false;
+  bool c_locale = !strcasecmp(locale_name, "C") || !strncasecmp(locale_name, "C.", 2) ||
+                  !strcasecmp(locale_name, "POSIX");
+  if (!c_locale &&
+      (!codeset || (strcasecmp(codeset, "UTF-8") != 0 && strcasecmp(codeset, "UTF8") != 0))) {
     return false;
   }
   return strftime(text, text_size, "%A, %d %B %Y", date) > 0;

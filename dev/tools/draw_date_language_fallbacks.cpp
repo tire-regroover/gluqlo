@@ -83,7 +83,29 @@ static bool draw_sdl_surface(cairo_t *cr, SDL_Surface *surface, double x, double
   return ok;
 }
 
+static bool test_c_locale_long_date(void) {
+  if (!setlocale(LC_TIME, "C")) {
+    fprintf(stderr, "Unable to select the C locale for the date-format check\n");
+    return false;
+  }
+
+  struct tm sample = {};
+  sample.tm_wday = 0;
+  sample.tm_mday = 6;
+  sample.tm_mon = 11;
+  sample.tm_year = 126;
+  char text[128];
+  text[0] = '\0';
+  if (!format_localized_date(&sample, text, sizeof(text)) ||
+      strcmp(text, "Sunday, 06 December 2026") != 0) {
+    fprintf(stderr, "C locale should produce a long English date; got: %s\n", text);
+    return false;
+  }
+  return true;
+}
+
 int main(void) {
+  if (!test_c_locale_long_date()) return 1;
   if (!SDL_Init(0) || !TTF_Init()) {
     fprintf(stderr, "Unable to initialize SDL_ttf: %s\n", SDL_GetError());
     return 1;
