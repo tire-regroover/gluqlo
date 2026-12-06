@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 26 };
+enum { FULLSCREEN_KINDS = 27 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1494,6 +1494,47 @@ static void draw_demoscene_dot_tunnel(RenderTarget *surface, Uint32 phase, int s
   }
 }
 
+static void draw_demoscene_particle_swarm(RenderTarget *surface, Uint32 phase, int scale,
+                                         double fade) {
+  const int particles = 180;
+  double time = phase / 2600.0;
+  double cx = surface->w * 0.5, cy = surface->h * 0.5;
+  const Uint8 colors[3][3] = {{72, 218, 255}, {255, 166, 83}, {202, 132, 255}};
+
+  for (int i = 0; i < particles; i++) {
+    int group = i % 3;
+    double group_phase = group * SCENE_TAU / 3.0;
+    double orbit = i * 2.39996323 + time * (0.72 + (i % 7) * 0.055);
+    double orbit_radius = 0.18 + 0.17 * (0.5 + 0.5 * sin(i * 0.37 + time * 1.6));
+    double center_angle = time * 0.34 + group_phase;
+    double center_x = cos(center_angle) * 0.48;
+    double center_y = sin(center_angle) * 0.22;
+    double center_z = sin(center_angle * 0.72) * 0.36;
+    double x = center_x + cos(orbit) * orbit_radius;
+    double y = center_y + sin(orbit) * orbit_radius * 0.72;
+    double z = center_z + sin(orbit * 2.0 + time * 0.55) * 0.22;
+    double old_orbit = orbit - 0.11;
+    double old_x = center_x + cos(old_orbit) * orbit_radius;
+    double old_y = center_y + sin(old_orbit) * orbit_radius * 0.72;
+    double old_z = center_z + sin(old_orbit * 2.0 + time * 0.55 - 0.12) * 0.22;
+    double perspective = 1.8 / (1.8 - z * 0.35);
+    double old_perspective = 1.8 / (1.8 - old_z * 0.35);
+    double px = cx + x * scale * 0.37 * perspective;
+    double py = cy + y * scale * 0.37 * perspective;
+    double old_px = cx + old_x * scale * 0.37 * old_perspective;
+    double old_py = cy + old_y * scale * 0.37 * old_perspective;
+    double emphasis = fullscreen_edge_emphasis(surface, scale, px, py);
+    Uint8 red = colors[group][0], green = colors[group][1], blue = colors[group][2];
+    Uint8 trail_alpha = (Uint8)((30.0 + 32.0 * (z + 0.6)) * fade * emphasis);
+    Uint8 particle_alpha = (Uint8)((85.0 + 120.0 * (z + 0.6)) * fade * emphasis);
+    int radius = 1 + (int)((z + 0.8) * scale / 700.0);
+
+    lineRGBA(surface, (int)old_px, (int)old_py, (int)px, (int)py,
+             red, green, blue, trail_alpha);
+    filledCircleRGBA(surface, (int)px, (int)py, radius, red, green, blue, particle_alpha);
+  }
+}
+
 
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
@@ -1584,8 +1625,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
       draw_demoscene_fractal_tree_3d(surface, phase, scale, fade);
     } else if (kind == 24) {
       draw_demoscene_icosahedron(surface, phase, scale, fade);
-    } else {
+    } else if (kind == 25) {
       draw_demoscene_dot_tunnel(surface, phase, scale, fade);
+    } else {
+      draw_demoscene_particle_swarm(surface, phase, scale, fade);
     }
   }
 }
