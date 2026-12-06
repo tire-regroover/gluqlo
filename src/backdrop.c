@@ -157,7 +157,8 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
                              weather.aurora * 12 + weather.sunshine * 33);
   boxRGBA(surface, 0, 0, surface->w - 1, surface->h - 1, (Uint8)tint_red, (Uint8)tint_green,
           (Uint8)tint_blue, tint_alpha);
-  render_fullscreen_event(surface, ticks, scale, &weather);
+  render_atmosphere_event(surface, ticks, scale, &weather);
+  render_demoscene_event(surface, ticks, scale);
   render_weather_effects(surface, ticks, &weather, scale);
   render_alien_weather(surface, ticks, scale);
   render_world_jump(surface, ticks, scale);

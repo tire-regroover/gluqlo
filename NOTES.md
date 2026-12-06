@@ -13,7 +13,8 @@ Review of `gluqlo.c` (~2450 lines) done before adding and fixing effects.
   Each frame it blits the cache, then draws the dynamic layers.
 - Draw order in `render_backdrop`:
   1. Season and weather tint.
-  2. `render_fullscreen_event`, `render_weather_effects`, `render_alien_weather`, `render_world_jump`.
+  2. `render_atmosphere_event`, `render_demoscene_event`, `render_weather_effects`,
+     `render_alien_weather`, `render_world_jump`.
   3. Sun, stars, birds.
   4. Fleet battle, background battle, flyby, dogfight, `render_rare_sky_event`, `render_long_scene`,
      `render_hill_event`.
@@ -25,19 +26,21 @@ Review of `gluqlo.c` (~2450 lines) done before adding and fixing effects.
 
 ## Fixed in the second pass
 
-- Effects no longer overlap: `GROUP_TAKEOVER` (world_jump > alien_weather > long_scene > fullscreen >
-  hill_event) and `GROUP_SKY` (fleet_battle > background_battle > rare_sky > dogfight > battle_flyby).
+- Effects no longer overlap: `GROUP_TAKEOVER` (world_jump > alien_weather > long_scene >
+  atmosphere/demoscene > hill_event) and `GROUP_SKY`
+  (fleet_battle > background_battle > rare_sky > dogfight > battle_flyby).
   The lower-priority effect skips the whole slot, so nothing pops in half way through.
-- `accept` predicates (`rare_sky_accept`, `fullscreen_accept`) make "quiet" slots really empty, so they
-  no longer block other effects. Frequencies are unchanged.
+- `accept` predicates (`rare_sky_accept`, `atmosphere_accept`, `demoscene_accept`) make "quiet" slots
+  really empty, so they no longer block other effects. The new atmosphere/demoscene split retains the
+  original shared schedule and frequency.
 - `render_rare_sky_event` is split: one `sky_event_NN()` per kind, a `sky_event_kinds[]` table and a
   `static_assert` that keeps `RARE_SKY_KINDS` in step with it.
 - Each launch starts at a different point of the season/weather/effect schedule (`scene_offset`).
   `-seed N` makes that reproducible; `-effect` starts at 0. `fleet_battle` no longer seeds from `time()`.
-- Aurora is one helper (`draw_aurora`), used by the weather and the fullscreen event.
+- Aurora is one helper (`draw_aurora`), used by the weather and the atmosphere event.
   Ground ridge heights come from `ridge_height()`.
-- `fullscreen` has 33 timed kinds: four ambient scene effects plus twenty-nine original demoscene-style
-  effects: plasma; star tunnel; vector torus; raster waves; perspective grid; amber oscilloscope;
+- `atmosphere` has four kinds (aurora, flash, eclipse, and solar flare). `demoscene` has 29 kinds:
+  plasma; star tunnel; vector torus; raster waves; perspective grid; amber oscilloscope;
   wireframe terrain; cube tunnel; data rain; copper bars; vectorball; checkerboard floor; rotozoom;
   fire; branching lightning; moire rings; double helix; particle starbursts; kaleidoscope; 3D fractal
   tree; icosahedron; dot tunnel; particle swarm; polar rose; glyph scroller; lens flare; spectral grid;
@@ -70,8 +73,9 @@ Review of `gluqlo.c` (~2450 lines) done before adding and fixing effects.
 - `rare_sky` has 139 kinds (23 classic + `sky_event_23..138`; the newer ones are in the work log); kinds 43-50 are hot air balloons, geese,
   meteor shower, triangle lights, skywriting loop, sky whale, storm cell and eclipse.
 - Unique visuals in total (kinds 0-22 of `rare_sky` are only 3 distinct classic visuals, so count those
-  as 3): 5 alien weather + 4 world jump + 5 long scene + 119 rare sky + 33 fullscreen + 4 foreground +
-  95 hill + 5 single-kind effects (screen fade, flyby, background battle, fleet battle, dogfight) = 270.
+  as 3): 5 alien weather + 4 world jump + 5 long scene + 119 rare sky + 4 atmosphere + 29 demoscene +
+  4 foreground + 95 hill + 5 single-kind effects (screen fade, flyby, background battle, fleet battle,
+  dogfight) = 270.
   Every kind was smoke-tested with `-effect NAME:KIND` (see `dev/tools/check_event.sh`), and sky kinds
   were also drawn mid-screen at full size with `dev/tools/draw_sky.sh`. The plant growth is
   `draw_hill_garden()`, used by `long_scene` kind 0.

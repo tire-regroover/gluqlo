@@ -92,12 +92,28 @@ static bool rare_sky_accept(Uint32 slot, Uint32 seed) {
 }
 
 
-static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
-  (void)slot;
+enum { ATMOSPHERE_KINDS = 4, DEMOSCENE_KINDS = 29 };
+
+static int scheduled_visual_kind(Uint32 seed) {
+  return (seed >> 16) % (ATMOSPHERE_KINDS + DEMOSCENE_KINDS);
+}
+
+
+static bool accepted_visual_slot(Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 33 };
+
+static bool atmosphere_accept(Uint32 slot, Uint32 seed) {
+  (void)slot;
+  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) < ATMOSPHERE_KINDS;
+}
+
+
+static bool demoscene_accept(Uint32 slot, Uint32 seed) {
+  (void)slot;
+  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= ATMOSPHERE_KINDS;
+}
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -108,10 +124,12 @@ static const EffectSpec EFFECT_WORLD_JUMP = {
 const EffectSpec EFFECT_LONG_SCENE = {
     "long_scene", 210000, 0,    5, false,          2246822519u, 72000, 28000, 8,
     true,         6000,   7000, 7, GROUP_TAKEOVER, 2,           NULL};
-static const EffectSpec EFFECT_FULLSCREEN = {
-    "fullscreen",     90000, 1, 0, false, 0, 6500, 4000, 9, true, 1300, 1200, FULLSCREEN_KINDS,
-    GROUP_TAKEOVER,   3,
-    fullscreen_accept};
+static const EffectSpec EFFECT_ATMOSPHERE = {
+    "atmosphere", 90000, 1, 0, false, 0, 6500, 4000, 9, true, 1300, 1200, ATMOSPHERE_KINDS,
+    GROUP_TAKEOVER, 3, atmosphere_accept};
+static const EffectSpec EFFECT_DEMOSCENE = {
+    "demoscene", 90000, 1, 0, false, 0, 6500, 4000, 9, true, 1300, 1200, DEMOSCENE_KINDS,
+    GROUP_TAKEOVER, 3, demoscene_accept};
 const EffectSpec EFFECT_FLEET_BATTLE = {"fleet_battle", 240000, 1,    6, false,     0, 60000, 0, 0,
                                         false,          1400,   2200, 6, GROUP_SKY, 0, NULL};
 const EffectSpec EFFECT_BACKGROUND_BATTLE = {
@@ -135,8 +153,9 @@ const EffectSpec EFFECT_SCREEN_FADE = {"screen_fade", 300000, 1,    4, false,   
 
 const EffectSpec *const effect_table[] = {
     &EFFECT_ALIEN_WEATHER,     &EFFECT_WORLD_JUMP,   &EFFECT_LONG_SCENE,  &EFFECT_RARE_SKY,
-    &EFFECT_FULLSCREEN,        &EFFECT_FOREGROUND,   &EFFECT_SCREEN_FADE, &EFFECT_BATTLE_FLYBY,
-    &EFFECT_BACKGROUND_BATTLE, &EFFECT_FLEET_BATTLE, &EFFECT_DOGFIGHT,    &EFFECT_HILL_EVENT};
+    &EFFECT_ATMOSPHERE,        &EFFECT_DEMOSCENE,    &EFFECT_FOREGROUND,  &EFFECT_SCREEN_FADE,
+    &EFFECT_BATTLE_FLYBY,      &EFFECT_BACKGROUND_BATTLE, &EFFECT_FLEET_BATTLE,
+    &EFFECT_DOGFIGHT,          &EFFECT_HILL_EVENT};
 const size_t effect_count = sizeof(effect_table) / sizeof(effect_table[0]);
 
 const EffectSpec *forced_effect = NULL;
@@ -1806,16 +1825,19 @@ static void draw_demoscene_vector_city(RenderTarget *surface, Uint32 phase, int 
 }
 
 
-void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
+void render_atmosphere_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
   EffectWindow window;
-  if (!effect_window(&EFFECT_FULLSCREEN, ticks, &window)) return;
+  if (!effect_window(&EFFECT_ATMOSPHERE, ticks, &window)) return;
   Uint32 seed = window.seed;
   Uint32 phase = window.phase;
   double fade = window.fade;
-  int kind = (seed >> 16) % FULLSCREEN_KINDS;
-  kind = effect_kind(&EFFECT_FULLSCREEN, kind);
-  if (kind < 0 || kind >= FULLSCREEN_KINDS) return;
+  int kind = scheduled_visual_kind(seed);
+  if (forced_effect == &EFFECT_ATMOSPHERE && forced_kind < 0) {
+    kind = (seed >> 16) % ATMOSPHERE_KINDS;
+  }
+  kind = effect_kind(&EFFECT_ATMOSPHERE, kind);
+  if (kind < 0 || kind >= ATMOSPHERE_KINDS) return;
   if (kind == 0) {
     boxRGBA(surface, 0, 0, surface->w - 1, surface->h - 1, 62, 94, 132, (Uint8)(10 * fade));
     // Top up to full strength without doubling up when the aurora weather is
@@ -1852,66 +1874,80 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
       int end_y = flare_y + (int)(sin(angle) * scale * 0.30);
       thickLineRGBA(surface, flare_x, flare_y, end_x, end_y, 1, 251, 174, 105, (Uint8)(18 * fade));
     }
-  } else if (kind == 4) {
+  }
+}
+
+
+void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_DEMOSCENE, ticks, &window)) return;
+  Uint32 seed = window.seed;
+  Uint32 phase = window.phase;
+  double fade = window.fade;
+  int kind = scheduled_visual_kind(seed) - ATMOSPHERE_KINDS;
+  if (forced_effect == &EFFECT_DEMOSCENE && forced_kind < 0) {
+    kind = (seed >> 16) % DEMOSCENE_KINDS;
+  }
+  kind = effect_kind(&EFFECT_DEMOSCENE, kind);
+  if (kind < 0 || kind >= DEMOSCENE_KINDS) return;
+  if (kind == 0) {
     draw_demoscene_plasma(surface, phase, scale, fade);
-  } else if (kind == 5) {
+  } else if (kind == 1) {
     draw_demoscene_star_tunnel(surface, phase, scale, fade, seed);
-  } else if (kind == 6) {
+  } else if (kind == 2) {
     draw_demoscene_torus(surface, phase, scale, fade);
-  } else if (kind == 7) {
+  } else if (kind == 3) {
     draw_demoscene_raster_waves(surface, phase, scale, fade);
-  } else if (kind == 8) {
+  } else if (kind == 4) {
     draw_demoscene_grid(surface, phase, scale, fade);
-  } else if (kind == 9) {
+  } else if (kind == 5) {
     draw_demoscene_scope(surface, phase, scale, fade);
-  } else if (kind == 10) {
+  } else if (kind == 6) {
     draw_demoscene_terrain(surface, phase, scale, fade);
-  } else if (kind == 11) {
+  } else if (kind == 7) {
     draw_demoscene_cube_tunnel(surface, phase, scale, fade);
-  } else if (kind == 12) {
+  } else if (kind == 8) {
     draw_demoscene_data_rain(surface, phase, scale, fade, seed);
-  } else if (kind == 13) {
+  } else if (kind == 9) {
     draw_demoscene_copper_bars(surface, phase, scale, fade);
-  } else if (kind == 14) {
+  } else if (kind == 10) {
     draw_demoscene_vectorball(surface, phase, scale, fade);
-  } else if (kind == 15) {
+  } else if (kind == 11) {
     draw_demoscene_checker_floor(surface, phase, fade);
-  } else if (kind == 16) {
+  } else if (kind == 12) {
     draw_demoscene_rotozoom(surface, phase, fade);
+  } else if (kind == 13) {
+    draw_demoscene_fire(surface, phase, scale, fade);
+  } else if (kind == 14) {
+    draw_demoscene_lightning(surface, phase, scale, fade, seed);
+  } else if (kind == 15) {
+    draw_demoscene_moire_rings(surface, phase, scale, fade);
+  } else if (kind == 16) {
+    draw_demoscene_helix(surface, phase, scale, fade);
+  } else if (kind == 17) {
+    draw_demoscene_starburst(surface, phase, scale, fade, seed);
+  } else if (kind == 18) {
+    draw_demoscene_kaleidoscope(surface, phase, scale, fade);
+  } else if (kind == 19) {
+    draw_demoscene_fractal_tree_3d(surface, phase, scale, fade);
+  } else if (kind == 20) {
+    draw_demoscene_icosahedron(surface, phase, scale, fade);
+  } else if (kind == 21) {
+    draw_demoscene_dot_tunnel(surface, phase, scale, fade);
+  } else if (kind == 22) {
+    draw_demoscene_particle_swarm(surface, phase, scale, fade);
+  } else if (kind == 23) {
+    draw_demoscene_polar_rose(surface, phase, scale, fade);
+  } else if (kind == 24) {
+    draw_demoscene_glyph_scroller(surface, phase, scale, fade);
+  } else if (kind == 25) {
+    draw_demoscene_lens_rings(surface, phase, scale, fade);
+  } else if (kind == 26) {
+    draw_demoscene_spectral_grid(surface, phase, scale, fade);
+  } else if (kind == 27) {
+    draw_demoscene_pinwheel(surface, phase, scale, fade);
   } else {
-    if (kind == 17) {
-      draw_demoscene_fire(surface, phase, scale, fade);
-    } else if (kind == 18) {
-      draw_demoscene_lightning(surface, phase, scale, fade, seed);
-    } else if (kind == 19) {
-      draw_demoscene_moire_rings(surface, phase, scale, fade);
-    } else if (kind == 20) {
-      draw_demoscene_helix(surface, phase, scale, fade);
-    } else if (kind == 21) {
-      draw_demoscene_starburst(surface, phase, scale, fade, seed);
-    } else if (kind == 22) {
-      draw_demoscene_kaleidoscope(surface, phase, scale, fade);
-    } else if (kind == 23) {
-      draw_demoscene_fractal_tree_3d(surface, phase, scale, fade);
-    } else if (kind == 24) {
-      draw_demoscene_icosahedron(surface, phase, scale, fade);
-    } else if (kind == 25) {
-      draw_demoscene_dot_tunnel(surface, phase, scale, fade);
-    } else if (kind == 26) {
-      draw_demoscene_particle_swarm(surface, phase, scale, fade);
-    } else if (kind == 27) {
-      draw_demoscene_polar_rose(surface, phase, scale, fade);
-    } else if (kind == 28) {
-      draw_demoscene_glyph_scroller(surface, phase, scale, fade);
-    } else if (kind == 29) {
-      draw_demoscene_lens_rings(surface, phase, scale, fade);
-    } else if (kind == 30) {
-      draw_demoscene_spectral_grid(surface, phase, scale, fade);
-    } else if (kind == 31) {
-      draw_demoscene_pinwheel(surface, phase, scale, fade);
-    } else {
-      draw_demoscene_vector_city(surface, phase, scale, fade, seed);
-    }
+    draw_demoscene_vector_city(surface, phase, scale, fade, seed);
   }
 }
 

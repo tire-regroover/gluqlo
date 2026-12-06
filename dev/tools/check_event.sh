@@ -11,7 +11,8 @@ kind=$2
 case $type in
 	sky) effect=rare_sky; delay=${3:-2};;
 	hill) effect=hill_event; delay=${3:-10};;
-	*) echo "usage: $0 sky|hill KIND [SECONDS]"; exit 2;;
+	atmosphere|demoscene) effect=$type; delay=${3:-2};;
+	*) echo "usage: $0 sky|hill|atmosphere|demoscene KIND [SECONDS]"; exit 2;;
 esac
 if make -s -C "$ROOT" 2>&1 | grep -E "error|warning"; then
 	echo "BUILD-PROBLEM"
