@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 29 };
+enum { FULLSCREEN_KINDS = 30 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1599,6 +1599,39 @@ static void draw_demoscene_glyph_scroller(RenderTarget *surface, Uint32 phase, i
   }
 }
 
+static void draw_demoscene_lens_rings(RenderTarget *surface, Uint32 phase, int scale,
+                                      double fade) {
+  const int ring_count = 10;
+  double time = phase / 3600.0;
+  int cx = surface->w * (0.5 + 0.18 * sin(time * 0.43));
+  int cy = surface->h * (0.5 + 0.12 * cos(time * 0.57));
+  int streak = scale * 0.32;
+
+  for (int ring = ring_count - 1; ring >= 0; ring--) {
+    double phase_offset = time * 0.7 + ring * 0.42;
+    int radius_x = (int)(scale * (0.1 + ring * 0.041) *
+                         (1.0 + 0.035 * sin(phase_offset)));
+    int radius_y = (int)(radius_x * (0.34 + 0.09 * cos(phase_offset * 0.8)));
+    int ring_x = cx + (int)(sin(phase_offset) * scale * 0.012);
+    int ring_y = cy + (int)(cos(phase_offset * 0.65) * scale * 0.009);
+    double emphasis = fullscreen_edge_emphasis(surface, scale, ring_x + radius_x, ring_y);
+    Uint8 red = (Uint8)(76 + ring * 13);
+    Uint8 green = (Uint8)(198 - ring * 7);
+    Uint8 blue = (Uint8)(255 - ring * 5);
+    Uint8 alpha = (Uint8)((112 + (ring_count - ring) * 7) * fade * emphasis);
+    ellipseRGBA(surface, ring_x, ring_y, radius_x, radius_y, red, green, blue, alpha);
+  }
+
+  thickLineRGBA(surface, cx - streak, cy, cx + streak, cy, 2, 170, 231, 255,
+                (Uint8)(62 * fade));
+  filledCircleRGBA(surface, cx, cy, scale / 24, 118, 208, 255, (Uint8)(85 * fade));
+  filledCircleRGBA(surface, cx, cy, scale / 68, 238, 251, 255, (Uint8)(220 * fade));
+  lineRGBA(surface, cx - scale / 28, cy - scale / 28, cx + scale / 28, cy + scale / 28,
+           223, 246, 255, (Uint8)(140 * fade));
+  lineRGBA(surface, cx - scale / 28, cy + scale / 28, cx + scale / 28, cy - scale / 28,
+           223, 246, 255, (Uint8)(140 * fade));
+}
+
 
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
@@ -1695,8 +1728,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
       draw_demoscene_particle_swarm(surface, phase, scale, fade);
     } else if (kind == 27) {
       draw_demoscene_polar_rose(surface, phase, scale, fade);
-    } else {
+    } else if (kind == 28) {
       draw_demoscene_glyph_scroller(surface, phase, scale, fade);
+    } else {
+      draw_demoscene_lens_rings(surface, phase, scale, fade);
     }
   }
 }
