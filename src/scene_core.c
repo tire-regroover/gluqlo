@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 22 };
+enum { FULLSCREEN_KINDS = 23 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -1321,6 +1321,50 @@ static void draw_demoscene_starburst(RenderTarget *surface, Uint32 phase, int sc
 }
 
 
+static void draw_demoscene_kaleidoscope(RenderTarget *surface, Uint32 phase, int scale,
+                                        double fade) {
+  enum { SECTORS = 16, BANDS = 5, TILES = SECTORS * BANDS };
+  SDL_Vertex vertices[TILES * 4];
+  int indices[TILES * 6];
+  int vertex = 0, index = 0;
+  double rotation = phase / 4300.0;
+  double cx = surface->w * 0.5, cy = surface->h * 0.5;
+  SDL_SetRenderDrawBlendMode(surface->renderer, SDL_BLENDMODE_BLEND);
+
+  for (int band = 0; band < BANDS; band++) {
+    double inner = scale * (0.08 + band * 0.09);
+    double outer = inner + scale * 0.09;
+    double twist = sin(phase / 1900.0 + band * 0.7) * 0.16;
+    for (int sector = 0; sector < SECTORS; sector++) {
+      double a0 = rotation + sector * SCENE_TAU / SECTORS;
+      double a1 = rotation + (sector + 1) * SCENE_TAU / SECTORS;
+      double x[4] = {cx + cos(a0) * inner, cx + cos(a1) * inner,
+                     cx + cos(a1 + twist) * outer, cx + cos(a0 + twist) * outer};
+      double y[4] = {cy + sin(a0) * inner, cy + sin(a1) * inner,
+                     cy + sin(a1 + twist) * outer, cy + sin(a0 + twist) * outer};
+      double hue = (sector / (double)SECTORS + band * 0.13 + phase / 9000.0) * SCENE_TAU;
+      float red = (float)(0.5 + 0.5 * cos(hue));
+      float green = (float)(0.5 + 0.5 * cos(hue - 2.0943951));
+      float blue = (float)(0.5 + 0.5 * cos(hue - 4.1887902));
+
+      for (int corner = 0; corner < 4; corner++) {
+        SDL_Vertex *v = &vertices[vertex++];
+        v->position = {(float)x[corner], (float)y[corner]};
+        v->color = {red, green, blue, (float)(0.48 * fade)};
+        v->tex_coord = {0.0f, 0.0f};
+      }
+      indices[index++] = vertex - 4;
+      indices[index++] = vertex - 3;
+      indices[index++] = vertex - 2;
+      indices[index++] = vertex - 4;
+      indices[index++] = vertex - 2;
+      indices[index++] = vertex - 1;
+    }
+  }
+  SDL_RenderGeometry(surface->renderer, NULL, vertices, vertex, indices, index);
+}
+
+
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
   EffectWindow window;
@@ -1402,8 +1446,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
       draw_demoscene_moire_rings(surface, phase, scale, fade);
     } else if (kind == 20) {
       draw_demoscene_helix(surface, phase, scale, fade);
-    } else {
+    } else if (kind == 21) {
       draw_demoscene_starburst(surface, phase, scale, fade, seed);
+    } else {
+      draw_demoscene_kaleidoscope(surface, phase, scale, fade);
     }
   }
 }
