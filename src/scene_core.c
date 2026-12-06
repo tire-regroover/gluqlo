@@ -92,7 +92,7 @@ static bool rare_sky_accept(Uint32 slot, Uint32 seed) {
 }
 
 
-enum { ATMOSPHERE_KINDS = 4, DEMOSCENE_KINDS = 29 };
+enum { ATMOSPHERE_KINDS = 4, DEMOSCENE_KINDS = 30, DEMOSCENE_LONG_DURATION = 28000 };
 
 static int scheduled_visual_kind(Uint32 seed) {
   return (seed >> 16) % (ATMOSPHERE_KINDS + DEMOSCENE_KINDS);
@@ -210,9 +210,30 @@ int effect_kind(const EffectSpec *spec, int kind) {
 }
 
 
+static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool forced) {
+  if (spec != &EFFECT_DEMOSCENE) return spec->duration;
+  if (forced && forced_kind < 0) return DEMOSCENE_LONG_DURATION;
+
+  int kind = forced ? forced_kind : scheduled_visual_kind(seed) - ATMOSPHERE_KINDS;
+  switch (kind) {
+    case 29:
+    case 30:
+    case 31:
+    case 33:
+    case 41:
+    case 42:
+    case 45:
+    case 47:
+      return DEMOSCENE_LONG_DURATION;
+    default:
+      return spec->duration;
+  }
+}
+
+
 // Slot length used by -effect NAME: back to back with a short pause.
 static Uint32 effect_cycle(const EffectSpec *spec, bool forced) {
-  return forced ? spec->duration + spec->jitter + 3000 : spec->cycle;
+  return forced ? effect_base_duration(spec, 0, true) + spec->jitter + 3000 : spec->cycle;
 }
 
 
@@ -230,7 +251,7 @@ static bool effect_run(const EffectSpec *spec, Uint32 slot, bool forced, EffectR
   if (!forced && spec->gate && spec->gate_after_mix && seed % spec->gate != 0) return false;
   if (!forced && spec->accept && !spec->accept(slot, seed)) return false;
 
-  Uint32 duration = spec->duration;
+  Uint32 duration = effect_base_duration(spec, seed, forced);
   if (spec->jitter) duration += (seed >> spec->jitter_shift) % spec->jitter;
   Uint32 start = 0;
   if (!forced && spec->random_start && cycle > duration) {
@@ -1824,6 +1845,118 @@ static void draw_demoscene_vector_city(RenderTarget *surface, Uint32 phase, int 
   }
 }
 
+static double mandelbulb_distance(double cx, double cy, double cz, int *iteration_out,
+                                  double *angle_out) {
+  double zx = 0.0, zy = 0.0, zz = 0.0, derivative = 1.0, radius = 0.0;
+  const int iterations = 8;
+  int iteration = 0;
+
+  for (; iteration < iterations; iteration++) {
+    radius = sqrt(zx * zx + zy * zy + zz * zz);
+    if (radius > 2.0) break;
+    double safe_radius = radius < 1e-8 ? 1e-8 : radius;
+    double theta = acos(fmax(-1.0, fmin(1.0, zz / safe_radius)));
+    double phi = atan2(zy, zx);
+    double radius_squared = radius * radius;
+    double radius_fourth = radius_squared * radius_squared;
+    double radius_seventh = radius_fourth * radius_squared * radius;
+    double radius_eighth = radius_seventh * radius;
+    derivative = 8.0 * radius_seventh * derivative + 1.0;
+    theta *= 8.0;
+    phi *= 8.0;
+    double sine = sin(theta);
+    zx = radius_eighth * sine * cos(phi) + cx;
+    zy = radius_eighth * sine * sin(phi) + cy;
+    zz = radius_eighth * cos(theta) + cz;
+  }
+
+  *iteration_out = iteration;
+  *angle_out = atan2(zy, zx);
+  if (iteration == iterations) return 0.0;
+  return 0.5 * log(fmax(radius, 1e-8)) * radius / derivative;
+}
+
+
+static void draw_demoscene_mandelbulb(RenderTarget *surface, Uint32 phase, int scale,
+                                      double fade) {
+  int columns = scale / 10;
+  if (columns < 40) columns = 40;
+  if (columns > 64) columns = 64;
+  int rows = columns * surface->h / surface->w;
+  if (rows < 30) rows = 30;
+  int block_w = (surface->w + columns - 1) / columns;
+  int block_h = (surface->h + rows - 1) / rows;
+  double aspect = surface->w / (double)surface->h;
+  double time = phase / 26000.0;
+  double rotation_y = 0.35 + time * 0.45;
+  double rotation_x = -0.18 + sin(time * 0.8) * 0.22;
+  double camera_z = -3.1 + 0.18 * sin(time * SCENE_TAU);
+  double cos_y = cos(rotation_y), sin_y = sin(rotation_y);
+  double cos_x = cos(rotation_x), sin_x = sin(rotation_x);
+
+  boxRGBA(surface, 0, 0, surface->w - 1, surface->h - 1, 5, 9, 20, (Uint8)(24 * fade));
+  filledCircleRGBA(surface, surface->w / 2, surface->h / 2, scale / 3, 32, 90, 142,
+                   (Uint8)(22 * fade));
+
+  for (int row = 0; row < rows; row++) {
+    double screen_y = 1.25 - 2.5 * (row + 0.5) / rows;
+    for (int column = 0; column < columns; column++) {
+      double screen_x = (2.5 * (column + 0.5) / columns - 1.25) * aspect;
+      double direction_length = sqrt(screen_x * screen_x + screen_y * screen_y + 2.25);
+      double dx = screen_x / direction_length;
+      double dy = screen_y / direction_length;
+      double dz = 1.5 / direction_length;
+      double distance_along_ray = 0.0;
+      double hit_x = 0.0, hit_y = 0.0, hit_z = 0.0, hit_angle = 0.0;
+      int hit_iteration = 0;
+      bool hit = false;
+
+      for (int step = 0; step < 26; step++) {
+        double x = dx * distance_along_ray;
+        double y = dy * distance_along_ray;
+        double z = camera_z + dz * distance_along_ray;
+        double rotated_x = x * cos_y + z * sin_y;
+        double rotated_z = -x * sin_y + z * cos_y;
+        double fractal_y = y * cos_x - rotated_z * sin_x;
+        double fractal_z = y * sin_x + rotated_z * cos_x;
+        double estimate = mandelbulb_distance(rotated_x, fractal_y, fractal_z,
+                                              &hit_iteration, &hit_angle);
+        if (estimate < 0.006) {
+          hit_x = rotated_x;
+          hit_y = fractal_y;
+          hit_z = fractal_z;
+          hit = true;
+          break;
+        }
+        distance_along_ray += fmax(estimate * 0.68, 0.012);
+        if (distance_along_ray > 6.0) break;
+      }
+
+      if (!hit) continue;
+      double normal_length = sqrt(hit_x * hit_x + hit_y * hit_y + hit_z * hit_z);
+      double lighting = 0.32;
+      if (normal_length > 0.0) {
+        lighting += 0.68 * fmax(0.0, (0.45 * hit_x - 0.55 * hit_y - 0.7 * hit_z) /
+                                        normal_length);
+      }
+      double spiral = 0.5 + 0.5 * sin(hit_angle * 4.0 + hit_iteration * 0.7 + phase / 4100.0);
+      double brightness = 0.32 + 0.68 * lighting;
+      Uint8 red = (Uint8)(13 + 49 * spiral * brightness);
+      Uint8 green = (Uint8)(64 + 177 * brightness + 14 * spiral);
+      Uint8 blue = (Uint8)(20 + 48 * brightness + 13 * (1.0 - spiral));
+      int x = column * block_w, y = row * block_h;
+      int right = x + block_w - 1;
+      int bottom = y + block_h - 1;
+      if (right >= surface->w) right = surface->w - 1;
+      if (bottom >= surface->h) bottom = surface->h - 1;
+      double emphasis = fullscreen_edge_emphasis(surface, scale, x + block_w * 0.5,
+                                                  y + block_h * 0.5);
+      Uint8 alpha = (Uint8)((155 + 75 * lighting) * fade * emphasis);
+      boxRGBA(surface, x, y, right, bottom, red, green, blue, alpha);
+    }
+  }
+}
+
 
 void render_atmosphere_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
@@ -1946,8 +2079,10 @@ void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale) {
     draw_demoscene_spectral_grid(surface, phase, scale, fade);
   } else if (kind == 27) {
     draw_demoscene_pinwheel(surface, phase, scale, fade);
-  } else {
+  } else if (kind == 28) {
     draw_demoscene_vector_city(surface, phase, scale, fade, seed);
+  } else {
+    draw_demoscene_mandelbulb(surface, phase, scale, fade);
   }
 }
 
