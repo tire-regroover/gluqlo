@@ -97,7 +97,7 @@ static bool fullscreen_accept(Uint32 slot, Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
-enum { FULLSCREEN_KINDS = 13 };
+enum { FULLSCREEN_KINDS = 14 };
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
@@ -996,6 +996,30 @@ static void draw_demoscene_data_rain(RenderTarget *surface, Uint32 phase, int sc
 }
 
 
+static void draw_demoscene_copper_bars(RenderTarget *surface, Uint32 phase, int scale,
+                                       double fade) {
+  static const Uint8 colors[4][3] = {
+      {122, 24, 45}, {230, 57, 34}, {255, 139, 42}, {255, 228, 145}};
+  int stripe_gap = scale / 180;
+  if (stripe_gap < 2) stripe_gap = 2;
+  double time = phase / 1700.0;
+
+  for (int band = 0; band < 6; band++) {
+    double center = surface->h * (0.13 + band * 0.145) +
+                    sin(time + band * 0.72) * scale * 0.032;
+    for (int stripe = -3; stripe <= 3; stripe++) {
+      int layer = stripe < 0 ? -stripe : stripe;
+      double emphasis = fullscreen_edge_emphasis(surface, scale, surface->w * 0.5,
+                                                  center + stripe * stripe_gap);
+      Uint8 alpha = (Uint8)((layer == 0 ? 205.0 : 155.0 - layer * 24.0) * fade * emphasis);
+      const Uint8 *color = colors[3 - layer];
+      int y = (int)center + stripe * stripe_gap;
+      lineRGBA(surface, 0, y, surface->w, y, color[0], color[1], color[2], alpha);
+    }
+  }
+}
+
+
 void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather) {
   EffectWindow window;
@@ -1058,8 +1082,10 @@ void render_fullscreen_event(RenderTarget *surface, Uint32 ticks, int scale,
     draw_demoscene_terrain(surface, phase, scale, fade);
   } else if (kind == 11) {
     draw_demoscene_cube_tunnel(surface, phase, scale, fade);
-  } else {
+  } else if (kind == 12) {
     draw_demoscene_data_rain(surface, phase, scale, fade, seed);
+  } else {
+    draw_demoscene_copper_bars(surface, phase, scale, fade);
   }
 }
 

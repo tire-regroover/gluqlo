@@ -84,10 +84,12 @@ Scenery events normally appear at random times. To see one right away, run only 
     $ gluqlo -effect fullscreen:5  # try the star tunnel
     $ gluqlo -effect fullscreen:9  # try the amber oscilloscope
     $ gluqlo -effect fullscreen:12 # try the green data rain
+    $ gluqlo -effect fullscreen:13 # try the copper bars
     $ gluqlo -seed 42              # start the scenery at a reproducible point
 
-`fullscreen` kinds 4–12 include plasma, a star tunnel, vector torus, raster waves, a perspective
-grid, amber oscilloscope traces, blue wireframe terrain, an ice-cyan cube tunnel, and green data rain.
+`fullscreen` kinds 4–13 include plasma, a star tunnel, vector torus, raster waves, a perspective
+grid, amber oscilloscope traces, blue wireframe terrain, an ice-cyan cube tunnel, green data rain,
+and animated copper bars.
 Their focused palettes avoid cycling through the whole rainbow. They scale to the viewport and work
 in both windowed and fullscreen modes.
 
