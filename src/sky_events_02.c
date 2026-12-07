@@ -3311,6 +3311,138 @@ static void sky_event_299(const SkyEvent *event) {
 }
 
 
+// A poised silhouette floats above a bright, rhythmic stairway.
+static void sky_event_300(const SkyEvent *event) {
+  SKY_EVENT_UNPACK(event);
+  const int steps = 9;
+  double u = scale * 0.028;
+  if (u < 8.0) u = 8.0;
+  double run = u * 2.2, rise = u * 0.4;
+  double baseline = y + u * 2.0;
+  if (baseline > surface->h * 0.18) baseline = surface->h * 0.18;
+  double start_x = x - direction * steps * run * 0.5;
+  double stair_width = u * 0.3;
+  int stair_px = (int)stair_width;
+  if (stair_px < 3) stair_px = 3;
+  alpha = weapon_alpha(245.0 * fade);
+
+  for (int i = 0; i < steps; i++) {
+    double x1 = start_x + direction * i * run;
+    double x2 = x1 + direction * run;
+    double level = baseline - i * rise;
+    double glow = 0.58 + 0.42 * sin(phase / 520.0 - i * 0.55);
+    thickLineRGBA(surface, (int)x1, (int)level, (int)x2, (int)level, stair_px + 3, 18, 22, 24,
+                  alpha);
+    thickLineRGBA(surface, (int)x1, (int)(level - u * 0.08), (int)x2, (int)(level - u * 0.08),
+                  stair_px, 155, 224, 103, weapon_alpha(245.0 * glow * fade));
+    if (i + 1 < steps) {
+      double next_level = level - rise;
+      thickLineRGBA(surface, (int)x2, (int)level, (int)x2, (int)next_level, stair_px + 3, 18, 22,
+                    24, alpha);
+      thickLineRGBA(surface, (int)(x2 - direction * u * 0.08), (int)level,
+                    (int)(x2 - direction * u * 0.08), (int)next_level, stair_px, 155, 224, 103,
+                    weapon_alpha(245.0 * glow * fade));
+    }
+  }
+
+  int middle_step = steps / 2;
+  double step_y = baseline - middle_step * rise;
+  double bob = sin(phase / 650.0) * u * 0.12;
+  double foot_y = step_y - u * 0.72 + bob;
+  double head_x = x + direction * u * 0.12;
+  double head_y = foot_y - u * 2.8;
+  double shoulder_y = foot_y - u * 2.35;
+  double hip_y = foot_y - u * 1.05;
+  int edge = (int)(u * 0.38);
+  int stroke = (int)(u * 0.27);
+  if (edge < 4) edge = 4;
+  if (stroke < 2) stroke = 2;
+  Uint8 figure_alpha = weapon_alpha(245.0 * fade);
+
+  weapon_glow(surface, x, shoulder_y, 5.0, (const Uint8[]){210, 193, 151}, 60.0 * fade);
+  thickLineRGBA(surface, (int)(x - direction * u * 0.65), (int)(shoulder_y + u * 0.08),
+                (int)(x - direction * u * 1.05), (int)(shoulder_y - u * 0.35), edge, 155, 224, 103,
+                alpha);
+  thickLineRGBA(surface, (int)(x - direction * u * 1.05), (int)(shoulder_y - u * 0.35),
+                (int)(x - direction * u * 1.5), (int)(shoulder_y - u * 0.95 - bob), edge, 155, 224,
+                103, alpha);
+  thickLineRGBA(surface, (int)(x + direction * u * 0.65), (int)(shoulder_y + u * 0.08),
+                (int)(x + direction * u * 1.0), (int)(shoulder_y - u * 0.12), edge, 155, 224, 103,
+                alpha);
+  thickLineRGBA(surface, (int)(x + direction * u * 1.0), (int)(shoulder_y - u * 0.12),
+                (int)(x + direction * u * 1.48), (int)(shoulder_y + u * 0.48), edge, 155, 224, 103,
+                alpha);
+  thickLineRGBA(surface, (int)(x - direction * u * 0.12), (int)hip_y,
+                (int)(x - direction * u * 0.65), (int)(foot_y - u * 0.35), edge, 155, 224, 103,
+                alpha);
+  thickLineRGBA(surface, (int)(x - direction * u * 0.65), (int)(foot_y - u * 0.35),
+                (int)(x - direction * u * 1.12), (int)foot_y, edge, 155, 224, 103, alpha);
+  thickLineRGBA(surface, (int)(x + direction * u * 0.12), (int)hip_y,
+                (int)(x + direction * u * 0.67), (int)(foot_y - u * 0.78), edge, 155, 224, 103,
+                alpha);
+  thickLineRGBA(surface, (int)(x + direction * u * 0.67), (int)(foot_y - u * 0.78),
+                (int)(x + direction * u * 1.12), (int)(foot_y - u * 0.12), edge, 155, 224, 103,
+                alpha);
+
+  filledTrigonRGBA(surface, (int)(x - direction * u * 0.8), (int)shoulder_y,
+                   (int)(x + direction * u * 0.72), (int)(shoulder_y + u * 0.12),
+                   (int)(x + direction * u * 0.35), (int)hip_y, 155, 224, 103, alpha);
+  filledTrigonRGBA(surface, (int)(x - direction * u * 0.8), (int)shoulder_y,
+                   (int)(x + direction * u * 0.35), (int)hip_y, (int)(x - direction * u * 0.35),
+                   (int)hip_y, 155, 224, 103, alpha);
+  filledTrigonRGBA(surface, (int)(x - direction * u * 0.67), (int)(shoulder_y + u * 0.06),
+                   (int)(x + direction * u * 0.6), (int)(shoulder_y + u * 0.16),
+                   (int)(x + direction * u * 0.28), (int)(hip_y - u * 0.04), 233, 221, 186,
+                   figure_alpha);
+  filledTrigonRGBA(surface, (int)(x - direction * u * 0.67), (int)(shoulder_y + u * 0.06),
+                   (int)(x + direction * u * 0.28), (int)(hip_y - u * 0.04),
+                   (int)(x - direction * u * 0.28), (int)(hip_y - u * 0.04), 233, 221, 186,
+                   figure_alpha);
+
+  thickLineRGBA(surface, (int)(x - direction * u * 0.65), (int)(shoulder_y + u * 0.08),
+                (int)(x - direction * u * 1.05), (int)(shoulder_y - u * 0.35), stroke, 233, 221,
+                186, figure_alpha);
+  thickLineRGBA(surface, (int)(x - direction * u * 1.05), (int)(shoulder_y - u * 0.35),
+                (int)(x - direction * u * 1.5), (int)(shoulder_y - u * 0.95 - bob), stroke, 233,
+                221, 186, figure_alpha);
+  thickLineRGBA(surface, (int)(x + direction * u * 0.65), (int)(shoulder_y + u * 0.08),
+                (int)(x + direction * u * 1.0), (int)(shoulder_y - u * 0.12), stroke, 233, 221, 186,
+                figure_alpha);
+  thickLineRGBA(surface, (int)(x + direction * u * 1.0), (int)(shoulder_y - u * 0.12),
+                (int)(x + direction * u * 1.48), (int)(shoulder_y + u * 0.48), stroke, 233, 221,
+                186, figure_alpha);
+  thickLineRGBA(surface, (int)(x - direction * u * 0.12), (int)hip_y,
+                (int)(x - direction * u * 0.65), (int)(foot_y - u * 0.35), stroke, 233, 221, 186,
+                figure_alpha);
+  thickLineRGBA(surface, (int)(x - direction * u * 0.65), (int)(foot_y - u * 0.35),
+                (int)(x - direction * u * 1.12), (int)foot_y, stroke, 233, 221, 186, figure_alpha);
+  thickLineRGBA(surface, (int)(x + direction * u * 0.12), (int)hip_y,
+                (int)(x + direction * u * 0.67), (int)(foot_y - u * 0.78), stroke, 233, 221, 186,
+                figure_alpha);
+  thickLineRGBA(surface, (int)(x + direction * u * 0.67), (int)(foot_y - u * 0.78),
+                (int)(x + direction * u * 1.12), (int)(foot_y - u * 0.12), stroke, 233, 221, 186,
+                figure_alpha);
+
+  filledTrigonRGBA(surface, (int)(x - direction * u * 0.34), (int)hip_y,
+                   (int)(x + direction * u * 0.34), (int)hip_y, (int)(x + direction * u * 0.78),
+                   (int)(foot_y - u * 0.12), 155, 224, 103, alpha);
+  filledTrigonRGBA(surface, (int)(x - direction * u * 0.34), (int)hip_y,
+                   (int)(x + direction * u * 0.78), (int)(foot_y - u * 0.12),
+                   (int)(x - direction * u * 0.75), (int)(foot_y - u * 0.25), 155, 224, 103, alpha);
+  filledTrigonRGBA(surface, (int)(x - direction * u * 0.24), (int)(hip_y - u * 0.02),
+                   (int)(x + direction * u * 0.24), (int)(hip_y - u * 0.02),
+                   (int)(x + direction * u * 0.63), (int)(foot_y - u * 0.2), 233, 221, 186,
+                   figure_alpha);
+  filledTrigonRGBA(surface, (int)(x - direction * u * 0.24), (int)(hip_y - u * 0.02),
+                   (int)(x + direction * u * 0.63), (int)(foot_y - u * 0.2),
+                   (int)(x - direction * u * 0.6), (int)(foot_y - u * 0.3), 233, 221, 186,
+                   figure_alpha);
+
+  filledCircleRGBA(surface, (int)head_x, (int)head_y, (int)(u * 0.48), 155, 224, 103, alpha);
+  filledCircleRGBA(surface, (int)head_x, (int)head_y, (int)(u * 0.38), 233, 221, 186, figure_alpha);
+}
+
+
 // NEW_SKY_EVENTS_ABOVE (new sky_event_NN() functions go above this line)
 
 #define SKY_CLASSIC_VARIANTS 3
@@ -3401,7 +3533,7 @@ void (*const sky_event_kinds[])(const SkyEvent *) = {
     sky_event_281, sky_event_282, sky_event_283, sky_event_284, sky_event_285, sky_event_286,
     sky_event_287, sky_event_288, sky_event_289, sky_event_290, sky_event_291, sky_event_292,
     sky_event_293, sky_event_294, sky_event_295, sky_event_296, sky_event_297, sky_event_298,
-    sky_event_299,
+    sky_event_299, sky_event_300,
     // NEW_SKY_KINDS_ABOVE
 };
 static_assert(RARE_SKY_CLASSIC_KINDS + sizeof(sky_event_kinds) / sizeof(sky_event_kinds[0]) ==

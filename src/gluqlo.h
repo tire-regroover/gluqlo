@@ -12,9 +12,9 @@
 #include <string.h>
 #include <time.h>
 
-#define RARE_SKY_KINDS 300
+#define RARE_SKY_KINDS 301
 #define RARE_SKY_CLASSIC_KINDS 23  // kinds below this use the four classic sky objects
-#define HILL_EVENT_KINDS 300       // things that happen on the hills (see render_hill_event)
+#define HILL_EVENT_KINDS 301       // things that happen on the hills (see render_hill_event)
 #define SCENE_PI 3.14159265359
 #define SCENE_TAU 6.28318530718
 

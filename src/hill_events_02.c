@@ -4991,6 +4991,138 @@ static void hill_celestial_archway(const HillEvent *event) {
 }
 
 
+// A quiet, poised silhouette hangs above a stairway traced in vivid green.
+static void hill_bass_session(const HillEvent *event) {
+  RenderTarget *surface = event->surface;
+  double s = event->scale;
+  double cx = surface->w * (event->direction > 0 ? 0.11 : 0.89);
+  double ground = hill_ground(event, cx);
+  double u = s * 0.036;
+  if (u < 12.0) u = 12.0;
+  const int steps = 7;
+  double run = u * 1.65, rise = u * 0.38;
+  double baseline = ground + u * 0.6;
+  double start_x = cx - event->direction * steps * run * 0.5;
+  int stair_px = (int)(u * 0.3);
+  if (stair_px < 4) stair_px = 4;
+  Uint8 alpha = weapon_alpha(245.0 * event->fade);
+
+  for (int i = 0; i < steps; i++) {
+    double x1 = start_x + event->direction * i * run;
+    double x2 = x1 + event->direction * run;
+    double level = baseline - i * rise;
+    thickLineRGBA(surface, (int)x1, (int)level, (int)x2, (int)level, stair_px + 4, 17, 20, 23,
+                  alpha);
+    thickLineRGBA(surface, (int)x1, (int)(level - u * 0.08), (int)x2, (int)(level - u * 0.08),
+                  stair_px, 155, 224, 103, alpha);
+    if (i + 1 < steps) {
+      double next_level = level - rise;
+      thickLineRGBA(surface, (int)x2, (int)level, (int)x2, (int)next_level, stair_px + 4, 17, 20,
+                    23, alpha);
+      thickLineRGBA(surface, (int)(x2 - event->direction * u * 0.08), (int)level,
+                    (int)(x2 - event->direction * u * 0.08), (int)next_level, stair_px, 155, 224,
+                    103, alpha);
+    }
+  }
+
+  double step_y = baseline - (steps / 2) * rise;
+  double foot_y = step_y - u * 0.72;
+  double head_x = cx + event->direction * u * 0.12;
+  double head_y = foot_y - u * 3.05;
+  double shoulder_y = foot_y - u * 2.35;
+  double hip_y = foot_y - u * 1.05;
+  int edge = (int)(u * 0.38);
+  int stroke = (int)(u * 0.27);
+  if (edge < 4) edge = 4;
+  if (stroke < 2) stroke = 2;
+  Uint8 figure_alpha = weapon_alpha(245.0 * event->fade);
+
+  thickLineRGBA(surface, (int)(cx - event->direction * u * 0.65), (int)(shoulder_y + u * 0.08),
+                (int)(cx - event->direction * u * 1.05), (int)(shoulder_y - u * 0.35), edge, 155,
+                224, 103, alpha);
+  thickLineRGBA(surface, (int)(cx - event->direction * u * 1.05), (int)(shoulder_y - u * 0.35),
+                (int)(cx - event->direction * u * 1.5), (int)(shoulder_y - u * 1.25), edge, 155,
+                224, 103, alpha);
+  thickLineRGBA(surface, (int)(cx + event->direction * u * 0.65), (int)(shoulder_y + u * 0.08),
+                (int)(cx + event->direction * u * 1.0), (int)(shoulder_y - u * 0.12), edge, 155,
+                224, 103, alpha);
+  thickLineRGBA(surface, (int)(cx + event->direction * u * 1.0), (int)(shoulder_y - u * 0.12),
+                (int)(cx + event->direction * u * 1.48), (int)(shoulder_y + u * 0.48), edge, 155,
+                224, 103, alpha);
+  thickLineRGBA(surface, (int)(cx - event->direction * u * 0.12), (int)hip_y,
+                (int)(cx - event->direction * u * 0.65), (int)(foot_y - u * 0.35), edge, 155, 224,
+                103, alpha);
+  thickLineRGBA(surface, (int)(cx - event->direction * u * 0.65), (int)(foot_y - u * 0.35),
+                (int)(cx - event->direction * u * 1.12), (int)foot_y, edge, 155, 224, 103, alpha);
+  thickLineRGBA(surface, (int)(cx + event->direction * u * 0.12), (int)hip_y,
+                (int)(cx + event->direction * u * 0.67), (int)(foot_y - u * 0.78), edge, 155, 224,
+                103, alpha);
+  thickLineRGBA(surface, (int)(cx + event->direction * u * 0.67), (int)(foot_y - u * 0.78),
+                (int)(cx + event->direction * u * 1.12), (int)(foot_y - u * 0.12), edge, 155, 224,
+                103, alpha);
+
+  filledTrigonRGBA(surface, (int)(cx - event->direction * u * 0.8), (int)shoulder_y,
+                   (int)(cx + event->direction * u * 0.72), (int)(shoulder_y + u * 0.12),
+                   (int)(cx + event->direction * u * 0.35), (int)hip_y, 155, 224, 103, alpha);
+  filledTrigonRGBA(surface, (int)(cx - event->direction * u * 0.8), (int)shoulder_y,
+                   (int)(cx + event->direction * u * 0.35), (int)hip_y,
+                   (int)(cx - event->direction * u * 0.35), (int)hip_y, 155, 224, 103, alpha);
+  filledTrigonRGBA(surface, (int)(cx - event->direction * u * 0.67), (int)(shoulder_y + u * 0.06),
+                   (int)(cx + event->direction * u * 0.6), (int)(shoulder_y + u * 0.16),
+                   (int)(cx + event->direction * u * 0.28), (int)(hip_y - u * 0.04), 233, 221, 186,
+                   figure_alpha);
+  filledTrigonRGBA(surface, (int)(cx - event->direction * u * 0.67), (int)(shoulder_y + u * 0.06),
+                   (int)(cx + event->direction * u * 0.28), (int)(hip_y - u * 0.04),
+                   (int)(cx - event->direction * u * 0.28), (int)(hip_y - u * 0.04), 233, 221, 186,
+                   figure_alpha);
+
+  thickLineRGBA(surface, (int)(cx - event->direction * u * 0.65), (int)(shoulder_y + u * 0.08),
+                (int)(cx - event->direction * u * 1.05), (int)(shoulder_y - u * 0.35), stroke, 233,
+                221, 186, figure_alpha);
+  thickLineRGBA(surface, (int)(cx - event->direction * u * 1.05), (int)(shoulder_y - u * 0.35),
+                (int)(cx - event->direction * u * 1.5), (int)(shoulder_y - u * 1.25), stroke, 233,
+                221, 186, figure_alpha);
+  thickLineRGBA(surface, (int)(cx + event->direction * u * 0.65), (int)(shoulder_y + u * 0.08),
+                (int)(cx + event->direction * u * 1.0), (int)(shoulder_y - u * 0.12), stroke, 233,
+                221, 186, figure_alpha);
+  thickLineRGBA(surface, (int)(cx + event->direction * u * 1.0), (int)(shoulder_y - u * 0.12),
+                (int)(cx + event->direction * u * 1.48), (int)(shoulder_y + u * 0.48), stroke, 233,
+                221, 186, figure_alpha);
+  thickLineRGBA(surface, (int)(cx - event->direction * u * 0.12), (int)hip_y,
+                (int)(cx - event->direction * u * 0.65), (int)(foot_y - u * 0.35), stroke, 233, 221,
+                186, figure_alpha);
+  thickLineRGBA(surface, (int)(cx - event->direction * u * 0.65), (int)(foot_y - u * 0.35),
+                (int)(cx - event->direction * u * 1.12), (int)foot_y, stroke, 233, 221, 186,
+                figure_alpha);
+  thickLineRGBA(surface, (int)(cx + event->direction * u * 0.12), (int)hip_y,
+                (int)(cx + event->direction * u * 0.67), (int)(foot_y - u * 0.78), stroke, 233, 221,
+                186, figure_alpha);
+  thickLineRGBA(surface, (int)(cx + event->direction * u * 0.67), (int)(foot_y - u * 0.78),
+                (int)(cx + event->direction * u * 1.12), (int)(foot_y - u * 0.12), stroke, 233, 221,
+                186, figure_alpha);
+
+  filledTrigonRGBA(surface, (int)(cx - event->direction * u * 0.34), (int)hip_y,
+                   (int)(cx + event->direction * u * 0.34), (int)hip_y,
+                   (int)(cx + event->direction * u * 0.78), (int)(foot_y - u * 0.12), 155, 224, 103,
+                   alpha);
+  filledTrigonRGBA(surface, (int)(cx - event->direction * u * 0.34), (int)hip_y,
+                   (int)(cx + event->direction * u * 0.78), (int)(foot_y - u * 0.12),
+                   (int)(cx - event->direction * u * 0.75), (int)(foot_y - u * 0.25), 155, 224, 103,
+                   alpha);
+  filledTrigonRGBA(surface, (int)(cx - event->direction * u * 0.24), (int)(hip_y - u * 0.02),
+                   (int)(cx + event->direction * u * 0.24), (int)(hip_y - u * 0.02),
+                   (int)(cx + event->direction * u * 0.63), (int)(foot_y - u * 0.2), 233, 221, 186,
+                   figure_alpha);
+  filledTrigonRGBA(surface, (int)(cx - event->direction * u * 0.24), (int)(hip_y - u * 0.02),
+                   (int)(cx + event->direction * u * 0.63), (int)(foot_y - u * 0.2),
+                   (int)(cx - event->direction * u * 0.6), (int)(foot_y - u * 0.3), 233, 221, 186,
+                   figure_alpha);
+
+  filledCircleRGBA(surface, (int)head_x, (int)head_y, (int)(u * 0.48), 155, 224, 103, alpha);
+  filledCircleRGBA(surface, (int)head_x, (int)head_y, (int)(u * 0.38), 233, 221, 186, figure_alpha);
+}
+
+
 // NEW_HILL_EVENTS_ABOVE (new hill_xxx() functions go above this line)
 
 void (*const hill_event_kinds[])(const HillEvent *) = {
@@ -5294,6 +5426,7 @@ void (*const hill_event_kinds[])(const HillEvent *) = {
     hill_moonlit_gazebo_two,
     hill_starlight_well_two,
     hill_celestial_archway,
+    hill_bass_session,
     // NEW_HILL_KINDS_ABOVE
 };
 static_assert(sizeof(hill_event_kinds) / sizeof(hill_event_kinds[0]) == HILL_EVENT_KINDS,

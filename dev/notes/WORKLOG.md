@@ -128,3 +128,11 @@ Screenshots are in `dev/captures/events/` (`rare_sky-N.jpg`, `hill_event-N.jpg`)
 
 Rocket ships, fireflies, "bouncing pixel" motes, ships shaped like mouse pointers or bottles, ships that are
 too bright, and rain that falls sideways or rises.
+
+## Linton Kwesi Johnson tribute
+
+- Added `hill_event:300`, a large, still silhouette floating above a green-edged stairway.
+- Added `rare_sky:300`, the same original motif gliding across the sky with a gentle airborne sway and
+  rhythmic stair highlights.
+- The visual is an original tribute to the cover's striking separation between dancer and steps; it does not
+  reproduce the cover or add text or lyrics.
