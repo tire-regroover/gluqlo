@@ -44,7 +44,7 @@ jobs:
           git clone --depth 1 --branch release-3.2.2 https://github.com/libsdl-org/SDL_ttf.git /tmp/SDL_ttf
           cmake -S /tmp/SDL_ttf -B /tmp/SDL_ttf-build -G Ninja \
             -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_PREFIX_PATH=/usr/local \
-            -DSDLTTF_VENDORED=OFF -DSDLTTF_STRICT=ON
+            -DSDLTTF_VENDORED=OFF -DSDLTTF_STRICT=ON -DSDLTTF_PLUTOSVG=OFF
           cmake --build /tmp/SDL_ttf-build --parallel
           sudo cmake --install /tmp/SDL_ttf-build
       - name: Build
@@ -103,7 +103,7 @@ jobs:
           git clone --depth 1 --branch release-3.2.2 https://github.com/libsdl-org/SDL_ttf.git /tmp/SDL_ttf
           cmake -S /tmp/SDL_ttf -B /tmp/SDL_ttf-build -G Ninja \
             -DCMAKE_INSTALL_PREFIX="$MINGW_PREFIX" -DCMAKE_PREFIX_PATH="$MINGW_PREFIX" \
-            -DSDLTTF_VENDORED=OFF -DSDLTTF_STRICT=ON
+            -DSDLTTF_VENDORED=OFF -DSDLTTF_STRICT=ON -DSDLTTF_PLUTOSVG=OFF
           cmake --build /tmp/SDL_ttf-build --parallel
           cmake --install /tmp/SDL_ttf-build
       - name: Build
@@ -149,7 +149,7 @@ jobs:
           git clone --depth 1 --branch release-3.2.2 https://github.com/libsdl-org/SDL_ttf.git "$RUNNER_TEMP/SDL_ttf"
           cmake -S "$RUNNER_TEMP/SDL_ttf" -B "$RUNNER_TEMP/SDL_ttf-build" -G Ninja \
             -DCMAKE_INSTALL_PREFIX="$prefix" -DCMAKE_PREFIX_PATH="$prefix" \
-            -DSDLTTF_VENDORED=OFF -DSDLTTF_STRICT=ON
+            -DSDLTTF_VENDORED=OFF -DSDLTTF_STRICT=ON -DSDLTTF_PLUTOSVG=OFF
           cmake --build "$RUNNER_TEMP/SDL_ttf-build" --parallel
           cmake --install "$RUNNER_TEMP/SDL_ttf-build"
       - name: Build
