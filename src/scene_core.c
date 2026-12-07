@@ -619,9 +619,9 @@ static void draw_demoscene_plasma(RenderTarget *surface, Uint32 phase, int scale
   double time = phase / 1300.0;
 
   for (int row = 0; row <= ROWS; row++) {
-    double ny = (double)row / ROWS;
+    double ny = (double)row / (double)ROWS;
     for (int col = 0; col <= COLS; col++) {
-      double nx = (double)col / COLS;
+      double nx = (double)col / (double)COLS;
       double wave = sin(nx * SCENE_TAU * 1.7 + time) +
                     cos(ny * SCENE_TAU * 1.25 - time * 0.83) +
                     sin((nx + ny) * SCENE_TAU * 1.15 + time * 0.62);
@@ -720,9 +720,9 @@ static void draw_demoscene_torus(RenderTarget *surface, Uint32 phase, int scale,
   double cos_roll = cos(spin * 0.37), sin_roll = sin(spin * 0.37);
 
   for (int major = 0; major < MAJOR_SEGMENTS; major++) {
-    double u = major * SCENE_TAU / MAJOR_SEGMENTS + spin;
+    double u = major * SCENE_TAU / (double)MAJOR_SEGMENTS + spin;
     for (int minor = 0; minor < MINOR_SEGMENTS; minor++) {
-      double v = minor * SCENE_TAU / MINOR_SEGMENTS;
+      double v = minor * SCENE_TAU / (double)MINOR_SEGMENTS;
       double ring = major_radius + minor_radius * cos(v);
       double x = ring * cos(u);
       double y = ring * sin(u);
@@ -912,7 +912,7 @@ static void draw_demoscene_terrain(RenderTarget *surface, Uint32 phase, int scal
   }
   for (int col = 0; col <= COLS; col++) {
     for (int row = 0; row < ROWS; row++) {
-      double depth = (row + 0.5) / ROWS;
+      double depth = (row + 0.5) / (double)ROWS;
       double mid_x = (point_x[row][col] + point_x[row + 1][col]) * 0.5;
       double mid_y = (point_y[row][col] + point_y[row + 1][col]) * 0.5;
       double emphasis = fullscreen_edge_emphasis(surface, scale, mid_x, mid_y);
@@ -1146,9 +1146,9 @@ static void draw_demoscene_rotozoom(RenderTarget *surface, Uint32 phase, double 
   for (int row = 0; row < ROWS; row++) {
     for (int col = 0; col < COLS; col++) {
       double x0 = ((col / (double)COLS) - 0.5) * surface->w * 2.0 * zoom;
-      double x1 = (((col + 1.0) / COLS) - 0.5) * surface->w * 2.0 * zoom;
+      double x1 = (((col + 1.0) / (double)COLS) - 0.5) * surface->w * 2.0 * zoom;
       double y0 = ((row / (double)ROWS) - 0.5) * surface->h * 2.0 * zoom;
-      double y1 = (((row + 1.0) / ROWS) - 0.5) * surface->h * 2.0 * zoom;
+      double y1 = (((row + 1.0) / (double)ROWS) - 0.5) * surface->h * 2.0 * zoom;
       double warp = sin(col * 0.31 + row * 0.23 + phase / 2100.0) * surface->h * 0.018;
       double px[4] = {x0, x1, x0, x1};
       double py[4] = {y0, y0, y1, y1};
@@ -1374,8 +1374,8 @@ static void draw_demoscene_kaleidoscope(RenderTarget *surface, Uint32 phase, int
     double outer = inner + scale * 0.09;
     double twist = sin(phase / 1900.0 + band * 0.7) * 0.16;
     for (int sector = 0; sector < SECTORS; sector++) {
-      double a0 = rotation + sector * SCENE_TAU / SECTORS;
-      double a1 = rotation + (sector + 1) * SCENE_TAU / SECTORS;
+      double a0 = rotation + sector * SCENE_TAU / (double)SECTORS;
+      double a1 = rotation + (sector + 1) * SCENE_TAU / (double)SECTORS;
       double x[4] = {cx + cos(a0) * inner, cx + cos(a1) * inner,
                      cx + cos(a1 + twist) * outer, cx + cos(a0 + twist) * outer};
       double y[4] = {cy + sin(a0) * inner, cy + sin(a1) * inner,
