@@ -1111,7 +1111,10 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
   Uint64 backdrop_elapsed = 0;
 
   time(&rawtime);
-  localtime_r(&rawtime, _time);
+  if (!localtime_safe(&rawtime, _time)) {
+    fprintf(stderr, "Unable to convert the current time to local time\n");
+    return;
+  }
   phase = (rawtime / 300) % 8;
   new_burnin_x = offset_x[phase] * (screen->w / 80);
   new_burnin_y = offset_y[phase] * (screen->h / 80);

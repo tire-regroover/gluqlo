@@ -10,12 +10,21 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #define RARE_SKY_KINDS 300
 #define RARE_SKY_CLASSIC_KINDS 23  // kinds below this use the four classic sky objects
 #define HILL_EVENT_KINDS 300       // things that happen on the hills (see render_hill_event)
 #define SCENE_PI 3.14159265359
 #define SCENE_TAU 6.28318530718
+
+static inline bool localtime_safe(const time_t *value, struct tm *result) {
+#ifdef _WIN32
+  return localtime_s(result, value) == 0;
+#else
+  return localtime_r(value, result) != NULL;
+#endif
+}
 
 enum { RIDGE_FAR, RIDGE_MIDDLE, RIDGE_NEAR };
 

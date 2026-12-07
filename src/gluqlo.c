@@ -332,7 +332,10 @@ int main(int argc, char **argv) {
       time_t rawtime;
       struct tm current_time;
       time(&rawtime);
-      localtime_r(&rawtime, &current_time);
+      if (!localtime_safe(&rawtime, &current_time)) {
+        fprintf(stderr, "Unable to convert the current time to local time\n");
+        continue;
+      }
       bool time_changed = current_time.tm_hour != past_h || current_time.tm_min != past_m;
       if (time_changed) {
         render_animation();
