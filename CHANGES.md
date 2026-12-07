@@ -19,7 +19,8 @@ This file summarizes the user-facing changes made during this development sessio
 - Added original, demoscene-inspired effects and gave them a dedicated `demoscene` category.
   The four ambient scenes (aurora, flash, eclipse, solar flare) are in `atmosphere`; the old
   `fullscreen` category and selectors were removed.
-- There are 31 `demoscene` effects:
+- Removed the green Romanesco-style 3D Mandelbulb (formerly kind 29).
+- There are 30 `demoscene` effects:
 
 | Kind | Effect |
 | ---: | --- |
@@ -52,10 +53,9 @@ This file summarizes the user-facing changes made during this development sessio
 | 26 | Spectral grid |
 | 27 | Curved-blade pinwheel |
 | 28 | Vector city |
-| 29 | Green Romanesco-style 3D Mandelbulb |
-| 30 | Zooming, power-morphing 3D Mandelbulb |
+| 29 | Zooming, power-morphing 3D Mandelbulb |
 
-Kinds 29 and 30 are longer 3D fractal scenes, running for about 28–32 seconds each. The power-morphing
-Mandelbulb continuously morphs through powers 6–10. Other demoscene effects use the standard short slot.
-Use `gluqlo -effect demoscene:KIND -seed 3` to preview an effect. There are 272 visual kinds across
-the whole program.
+All demoscene effects run for about 28–32 seconds. The 3D fractal tree and power-morphing Mandelbulb
+are the remaining 3D fractal scenes; the Mandelbulb continuously morphs through powers 6–10. The
+fractal-torus rare sky event also runs for about 28–31 seconds. Use `gluqlo -effect demoscene:KIND -seed 3`
+to preview an effect. There are 271 visual kinds across the whole program.

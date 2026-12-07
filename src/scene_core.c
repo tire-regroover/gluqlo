@@ -92,7 +92,12 @@ static bool rare_sky_accept(Uint32 slot, Uint32 seed) {
 }
 
 
-enum { ATMOSPHERE_KINDS = 4, DEMOSCENE_KINDS = 31, DEMOSCENE_LONG_DURATION = 28000 };
+enum {
+  ATMOSPHERE_KINDS = 4,
+  DEMOSCENE_KINDS = 30,
+  FRACTAL_TORUS_SKY_KIND = 143,
+  LONG_VISUAL_DURATION = 28000
+};
 
 static int scheduled_visual_kind(Uint32 seed) {
   return (seed >> 16) % (ATMOSPHERE_KINDS + DEMOSCENE_KINDS);
@@ -211,29 +216,22 @@ int effect_kind(const EffectSpec *spec, int kind) {
 
 
 static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool forced) {
-  if (spec != &EFFECT_DEMOSCENE) return spec->duration;
-  if (forced && forced_kind < 0) return DEMOSCENE_LONG_DURATION;
-
-  int kind = forced ? forced_kind : scheduled_visual_kind(seed) - ATMOSPHERE_KINDS;
-  switch (kind) {
-    case 29:
-    case 30:
-    case 31:
-    case 33:
-    case 41:
-    case 42:
-    case 45:
-    case 47:
-      return DEMOSCENE_LONG_DURATION;
-    default:
-      return spec->duration;
+  if (spec == &EFFECT_DEMOSCENE) return LONG_VISUAL_DURATION;
+  if (spec == &EFFECT_RARE_SKY) {
+    int kind = forced && forced_kind >= 0 ? forced_kind : (seed >> 24) % RARE_SKY_KINDS;
+    if (kind == FRACTAL_TORUS_SKY_KIND) return LONG_VISUAL_DURATION;
   }
+  return spec->duration;
 }
 
 
 // Slot length used by -effect NAME: back to back with a short pause.
 static Uint32 effect_cycle(const EffectSpec *spec, bool forced) {
-  return forced ? effect_base_duration(spec, 0, true) + spec->jitter + 3000 : spec->cycle;
+  if (!forced) return spec->cycle;
+  Uint32 duration = (spec == &EFFECT_RARE_SKY && forced_kind < 0)
+                        ? LONG_VISUAL_DURATION
+                        : effect_base_duration(spec, 0, true);
+  return duration + spec->jitter + 3000;
 }
 
 
@@ -2079,9 +2077,6 @@ void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale) {
     draw_demoscene_pinwheel(surface, phase, scale, fade);
   } else if (kind == 28) {
     draw_demoscene_vector_city(surface, phase, scale, fade, seed);
-  } else if (kind == 29) {
-    double zoom = 1.0 + 0.06 * sin(phase / 4000.0);
-    draw_demoscene_mandelbulb(surface, phase, scale, fade, 8, zoom);
   } else {
     double power = 8.0 + 2.0 * sin(phase / 9000.0 * SCENE_TAU);
     double zoom = 1.08 + 0.18 * sin(phase / 4500.0);
