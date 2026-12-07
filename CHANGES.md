@@ -61,10 +61,15 @@ This file summarizes the user-facing changes made during this development sessio
 | 34 | Tricorn |
 | 35 | Celtic Mandelbrot |
 | 36 | Buffalo Mandelbrot |
+| 37 | Perpendicular Mandelbrot |
+| 38 | Phoenix fractal |
+| 39 | Spider fractal |
+| 40 | Cubic Nova |
+| 41 | Quartic Nova |
 
 All demoscene effects run for about 28–32 seconds. The 3D fractal tree, power-morphing Mandelbulb,
 recursive tetrahedron, and Menger sponge are the 3D fractal scenes; the Mandelbulb continuously morphs
 through powers 6–10. The new fractal gallery uses animated palettes and bounded iteration rendering.
 The fractal-torus rare sky event also runs for about 28–31 seconds. Use
-`gluqlo -effect demoscene:KIND -seed 3` to preview an effect. There are 278 visual kinds across the
+`gluqlo -effect demoscene:KIND -seed 3` to preview an effect. There are 283 visual kinds across the
 whole program.
