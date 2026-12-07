@@ -88,10 +88,12 @@ Prebuilt packages are published from tagged releases:
 - Windows: portable `.zip` for 64-bit Windows
 - macOS: `.tar.gz` for Apple Silicon and Intel Macs
 - Linux: `.tar.gz` for glibc-based distributions
+- Steam Deck: x86_64 `.tar.gz`, built against the Ubuntu 22.04 glibc baseline
 
 Download the appropriate package from the [GitHub Releases page](https://github.com/tire-regroover/gluqlo/releases).
-The Linux package contains `gluqlo` and the bundled fonts; it still requires SDL3, SDL3_ttf,
-Fontconfig, Pango, Cairo, and GLib shared libraries provided by the distribution.
+The Linux and Steam Deck packages include SDL3, SDL3_ttf, and the bundled fonts. They still require
+Fontconfig, Pango, Cairo, and GLib shared libraries provided by the distribution. The Steam Deck
+build is intended for Desktop Mode.
 
 Binaries are also committed to [`downloads/l-space/`](https://github.com/tire-regroover/gluqlo/tree/l-space/downloads/l-space)
 on the `l-space` branch after each source update.

@@ -15,7 +15,14 @@ permissions:
 
 jobs:
   linux:
-    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            package: linux-x86_64
+          - runner: ubuntu-22.04
+            package: steamdeck-x86_64
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - name: Install build dependencies
@@ -23,7 +30,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build pkg-config git \
             libfontconfig-dev libpango1.0-dev libcairo2-dev libglib2.0-dev \
-            libfreetype-dev libharfbuzz-dev
+            libfreetype6-dev libharfbuzz-dev patchelf \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
+            libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev \
+            libdecor-0-dev
       - name: Build SDL dependencies
         run: |
           git clone --depth 1 --branch release-3.4.22 https://github.com/libsdl-org/SDL.git /tmp/SDL
@@ -41,15 +51,22 @@ jobs:
         run: make
       - name: Package
         run: |
-          mkdir -p dist/gluqlo-linux-x86_64/assets
-          cp gluqlo dist/gluqlo-linux-x86_64/
-          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf dist/gluqlo-linux-x86_64/assets/
-          cp README.md LICENSE dist/gluqlo-linux-x86_64/
-          tar -C dist -czf gluqlo-linux-x86_64.tar.gz gluqlo-linux-x86_64
+          package="gluqlo-${{ matrix.package }}"
+          mkdir -p "dist/$package/assets" "dist/$package/lib"
+          cp gluqlo "dist/$package/"
+          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf "dist/$package/assets/"
+          cp README.md LICENSE "dist/$package/"
+          sdl_libdir="$(pkg-config --variable=libdir sdl3)"
+          cp -L "$sdl_libdir"/libSDL3.so* "$sdl_libdir"/libSDL3_ttf.so* "dist/$package/lib/"
+          patchelf --set-rpath '$ORIGIN/lib' "dist/$package/gluqlo"
+          for library in "dist/$package"/lib/libSDL3*.so*; do
+            patchelf --set-rpath '$ORIGIN' "$library"
+          done
+          tar -C dist -czf "$package.tar.gz" "$package"
       - uses: actions/upload-artifact@v4
         with:
-          name: gluqlo-linux-x86_64
-          path: gluqlo-linux-x86_64.tar.gz
+          name: gluqlo-${{ matrix.package }}
+          path: gluqlo-${{ matrix.package }}.tar.gz
 
   windows:
     runs-on: windows-latest
@@ -64,6 +81,8 @@ jobs:
           update: true
           install: >-
             base-devel
+            git
+            zip
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-cmake
@@ -99,7 +118,7 @@ jobs:
             cp "$dll" dist/gluqlo-windows-x86_64/
           done
           cd dist
-          7z a -tzip ../gluqlo-windows-x86_64.zip gluqlo-windows-x86_64
+          zip -rq ../gluqlo-windows-x86_64.zip gluqlo-windows-x86_64
       - uses: actions/upload-artifact@v4
         with:
           name: gluqlo-windows-x86_64
@@ -165,6 +184,7 @@ jobs:
         run: |
           mkdir -p "downloads/${GITHUB_REF_NAME}"
           cp artifacts/gluqlo-linux-x86_64.tar.gz "downloads/${GITHUB_REF_NAME}/"
+          cp artifacts/gluqlo-steamdeck-x86_64.tar.gz "downloads/${GITHUB_REF_NAME}/"
           cp artifacts/gluqlo-windows-x86_64.zip "downloads/${GITHUB_REF_NAME}/"
           cp artifacts/gluqlo-macos-x86_64.tar.gz "downloads/${GITHUB_REF_NAME}/"
           cp artifacts/gluqlo-macos-arm64.tar.gz "downloads/${GITHUB_REF_NAME}/"
@@ -183,6 +203,7 @@ jobs:
           generate_release_notes: true
           files: |
             artifacts/**/gluqlo-linux-x86_64.tar.gz
+            artifacts/**/gluqlo-steamdeck-x86_64.tar.gz
             artifacts/**/gluqlo-windows-x86_64.zip
             artifacts/**/gluqlo-macos-x86_64.tar.gz
             artifacts/**/gluqlo-macos-arm64.tar.gz
