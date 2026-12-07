@@ -7,12 +7,17 @@
 #include <pango/pangocairo.h>
 #include <ctype.h>
 #include <glib.h>
+#ifndef _WIN32
 #include <langinfo.h>
+#include <strings.h>
+#include <unistd.h>
+#else
+#include <io.h>
+#define strcasecmp _stricmp
+#endif
 #include <limits.h>
 #include <locale.h>
-#include <strings.h>
 #include <time.h>
-#include <unistd.h>
 
 #ifndef FONT
 #define FONT "gluqlo.ttf"
@@ -1081,7 +1086,12 @@ static bool convert_locale_text_to_utf8(const char *source, const char *codeset,
 
 
 static bool format_localized_date(const struct tm *date, char *text, size_t text_size) {
+#ifdef _WIN32
+  const char *codeset = NULL;
+  g_get_charset(&codeset);
+#else
   const char *codeset = nl_langinfo(CODESET);
+#endif
   char locale_text[256];
   if (strftime(locale_text, sizeof(locale_text), "%A, %d %B %Y", date) == 0) return false;
   return convert_locale_text_to_utf8(locale_text, codeset, text, text_size);
@@ -1303,7 +1313,11 @@ void destroy_clock_caches(void) {
 
 
 static bool is_readable_file(const char *path) {
+#ifdef _WIN32
+  return path && path[0] != '\0' && _access(path, 4) == 0;
+#else
   return path && path[0] != '\0' && access(path, R_OK) == 0;
+#endif
 }
 
 

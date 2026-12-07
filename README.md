@@ -81,6 +81,21 @@ Use `gluqlo -effect list` to see the available events and kinds. Preview one wit
 `gluqlo -effect demoscene:19 -seed 3` or `gluqlo -effect life:0 -seed 3`. Scene effects scale to
 both windowed and fullscreen views.
 
+## Downloads
+
+Prebuilt packages are published from tagged releases:
+
+- Windows: portable `.zip` for 64-bit Windows
+- macOS: `.tar.gz` for Apple Silicon and Intel Macs
+- Linux: `.tar.gz` for glibc-based distributions
+
+Download the appropriate package from the [GitHub Releases page](https://github.com/tire-regroover/gluqlo/releases).
+The Linux package contains `gluqlo` and the bundled fonts; it still requires SDL3, SDL3_ttf,
+Fontconfig, Pango, Cairo, and GLib shared libraries provided by the distribution.
+
+Binaries are also committed to [`downloads/l-space/`](https://github.com/tire-regroover/gluqlo/tree/l-space/downloads/l-space)
+on the `l-space` branch after each source update.
+
 ## Repository layout
 
 - `src/` – the program

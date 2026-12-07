@@ -1,0 +1,146 @@
+name: Release binaries
+
+on:
+  push:
+    branches:
+      - l-space
+    tags:
+      - "v*"
+    paths-ignore:
+      - "downloads/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libsdl3-dev libsdl3-ttf-dev \
+            libfontconfig-dev libpango1.0-dev libcairo2-dev libglib2.0-dev
+      - name: Build
+        run: make
+      - name: Package
+        run: |
+          mkdir -p dist/gluqlo-linux-x86_64/assets
+          cp gluqlo dist/gluqlo-linux-x86_64/
+          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf dist/gluqlo-linux-x86_64/assets/
+          cp README.md LICENSE dist/gluqlo-linux-x86_64/
+          tar -C dist -czf gluqlo-linux-x86_64.tar.gz gluqlo-linux-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gluqlo-linux-x86_64
+          path: gluqlo-linux-x86_64.tar.gz
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            base-devel
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-SDL3
+            mingw-w64-ucrt-x86_64-SDL3_ttf
+            mingw-w64-ucrt-x86_64-fontconfig
+            mingw-w64-ucrt-x86_64-pango
+            mingw-w64-ucrt-x86_64-cairo
+            mingw-w64-ucrt-x86_64-glib2
+      - name: Build
+        run: make clean && make
+      - name: Package
+        run: |
+          mkdir -p dist/gluqlo-windows-x86_64/assets
+          cp gluqlo.exe dist/gluqlo-windows-x86_64/
+          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf dist/gluqlo-windows-x86_64/assets/
+          cp README.md LICENSE dist/gluqlo-windows-x86_64/
+          for dll in $(ldd gluqlo.exe | awk '/mingw64|ucrt64/ { print $3 }'); do
+            cp "$dll" dist/gluqlo-windows-x86_64/
+          done
+          cd dist
+          7z a -tzip ../gluqlo-windows-x86_64.zip gluqlo-windows-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gluqlo-windows-x86_64
+          path: gluqlo-windows-x86_64.zip
+
+  macos:
+    strategy:
+      matrix:
+        include:
+          - runner: macos-13
+            arch: x86_64
+          - runner: macos-14
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          brew update
+          brew install pkg-config sdl3 sdl3_ttf fontconfig pango glib cairo
+      - name: Build
+        run: make clean && make
+      - name: Package
+        run: |
+          mkdir -p dist/gluqlo-macos-${{ matrix.arch }}/assets
+          cp gluqlo dist/gluqlo-macos-${{ matrix.arch }}/
+          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf dist/gluqlo-macos-${{ matrix.arch }}/assets/
+          cp README.md LICENSE dist/gluqlo-macos-${{ matrix.arch }}/
+          tar -C dist -czf gluqlo-macos-${{ matrix.arch }}.tar.gz gluqlo-macos-${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gluqlo-macos-${{ matrix.arch }}
+          path: gluqlo-macos-${{ matrix.arch }}.tar.gz
+
+  release:
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/l-space' || startsWith(github.ref, 'refs/tags/')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: actions/checkout@v4
+        with:
+          ref: l-space
+          fetch-depth: 0
+      - name: Add binaries to l-space branch
+        shell: bash
+        run: |
+          mkdir -p "downloads/${GITHUB_REF_NAME}"
+          cp artifacts/gluqlo-linux-x86_64.tar.gz "downloads/${GITHUB_REF_NAME}/"
+          cp artifacts/gluqlo-windows-x86_64.zip "downloads/${GITHUB_REF_NAME}/"
+          cp artifacts/gluqlo-macos-x86_64.tar.gz "downloads/${GITHUB_REF_NAME}/"
+          cp artifacts/gluqlo-macos-arm64.tar.gz "downloads/${GITHUB_REF_NAME}/"
+      - name: Commit binaries to l-space
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "downloads/${GITHUB_REF_NAME}"
+          git diff --cached --quiet || git commit -m "Add ${GITHUB_REF_NAME} release binaries"
+          git push origin l-space
+      - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/**/gluqlo-linux-x86_64.tar.gz
+            artifacts/**/gluqlo-windows-x86_64.zip
+            artifacts/**/gluqlo-macos-x86_64.tar.gz
+            artifacts/**/gluqlo-macos-arm64.tar.gz
