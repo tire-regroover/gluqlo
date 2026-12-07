@@ -103,9 +103,10 @@ through powers 6–10. The new fractal gallery uses animated palettes and bounde
 The fractal-torus rare sky event also runs for about 28–31 seconds. Use
 `gluqlo -effect demoscene:KIND -seed 3` to preview an effect.
 
-- Added the `life` event group with 20 cellular-automaton variations based on Conway's Game of Life.
-  The grid evolves every 170 ms with a deterministic, seeded start; effects run for about 18–24
-  seconds. Preview with `gluqlo -effect life:KIND -seed 3`.
+- Added the `life` event group with 20 cellular-automaton variations based on Conway's Game of Life,
+  plus two Conway gun patterns. Rule grids evolve every 170 ms with a deterministic, seeded start;
+  gun patterns use faster generation intervals. Effects run for about 18–24 seconds. Preview with
+  `gluqlo -effect life:KIND -seed 3`.
 
 | Kind | Rule |
 | ---: | --- |
@@ -129,5 +130,7 @@ The fractal-torus rare sky event also runs for about 28–31 seconds. Use
 | 17 | Pseudo-Life (B357/S238) |
 | 18 | Life 34 (B34/S34) |
 | 19 | Fredkin (B1357/S02468) |
+| 20 | Gosper glider gun (B3/S23) |
+| 21 | Gosper gun bank (B3/S23) |
 
 There are 333 visual kinds across the whole program.

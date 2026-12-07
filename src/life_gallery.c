@@ -1,12 +1,21 @@
 #include "scene_gallery.h"
 #include "gfx_primitives.h"
+#include <ctype.h>
 
 typedef struct {
   Uint16 birth;
   Uint16 survive;
 } LifeRule;
 
-static const LifeRule LIFE_RULES[20] = {
+typedef struct {
+  const char *name;
+  int width;
+  int height;
+  int generation_ms;
+  const char *rle;
+} LifeSeed;
+
+static const LifeRule LIFE_RULES[] = {
     {1u << 3, (1u << 2) | (1u << 3)},
     {(1u << 3) | (1u << 6), (1u << 2) | (1u << 3)},
     {1u << 2, 0},
@@ -35,6 +44,44 @@ static const LifeRule LIFE_RULES[20] = {
     {(1u << 3) | (1u << 4), (1u << 3) | (1u << 4)},
     {(1u << 1) | (1u << 3) | (1u << 5) | (1u << 7),
      (1u << 0) | (1u << 2) | (1u << 4) | (1u << 6) | (1u << 8)}};
+static_assert(sizeof(LIFE_RULES) / sizeof(LIFE_RULES[0]) == LIFE_RULE_KIND_COUNT,
+              "Update LIFE_RULE_KIND_COUNT when changing the rule table");
+
+static const LifeRule CONWAY_LIFE_RULE = {1u << 3, (1u << 2) | (1u << 3)};
+
+static const char GOSPER_GLIDER_GUN_RLE[] =
+    "24bo$22bobo$12b2o6b2o12b2o$11bo3bo4b2o12b2o$2o8bo5bo3b2o$2o8bo3bob2o4bobo$"
+    "10bo5bo7bo$11bo3bo$12b2o!";
+
+/* Three-by-three gun arrangement; it emits gliders but does not breed new guns. */
+static const char GOSPER_GUN_BANK_RLE[] =
+    "24bo37bo37bo$22bobo35bobo35bobo$12boo6boo12boo14boo6boo12boo14boo6boo12boo$"
+    "11bo3bo4boo12boo13bo3bo4boo12boo13bo3bo4boo12boo$"
+    "oo8bo5bo3boo16boo8bo5bo3boo16boo8bo5bo3boo$"
+    "oo8bo3boboo4bobo13boo8bo3boboo4bobo13boo8bo3boboo4bobo$"
+    "10bo5bo7bo23bo5bo7bo23bo5bo7bo$11bo3bo33bo3bo33bo3bo$"
+    "12boo36boo36boo3$24bo37bo37bo$22bobo35bobo35bobo$"
+    "12boo6boo12boo14boo6boo12boo14boo6boo12boo$"
+    "11bo3bo4boo12boo13bo3bo4boo12boo13bo3bo4boo12boo$"
+    "oo8bo5bo3boo16boo8bo5bo3boo16boo8bo5bo3boo$"
+    "oo8bo3boboo4bobo13boo8bo3boboo4bobo13boo8bo3boboo4bobo$"
+    "10bo5bo7bo23bo5bo7bo23bo5bo7bo$11bo3bo33bo3bo33bo3bo$"
+    "12boo36boo36boo3$24bo37bo37bo$22bobo35bobo35bobo$"
+    "12boo6boo12boo14boo6boo12boo14boo6boo12boo$"
+    "11bo3bo4boo12boo13bo3bo4boo12boo13bo3bo4boo12boo$"
+    "oo8bo5bo3boo16boo8bo5bo3boo16boo8bo5bo3boo$"
+    "oo8bo3boboo4bobo13boo8bo3boboo4bobo13boo8bo3boboo4bobo$"
+    "10bo5bo7bo23bo5bo7bo23bo5bo7bo$11bo3bo33bo3bo33bo3bo$"
+    "12boo36boo36boo!";
+
+/* Add the RLE and descriptor for each Conway seed, then increment LIFE_SEED_KIND_COUNT.
+   Table order assigns kind numbers starting at LIFE_RULE_KIND_COUNT. */
+static const LifeSeed LIFE_SEEDS[] = {
+    {"Gosper glider gun", 36, 9, 90, GOSPER_GLIDER_GUN_RLE},
+    {"Gosper gun bank", 112, 31, 30, GOSPER_GUN_BANK_RLE},
+};
+static_assert(sizeof(LIFE_SEEDS) / sizeof(LIFE_SEEDS[0]) == LIFE_SEED_KIND_COUNT,
+              "Update LIFE_SEED_KIND_COUNT when adding a Conway seed");
 
 
 static Uint32 life_hash(Uint32 value) {
@@ -43,6 +90,34 @@ static Uint32 life_hash(Uint32 value) {
   value ^= value >> 15;
   value *= 0x846ca68bu;
   return value ^ (value >> 16);
+}
+
+
+static void life_seed_rle(Uint8 *board, int columns, int rows, int origin_x, int origin_y,
+                          const char *pattern) {
+  int x = origin_x, y = origin_y, run = 0;
+  for (const char *cursor = pattern; *cursor; cursor++) {
+    unsigned char ch = (unsigned char)*cursor;
+    if (isdigit(ch)) {
+      run = run * 10 + (ch - '0');
+    } else if (ch == 'b' || ch == 'o') {
+      int count = run ? run : 1;
+      if (ch == 'o' && y >= 0 && y < rows) {
+        for (int offset = 0; offset < count; offset++) {
+          int cell_x = x + offset;
+          if (cell_x >= 0 && cell_x < columns) board[y * columns + cell_x] = 1;
+        }
+      }
+      x += count;
+      run = 0;
+    } else if (ch == '$') {
+      y += run ? run : 1;
+      x = origin_x;
+      run = 0;
+    } else if (ch == '!') {
+      break;
+    }
+  }
 }
 
 
@@ -61,8 +136,10 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
   static Uint8 boards[2][MAX_CELLS];
   static int cached_kind = -1, cached_cols = 0, cached_rows = 0, cached_board = 0;
   static Uint32 cached_seed = 0, cached_generation = 0;
-  if (kind < 0 || kind >= 20 || surface->w <= 0 || surface->h <= 0) return;
+  if (kind < 0 || kind >= LIFE_GALLERY_KIND_COUNT || surface->w <= 0 || surface->h <= 0) return;
 
+  const LifeSeed *life_seed =
+      kind >= LIFE_RULE_KIND_COUNT ? &LIFE_SEEDS[kind - LIFE_RULE_KIND_COUNT] : NULL;
   int cell_size = scale / 96;
   if (cell_size < 4) cell_size = 4;
   int columns = (surface->w + cell_size - 1) / cell_size;
@@ -71,6 +148,12 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
   if (rows > MAX_SIDE) rows = MAX_SIDE;
   if (columns < 24) columns = 24;
   if (rows < 24) rows = 24;
+  if (life_seed) {
+    if (columns < life_seed->width + 4) columns = life_seed->width + 4;
+    if (rows < life_seed->height + 4) rows = life_seed->height + 4;
+  }
+  if (columns > MAX_SIDE) columns = MAX_SIDE;
+  if (rows > MAX_SIDE) rows = MAX_SIDE;
   if (columns > surface->w) columns = surface->w;
   if (rows > surface->h) rows = surface->h;
 
@@ -85,32 +168,38 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     cached_board = 0;
     Uint8 *board = boards[cached_board];
     memset(board, 0, (size_t)columns * rows);
-    int density = 110 + (kind * 47) % 190;
-    for (int y = 0; y < rows; y++) {
-      for (int x = 0; x < columns; x++) {
-        Uint32 cell_seed = seed ^ ((Uint32)x * 0x9e3779b9u) ^ ((Uint32)y * 0x85ebca6bu) ^
-                           ((Uint32)kind * 0xc2b2ae35u);
-        if (life_hash(cell_seed) % 1000 < (Uint32)density) {
-          board[y * columns + x] = 1;
+    if (life_seed) {
+      life_seed_rle(board, columns, rows, (columns - life_seed->width) / 2,
+                    (rows - life_seed->height) / 2, life_seed->rle);
+    } else {
+      int density = 110 + (kind * 47) % 190;
+      for (int y = 0; y < rows; y++) {
+        for (int x = 0; x < columns; x++) {
+          Uint32 cell_seed = seed ^ ((Uint32)x * 0x9e3779b9u) ^ ((Uint32)y * 0x85ebca6bu) ^
+                             ((Uint32)kind * 0xc2b2ae35u);
+          if (life_hash(cell_seed) % 1000 < (Uint32)density) {
+            board[y * columns + x] = 1;
+          }
         }
       }
-    }
 
-    static const int glider[5][2] = {{1, 0}, {2, 1}, {0, 2}, {1, 2}, {2, 2}};
-    int origin_x = columns / 2 - 1, origin_y = rows / 2 - 1;
-    for (int cell = 0; cell < 5; cell++) {
-      int x = (origin_x + glider[cell][0]) % columns;
-      int y = (origin_y + glider[cell][1]) % rows;
-      board[y * columns + x] = 1;
+      static const int glider[5][2] = {{1, 0}, {2, 1}, {0, 2}, {1, 2}, {2, 2}};
+      int origin_x = columns / 2 - 1, origin_y = rows / 2 - 1;
+      for (int cell = 0; cell < 5; cell++) {
+        int x = (origin_x + glider[cell][0]) % columns;
+        int y = (origin_y + glider[cell][1]) % rows;
+        board[y * columns + x] = 1;
+      }
     }
   }
 
-  Uint32 target_generation = phase / GENERATION_MS;
+  int generation_ms = life_seed ? life_seed->generation_ms : GENERATION_MS;
+  Uint32 target_generation = phase / generation_ms;
   while (cached_generation < target_generation) {
     int next_board = 1 - cached_board;
     const Uint8 *current = boards[cached_board];
     Uint8 *next = boards[next_board];
-    const LifeRule rule = LIFE_RULES[kind];
+    const LifeRule rule = life_seed ? CONWAY_LIFE_RULE : LIFE_RULES[kind];
     for (int y = 0; y < rows; y++) {
       int above = y == 0 ? rows - 1 : y - 1;
       int below = y + 1 == rows ? 0 : y + 1;

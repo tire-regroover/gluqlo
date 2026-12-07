@@ -96,7 +96,6 @@ static bool rare_sky_accept(Uint32 slot, Uint32 seed) {
 enum {
   ATMOSPHERE_KINDS = 4,
   DEMOSCENE_KINDS = 72,
-  LIFE_KINDS = 20,
   FRACTAL_TORUS_SKY_KIND = 143,
   LONG_VISUAL_DURATION = 28000
 };
@@ -104,7 +103,8 @@ enum {
 enum {
   DEMOSCENE_START = ATMOSPHERE_KINDS,
   LIFE_START = ATMOSPHERE_KINDS + DEMOSCENE_KINDS,
-  SCHEDULED_VISUAL_KINDS = ATMOSPHERE_KINDS + DEMOSCENE_KINDS + LIFE_KINDS
+  SCHEDULED_VISUAL_KINDS =
+      ATMOSPHERE_KINDS + DEMOSCENE_KINDS + LIFE_GALLERY_KIND_COUNT
 };
 
 static int scheduled_visual_kind(Uint32 seed) {
@@ -151,7 +151,8 @@ static const EffectSpec EFFECT_DEMOSCENE = {
     "demoscene", 90000, 1, 0, false, 0, 6500, 4000, 9, true, 1300, 1200, DEMOSCENE_KINDS,
     GROUP_TAKEOVER, 3, demoscene_accept};
 static const EffectSpec EFFECT_LIFE = {
-    "life", 90000, 1, 0, false, 0, 18000, 6000, 9, true, 1800, 2200, LIFE_KINDS,
+    "life", 90000, 1, 0, false, 0, 18000, 6000, 9, true, 1800, 2200,
+    LIFE_GALLERY_KIND_COUNT,
     GROUP_TAKEOVER, 3, life_accept};
 const EffectSpec EFFECT_FLEET_BATTLE = {"fleet_battle", 240000, 1,    6, false,     0, 60000, 0, 0,
                                         false,          1400,   2200, 6, GROUP_SKY, 0, NULL};
@@ -2354,10 +2355,10 @@ void render_life_event(RenderTarget *surface, Uint32 ticks, int scale) {
   if (!effect_window(&EFFECT_LIFE, ticks, &window)) return;
   int kind = scheduled_visual_kind(window.seed) - LIFE_START;
   if (forced_effect == &EFFECT_LIFE && forced_kind < 0) {
-    kind = (window.seed >> 16) % LIFE_KINDS;
+    kind = (window.seed >> 16) % LIFE_GALLERY_KIND_COUNT;
   }
   kind = effect_kind(&EFFECT_LIFE, kind);
-  if (kind < 0 || kind >= LIFE_KINDS) return;
+  if (kind < 0 || kind >= LIFE_GALLERY_KIND_COUNT) return;
   render_life_gallery(surface, kind, window.phase, scale, window.fade, window.seed);
 }
 

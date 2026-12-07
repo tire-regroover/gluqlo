@@ -80,6 +80,8 @@ If a configured locale has no matching glyphs, the date uses the language-indepe
 Use `gluqlo -effect list` to see the available events and kinds. Preview one with
 `gluqlo -effect demoscene:19 -seed 3` or `gluqlo -effect life:0 -seed 3`. Scene effects scale to
 both windowed and fullscreen views.
+The Conway Life gallery includes a classic Gosper glider gun (`life:20`) and an original
+three-by-three Gosper gun bank (`life:21`).
 
 ## Downloads
 
