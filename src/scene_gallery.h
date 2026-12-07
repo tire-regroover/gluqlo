@@ -7,5 +7,7 @@ void render_fractal_gallery(RenderTarget *surface, int kind, Uint32 phase, int s
                             Uint32 seed);
 void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale,
                               double fade, Uint32 seed);
+void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
+                         Uint32 seed);
 
 #endif

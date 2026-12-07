@@ -262,6 +262,8 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
         y0 = y1;
       }
     }
+
+
   } else if (kind == 1 || kind == 10) {
     int segments = kind == 1 ? 320 : 260;
     double old_x = cx + scale * 0.28, old_y = cy;

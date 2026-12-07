@@ -96,12 +96,19 @@ static bool rare_sky_accept(Uint32 slot, Uint32 seed) {
 enum {
   ATMOSPHERE_KINDS = 4,
   DEMOSCENE_KINDS = 72,
+  LIFE_KINDS = 20,
   FRACTAL_TORUS_SKY_KIND = 143,
   LONG_VISUAL_DURATION = 28000
 };
 
+enum {
+  DEMOSCENE_START = ATMOSPHERE_KINDS,
+  LIFE_START = ATMOSPHERE_KINDS + DEMOSCENE_KINDS,
+  SCHEDULED_VISUAL_KINDS = ATMOSPHERE_KINDS + DEMOSCENE_KINDS + LIFE_KINDS
+};
+
 static int scheduled_visual_kind(Uint32 seed) {
-  return (seed >> 16) % (ATMOSPHERE_KINDS + DEMOSCENE_KINDS);
+  return (seed >> 16) % SCHEDULED_VISUAL_KINDS;
 }
 
 
@@ -118,7 +125,14 @@ static bool atmosphere_accept(Uint32 slot, Uint32 seed) {
 
 static bool demoscene_accept(Uint32 slot, Uint32 seed) {
   (void)slot;
-  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= ATMOSPHERE_KINDS;
+  int kind = scheduled_visual_kind(seed);
+  return accepted_visual_slot(seed) && kind >= DEMOSCENE_START && kind < LIFE_START;
+}
+
+
+static bool life_accept(Uint32 slot, Uint32 seed) {
+  (void)slot;
+  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= LIFE_START;
 }
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
@@ -136,6 +150,9 @@ static const EffectSpec EFFECT_ATMOSPHERE = {
 static const EffectSpec EFFECT_DEMOSCENE = {
     "demoscene", 90000, 1, 0, false, 0, 6500, 4000, 9, true, 1300, 1200, DEMOSCENE_KINDS,
     GROUP_TAKEOVER, 3, demoscene_accept};
+static const EffectSpec EFFECT_LIFE = {
+    "life", 90000, 1, 0, false, 0, 18000, 6000, 9, true, 1800, 2200, LIFE_KINDS,
+    GROUP_TAKEOVER, 3, life_accept};
 const EffectSpec EFFECT_FLEET_BATTLE = {"fleet_battle", 240000, 1,    6, false,     0, 60000, 0, 0,
                                         false,          1400,   2200, 6, GROUP_SKY, 0, NULL};
 const EffectSpec EFFECT_BACKGROUND_BATTLE = {
@@ -159,7 +176,8 @@ const EffectSpec EFFECT_SCREEN_FADE = {"screen_fade", 300000, 1,    4, false,   
 
 const EffectSpec *const effect_table[] = {
     &EFFECT_ALIEN_WEATHER,     &EFFECT_WORLD_JUMP,   &EFFECT_LONG_SCENE,  &EFFECT_RARE_SKY,
-    &EFFECT_ATMOSPHERE,        &EFFECT_DEMOSCENE,    &EFFECT_FOREGROUND,  &EFFECT_SCREEN_FADE,
+    &EFFECT_ATMOSPHERE,        &EFFECT_DEMOSCENE,    &EFFECT_LIFE,        &EFFECT_FOREGROUND,
+    &EFFECT_SCREEN_FADE,
     &EFFECT_BATTLE_FLYBY,      &EFFECT_BACKGROUND_BATTLE, &EFFECT_FLEET_BATTLE,
     &EFFECT_DOGFIGHT,          &EFFECT_HILL_EVENT};
 const size_t effect_count = sizeof(effect_table) / sizeof(effect_table[0]);
@@ -2328,6 +2346,19 @@ void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale) {
   } else {
     draw_demoscene_menger_sponge(surface, phase, scale, fade, seed);
   }
+}
+
+
+void render_life_event(RenderTarget *surface, Uint32 ticks, int scale) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_LIFE, ticks, &window)) return;
+  int kind = scheduled_visual_kind(window.seed) - LIFE_START;
+  if (forced_effect == &EFFECT_LIFE && forced_kind < 0) {
+    kind = (window.seed >> 16) % LIFE_KINDS;
+  }
+  kind = effect_kind(&EFFECT_LIFE, kind);
+  if (kind < 0 || kind >= LIFE_KINDS) return;
+  render_life_gallery(surface, kind, window.phase, scale, window.fade, window.seed);
 }
 
 

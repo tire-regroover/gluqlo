@@ -79,6 +79,7 @@ void render_alien_weather(RenderTarget *surface, Uint32 ticks, int scale);
 void render_atmosphere_event(RenderTarget *surface, Uint32 ticks, int scale,
                              const SceneWeather *weather);
 void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale);
+void render_life_event(RenderTarget *surface, Uint32 ticks, int scale);
 
 void draw_bird(RenderTarget *surface, int x, int y, int size, int wing_lift);
 void draw_sleek_bird(RenderTarget *surface, double cx, double cy, double span, int dir, double flap,

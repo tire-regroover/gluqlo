@@ -78,7 +78,8 @@ If a configured locale has no matching glyphs, the date uses the language-indepe
 ### Testing effects
 
 Use `gluqlo -effect list` to see the available events and kinds. Preview one with
-`gluqlo -effect demoscene:19 -seed 3`. Scene effects scale to both windowed and fullscreen views.
+`gluqlo -effect demoscene:19 -seed 3` or `gluqlo -effect life:0 -seed 3`. Scene effects scale to
+both windowed and fullscreen views.
 
 ## Repository layout
 

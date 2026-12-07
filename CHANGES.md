@@ -101,5 +101,33 @@ All demoscene effects run for about 28–32 seconds. The 3D fractal tree, power-
 recursive tetrahedron, and Menger sponge are the 3D fractal scenes; the Mandelbulb continuously morphs
 through powers 6–10. The new fractal gallery uses animated palettes and bounded iteration rendering.
 The fractal-torus rare sky event also runs for about 28–31 seconds. Use
-`gluqlo -effect demoscene:KIND -seed 3` to preview an effect. There are 313 visual kinds across the
-whole program.
+`gluqlo -effect demoscene:KIND -seed 3` to preview an effect.
+
+- Added the `life` event group with 20 cellular-automaton variations based on Conway's Game of Life.
+  The grid evolves every 170 ms with a deterministic, seeded start; effects run for about 18–24
+  seconds. Preview with `gluqlo -effect life:KIND -seed 3`.
+
+| Kind | Rule |
+| ---: | --- |
+| 0 | Conway's Life (B3/S23) |
+| 1 | HighLife (B36/S23) |
+| 2 | Seeds (B2/S) |
+| 3 | Day & Night (B3678/S34678) |
+| 4 | Life without Death (B3/S012345678) |
+| 5 | Maze (B3/S12345) |
+| 6 | 2x2 (B36/S125) |
+| 7 | Replicator (B1357/S1357) |
+| 8 | Anneal (B4678/S35678) |
+| 9 | Diamoeba (B35678/S5678) |
+| 10 | Long Life (B345/S5) |
+| 11 | Morley (B368/S245) |
+| 12 | Coral (B3/S45678) |
+| 13 | Assimilation (B345/S4567) |
+| 14 | Walled Cities (B45678/S2345) |
+| 15 | Stains (B3678/S235678) |
+| 16 | Gnarl (B1/S1) |
+| 17 | Pseudo-Life (B357/S238) |
+| 18 | Life 34 (B34/S34) |
+| 19 | Fredkin (B1357/S02468) |
+
+There are 333 visual kinds across the whole program.
