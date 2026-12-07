@@ -1,5 +1,6 @@
 #include "scene_core.h"
 #include "gfx_primitives.h"
+#include "scene_gallery.h"
 #include <time.h>
 
 double hash_noise(int x, int y, Uint32 seed) {
@@ -94,7 +95,7 @@ static bool rare_sky_accept(Uint32 slot, Uint32 seed) {
 
 enum {
   ATMOSPHERE_KINDS = 4,
-  DEMOSCENE_KINDS = 32,
+  DEMOSCENE_KINDS = 37,
   FRACTAL_TORUS_SKY_KIND = 143,
   LONG_VISUAL_DURATION = 28000
 };
@@ -2252,6 +2253,14 @@ void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale) {
   }
   kind = effect_kind(&EFFECT_DEMOSCENE, kind);
   if (kind < 0 || kind >= DEMOSCENE_KINDS) return;
+  if (kind >= 32 && kind < 52) {
+    render_fractal_gallery(surface, kind - 32, phase, scale, fade, seed);
+    return;
+  }
+  if (kind >= 52) {
+    render_demoscene_gallery(surface, kind - 52, phase, scale, fade, seed);
+    return;
+  }
   if (kind == 0) {
     draw_demoscene_plasma(surface, phase, scale, fade);
   } else if (kind == 1) {

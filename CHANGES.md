@@ -56,9 +56,15 @@ This file summarizes the user-facing changes made during this development sessio
 | 29 | Zooming, power-morphing 3D Mandelbulb |
 | 30 | Rotating Sierpinski tetrahedron |
 | 31 | Rotating Menger sponge lattice |
+| 32 | Julia lace |
+| 33 | Burning Ship |
+| 34 | Tricorn |
+| 35 | Celtic Mandelbrot |
+| 36 | Buffalo Mandelbrot |
 
 All demoscene effects run for about 28–32 seconds. The 3D fractal tree, power-morphing Mandelbulb,
 recursive tetrahedron, and Menger sponge are the 3D fractal scenes; the Mandelbulb continuously morphs
-through powers 6–10. The fractal-torus rare sky event also runs for about 28–31 seconds. Use
-`gluqlo -effect demoscene:KIND -seed 3` to preview an effect. There are 273 visual kinds across the
+through powers 6–10. The new fractal gallery uses animated palettes and bounded iteration rendering.
+The fractal-torus rare sky event also runs for about 28–31 seconds. Use
+`gluqlo -effect demoscene:KIND -seed 3` to preview an effect. There are 278 visual kinds across the
 whole program.

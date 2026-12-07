@@ -1,0 +1,420 @@
+#include "scene_gallery.h"
+#include "gfx_primitives.h"
+
+static void gallery_color(double position, Uint8 *red, Uint8 *green, Uint8 *blue) {
+  double angle = position * SCENE_TAU;
+  *red = (Uint8)(128.0 + 127.0 * cos(angle));
+  *green = (Uint8)(128.0 + 127.0 * cos(angle - 2.0943951));
+  *blue = (Uint8)(128.0 + 127.0 * cos(angle - 4.1887902));
+}
+
+
+static void complex_multiply(double ar, double ai, double br, double bi, double *real,
+                             double *imag) {
+  *real = ar * br - ai * bi;
+  *imag = ar * bi + ai * br;
+}
+
+
+static bool complex_divide(double ar, double ai, double br, double bi, double *real,
+                           double *imag) {
+  double denominator = br * br + bi * bi;
+  if (denominator < 1e-14) return false;
+  *real = (ar * br + ai * bi) / denominator;
+  *imag = (ai * br - ar * bi) / denominator;
+  return true;
+}
+
+
+static void complex_power(double real, double imag, int power, double *out_real,
+                          double *out_imag) {
+  double result_real = 1.0, result_imag = 0.0;
+  for (int i = 0; i < power; i++) {
+    double next_real, next_imag;
+    complex_multiply(result_real, result_imag, real, imag, &next_real, &next_imag);
+    result_real = next_real;
+    result_imag = next_imag;
+  }
+  *out_real = result_real;
+  *out_imag = result_imag;
+}
+
+
+static double fractal_escape(int kind, double point_x, double point_y, double *trap) {
+  double zr = 0.0, zi = 0.0, cr = point_x, ci = point_y;
+  double previous_r = 0.0, previous_i = 0.0;
+  if (kind == 0 || kind == 14 || kind == 15) {
+    zr = point_x;
+    zi = point_y;
+    cr = kind == 0 ? -0.18 : (kind == 14 ? -0.42 : 0.28);
+    ci = kind == 0 ? 0.71 : (kind == 14 ? 0.61 : -0.53);
+  } else if (kind == 17) {
+    zr = point_x;
+    zi = point_y;
+    cr = 0.0;
+    ci = 0.0;
+  } else if (kind == 18) {
+    zr = point_x;
+    zi = point_y;
+    cr = 2.8 + point_x * 0.55;
+    ci = 0.0;
+  } else if (kind == 19) {
+    zr = point_x;
+    zi = point_y;
+    cr = -0.21;
+    ci = 0.68;
+  }
+
+  *trap = 10.0;
+  for (int iteration = 0; iteration < 52; iteration++) {
+    double radius_squared = zr * zr + zi * zi;
+    if (radius_squared > 256.0) {
+      return iteration + 1.0 - log(log(sqrt(radius_squared))) / log(2.0);
+    }
+
+    double next_r = 0.0, next_i = 0.0;
+    if (kind == 8 || kind == 9) {
+      int power = kind == 8 ? 3 : 4;
+      double pr, pi, dr, di, quotient_r, quotient_i;
+      complex_power(zr, zi, power, &pr, &pi);
+      complex_power(zr, zi, power - 1, &dr, &di);
+      dr *= power;
+      di *= power;
+      if (!complex_divide(pr - 1.0, pi, dr, di, &quotient_r, &quotient_i)) break;
+      next_r = zr - quotient_r * 0.72;
+      next_i = zi - quotient_i * 0.72;
+      if (radius_squared < 1e-8) return iteration + 1.0;
+      if (fabs(pr - 1.0) + fabs(pi) < 0.0008) return iteration + 1.0;
+    } else if (kind == 10) {
+      double zr2, zi2, zr3, zi3, denominator_r, denominator_i, quotient_r, quotient_i;
+      complex_power(zr, zi, 2, &zr2, &zi2);
+      complex_power(zr, zi, 3, &zr3, &zi3);
+      double numerator_r = zr3 + 3.0 * (cr - 1.0) * zr + cr * (2.0 - cr);
+      double numerator_i = zi3 + 3.0 * (cr - 1.0) * zi;
+      denominator_r = 3.0 * zr2 + 3.0 * (cr - 2.0) * zr +
+                      (cr - 1.0) * (cr - 2.0) + 1.0;
+      denominator_i = 3.0 * zi2 + 3.0 * (cr - 2.0) * zi;
+      if (!complex_divide(numerator_r, numerator_i, denominator_r, denominator_i, &quotient_r,
+                          &quotient_i)) break;
+      next_r = quotient_r;
+      next_i = quotient_i;
+    } else if (kind == 11) {
+      double zr2, zi2, zr3, zi3;
+      complex_power(zr, zi, 2, &zr2, &zi2);
+      complex_multiply(zr2, zi2, zr, zi, &zr3, &zi3);
+      next_r = zr3 + cr;
+      next_i = zi3 + ci;
+    } else if (kind == 12) {
+      double zr2, zi2, zr4, zi4;
+      complex_power(zr, zi, 2, &zr2, &zi2);
+      complex_multiply(zr2, zi2, zr2, zi2, &zr4, &zi4);
+      next_r = zr4 + cr;
+      next_i = zi4 + ci;
+    } else if (kind == 13) {
+      double zr2, zi2, zr5, zi5;
+      complex_power(zr, zi, 2, &zr2, &zi2);
+      complex_power(zr, zi, 5, &zr5, &zi5);
+      next_r = zr5 + cr;
+      next_i = zi5 + ci;
+    } else if (kind == 16 || kind == 17) {
+      int power = kind == 16 ? 3 : 4;
+      double pr, pi, dr, di, quotient_r, quotient_i;
+      complex_power(zr, zi, power, &pr, &pi);
+      complex_power(zr, zi, power - 1, &dr, &di);
+      if (!complex_divide(pr - 1.0, pi, power * dr, power * di, &quotient_r, &quotient_i)) break;
+      next_r = zr - quotient_r;
+      next_i = zi - quotient_i;
+      if (fabs(pr - 1.0) + fabs(pi) < 0.0005) return iteration + 1.0;
+    } else if (kind == 18) {
+      double product_r, product_i;
+      complex_multiply(zr, zi, 1.0 - zr, -zi, &product_r, &product_i);
+      complex_multiply(cr, ci, product_r, product_i, &next_r, &next_i);
+    } else if (kind == 19) {
+      double zr2, zi2;
+      complex_power(zr, zi, 2, &zr2, &zi2);
+      next_r = zr2 + cr;
+      next_i = zi2 + ci;
+      *trap = fmin(*trap, fabs(sqrt(zr2 + zi2) - 0.7));
+    } else {
+      double x = zr, y = zi;
+      if (kind == 1 || kind == 14) {
+        x = fabs(x);
+        y = fabs(y);
+      } else if (kind == 2) {
+        y = -y;
+      } else if (kind == 3 || kind == 15) {
+        x = fabs(x);
+      } else if (kind == 4) {
+        x = fabs(x);
+        y = fabs(y);
+      } else if (kind == 5) {
+        x = fabs(x);
+        y = -fabs(y);
+      } else if (kind == 6) {
+        previous_r = zr;
+        previous_i = zi;
+      }
+
+      double square_r, square_i;
+      complex_multiply(x, y, x, y, &square_r, &square_i);
+      if (kind == 7) {
+        cr = (cr + zr) * 0.5;
+        ci = (ci + zi) * 0.5;
+      }
+      if (kind == 6) {
+        next_r = square_r + cr - 0.5 * previous_r;
+        next_i = square_i + ci - 0.5 * previous_i;
+      } else {
+        next_r = square_r + cr;
+        next_i = square_i + ci;
+      }
+    }
+    zr = next_r;
+    zi = next_i;
+    *trap = fmin(*trap, sqrt(zr * zr + zi * zi));
+  }
+  return 52.0;
+}
+
+
+void render_fractal_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
+                            Uint32 seed) {
+  enum { MIN_COLUMNS = 64, MAX_COLUMNS = 144 };
+  if (kind < 0 || kind >= 20 || surface->w <= 0 || surface->h <= 0) return;
+
+  int columns = scale / 11;
+  if (columns < MIN_COLUMNS) columns = MIN_COLUMNS;
+  if (columns > MAX_COLUMNS) columns = MAX_COLUMNS;
+  int rows = columns * surface->h / surface->w;
+  if (rows < 36) rows = 36;
+  int block_w = (surface->w + columns - 1) / columns;
+  int block_h = (surface->h + rows - 1) / rows;
+  double aspect = surface->w / (double)surface->h;
+  double rotation = 0.08 * sin(phase / 6700.0);
+  double cosine = cos(rotation), sine = sin(rotation);
+  double zoom = 1.0 + 0.12 * sin(phase / 5200.0);
+  double center_x = kind == 0 || kind == 14 || kind == 15 ? 0.0 : -0.42;
+  double center_y = 0.0;
+  Uint32 palette_shift = seed % 1000;
+
+  boxRGBA(surface, 0, 0, surface->w - 1, surface->h - 1, 3, 5, 18, (Uint8)(28.0 * fade));
+  for (int row = 0; row < rows; row++) {
+    for (int column = 0; column < columns; column++) {
+      double px = ((column + 0.5) / columns - 0.5) * 3.35 * aspect / zoom;
+      double py = ((row + 0.5) / rows - 0.5) * 2.5 / zoom;
+      double point_x = px * cosine - py * sine + center_x;
+      double point_y = px * sine + py * cosine + center_y;
+      double trap = 10.0;
+      double iterations = fractal_escape(kind, point_x, point_y, &trap);
+      if (iterations >= 52.0 && kind != 8 && kind != 9 && kind != 16 && kind != 17) continue;
+
+      double contour = iterations / 10.0 + phase / 9300.0 + palette_shift / 1800.0;
+      if (kind == 8 || kind == 9 || kind == 16 || kind == 17) {
+        contour += fmod(iterations, 4.0) * 0.19;
+      } else if (kind == 19) {
+        contour += 0.13 / (0.02 + trap);
+      } else {
+        contour += 0.12 * log(1.0 + iterations);
+      }
+      Uint8 red, green, blue;
+      gallery_color(contour + kind * 0.037, &red, &green, &blue);
+      int x1 = column * block_w, y1 = row * block_h;
+      int x2 = x1 + block_w - 1, y2 = y1 + block_h - 1;
+      if (x2 >= surface->w) x2 = surface->w - 1;
+      if (y2 >= surface->h) y2 = surface->h - 1;
+      Uint8 alpha = (Uint8)((125.0 + 112.0 * (1.0 - fmin(1.0, iterations / 52.0))) * fade);
+      boxRGBA(surface, x1, y1, x2, y2, red, green, blue, alpha);
+    }
+  }
+}
+
+
+static void gallery_line(RenderTarget *surface, double x1, double y1, double x2, double y2,
+                         double hue, double fade, int width) {
+  Uint8 red, green, blue;
+  gallery_color(hue, &red, &green, &blue);
+  thickLineRGBA(surface, (int)x1, (int)y1, (int)x2, (int)y2, width, red, green, blue,
+                (Uint8)(205.0 * fade));
+}
+
+
+void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale,
+                              double fade, Uint32 seed) {
+  if (kind < 0 || kind >= 20 || surface->w <= 0 || surface->h <= 0) return;
+  double time = phase / 1800.0;
+  double cx = surface->w * 0.5, cy = surface->h * 0.5;
+  int stroke = scale / 300;
+  if (stroke < 1) stroke = 1;
+
+  if (kind == 0 || kind == 14) {
+    int ribbons = kind == 0 ? 5 : 8;
+    int segments = kind == 0 ? 96 : 72;
+    for (int ribbon = 0; ribbon < ribbons; ribbon++) {
+      double x0 = 0.0;
+      double y0 = cy + sin(time + ribbon) * scale * 0.05;
+      for (int step = 1; step <= segments; step++) {
+        double nx = step / (double)segments;
+        double x1 = nx * surface->w;
+        double y1 = cy + sin(nx * SCENE_TAU * (kind == 0 ? 1.2 : 2.7) + time * 0.8 +
+                             ribbon * 0.78) * scale * (kind == 0 ? 0.12 : 0.055);
+        gallery_line(surface, x0, y0, x1, y1, nx + ribbon * 0.13 + time * 0.05, fade, stroke);
+        x0 = x1;
+        y0 = y1;
+      }
+    }
+  } else if (kind == 1 || kind == 10) {
+    int segments = kind == 1 ? 320 : 260;
+    double old_x = cx + scale * 0.28, old_y = cy;
+    for (int step = 1; step <= segments; step++) {
+      double t = step * SCENE_TAU / segments;
+      double radius = kind == 1 ? scale * 0.28 : scale * (0.2 + 0.08 * cos(7.0 * t + time));
+      double x = cx + radius * cos((kind == 1 ? 3.0 : 5.0) * t + time);
+      double y = cy + radius * sin((kind == 1 ? 2.0 : 4.0) * t - time * 0.7);
+      gallery_line(surface, old_x, old_y, x, y, t / SCENE_TAU + time * 0.04, fade, stroke);
+      old_x = x;
+      old_y = y;
+    }
+  } else if (kind == 2 || kind == 7 || kind == 16) {
+    int orbits = kind == 2 ? 3 : (kind == 7 ? 8 : 5);
+    for (int orbit = 0; orbit < orbits; orbit++) {
+      double angle = time * (0.35 + orbit * 0.04) + orbit * SCENE_TAU / orbits;
+      int rx = (int)(scale * (kind == 2 ? 0.28 : 0.12 + orbit * 0.065));
+      int ry = (int)(rx * (kind == 16 ? 0.32 : 0.58));
+      ellipseRGBA(surface, (int)cx, (int)cy, rx, ry,
+                  (Uint8)(70 + orbit * 23), (Uint8)(170 + (orbit * 13) % 80),
+                  (Uint8)(240 - orbit * 14), (Uint8)(170 * fade));
+      double ex = cx + cos(angle) * rx;
+      double ey = cy + sin(angle) * ry;
+      filledCircleRGBA(surface, (int)ex, (int)ey, stroke * 2 + 2, 255, 235, 169,
+                       (Uint8)(230 * fade));
+    }
+  } else if (kind == 3 || kind == 11 || kind == 13) {
+    int petals = kind == 3 ? 9 : (kind == 11 ? 12 : 18);
+    for (int petal = 0; petal < petals; petal++) {
+      double angle = petal * SCENE_TAU / petals + time * 0.16;
+      double inner = scale * (kind == 13 ? 0.08 : 0.035);
+      double outer = scale * (kind == 3 ? 0.41 : (0.12 + 0.025 * (petal % 5)));
+      double tip_x = cx + cos(angle) * outer;
+      double tip_y = cy + sin(angle) * outer;
+      double side = scale * (kind == 11 ? 0.05 : 0.025);
+      gallery_line(surface, cx + cos(angle) * inner, cy + sin(angle) * inner, tip_x, tip_y,
+                   petal / (double)petals + time * 0.03, fade, stroke + 1);
+      if (kind != 3) {
+        gallery_line(surface, tip_x, tip_y, cx + cos(angle + side / outer) * outer * 0.83,
+                     cy + sin(angle + side / outer) * outer * 0.83,
+                     petal / (double)petals + 0.2, fade * 0.75, stroke);
+      }
+    }
+    for (int ring = 1; ring <= (kind == 13 ? 8 : 4); ring++) {
+      int radius = (int)(scale * (kind == 13 ? 0.045 : 0.07) * ring);
+      circleRGBA(surface, (int)cx, (int)cy, radius, 83, 200, 255,
+                 (Uint8)((145.0 - ring * 8.0) * fade));
+    }
+  } else if (kind == 4 || kind == 5 || kind == 12) {
+    int rings = kind == 4 ? 12 : 9;
+    for (int ring = 0; ring < rings; ring++) {
+      double depth = fmod(ring / (double)rings + time / 4.0, 1.0);
+      double radius = scale * (kind == 4 ? 0.08 + depth * 0.43 :
+                              kind == 5 ? 0.08 + depth * 0.35 : 0.06 + depth * 0.48);
+      int rx = (int)radius;
+      int ry = (int)(radius * (kind == 12 ? 0.4 : 0.72));
+      ellipseRGBA(surface, (int)cx, (int)cy, rx, ry, 65, (Uint8)(140 + depth * 100), 255,
+                  (Uint8)((95 + depth * 125) * fade));
+    }
+    if (kind == 5) {
+      double sweep = time * 0.75;
+      lineRGBA(surface, (int)cx, (int)cy,
+               (int)(cx + cos(sweep) * scale * 0.44),
+               (int)(cy + sin(sweep) * scale * 0.44), 88, 255, 171, (Uint8)(215 * fade));
+      for (int blip = 0; blip < 12; blip++) {
+        Uint32 hash = seed + (Uint32)blip * 2654435761u;
+        double angle = (hash % 6283) / 1000.0;
+        double radius = scale * (0.08 + ((hash >> 12) % 1000) / 1400.0);
+        filledCircleRGBA(surface, (int)(cx + cos(angle) * radius),
+                         (int)(cy + sin(angle) * radius * 0.72), stroke + 2,
+                         112, 255, 176, (Uint8)(190 * fade));
+      }
+    }
+  } else if (kind == 6 || kind == 18) {
+    int cols = kind == 6 ? 36 : 24;
+    for (int col = 0; col < cols; col++) {
+      double x = (col + 0.5) * surface->w / cols;
+      double amount = 0.5 + 0.5 * sin(col * 0.63 + time * (kind == 6 ? 1.4 : 0.85));
+      int height = (int)(surface->h * (kind == 6 ? 0.12 + amount * 0.55
+                                                   : 0.08 + amount * 0.38));
+      int segments = kind == 6 ? 1 : 8;
+      for (int segment = 0; segment < segments; segment++) {
+        int top = surface->h - height * (segment + 1) / segments;
+        int bottom = surface->h - height * segment / segments;
+        Uint8 red, green, blue;
+        gallery_color(col / (double)cols + segment * 0.04, &red, &green, &blue);
+        boxRGBA(surface, (int)x, top, (int)x + surface->w / cols - 2, bottom, red, green, blue,
+                (Uint8)((kind == 6 ? 195 : 145) * fade));
+      }
+    }
+  } else if (kind == 8) {
+    int count = 140;
+    for (int particle = 0; particle < count; particle++) {
+      Uint32 hash = seed + (Uint32)particle * 2246822519u;
+      double x = ((hash & 0xffffu) / 65535.0) * surface->w;
+      double speed = 0.15 + ((hash >> 16) & 255u) / 180.0;
+      double y = fmod(((hash >> 8) & 0xffffu) / 65535.0 * surface->h + phase * speed,
+                      surface->h + scale * 0.16);
+      double length = scale * 0.012;
+      lineRGBA(surface, (int)x, (int)y, (int)(x - length * 0.22),
+               (int)(y - length), 119, 219, 255,
+               (Uint8)((95 + (hash % 140)) * fade));
+    }
+  } else if (kind == 9 || kind == 15) {
+    for (int layer = 0; layer < (kind == 9 ? 16 : 9); layer++) {
+      double radius = scale * (kind == 9 ? 0.045 + layer * 0.027 : 0.09 + layer * 0.07);
+      double angle = time * (0.2 + layer * 0.012) + layer * 0.42;
+      int sides = kind == 9 ? 4 : 6;
+      double old_x = cx + radius * cos(angle);
+      double old_y = cy + radius * sin(angle);
+      for (int side = 1; side <= sides; side++) {
+        double next_angle = angle + side * SCENE_TAU / sides;
+        double x = cx + radius * cos(next_angle);
+        double y = cy + radius * sin(next_angle);
+        gallery_line(surface, old_x, old_y, x, y, layer * 0.08 + time * 0.02, fade, stroke);
+        old_x = x;
+        old_y = y;
+      }
+    }
+  } else if (kind == 17) {
+    const int edges[12][2] = {{0, 1}, {1, 3}, {3, 2}, {2, 0}, {4, 5}, {5, 7},
+                              {7, 6}, {6, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+    double px[8], py[8];
+    double spin = time * 0.24;
+    for (int vertex = 0; vertex < 8; vertex++) {
+      double x = vertex & 1 ? 1.0 : -1.0;
+      double y = vertex & 2 ? 1.0 : -1.0;
+      double z = vertex & 4 ? 1.0 : -1.0;
+      double rx = x * cos(spin) - z * sin(spin);
+      double rz = x * sin(spin) + z * cos(spin);
+      double perspective = 2.8 / (2.8 - rz * 0.35);
+      px[vertex] = cx + rx * scale * 0.22 * perspective;
+      py[vertex] = cy + y * scale * 0.22 * perspective;
+    }
+    for (int edge = 0; edge < 12; edge++) {
+      gallery_line(surface, px[edges[edge][0]], py[edges[edge][0]],
+                   px[edges[edge][1]], py[edges[edge][1]], edge / 12.0 + time * 0.03, fade,
+                   stroke + 1);
+    }
+  } else if (kind == 19) {
+    for (int row = 0; row < 42; row++) {
+      double y = (row + 0.5) * surface->h / 42.0;
+      double previous_x = 0.0, previous_y = y;
+      for (int col = 1; col <= 60; col++) {
+        double x = col * surface->w / 60.0;
+        double wave = sin(x * 0.012 + time + row * 0.12) +
+                      cos(x * 0.018 - time * 0.7 + row * 0.08);
+        double next_y = y + wave * scale * 0.012;
+        gallery_line(surface, previous_x, previous_y, x, next_y,
+                     row / 42.0 + wave * 0.06, fade * 0.68, 1);
+        previous_x = x;
+        previous_y = next_y;
+      }
+    }
+  }
+}

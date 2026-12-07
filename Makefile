@@ -10,7 +10,7 @@ LDFLAGS=$(shell pkg-config --libs sdl3 sdl3-ttf fontconfig pangocairo) -lm
 
 SRCS=src/gluqlo.c src/gfx_primitives.c src/scene_core.c src/ships_battles.c \
 	src/hill_events_01.c src/hill_events_02.c src/sky_events_01.c \
-	src/sky_events_02.c src/backdrop.c src/clock_render.c
+	src/sky_events_02.c src/backdrop.c src/clock_render.c src/scene_gallery.c
 OBJS=$(SRCS:.c=.o)
 DEPS=$(OBJS:.o=.d)
 
