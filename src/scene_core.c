@@ -94,7 +94,7 @@ static bool rare_sky_accept(Uint32 slot, Uint32 seed) {
 
 enum {
   ATMOSPHERE_KINDS = 4,
-  DEMOSCENE_KINDS = 31,
+  DEMOSCENE_KINDS = 32,
   FRACTAL_TORUS_SKY_KIND = 143,
   LONG_VISUAL_DURATION = 28000
 };
@@ -1456,6 +1456,34 @@ static void draw_demoscene_fractal_tree_3d(RenderTarget *surface, Uint32 phase, 
 }
 
 
+static void append_demoscene_fractal_edge(SDL_Vertex *vertices, int *vertex_count, int *indices,
+                                          int *index_count, double x0, double y0, double x1,
+                                          double y1, float red, float green, float blue,
+                                          float alpha, double half_width) {
+  double dx = x1 - x0, dy = y1 - y0;
+  double length = sqrt(dx * dx + dy * dy);
+  if (length < 0.01) return;
+  double ox = -dy * half_width / length, oy = dx * half_width / length;
+  int first_vertex = *vertex_count;
+  SDL_Vertex *quad = &vertices[first_vertex];
+  quad[0].position = {(float)(x0 + ox), (float)(y0 + oy)};
+  quad[1].position = {(float)(x1 + ox), (float)(y1 + oy)};
+  quad[2].position = {(float)(x1 - ox), (float)(y1 - oy)};
+  quad[3].position = {(float)(x0 - ox), (float)(y0 - oy)};
+  for (int corner = 0; corner < 4; corner++) {
+    quad[corner].color = {red, green, blue, alpha};
+    quad[corner].tex_coord = {0.0f, 0.0f};
+  }
+  indices[(*index_count)++] = first_vertex;
+  indices[(*index_count)++] = first_vertex + 1;
+  indices[(*index_count)++] = first_vertex + 2;
+  indices[(*index_count)++] = first_vertex;
+  indices[(*index_count)++] = first_vertex + 2;
+  indices[(*index_count)++] = first_vertex + 3;
+  *vertex_count += 4;
+}
+
+
 static void draw_demoscene_sierpinski_tetrahedron(RenderTarget *surface,
                                                    const double vertices[4][3], int depth,
                                                    double camera_yaw, double camera_pitch,
@@ -1494,27 +1522,8 @@ static void draw_demoscene_sierpinski_tetrahedron(RenderTarget *surface,
     double half_width = glow ? scale * 0.0055 : (scale > 500 ? 1.1 : 0.75);
     for (int edge = 0; edge < 6; edge++) {
       int a = edges[edge][0], b = edges[edge][1];
-      double dx = px[b] - px[a], dy = py[b] - py[a];
-      double length = sqrt(dx * dx + dy * dy);
-      if (length < 0.01) continue;
-      double ox = -dy * half_width / length, oy = dx * half_width / length;
-      int first_vertex = *vertex_count;
-      SDL_Vertex *quad = &mesh_vertices[first_vertex];
-      quad[0].position = {(float)(px[a] + ox), (float)(py[a] + oy)};
-      quad[1].position = {(float)(px[b] + ox), (float)(py[b] + oy)};
-      quad[2].position = {(float)(px[b] - ox), (float)(py[b] - oy)};
-      quad[3].position = {(float)(px[a] - ox), (float)(py[a] - oy)};
-      for (int corner = 0; corner < 4; corner++) {
-        quad[corner].color = {red, green, blue, alpha};
-        quad[corner].tex_coord = {0.0f, 0.0f};
-      }
-      indices[(*index_count)++] = first_vertex;
-      indices[(*index_count)++] = first_vertex + 1;
-      indices[(*index_count)++] = first_vertex + 2;
-      indices[(*index_count)++] = first_vertex;
-      indices[(*index_count)++] = first_vertex + 2;
-      indices[(*index_count)++] = first_vertex + 3;
-      *vertex_count += 4;
+      append_demoscene_fractal_edge(mesh_vertices, vertex_count, indices, index_count, px[a],
+                                    py[a], px[b], py[b], red, green, blue, alpha, half_width);
     }
     return;
   }
@@ -1584,6 +1593,97 @@ static void draw_demoscene_sierpinski_fractal(RenderTarget *surface, Uint32 phas
     draw_demoscene_sierpinski_tetrahedron(
         surface, vertices, DEPTH, camera_yaw, camera_pitch, camera_roll, pulse, phase, scale, fade,
         seed, pass == 0, mesh_vertices, &vertex_count, indices, &index_count);
+    SDL_RenderGeometry(surface->renderer, NULL, mesh_vertices, vertex_count, indices, index_count);
+  }
+}
+
+
+static void draw_demoscene_menger_cube(RenderTarget *surface, const double center[3],
+                                        double size, int depth, double camera_yaw,
+                                        double camera_pitch, double camera_roll, double pulse,
+                                        Uint32 phase, int scale, double fade, Uint32 seed,
+                                        bool glow, SDL_Vertex *mesh_vertices, int *vertex_count,
+                                        int *indices, int *index_count) {
+  if (depth == 0) {
+    static const int edges[12][2] = {
+        {0, 1}, {0, 2}, {0, 4}, {1, 3}, {1, 5}, {2, 3},
+        {2, 6}, {3, 7}, {4, 5}, {4, 6}, {5, 7}, {6, 7}};
+    double px[8], py[8], average_x = 0.0, average_y = 0.0, average_z = 0.0;
+    double half = size * 0.5;
+    double cos_yaw = cos(camera_yaw), sin_yaw = sin(camera_yaw);
+    double cos_pitch = cos(camera_pitch), sin_pitch = sin(camera_pitch);
+    double cos_roll = cos(camera_roll), sin_roll = sin(camera_roll);
+    for (int vertex = 0; vertex < 8; vertex++) {
+      double x = center[0] + ((vertex & 1) ? half : -half);
+      double y = center[1] + ((vertex & 2) ? half : -half);
+      double z = center[2] + ((vertex & 4) ? half : -half);
+      double rx = x * cos_yaw + z * sin_yaw;
+      double rz = -x * sin_yaw + z * cos_yaw;
+      double ry = y * cos_pitch - rz * sin_pitch;
+      rz = y * sin_pitch + rz * cos_pitch;
+      double screen_x = rx * cos_roll - ry * sin_roll;
+      double screen_y = rx * sin_roll + ry * cos_roll;
+      double perspective = 4.0 / (4.0 - rz * 0.72);
+      px[vertex] = surface->w * 0.5 + screen_x * scale * 0.43 * pulse * perspective;
+      py[vertex] = surface->h * 0.5 - screen_y * scale * 0.43 * pulse * perspective;
+      average_x += rx * 0.125;
+      average_y += ry * 0.125;
+      average_z += rz * 0.125;
+    }
+
+    double hue = phase / 9300.0 + atan2(average_y, average_x) * 0.58 +
+                 average_z * 0.92 + (seed & 255u) / 255.0;
+    float red = (float)(0.5 + 0.5 * cos(hue));
+    float green = (float)(0.5 + 0.5 * cos(hue - 2.0943951));
+    float blue = (float)(0.5 + 0.5 * cos(hue - 4.1887902));
+    float alpha = (float)((glow ? 0.1 : 0.56) * fade);
+    double half_width = glow ? scale * 0.0045 : (scale > 500 ? 0.9 : 0.65);
+    for (int edge = 0; edge < 12; edge++) {
+      int a = edges[edge][0], b = edges[edge][1];
+      append_demoscene_fractal_edge(mesh_vertices, vertex_count, indices, index_count, px[a],
+                                    py[a], px[b], py[b], red, green, blue, alpha, half_width);
+    }
+    return;
+  }
+
+  double child_size = size / 3.0;
+  for (int z = 0; z < 3; z++) {
+    for (int y = 0; y < 3; y++) {
+      for (int x = 0; x < 3; x++) {
+        int center_axes = (x == 1) + (y == 1) + (z == 1);
+        if (center_axes >= 2) continue;
+        double child_center[3] = {center[0] + (x - 1) * child_size,
+                                  center[1] + (y - 1) * child_size,
+                                  center[2] + (z - 1) * child_size};
+        draw_demoscene_menger_cube(surface, child_center, child_size, depth - 1, camera_yaw,
+                                   camera_pitch, camera_roll, pulse, phase, scale, fade, seed,
+                                   glow, mesh_vertices, vertex_count, indices, index_count);
+      }
+    }
+  }
+}
+
+
+static void draw_demoscene_menger_sponge(RenderTarget *surface, Uint32 phase, int scale,
+                                          double fade, Uint32 seed) {
+  enum { DEPTH = 2, LEAF_COUNT = 400, EDGE_COUNT = 12 };
+  SDL_Vertex mesh_vertices[LEAF_COUNT * EDGE_COUNT * 4];
+  int indices[LEAF_COUNT * EDGE_COUNT * 6];
+  const double center[3] = {0.0, 0.0, 0.0};
+  double camera_yaw = phase / 5700.0;
+  double camera_pitch = 0.34 + 0.2 * sin(phase / 6800.0);
+  double camera_roll = phase / 10800.0;
+  double pulse = 0.94 + 0.08 * sin(phase / 2500.0);
+
+  boxRGBA(surface, 0, 0, surface->w - 1, surface->h - 1, 5, 8, 24, (Uint8)(25 * fade));
+  filledCircleRGBA(surface, surface->w / 2, surface->h / 2, scale / 3, 38, 58, 140,
+                   (Uint8)(16 * fade));
+  SDL_SetRenderDrawBlendMode(surface->renderer, SDL_BLENDMODE_BLEND);
+  for (int pass = 0; pass < 2; pass++) {
+    int vertex_count = 0, index_count = 0;
+    draw_demoscene_menger_cube(surface, center, 2.15, DEPTH, camera_yaw, camera_pitch,
+                               camera_roll, pulse, phase, scale, fade, seed, pass == 0,
+                               mesh_vertices, &vertex_count, indices, &index_count);
     SDL_RenderGeometry(surface->renderer, NULL, mesh_vertices, vertex_count, indices, index_count);
   }
 }
@@ -2214,8 +2314,10 @@ void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale) {
     double power = 8.0 + 2.0 * sin(phase / 9000.0 * SCENE_TAU);
     double zoom = 1.08 + 0.18 * sin(phase / 4500.0);
     draw_demoscene_mandelbulb(surface, phase, scale, fade, power, zoom);
-  } else {
+  } else if (kind == 30) {
     draw_demoscene_sierpinski_fractal(surface, phase, scale, fade, seed);
+  } else {
+    draw_demoscene_menger_sponge(surface, phase, scale, fade, seed);
   }
 }
 
