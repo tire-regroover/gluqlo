@@ -22,8 +22,6 @@ turn up now and then, in the sky and on the hills. See `CHANGES.md` for a sessio
 - SDL3_ttf
 - Fontconfig
 - PangoCairo (for script shaping and font fallback)
-- Noto fonts (`fonts-noto-core` and `fonts-noto-cjk`) for broad regional glyph coverage
-- ttf-dejavu (optional; fallback if the bundled date font is unavailable)
 - XScreenSaver (optional, X11)
 
 ## Building from source
@@ -113,7 +111,7 @@ on the `l-space` branch after each source update.
 - Chakra Petch is by The Chakra Petch Project Authors and is licensed under the SIL Open Font License 1.1;
   see [assets/ChakraPetch-OFL.txt](./assets/ChakraPetch-OFL.txt).
 - L-Space © 2026 tire-regroover, developed with AI assistance (GitHub Copilot: Claude, Gemini, GPT, DeepSeek,
-  Qwen) and Brave. Directed and reviewed by tire-regroover.
+  Qwen and Brave). Directed and reviewed by tire-regroover.
 
 Released under the ISC licence, the same as upstream. See `LICENSE`.
 
