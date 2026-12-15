@@ -65,7 +65,9 @@ static const LifeRule LIFE_EXTRA_RULES[LIFE_EXTRA_RULE_KIND_COUNT] = {
 
 /* Rule for a kind: kinds 0-19 use LIFE_RULES, appended kinds use LIFE_EXTRA_RULES. */
 static LifeRule life_rule_for(int kind) {
-  return kind < LIFE_RULE_KIND_COUNT ? LIFE_RULES[kind] : LIFE_EXTRA_RULES[kind - LIFE_EXTRA_FIRST];
+  if (kind < LIFE_RULE_KIND_COUNT) return LIFE_RULES[kind];
+  if (kind < LIFE_LATE_SEED_FIRST) return LIFE_EXTRA_RULES[kind - LIFE_EXTRA_FIRST];
+  return CONWAY_LIFE_RULE; /* seeds run under Conway's rules */
 }
 
 static const char GOSPER_GLIDER_GUN_RLE[] =
@@ -106,6 +108,15 @@ static const LifeSeed LIFE_SEEDS[] = {
 };
 static_assert(sizeof(LIFE_SEEDS) / sizeof(LIFE_SEEDS[0]) == LIFE_SEED_KIND_COUNT,
               "Update LIFE_SEED_KIND_COUNT when adding a Conway seed");
+
+/* Famous seeds (kinds 37-38), taken from the lifeworldjs test fixtures and checked with
+   dev/tools/life_check.py. Each is drawn under Conway's rules, like the seeds above. */
+static const LifeSeed LIFE_LATE_SEEDS[LIFE_LATE_SEED_KIND_COUNT] = {
+    {"Sir Robin", 31, 79, 90, "4b2o$4bo2bo$4bo3bo$6b3o$2b2o6b4o$2bob2o4b4o$bo4bo6b3o$2b4o4b2o3bo$o9b2o$bo3bo$6b3o2b2o2bo$2b2o7bo4bo$13bob2o$10b2o6bo$11b2ob3obo$10b2o3bo2bo$10bobo2b2o$10bo2bobobo$10b3o6bo$11bobobo3bo$14b2obobo$11bo6b3o2$11bo9bo$11bo3bo6bo$12bo5b5o$12b3o$16b2o$13b3o2bo$11bob3obo$10bo3bo2bo$11bo4b2ob3o$13b4obo4b2o$13bob4o4b2o$19bo$20bo2b2o$20b2o$21b5o$25b2o$19b3o6bo$20bobo3bobo$19bo3bo3bo$19bo3b2o$18bo6bob3o$19b2o3bo3b2o$20b4o2bo2bo$22b2o3bo$21bo$21b2obo$20bo$19b5o$19bo4bo$18b3ob3o$18bob5o$18bo$20bo$16bo4b4o$20b4ob2o$17b3o4bo$24bobo$28bo$24bo2b2o$25b3o$22b2o$21b3o5bo$24b2o2bobo$21bo2b3obobo$22b2obo2bo$24bobo2b2o$26b2o$22b3o4bo$22b3o4bo$23b2o3b3o$24b2ob2o$25b2o$25bo2$24b2o$26bo!"},
+    {"Snark", 17, 23, 90, "6b2o3b2o$6b2o2bob3o$10bo4bo$6b4ob2o2bo$6bo2bobobob2o$9bobobobo$10b2obobo$14bo2$2o$bo7b2o$bobo5b2o$2b2o7$12b2o$3b2o7bo$2bobo8b3o$4bo10bo!"},
+};
+static_assert(sizeof(LIFE_LATE_SEEDS) / sizeof(LIFE_LATE_SEEDS[0]) == LIFE_LATE_SEED_KIND_COUNT,
+              "Update LIFE_LATE_SEED_KIND_COUNT when adding a famous seed");
 
 
 static Uint32 life_hash(Uint32 value) {
@@ -162,8 +173,12 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
   static Uint32 cached_seed = 0, cached_generation = 0;
   if (kind < 0 || kind >= LIFE_GALLERY_KIND_COUNT || surface->w <= 0 || surface->h <= 0) return;
 
-  const LifeSeed *life_seed =
-      kind >= LIFE_RULE_KIND_COUNT && kind < LIFE_EXTRA_FIRST ? &LIFE_SEEDS[kind - LIFE_RULE_KIND_COUNT] : NULL;
+  const LifeSeed *life_seed = NULL;
+  if (kind >= LIFE_RULE_KIND_COUNT && kind < LIFE_EXTRA_FIRST) {
+    life_seed = &LIFE_SEEDS[kind - LIFE_RULE_KIND_COUNT];
+  } else if (kind >= LIFE_LATE_SEED_FIRST) {
+    life_seed = &LIFE_LATE_SEEDS[kind - LIFE_LATE_SEED_FIRST];
+  }
   int cell_size = scale / 96;
   if (cell_size < 4) cell_size = 4;
   if (life_seed) {
