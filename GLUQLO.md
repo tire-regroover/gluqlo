@@ -109,10 +109,14 @@ Examples:
 - Draw order in `render_backdrop`:
   1. Season and weather tint.
   2. Atmosphere, demoscene, weather, alien weather and world jump.
-  3. Sun, stars and birds.
+  3. Sun, stars and birds. The birds are four background flocks of ten, flying left to right in formation (see below).
   4. Fleet battle, background battle, flyby, dogfight, rare sky, long scene, hill event and stair walk.
   5. Autumn leaves, cherry blossoms, rain, snow and the warm overlay.
 - In `render_clock`, after the cards: card-local rain and snow, the foreground event and the screen fade.
+- Background flocks (`render_backdrop` in `src/backdrop.c`): four flocks of ten birds each cross the sky from left to
+  right, wrapping at the screen edge. Each flock is a V-shaped formation with its lead bird on the right, drifts up and
+  down slightly, and flaps on its own rhythm. The flocks start at different points along the route, so they don't
+  arrive together.
 
 ### Scheduled effects
 
@@ -1541,5 +1545,8 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - The macOS jobs run only when the release workflow is started by hand. Until one of them builds, the release has no
   macOS package.
 - Everything has been checked on a virtual display (Xvfb) and offscreen only, not on a real screen.
-- Life seeds and fractal additions have been checked as still frames, not over a full run.
+- Life (kinds 0–85) and fractal (kinds 0–55) were each run through the real binary on the virtual display, one kind
+  at a time with a frame captured. All 86 Life kinds and all 56 fractal kinds passed with no crash, rejection or
+  sanitizer error. This is a check that they run and draw, not a judgement of how each one looks. Kinds 49 and 53 are
+  still known to be sparse.
 - `preview.png` is an earlier typography capture showing the English date text and `DejaVu Sans Bold`. It does not show the current Chakra Petch date face.
