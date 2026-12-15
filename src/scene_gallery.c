@@ -63,6 +63,27 @@ static double fractal_escape(int kind, double point_x, double point_y, double *t
     zi = point_y;
     cr = -0.21;
     ci = 0.68;
+  } else if (kind == 27 || kind == 28 || kind == 29) {
+    // Julia sets: the starting point is the pixel, and c is fixed.
+    zr = point_x;
+    zi = point_y;
+    if (kind == 27) {
+      cr = -0.123;
+      ci = 0.745;
+    } else if (kind == 28) {
+      cr = -0.391;
+      ci = -0.587;
+    } else {
+      cr = -0.4;
+      ci = 0.6;
+    }
+  } else if (kind == 25) {
+    // Lambda fractal: starts at z = 0.5, and the pixel sets the parameter c.
+    zr = 0.5;
+    zi = 0.0;
+  } else if (kind == 26) {
+    zr = point_x;
+    zi = point_y;
   }
 
   *trap = 10.0;
@@ -135,6 +156,28 @@ static double fractal_escape(int kind, double point_x, double point_y, double *t
       next_r = zr2 + cr;
       next_i = zi2 + ci;
       *trap = fmin(*trap, fabs(sqrt(zr2 + zi2) - 0.7));
+    } else if (kind == 24 || kind == 29) {
+      // Multibrot power 5: z = z^5 + c.
+      double power_r, power_i;
+      complex_power(zr, zi, 5, &power_r, &power_i);
+      next_r = power_r + cr;
+      next_i = power_i + ci;
+    } else if (kind == 25) {
+      // Lambda fractal: z = c * z * (1 - z).
+      double product_r, product_i;
+      complex_multiply(zr, zi, 1.0 - zr, -zi, &product_r, &product_i);
+      complex_multiply(cr, ci, product_r, product_i, &next_r, &next_i);
+    } else if (kind == 26) {
+      // Newton's method for z^5 - 1: five basins of attraction.
+      double pr, pi, dr, di, quotient_r, quotient_i;
+      complex_power(zr, zi, 5, &pr, &pi);
+      complex_power(zr, zi, 4, &dr, &di);
+      dr *= 5.0;
+      di *= 5.0;
+      if (!complex_divide(pr - 1.0, pi, dr, di, &quotient_r, &quotient_i)) break;
+      next_r = zr - quotient_r * 0.8;
+      next_i = zi - quotient_i * 0.8;
+      if (fabs(pr - 1.0) + fabs(pi) < 0.0008) return iteration + 1.0;
     } else {
       double x = zr, y = zi;
       if (kind == 1 || kind == 14) {
@@ -180,7 +223,7 @@ static double fractal_escape(int kind, double point_x, double point_y, double *t
 void render_fractal_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                             Uint32 seed) {
   enum { MIN_COLUMNS = 64, MAX_COLUMNS = 144 };
-  if (kind < 0 || kind >= 20 || surface->w <= 0 || surface->h <= 0) return;
+  if (kind < 0 || kind >= 30 || surface->w <= 0 || surface->h <= 0) return;
 
   int columns = scale / 11;
   if (columns < MIN_COLUMNS) columns = MIN_COLUMNS;

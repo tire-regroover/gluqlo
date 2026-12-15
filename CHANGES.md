@@ -21,7 +21,7 @@ It is kept current: every change is recorded here when it is made.
   The four ambient scenes (aurora, flash, eclipse, solar flare) are in `atmosphere`; the old
   `fullscreen` category and selectors were removed.
 - Removed the green Romanesco-style 3D Mandelbulb (formerly kind 29).
-- There are 72 `demoscene` effects:
+- There are 78 `demoscene` effects:
 
 | Kind | Effect |
 | ---: | --- |
@@ -97,6 +97,12 @@ It is kept current: every change is recorded here when it is made.
 | 69 | Rotating wireframe cube |
 | 70 | Segmented equalizer |
 | 71 | Standing-wave grid |
+| 72 | Fractal: Multibrot power 5 (z^5 + c) |
+| 73 | Fractal: Lambda (c z (1 - z)) |
+| 74 | Fractal: Newton basins for z^5 - 1 |
+| 75 | Fractal: rabbit Julia set |
+| 76 | Fractal: spiral Julia set |
+| 77 | Fractal: power-5 Julia set |
 
 All demoscene effects run for about 28–32 seconds. The 3D fractal tree, power-morphing Mandelbulb,
 recursive tetrahedron, and Menger sponge are the 3D fractal scenes; the Mandelbulb continuously morphs
@@ -207,9 +213,20 @@ The fractal-torus rare sky event also runs for about 28–31 seconds. Use
 - Seeds are drawn at about a third of the screen height, lifted toward white and
   drawn opaque. They use a narrow gold-to-red band, not the full rainbow.
 
+### Fractal kinds (demoscene 72-77)
+
+- Added six fractal kinds, numbered 72-77 in the demoscene effect. They are
+  appended after the gallery, so no existing kind changed number.
+- Four tried candidates were removed before release: a sine fractal, an
+  exponential fractal, and a sine Julia set. They were mostly empty or chunky,
+  and an exponential Julia set was also too sparse.
+- The rabbit and spiral Julia sets look close to existing Julia kinds, so they
+  are distinct but related.
+
 ### Tools
 
 - `dev/tools/draw_life.sh FIRST LAST` renders Life kinds offscreen, without the
   clock cards in the way.
 - `dev/tools/life_check.py` simulates a seed pattern and reports its period and
   population.
+- `dev/tools/draw_fractal.sh FIRST LAST` renders fractal-gallery kinds offscreen.
