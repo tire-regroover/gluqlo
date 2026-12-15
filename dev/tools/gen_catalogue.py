@@ -25,6 +25,26 @@ DOC = os.path.join(ROOT, "GLUQLO.md")
 
 # Descriptions for kinds whose function comment is not directly above the function.
 OVERRIDES = {
+    "sky_event_23": ("Ground glow", "A pulsing light rises from a ridge, with a soft glow over the horizon."),
+    "sky_event_24": ("Folding shape", "A shape unfolds and folds along its creases, drawn as filled triangles and lines."),
+    "sky_event_25": ("Bicycle", "A bicycle with spinning wheels rides along the ridge, crank and seat in place."),
+    "sky_event_26": ("Creature school", "A group of five creatures swims in a wave pattern above a fish band."),
+    "sky_event_27": ("Rotating cubes", "Four rotating wireframe cubes drift across the sky."),
+    "sky_event_28": ("Falling cards", "Three cards tilt and flip while a coin turns above them."),
+    "sky_event_29": ("Lightning bolt", "A dark red wash fills the sky while a jagged lightning bolt forks down to the ridge."),
+    "sky_event_30": ("Steaming cups", "Three cups with steam rising from them sit in a row."),
+    "sky_event_31": ("Sprigs", "Five sprigs of leaves sway in the wind, each with its own stem and leaves."),
+    "sky_event_32": ("Lights", "Eighteen lights glow in a row, each pulsing softly in its own colour."),
+    "sky_event_33": ("Burner smoke", "A burner at the base throws up curling smoke columns."),
+    "sky_event_34": ("Smoke wisps", "Seven wisps of smoke rise and drift sideways."),
+    "sky_event_35": ("Temple rays", "A stepped temple stands on the horizon, with light rays fanning out from above it."),
+    "sky_event_36": ("Eye and tendrils", "A large eye with tendrils reaching out from it, over a dim violet wash."),
+    "sky_event_37": ("Mirror", "A mirror stands in the landscape, with a rippling reflection below it."),
+    "sky_event_38": ("Water glints", "A wavy water line crosses the sky, with glints moving across the surface."),
+    "sky_event_39": ("Orbiting satellite", "A satellite circles a centre on an elliptical orbit."),
+    "sky_event_40": ("Plane", "A small plane with a nose and tail flies across, bobbing gently."),
+    "sky_event_41": ("Planet with panels", "A planet with a satellite and solar panels, orbiting in place."),
+    "sky_event_42": ("Blimp", "A segmented blimp drifts across the sky, bobbing as it goes."),
     "hill_bass_session": (
         "Stair walker",
         "A charcoal figure in one of 20 hats walks down a stairway; see section 7.",

@@ -703,26 +703,26 @@ Kinds 0-22: three classic rare-sky visuals, shared by 23 kinds. Kinds 23-310: th
 | Kind | Name | What it shows |
 | ---: | --- | --- |
 | 0-22 | Classic | Three classic visuals, shared between the kinds |
-| 23 | Event 23 | _No description in the source yet._ |
-| 24 | Event 24 | _No description in the source yet._ |
-| 25 | Event 25 | _No description in the source yet._ |
-| 26 | Event 26 | _No description in the source yet._ |
-| 27 | Event 27 | _No description in the source yet._ |
-| 28 | Event 28 | _No description in the source yet._ |
-| 29 | Event 29 | _No description in the source yet._ |
-| 30 | Event 30 | _No description in the source yet._ |
-| 31 | Event 31 | _No description in the source yet._ |
-| 32 | Event 32 | _No description in the source yet._ |
-| 33 | Event 33 | _No description in the source yet._ |
-| 34 | Event 34 | _No description in the source yet._ |
-| 35 | Event 35 | _No description in the source yet._ |
-| 36 | Event 36 | _No description in the source yet._ |
-| 37 | Event 37 | _No description in the source yet._ |
-| 38 | Event 38 | _No description in the source yet._ |
-| 39 | Event 39 | _No description in the source yet._ |
-| 40 | Event 40 | _No description in the source yet._ |
-| 41 | Event 41 | _No description in the source yet._ |
-| 42 | Event 42 | _No description in the source yet._ |
+| 23 | Ground glow | A pulsing light rises from a ridge, with a soft glow over the horizon. |
+| 24 | Folding shape | A shape unfolds and folds along its creases, drawn as filled triangles and lines. |
+| 25 | Bicycle | A bicycle with spinning wheels rides along the ridge, crank and seat in place. |
+| 26 | Creature school | A group of five creatures swims in a wave pattern above a fish band. |
+| 27 | Rotating cubes | Four rotating wireframe cubes drift across the sky. |
+| 28 | Falling cards | Three cards tilt and flip while a coin turns above them. |
+| 29 | Lightning bolt | A dark red wash fills the sky while a jagged lightning bolt forks down to the ridge. |
+| 30 | Steaming cups | Three cups with steam rising from them sit in a row. |
+| 31 | Sprigs | Five sprigs of leaves sway in the wind, each with its own stem and leaves. |
+| 32 | Lights | Eighteen lights glow in a row, each pulsing softly in its own colour. |
+| 33 | Burner smoke | A burner at the base throws up curling smoke columns. |
+| 34 | Smoke wisps | Seven wisps of smoke rise and drift sideways. |
+| 35 | Temple rays | A stepped temple stands on the horizon, with light rays fanning out from above it. |
+| 36 | Eye and tendrils | A large eye with tendrils reaching out from it, over a dim violet wash. |
+| 37 | Mirror | A mirror stands in the landscape, with a rippling reflection below it. |
+| 38 | Water glints | A wavy water line crosses the sky, with glints moving across the surface. |
+| 39 | Orbiting satellite | A satellite circles a centre on an elliptical orbit. |
+| 40 | Plane | A small plane with a nose and tail flies across, bobbing gently. |
+| 41 | Planet with panels | A planet with a satellite and solar panels, orbiting in place. |
+| 42 | Blimp | A segmented blimp drifts across the sky, bobbing as it goes. |
 | 43 | Event 43 | Three hot air balloons drift by, bobbing, their burners flaring now and then. |
 | 44 | Event 44 | A V of geese flaps past. |
 | 45 | Event 45 | A small meteor shower: streaks cross the sky one after another. |
@@ -1248,7 +1248,9 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - `long_scene` can still run alongside rare sky events and battles, because they are in different groups.
 - The stair walker's real hourly rate is unmeasured, because blocking by higher-priority effects is not included
   in the estimate.
-- Some catalogue entries have no description in the source yet. They are marked in the generated tables.
+- Rare-sky kinds 23-42 had no descriptions in the source. Their descriptions now live in
+  `dev/tools/gen_catalogue.py` (`OVERRIDES`), written from the drawing code. Add a comment above a new event
+  function instead, so the generator can read it.
 - Several small effects (world jump, alien weather kinds, long scene kind 6, fleet battle scenarios) are described
   only briefly here, because their kinds are not individually commented in the source.
 - The macOS Intel build fails in the Homebrew dependency step and is tolerated by the release job. The arm64
