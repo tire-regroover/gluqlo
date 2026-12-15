@@ -4991,135 +4991,223 @@ static void hill_celestial_archway(const HillEvent *event) {
 }
 
 
-// A quiet, poised silhouette hangs above a stairway traced in vivid green.
+// Charcoal man in a hat walks down eight mustard stairs. He starts on the top step and walks
+// off the far side of the screen. Pop-art styling: red sun with rays, red tread stripes, an ink
+// outline and a cream halo around the figure.
+#define BASS_MAX_STEPS 40
+#define BASS_RUN 1.7    // tread width (units)
+#define BASS_RISE 1.35  // step height (units)
+
+typedef struct {
+  double ox, oy;  // pixel position of unit (0, 0): the top corner of the first tread
+  double d;       // +1: stairs descend to the right, -1: to the left
+  double u;       // pixels per unit
+  double wx, wy;  // unit offset of this frame's origin (the figure moves, the stairs do not)
+} BassFrame;
+
+static double bass_px_x(const BassFrame *f, double x) {
+  return f->ox + f->d * (x + f->wx) * f->u;
+}
+
+static double bass_px_y(const BassFrame *f, double y) {
+  return f->oy - (y + f->wy) * f->u;
+}
+
+static void bass_seg(const BassFrame *f, RenderTarget *surface, double x1, double y1, double x2,
+                     double y2, double width, double grow, Uint8 r, Uint8 g, Uint8 b, Uint8 a) {
+  int px = (int)((width + 2.0 * grow) * f->u);
+  if (px < 2) px = 2;
+  thickLineRGBA(surface, (int)bass_px_x(f, x1), (int)bass_px_y(f, y1), (int)bass_px_x(f, x2),
+                (int)bass_px_y(f, y2), px, r, g, b, a);
+}
+
+static void bass_dot(const BassFrame *f, RenderTarget *surface, double x, double y, double radius,
+                     double grow, Uint8 r, Uint8 g, Uint8 b, Uint8 a) {
+  filledCircleRGBA(surface, (int)bass_px_x(f, x), (int)bass_px_y(f, y),
+                   (int)((radius + grow) * f->u), r, g, b, a);
+}
+
+// Chain of thick segments with round joints.
+static void bass_limb(const BassFrame *f, RenderTarget *surface, const double pts[][2], int n,
+                      double width, double grow, Uint8 r, Uint8 g, Uint8 b, Uint8 a) {
+  for (int i = 0; i + 1 < n; i++) {
+    bass_seg(f, surface, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], width, grow, r, g,
+             b, a);
+  }
+  for (int i = 0; i < n; i++) {
+    bass_dot(f, surface, pts[i][0], pts[i][1], width / 2.0, grow, r, g, b, a);
+  }
+}
+
+// Convex polygon (n <= 8) as a fan of triangles, pushed outwards by `puff` units.
+static void bass_poly(const BassFrame *f, RenderTarget *surface, const double pts[][2], int n,
+                      double puff, Uint8 r, Uint8 g, Uint8 b, Uint8 a) {
+  double cx = 0.0, cy = 0.0;
+  for (int i = 0; i < n; i++) {
+    cx += pts[i][0];
+    cy += pts[i][1];
+  }
+  cx /= n;
+  cy /= n;
+  int x[8], y[8];
+  for (int i = 0; i < n; i++) {
+    double dx = pts[i][0] - cx, dy = pts[i][1] - cy;
+    double len = sqrt(dx * dx + dy * dy);
+    double k = len > 1e-6 ? (len + puff) / len : 1.0;
+    x[i] = (int)bass_px_x(f, cx + dx * k);
+    y[i] = (int)bass_px_y(f, cy + dy * k);
+  }
+  for (int i = 1; i + 1 < n; i++) {
+    filledTrigonRGBA(surface, x[0], y[0], x[i], y[i], x[i + 1], y[i + 1], r, g, b, a);
+  }
+}
+
+// Rotate (x, y) about (cx, cy) by `rad`.
+static void bass_rot(double *x, double *y, double cx, double cy, double rad) {
+  double dx = *x - cx, dy = *y - cy;
+  double c = cos(rad), s = sin(rad);
+  *x = cx + dx * c - dy * s;
+  *y = cy + dx * s + dy * c;
+}
+
+// The figure in pose units; its feet hover just above the treads. `stride` swings the legs
+// while the feet stay in the air. `halo` draws the cream outline pass before the ink pass.
+static void bass_figure(const BassFrame *f, RenderTarget *surface, double stride, double grow,
+                        bool halo, Uint8 a) {
+  Uint8 r = halo ? 246 : 18, g = halo ? 236 : 18, b = halo ? 208 : 22;
+
+  const double back_arm[3][2] = {{0.4, 5.3}, {0.1, 4.6}, {-0.1, 4.0}};
+  const double back_leg[3][2] = {{0.7, 3.1}, {0.6 - stride, 1.7}, {0.6 - stride, 0.5}};
+  const double back_foot[2][2] = {{0.6 - stride, 0.5}, {1.1 - stride, 0.5}};
+  const double front_leg[3][2] = {{0.8, 3.1}, {1.5 + stride, 1.9}, {1.9 + stride, -0.7}};
+  const double front_foot[2][2] = {{1.9 + stride, -0.7}, {2.5 + stride, -0.7}};
+  const double front_arm[3][2] = {{1.2, 5.3}, {1.7, 4.5}, {1.9, 3.9}};
+  bass_limb(f, surface, back_arm, 3, 0.3, grow, r, g, b, a);
+  bass_limb(f, surface, back_leg, 3, 0.5, grow, r, g, b, a);
+  bass_limb(f, surface, back_foot, 2, 0.26, grow, r, g, b, a);
+
+  // Coat: one tapered torso from hips to shoulders.
+  const double coat[4][2] = {{0.2, 3.2}, {1.15, 3.1}, {1.6, 5.5}, {0.5, 5.7}};
+  bass_poly(f, surface, coat, 4, grow, r, g, b, a);
+
+  bass_limb(f, surface, front_leg, 3, 0.5, grow, r, g, b, a);
+  bass_limb(f, surface, front_foot, 2, 0.26, grow, r, g, b, a);
+  bass_limb(f, surface, front_arm, 3, 0.3, grow, r, g, b, a);
+
+  // Head.
+  bass_dot(f, surface, 1.1, 5.95, 0.42, grow, r, g, b, a);
+
+  // Small fedora: brim plus a pinched crown, tilted back slightly.
+  const double hat_x = 1.2, hat_y = 6.5;
+  const double tilt = -8.0 * SCENE_PI / 180.0;
+  double b1x = hat_x - 0.74, b1y = hat_y, b2x = hat_x + 0.74, b2y = hat_y;
+  bass_rot(&b1x, &b1y, hat_x, hat_y, tilt);
+  bass_rot(&b2x, &b2y, hat_x, hat_y, tilt);
+  bass_seg(f, surface, b1x, b1y, b2x, b2y, 0.24, grow, r, g, b, a);
+
+  static const double crown_rel[7][2] = {{-0.42, 0.0},  {-0.35, 0.35}, {-0.07, 0.47},
+                                         {0.07, 0.39},  {0.32, 0.48},  {0.43, 0.32},
+                                         {0.42, 0.0}};
+  double crown[7][2];
+  for (int i = 0; i < 7; i++) {
+    crown[i][0] = hat_x + crown_rel[i][0];
+    crown[i][1] = hat_y + crown_rel[i][1];
+    bass_rot(&crown[i][0], &crown[i][1], hat_x, hat_y, tilt);
+  }
+  bass_poly(f, surface, crown, 7, grow, r, g, b, a);
+
+  if (!halo) {
+    static const double band_rel[4][2] = {{-0.42, 0.06}, {0.42, 0.06}, {0.42, 0.14},
+                                          {-0.42, 0.14}};
+    double band[4][2];
+    for (int i = 0; i < 4; i++) {
+      band[i][0] = hat_x + band_rel[i][0];
+      band[i][1] = hat_y + band_rel[i][1];
+      bass_rot(&band[i][0], &band[i][1], hat_x, hat_y, tilt);
+    }
+    bass_poly(f, surface, band, 4, 0.0, 214, 52, 40, a);
+  }
+}
+
 static void hill_bass_session(const HillEvent *event) {
   RenderTarget *surface = event->surface;
-  double s = event->scale;
-  double cx = surface->w * (event->direction > 0 ? 0.11 : 0.89);
-  double ground = hill_ground(event, cx);
-  double u = s * 0.036;
-  if (u < 12.0) u = 12.0;
-  const int steps = 7;
-  double run = u * 1.65, rise = u * 0.38;
-  double baseline = ground + u * 0.6;
-  double start_x = cx - event->direction * steps * run * 0.5;
-  int stair_px = (int)(u * 0.3);
-  if (stair_px < 4) stair_px = 4;
-  Uint8 alpha = weapon_alpha(245.0 * event->fade);
+  double d = event->direction > 0 ? 1.0 : -1.0;
+  double u = event->scale * 0.045;
+  if (u < 15.0) u = 15.0;
+  double ox = d > 0 ? surface->w * 0.04 : surface->w * 0.96;
+  double oy = surface->h * 0.36;
 
-  for (int i = 0; i < steps; i++) {
-    double x1 = start_x + event->direction * i * run;
-    double x2 = x1 + event->direction * run;
-    double level = baseline - i * rise;
-    thickLineRGBA(surface, (int)x1, (int)level, (int)x2, (int)level, stair_px + 4, 17, 20, 23,
-                  alpha);
-    thickLineRGBA(surface, (int)x1, (int)(level - u * 0.08), (int)x2, (int)(level - u * 0.08),
-                  stair_px, 155, 224, 103, alpha);
-    if (i + 1 < steps) {
-      double next_level = level - rise;
-      thickLineRGBA(surface, (int)x2, (int)level, (int)x2, (int)next_level, stair_px + 4, 17, 20,
-                    23, alpha);
-      thickLineRGBA(surface, (int)(x2 - event->direction * u * 0.08), (int)level,
-                    (int)(x2 - event->direction * u * 0.08), (int)next_level, stair_px, 155, 224,
-                    103, alpha);
-    }
+  // Walk position in step units: 0 on the top step, then on down past the last step until he
+  // has left the bottom or the far side of the screen.
+  double steps_x = (d > 0 ? surface->w - ox : ox) / (u * BASS_RUN);
+  double steps_y = (surface->h - oy) / (u * BASS_RISE);
+  double s_end = (steps_x > steps_y ? steps_x : steps_y) + 4.0;
+  double s = event->progress * s_end;
+
+  // Enough stairs to run past the screen edge in both directions, so the staircase never ends on
+  // screen. Capped so the outline buffer below stays a fixed size.
+  int n_steps = (int)ceil(s_end) + 2;
+  if (n_steps > BASS_MAX_STEPS) n_steps = BASS_MAX_STEPS;
+
+  BassFrame stairs = {ox, oy, d, u, 0.0, 0.0};
+  double stride = 0.25 * sin(2.0 * SCENE_PI * s);
+
+  // Height of the figure. Each foot is held at least FOOT_CLEAR above the tread beneath its
+  // leftmost point. The line g(x) = -x * RISE / RUN + RISE + FOOT_CLEAR stays at least FOOT_CLEAR
+  // above every tread top at every x, so the feet never reach the stairs.
+  const double FOOT_CLEAR = 0.35;
+  const double back_foot_x = 0.6 - stride, back_foot_y = 0.5;
+  const double front_foot_x = 1.9 + stride, front_foot_y = -0.7;
+  double wy = -1e9;
+  double need[2] = {back_foot_y, front_foot_y};
+  double left[2] = {back_foot_x, front_foot_x};
+  for (int i = 0; i < 2; i++) {
+    double xs = left[i] + s * BASS_RUN;
+    double g = -xs * BASS_RISE / BASS_RUN + BASS_RISE + FOOT_CLEAR;
+    double cand = g - need[i];
+    if (cand > wy) wy = cand;
+  }
+  BassFrame walker = {ox, oy, d, u, s * BASS_RUN, wy};
+  double floor_y = -(surface->h - oy) / u - 1.0;
+  Uint8 stair_a = weapon_alpha(240.0 * event->fade);
+  Uint8 fig_a = weapon_alpha(245.0 * event->fade);
+
+  // Red sun with alternating rays, up and to the right of the stairs.
+  double sun_x = bass_px_x(&stairs, 9.5), sun_y = bass_px_y(&stairs, 5.0);
+  double len = 6.0 * u;
+  for (int i = 0; i < 16; i += 2) {
+    double a1 = 2.0 * SCENE_PI * i / 16.0, a2 = 2.0 * SCENE_PI * (i + 1) / 16.0;
+    filledTrigonRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_x + len * cos(a1)),
+                     (int)(sun_y - len * sin(a1)), (int)(sun_x + len * cos(a2)),
+                     (int)(sun_y - len * sin(a2)), 234, 214, 160, weapon_alpha(170.0 * event->fade));
+  }
+  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(2.3 * u), 214, 52, 40, stair_a);
+
+  // Stepped mustard blocks with a red stripe under each tread. Every block runs down past the
+  // bottom of the screen, and the last step is not closed off.
+  for (int t = 0; t < n_steps; t++) {
+    double x0 = t * BASS_RUN, x1 = x0 + BASS_RUN, top = -t * BASS_RISE;
+    const double block[4][2] = {{x0, top}, {x1, top}, {x1, floor_y}, {x0, floor_y}};
+    bass_poly(&stairs, surface, block, 4, 0.0, 242, 184, 40, stair_a);
+    bass_seg(&stairs, surface, x0, top - 0.14, x1, top - 0.14, 0.2, 0.0, 214, 52, 40, stair_a);
   }
 
-  double step_y = baseline - (steps / 2) * rise;
-  double foot_y = step_y - u * 0.72;
-  double head_x = cx + event->direction * u * 0.12;
-  double head_y = foot_y - u * 3.05;
-  double shoulder_y = foot_y - u * 2.35;
-  double hip_y = foot_y - u * 1.05;
-  int edge = (int)(u * 0.38);
-  int stroke = (int)(u * 0.27);
-  if (edge < 4) edge = 4;
-  if (stroke < 2) stroke = 2;
-  Uint8 figure_alpha = weapon_alpha(245.0 * event->fade);
+  // Ink outline of the stepped profile. It starts at the top step and runs on down the stairs
+  // with no left wall and no closing edge at the bottom.
+  double outline[2 * BASS_MAX_STEPS + 2][2];
+  int n = 0;
+  outline[n][0] = 0.0; outline[n++][1] = 0.0;
+  for (int t = 0; t < n_steps; t++) {
+    outline[n][0] = (t + 1) * BASS_RUN; outline[n++][1] = -t * BASS_RISE;
+    if (t + 1 < n_steps) {
+      outline[n][0] = (t + 1) * BASS_RUN; outline[n++][1] = -(t + 1) * BASS_RISE;
+    }
+  }
+  bass_limb(&stairs, surface, outline, n, 0.1, 0.0, 18, 18, 22, stair_a);
 
-  thickLineRGBA(surface, (int)(cx - event->direction * u * 0.65), (int)(shoulder_y + u * 0.08),
-                (int)(cx - event->direction * u * 1.05), (int)(shoulder_y - u * 0.35), edge, 155,
-                224, 103, alpha);
-  thickLineRGBA(surface, (int)(cx - event->direction * u * 1.05), (int)(shoulder_y - u * 0.35),
-                (int)(cx - event->direction * u * 1.5), (int)(shoulder_y - u * 1.25), edge, 155,
-                224, 103, alpha);
-  thickLineRGBA(surface, (int)(cx + event->direction * u * 0.65), (int)(shoulder_y + u * 0.08),
-                (int)(cx + event->direction * u * 1.0), (int)(shoulder_y - u * 0.12), edge, 155,
-                224, 103, alpha);
-  thickLineRGBA(surface, (int)(cx + event->direction * u * 1.0), (int)(shoulder_y - u * 0.12),
-                (int)(cx + event->direction * u * 1.48), (int)(shoulder_y + u * 0.48), edge, 155,
-                224, 103, alpha);
-  thickLineRGBA(surface, (int)(cx - event->direction * u * 0.12), (int)hip_y,
-                (int)(cx - event->direction * u * 0.65), (int)(foot_y - u * 0.35), edge, 155, 224,
-                103, alpha);
-  thickLineRGBA(surface, (int)(cx - event->direction * u * 0.65), (int)(foot_y - u * 0.35),
-                (int)(cx - event->direction * u * 1.12), (int)foot_y, edge, 155, 224, 103, alpha);
-  thickLineRGBA(surface, (int)(cx + event->direction * u * 0.12), (int)hip_y,
-                (int)(cx + event->direction * u * 0.67), (int)(foot_y - u * 0.78), edge, 155, 224,
-                103, alpha);
-  thickLineRGBA(surface, (int)(cx + event->direction * u * 0.67), (int)(foot_y - u * 0.78),
-                (int)(cx + event->direction * u * 1.12), (int)(foot_y - u * 0.12), edge, 155, 224,
-                103, alpha);
-
-  filledTrigonRGBA(surface, (int)(cx - event->direction * u * 0.8), (int)shoulder_y,
-                   (int)(cx + event->direction * u * 0.72), (int)(shoulder_y + u * 0.12),
-                   (int)(cx + event->direction * u * 0.35), (int)hip_y, 155, 224, 103, alpha);
-  filledTrigonRGBA(surface, (int)(cx - event->direction * u * 0.8), (int)shoulder_y,
-                   (int)(cx + event->direction * u * 0.35), (int)hip_y,
-                   (int)(cx - event->direction * u * 0.35), (int)hip_y, 155, 224, 103, alpha);
-  filledTrigonRGBA(surface, (int)(cx - event->direction * u * 0.67), (int)(shoulder_y + u * 0.06),
-                   (int)(cx + event->direction * u * 0.6), (int)(shoulder_y + u * 0.16),
-                   (int)(cx + event->direction * u * 0.28), (int)(hip_y - u * 0.04), 233, 221, 186,
-                   figure_alpha);
-  filledTrigonRGBA(surface, (int)(cx - event->direction * u * 0.67), (int)(shoulder_y + u * 0.06),
-                   (int)(cx + event->direction * u * 0.28), (int)(hip_y - u * 0.04),
-                   (int)(cx - event->direction * u * 0.28), (int)(hip_y - u * 0.04), 233, 221, 186,
-                   figure_alpha);
-
-  thickLineRGBA(surface, (int)(cx - event->direction * u * 0.65), (int)(shoulder_y + u * 0.08),
-                (int)(cx - event->direction * u * 1.05), (int)(shoulder_y - u * 0.35), stroke, 233,
-                221, 186, figure_alpha);
-  thickLineRGBA(surface, (int)(cx - event->direction * u * 1.05), (int)(shoulder_y - u * 0.35),
-                (int)(cx - event->direction * u * 1.5), (int)(shoulder_y - u * 1.25), stroke, 233,
-                221, 186, figure_alpha);
-  thickLineRGBA(surface, (int)(cx + event->direction * u * 0.65), (int)(shoulder_y + u * 0.08),
-                (int)(cx + event->direction * u * 1.0), (int)(shoulder_y - u * 0.12), stroke, 233,
-                221, 186, figure_alpha);
-  thickLineRGBA(surface, (int)(cx + event->direction * u * 1.0), (int)(shoulder_y - u * 0.12),
-                (int)(cx + event->direction * u * 1.48), (int)(shoulder_y + u * 0.48), stroke, 233,
-                221, 186, figure_alpha);
-  thickLineRGBA(surface, (int)(cx - event->direction * u * 0.12), (int)hip_y,
-                (int)(cx - event->direction * u * 0.65), (int)(foot_y - u * 0.35), stroke, 233, 221,
-                186, figure_alpha);
-  thickLineRGBA(surface, (int)(cx - event->direction * u * 0.65), (int)(foot_y - u * 0.35),
-                (int)(cx - event->direction * u * 1.12), (int)foot_y, stroke, 233, 221, 186,
-                figure_alpha);
-  thickLineRGBA(surface, (int)(cx + event->direction * u * 0.12), (int)hip_y,
-                (int)(cx + event->direction * u * 0.67), (int)(foot_y - u * 0.78), stroke, 233, 221,
-                186, figure_alpha);
-  thickLineRGBA(surface, (int)(cx + event->direction * u * 0.67), (int)(foot_y - u * 0.78),
-                (int)(cx + event->direction * u * 1.12), (int)(foot_y - u * 0.12), stroke, 233, 221,
-                186, figure_alpha);
-
-  filledTrigonRGBA(surface, (int)(cx - event->direction * u * 0.34), (int)hip_y,
-                   (int)(cx + event->direction * u * 0.34), (int)hip_y,
-                   (int)(cx + event->direction * u * 0.78), (int)(foot_y - u * 0.12), 155, 224, 103,
-                   alpha);
-  filledTrigonRGBA(surface, (int)(cx - event->direction * u * 0.34), (int)hip_y,
-                   (int)(cx + event->direction * u * 0.78), (int)(foot_y - u * 0.12),
-                   (int)(cx - event->direction * u * 0.75), (int)(foot_y - u * 0.25), 155, 224, 103,
-                   alpha);
-  filledTrigonRGBA(surface, (int)(cx - event->direction * u * 0.24), (int)(hip_y - u * 0.02),
-                   (int)(cx + event->direction * u * 0.24), (int)(hip_y - u * 0.02),
-                   (int)(cx + event->direction * u * 0.63), (int)(foot_y - u * 0.2), 233, 221, 186,
-                   figure_alpha);
-  filledTrigonRGBA(surface, (int)(cx - event->direction * u * 0.24), (int)(hip_y - u * 0.02),
-                   (int)(cx + event->direction * u * 0.63), (int)(foot_y - u * 0.2),
-                   (int)(cx - event->direction * u * 0.6), (int)(foot_y - u * 0.3), 233, 221, 186,
-                   figure_alpha);
-
-  filledCircleRGBA(surface, (int)head_x, (int)head_y, (int)(u * 0.48), 155, 224, 103, alpha);
-  filledCircleRGBA(surface, (int)head_x, (int)head_y, (int)(u * 0.38), 233, 221, 186, figure_alpha);
+  // Figure: cream halo first, then the ink silhouette with its red band.
+  bass_figure(&walker, surface, stride, 0.12, true, fig_a);
+  bass_figure(&walker, surface, stride, 0.0, false, fig_a);
 }
 
 
