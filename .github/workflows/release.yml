@@ -1,13 +1,11 @@
 name: Release binaries
 
+# Runs only when started by hand (workflow_dispatch) or when a v* tag is pushed.
+# Pushes to l-space do not start a build.
 on:
   push:
-    branches:
-      - l-space
     tags:
       - "v*"
-    paths-ignore:
-      - "downloads/**"
   workflow_dispatch:
 
 concurrency:
@@ -178,7 +176,7 @@ jobs:
     # Runs even if a macOS job fails, as long as linux and windows succeeded.
     if: >-
       always() && needs.linux.result == 'success' && needs.windows.result == 'success' &&
-      (github.ref == 'refs/heads/l-space' || startsWith(github.ref, 'refs/tags/'))
+      (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/'))
     steps:
       - uses: actions/checkout@v4
         with:
