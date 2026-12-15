@@ -19,8 +19,8 @@ generated and always reflects the built program.
 3. [How it works](#3-how-it-works)
 4. [Effect catalogue and scheduling](#4-effect-catalogue-and-scheduling)
 <!-- COUNTS:START -->
-5. [Demoscene (56 kinds) and fractals (56 kinds)](#5-demoscene-56-kinds)
-6. [Conway's Game of Life (39 kinds)](#6-conways-game-of-life-39-kinds)
+5. [Demoscene (56 kinds) and fractals (56 kinds)](#5-demoscene)
+6. [Conway's Game of Life (39 kinds)](#6-conways-game-of-life)
 <!-- COUNTS:END -->
 7. [Hill events and the stair walker](#7-hill-events-and-the-stair-walker)
 8. [Rare sky events](#8-rare-sky-events)
@@ -145,7 +145,7 @@ slots genuinely empty, so they do not block other effects.
 
 [Back to contents](#contents)
 
-*Related:* [section 5](#5-demoscene-56-kinds) · [section 6](#6-conways-game-of-life-39-kinds) · [section 7](#7-hill-events-and-the-stair-walker) · [section 8](#8-rare-sky-events) · [section 9](#9-battles-and-ships) · [section 10](#10-atmosphere-foreground-long-scene-world-jump-alien-weather-and-screen-fade)
+*Related:* [section 5](#5-demoscene) · [section 6](#6-conways-game-of-life) · [section 7](#7-hill-events-and-the-stair-walker) · [section 8](#8-rare-sky-events) · [section 9](#9-battles-and-ships) · [section 10](#10-atmosphere-foreground-long-scene-world-jump-alien-weather-and-screen-fade)
 
 ### Schedule of every effect
 
@@ -158,9 +158,9 @@ Times are in seconds. The duration is the base length; some effects add a random
 | `world_jump` | 360 | 1 in 5 | 7.8 | takeover | 0 | Short scene transitions |
 | `long_scene` | 210 | 1 in 5 | 72 | takeover | 2 | Six long scenes, plus the hill garden |
 | `atmosphere` | 90 | every slot | 6.5 | takeover | 3 | Aurora, flash, eclipse, solar flare |
-| `demoscene` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene-56-kinds) |
-| `fractal` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene-56-kinds) |
-| `life` | 90 | every slot | 18 | takeover | 3 | Runs about 18–24 s, see [section 6](#6-conways-game-of-life-39-kinds) |
+| `demoscene` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene) |
+| `fractal` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene) |
+| `life` | 90 | every slot | 18 | takeover | 3 | Runs about 18–24 s, see [section 6](#6-conways-game-of-life) |
 | `stair_walk` | 1650 (27.5 min) | every slot | 50 | takeover | 0 | Timed walker, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `hill_event` | 120 | 1 in 2 | 36 | takeover | 4 | Runs 30 s or more, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `fleet_battle` | 240 | 1 in 6 | 60 | sky | 0 | Six scenarios, see [section 9](#9-battles-and-ships) |
@@ -199,11 +199,14 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 
 ---
 
-## 5. Demoscene (56 kinds)
+## 5. Demoscene
+<!-- SEC5:START -->
+_Demoscene: 56 kinds (0–55). Fractal effect: 56 kinds (0–55).
+<!-- SEC5:END -->
 
 [Back to contents](#contents)
 
-*Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 6](#6-conways-game-of-life-39-kinds) · [section 13](#13-development)
+*Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 6](#6-conways-game-of-life) · [section 13](#13-development)
 
 Demoscene kinds are numbered in bands.
 
@@ -340,11 +343,14 @@ Escape-time fractals drawn as a block grid with palette cycling. The fractal eff
 
 ---
 
-## 6. Conway's Game of Life (39 kinds)
+## 6. Conway's Game of Life
+<!-- SEC6:START -->
+_Life: 39 kinds (0–38)._
+<!-- SEC6:END -->
 
 [Back to contents](#contents)
 
-*Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 5](#5-demoscene-56-kinds) · [section 13](#13-development)
+*Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 5](#5-demoscene) · [section 13](#13-development)
 
 Life kinds are numbered in four bands. Kinds 0–19 are rule variations: a seeded grid evolves every 170 ms under a
 Birth/Survive rule. Kinds 20–26 are seed patterns that run under Conway's rules with their own generation
@@ -1242,7 +1248,7 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
 
 [Back to contents](#contents)
 
-*Related:* [section 2](#2-building-installing-and-running) · [section 5](#5-demoscene-56-kinds) · [section 6](#6-conways-game-of-life-39-kinds) · [section 14](#14-build-release-and-repository-workflow)
+*Related:* [section 2](#2-building-installing-and-running) · [section 5](#5-demoscene) · [section 6](#6-conways-game-of-life) · [section 14](#14-build-release-and-repository-workflow)
 
 ### Adding an event
 

@@ -203,17 +203,31 @@ def counts_block():
     if totals is None:
         return "_Build `gluqlo` first; these counts come from its `-effect list` output._"
     lines = [
-        f"5. [Demoscene ({totals['demoscene']} kinds) and fractals ({totals['fractal']} kinds)](#5-demoscene-56-kinds)",
-        f"6. [Conway's Game of Life ({totals['life']} kinds)](#6-conways-game-of-life-39-kinds)",
+        f"5. [Demoscene ({totals['demoscene']} kinds) and fractals ({totals['fractal']} kinds)](#5-demoscene)",
+        f"6. [Conway's Game of Life ({totals['life']} kinds)](#6-conways-game-of-life)",
     ]
     return "\n".join(lines)
+
+
+def section_block(key):
+    """The count line under a section heading, from the build's live totals."""
+    totals = live_totals()
+    if totals is None:
+        return "_Build `gluqlo` first; these counts come from its `-effect list` output._"
+    if key == "SEC5":
+        d, f = totals["demoscene"], totals["fractal"]
+        return (f"_Demoscene: {d} kinds (0–{d - 1}). Fractal effect: {f} kinds "
+                f"(0–{f - 1}).")
+    d = totals["life"]
+    return f"_Life: {d} kinds (0–{d - 1})._"
 
 
 def blocks():
     texts = read_sources()
     sky, n_sky = sky_block(texts)
     hill, n_hill = hill_block(texts)
-    return {"CATALOGUE": effect_counts(), "COUNTS": counts_block(), "SKY": sky, "HILL": hill}, n_sky, n_hill
+    return {"CATALOGUE": effect_counts(), "COUNTS": counts_block(), "SEC5": section_block("SEC5"),
+            "SEC6": section_block("SEC6"), "SKY": sky, "HILL": hill}, n_sky, n_hill
 
 
 def splice(doc, name, body):
