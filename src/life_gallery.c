@@ -48,6 +48,8 @@ static_assert(sizeof(LIFE_RULES) / sizeof(LIFE_RULES[0]) == LIFE_RULE_KIND_COUNT
               "Update LIFE_RULE_KIND_COUNT when changing the rule table");
 
 static const LifeRule CONWAY_LIFE_RULE = {1u << 3, (1u << 2) | (1u << 3)};
+/* Seeds (B2/S): birth on exactly two neighbours, no survival. */
+static const LifeRule B2S_LIFE_RULE = {1u << 2, 0};
 
 /* Appended rule variations (kinds 27-36). Each is written as its B/S notation in the comment. */
 static const LifeRule LIFE_EXTRA_RULES[LIFE_EXTRA_RULE_KIND_COUNT] = {
@@ -118,6 +120,19 @@ static const LifeSeed LIFE_LATE_SEEDS[LIFE_LATE_SEED_KIND_COUNT] = {
 static_assert(sizeof(LIFE_LATE_SEEDS) / sizeof(LIFE_LATE_SEEDS[0]) == LIFE_LATE_SEED_KIND_COUNT,
               "Update LIFE_LATE_SEED_KIND_COUNT when adding a famous seed");
 
+/* Seeds of the B2/S (Seeds) rule, kinds 39-44. Taken from Jason Summers' Seeds collection
+   (entropymine.com b2s.zip) and checked with dev/tools/b2s_check.py under their own rule. */
+static const LifeSeed LIFE_B2S_SEEDS[LIFE_B2S_SEED_KIND_COUNT] = {
+    {"Eaters", 33, 63, 90, "30bo$8bo20bo$9bo$7b3o19bo$bo7bo12bo7bo$bbo5bo14bo$bbo20bo$bo20bo7bo$29bo$$29bo$30bo5$30bo$8bo20bo$9bo$7b3o19bo$bo7bo12bo7bo$bbo5bo14bo$bbo20bo$o20bo8bo$29bo$$29bo$30bo5$30bo$29bo$$29bo$21bo8bo$23bo$23bo$21bo8bo$29bo$$29bo$30bo8$29bo$30boo$30boo$32bo$bo19bo$bbo20bo$bbo20bo$o20bo$11bo20bo$9boo19boo$9boo19boo$8bo20bo!"},
+    {"Period-6 oscillator", 16, 15, 90, "5bo5bo$4bo5bo$$7bo$obbobboo6bo$bobobobobboo3bo$5bo4bo$$5bo4bo$o3boobbobobobo$bo6boobbobbo$8bo$$5bo5bo$4bo5bo!"},
+    {"Period-4 oscillator", 108, 98, 90, "56bo9bo11bo6bo$57bo7bo13bo7bo$60b3o19b3obboo$12bo15bo28bo7bo13bo$11bo3bo11bo28bobbo3bobbo11bobbo7bo$14bo15bo29bobo19bob3obo$29bo30bobo19bob3obo$56bobbo3bobbo11bobbo7bo$57bo7bo13bo$60b3o19b3obboo$57bo7bo13bo7bo$56bo9bo11bo6bo7$17bobo14bobo$16bo3bo12bo3bo$$5bobo42bo39bo$4bo3bo42bo39boo$20bo3bo24b3o7bobo3bo4bobbo4bo3bobo6boo$21bobo9bo3bo13bo11bo16bo12bo$34bobo13bo6bo7bo4bobbo4bo7bo$55bo32bo$55bo32bo$50bo6bo7bo4bobbo4bo7bo$51bo11bo16bo12bo$49b3o7bobo3bo4bobbo4bo3bobo6boo$51bo39boo$50bo39bo8$36bo$35bo20bo26bobo$39bo18bo23bo3bo$35bo21bo6bobbo6bobbo20bo$bbo36boo17b3o38boo4bo$bo30b3o23bo3b3obbo5boobbo5bo15boo3bo$5b6obb6obb6obb3o7b3o21bo7bobo7bobo17bo5bo$bo30b3o28bo7bobo7bobo22bo$bbo36boo17bo3b3obbo5boobbo5bo19bo$35bo22b3o38bo$39bo17bo6bobbo6bobbo22bo5bo$35bo22bo23bo3bo10bo6boo$36bo19bo26bobo12bo5boo$103bo8$5bo16bo$bo5bo9bo4bobo64bo$bbo3bo10bobbo66bobobo5bo3bo$14bobobboo67b3o7bobo$4bo8bo12bo35bo$bbobobo12boobbobo32bo4bo$3bobo13bobbo18b4obbo11boo27bobo7bobo$bo5bo7bobo4bo42bo$5bo11bo19bobo$36bo3bo5bo3bo5bobo28bo3bo$47bobo5bo3bo3bo3bo20b3o$64bobo30bo3bo$98bobo4$bo45bo$o3bo39bo3bo15bo6bo$3bo41bo16bo10bo$11bo3bo7bo3bo7bo3bo23bo8bo22bo$5bobo7bobobo7bobobo7bobobo17b3obo4bob3o19bo$3bo5bo5bo5bo5bo5bo5bo5bo15bo12bo$9bobobo7bobobo7bobobo19bo3bo12bo3bo11bo3bo6bo$9bo7bo3bo7bo3bo7bo14bo3bobobbo4bobbobo3bo11bobbo7bo$bo45bo11bobbobboboobobbobbo11bo7bobbo$o3bo39bo3bo40bo6bo3bo$3bo41bo17boo6boo$96bo$63bo8bo22bo$64bo6bo3$bo3bo3bo9bo3bo3bo3bo3bo3bo$bbo7bo9bo17bo$4bo17bo5bobo5bo$bbo7bo9bo17bo$bo3bo3bo9bo3bo3bo3bo3bo3bo!"},
+    {"Quasi-steady pattern c2p002", 91, 109, 90, "21bo47bo$21bo16bo13bo16bo$19bobobobbobo7bo3bo9bo3bo7bobobbobobo$13bobo3bo3bo43bo3bo3bobo$13bobo4bobo3boo6bo4boo9boo4bo6boo3bobo4bobo$11bo4bo17boobo7bo7boboo17bo4bo$14bobo12bobobbobbobo5bo5bobobbobbobo12bobo$14bo11bo3boo7bo3bobobo3bo7boo3bo11bo$12bobbobbo12bo11bo3bo11bo12bobbobbo$23bo15boo9boo15bo$15boo3bobbo16bobbooboobbo16bobbo3boo$16bo3boobbo6bo27bo6bobboo3bo$17bobo9bo3bo6boo7boo6bo3bo9bobo$17bo4b3obo5boo23boo5bob3o4bo$28boo3bobbobo13bobobbo3boo$25bo10boo3bo7bo3boo10bo$28bo7bo17bo7bo10$17bo13bo13bo13bo13bo$10bo6bo6bo6bo6bo6bo6bo6bo6bo6bo6bo$10bo4bobobo4bo4bobobo4bo4bobobo4bo4bobobo4bo4bobobo4bo$8bobobobbo3bobbobobobbo3bobbobobobbo3bobbobobobbo3bobbobobobbo3bobbobobo$bbobo3bo3bo9bo3bo9bo3bo9bo3bo9bo3bo9bo3bo3bobo$bbobo4bobo3booboo3bobo3booboo3bobo3booboo3bobo3booboo3bobo3booboo3bobo4bobo$o4bo79bo4bo$3bobo79bobo$3bo11bo3bo9bo3bo9bo3bo9bo3bo9bo3bo11bo$bobbobbo75bobbobbo$12bo65bo$4boo3bobbo65bobbo3boo$5bo3boobbo19bobo19bobo19bobboo3bo$6bobo24bobo19bobo24bobo$6bo4b3obo6bobo6bo5bo6bobo6bo5bo6bobo6bob3o4bo$17bo4bobo4bobbobobobbo4bobo4bobbobobobbo4bobo4bo$14bo5bo5bo15bo5bo15bo5bo5bo$17boobbobobobboo9boobbobobobboo9boobbobobobboo$34bo21bo$18bo9bo11bo9bo11bo9bo$23bo21bo21bo9$76bo$76bo$17bo51bobobbobobo$17bo56bo3bo3bobo$15bobobobbobo24bobo9bobo6boo3bobo4bobo$9bobo3bo3bo27bobboo7bobboo17bo4bo$9bobo4bobo3boo6bobo9bobo6bobbobo6bobbobo12bobo$7bo4bo17boobbo7boobboo6boobboo6boo3bo11bo$10bobo12bobobbo6bobobbo11bo11bo12bobbobbo$10bo11bo3boo6boobboo6bo11bo15bo$8bobbobbo12bo11bo34bobbo3boo$19bo15bo37bobboo3bo$11boo3bobbo58bobo$12bo3boobbo41bobo6bob3o4bo$13bobo46bobo4bo$13bo4b3obo6bobo19bobo6bo5bo5bo$24bo4bobo19bobo4bobbobobobboo$21bo5bo5bo6bobo6bo5bo$24boobbobobobbo4bobo4bobbobobobboo9bo$38bo5bo18bo$25bo9boobbobobobboo9bo$30bo21bo$36bo9bo$41bo10$17bo59bo$17bo29bo29bo$15bobobobbobo15bo6bo6bo15bobobbobobo$9bobo3bo3bo20bo4bobobo4bo20bo3bo3bobo$9bobo4bobo3boo9bobobbobobobbo3bobbobobobbobo9boo3bobo4bobo$7bo4bo25bo3bo9bo3bo25bo4bo$10bobo12bobo6boo3bobo3booboo3bobo3boo6bobo12bobo$10bo11bo3boo39boo3bo11bo$8bobbobbo12bobbobo29bobobbo12bobbobbo$19bo10boo3bo9bo3bo9bo3boo10bo$11boo3bobbo10bo33bo10bobbo3boo$12bo3boobbo53bobboo3bo$13bobo63bobo$13bo4b3obo24bo24bob3o4bo$24bo20bo3bo20bo$21bo5bo8bo21bo8bo5bo$24boo3bo4bo3bo4bo7bo4bo3bo4bo3boo$28boo13booboboboo13boo$25bo3bobbo7bobbobbobobbobbo7bobbo3bo$32booboboboo13booboboboo$32bobbobobbo13bobbobobbo!"},
+    {"Quasi-steady pattern c4d", 83, 82, 90, "43bo$14bo32bo$43bo$8bo5bo24bobobbo$8bobo4bo29bobo3bo$8boo6bo26bobo4boboo$10boo5bo19bo5boboo3bobbo$12b4o27bo4boobboo$12bo24bo$12bo25bobbobo4bo3bo$5bo33bobbo7bo$9bobboo27bo$5bo4boo29bo6bo$6bo5bo28bobboo$8bobo31bo$43bo$44bobbo$42boo$41bobo$43bo15$45bo$8bo$45bo$8bo37bo3bo$9bo3bo33bo$10bo36bo$10bo34bo6bo$8bo6bo28bo3bo$7bo3bo25bo11bobboo$o11bobboo25bo3bo$5bo3bo27bo3boo4b3oboobo$o3boo4b3oboobo20bo7bo$bo7bo30bo5bobb4obbo$3bo5bobb4obbo22bo3boo7bo6bo$4bo3boo7bo25b3o6booboo$6b3o6booboo34bo6bo$17bo30bo5bo7bo$11bo5bo6bobo19bo3boboo9bobbo$9bo3boboo10bo22bobboobbo6bobo$13bobboo34bo4boboboobobobo$15bobboo8bo27bobo8bo$19bo5bo32bo9boo$18bobo5bobo30bo3bo$20bo5bo28bobo9b4obo$21b3obobo22bo7bo6bo3boo$21bo3bo34b3o6bo3bo$15bobo3bo28bo4bo13boo$18bobbo29bo3booboboo7bo3boo$19bo33bobb3o8b3obbo$20bo35boboo9bo$56bobbobbo5bo$57bobobbo5bo3bo4bo$68boobbo6bo$70boo3boo3bo$63bobobo4b4o$60boo5bo4bo4bo3bo$65bobo4bo3b3o$60bobbobo13boo$70bobbo$74bo4bo$68boo6bobobbo$74bobbobobbo$71bo5bo$71bo6boobbo$$76bo$72bo$80bo!"},
+    {"Long-period pattern c1p001", 23, 3, 90, "boo7boo8boo$obbo5bo$12bo6bobbo!"},
+};
+static_assert(sizeof(LIFE_B2S_SEEDS) / sizeof(LIFE_B2S_SEEDS[0]) == LIFE_B2S_SEED_KIND_COUNT,
+              "Update LIFE_B2S_SEED_KIND_COUNT when adding a Seeds pattern");
+
 
 static Uint32 life_hash(Uint32 value) {
   value ^= value >> 16;
@@ -176,8 +191,10 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
   const LifeSeed *life_seed = NULL;
   if (kind >= LIFE_RULE_KIND_COUNT && kind < LIFE_EXTRA_FIRST) {
     life_seed = &LIFE_SEEDS[kind - LIFE_RULE_KIND_COUNT];
-  } else if (kind >= LIFE_LATE_SEED_FIRST) {
+  } else if (kind >= LIFE_LATE_SEED_FIRST && kind < LIFE_B2S_FIRST) {
     life_seed = &LIFE_LATE_SEEDS[kind - LIFE_LATE_SEED_FIRST];
+  } else if (kind >= LIFE_B2S_FIRST) {
+    life_seed = &LIFE_B2S_SEEDS[kind - LIFE_B2S_FIRST];
   }
   int cell_size = scale / 96;
   if (cell_size < 4) cell_size = 4;
@@ -245,7 +262,8 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     int next_board = 1 - cached_board;
     const Uint8 *current = boards[cached_board];
     Uint8 *next = boards[next_board];
-    const LifeRule rule = life_seed ? CONWAY_LIFE_RULE : life_rule_for(kind);
+    const LifeRule rule = life_seed ? (kind >= LIFE_B2S_FIRST ? B2S_LIFE_RULE : CONWAY_LIFE_RULE)
+                                    : life_rule_for(kind);
     for (int y = 0; y < rows; y++) {
       int above = y == 0 ? rows - 1 : y - 1;
       int below = y + 1 == rows ? 0 : y + 1;

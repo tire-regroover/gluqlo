@@ -10,7 +10,9 @@ enum {
   LIFE_EXTRA_RULE_KIND_COUNT = 10,  /* kinds 27-36: more rule variations, appended */
   LIFE_LATE_SEED_FIRST = LIFE_EXTRA_FIRST + LIFE_EXTRA_RULE_KIND_COUNT, /* 37 */
   LIFE_LATE_SEED_KIND_COUNT = 2,  /* kinds 37-38: famous seeds, appended */
-  LIFE_GALLERY_KIND_COUNT = LIFE_LATE_SEED_FIRST + LIFE_LATE_SEED_KIND_COUNT,
+  LIFE_B2S_FIRST = LIFE_LATE_SEED_FIRST + LIFE_LATE_SEED_KIND_COUNT, /* 39 */
+  LIFE_B2S_SEED_KIND_COUNT = 6,  /* kinds 39-44: seeds of the B2/S (Seeds) rule */
+  LIFE_GALLERY_KIND_COUNT = LIFE_B2S_FIRST + LIFE_B2S_SEED_KIND_COUNT,
   DEMOSCENE_GALLERY_KIND_COUNT = 24, /* line-art gallery, shown as demoscene kinds 32-55 */
   FRACTAL_KIND_COUNT = 56 /* fractal effect kinds 0-55 */
 };
