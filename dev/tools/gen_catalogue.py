@@ -47,7 +47,7 @@ OVERRIDES = {
     "sky_event_42": ("Blimp", "A segmented blimp drifts across the sky, bobbing as it goes."),
     "hill_bass_session": (
         "Stair walker",
-        "A charcoal figure in one of 20 hats walks down a stairway; see section 7.",
+        "A charcoal figure in one of 20 hats walks down a stairway; see [section 7](#7-hill-events-and-the-stair-walker).",
     ),
 }
 NO_DESCRIPTION = "_No description in the source yet._"
