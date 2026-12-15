@@ -95,7 +95,8 @@ static bool rare_sky_accept(Uint32 slot, Uint32 seed) {
 
 enum {
   ATMOSPHERE_KINDS = 4,
-  DEMOSCENE_KINDS = 56,
+  CLASSIC_DEMOSCENE_KINDS = 32, /* demoscene kinds 0-31: classic effects */
+  DEMOSCENE_KINDS = CLASSIC_DEMOSCENE_KINDS + DEMOSCENE_GALLERY_KIND_COUNT,
   FRACTAL_TORUS_SKY_KIND = 143,
   LONG_VISUAL_DURATION = 28000
 };
@@ -2245,9 +2246,9 @@ void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale) {
   }
   kind = effect_kind(&EFFECT_DEMOSCENE, kind);
   if (kind < 0 || kind >= DEMOSCENE_KINDS) return;
-  // Line-art kinds 32-55 are the gallery's 24 kinds (gallery 0-23). Classic kinds 0-31 follow.
-  if (kind >= 32) {
-    render_demoscene_gallery(surface, kind - 32, phase, scale, fade, seed);
+  // Kinds from CLASSIC_DEMOSCENE_KINDS up are the line-art gallery (gallery 0 to DEMOSCENE_GALLERY_KIND_COUNT - 1).
+  if (kind >= CLASSIC_DEMOSCENE_KINDS) {
+    render_demoscene_gallery(surface, kind - CLASSIC_DEMOSCENE_KINDS, phase, scale, fade, seed);
     return;
   }
   if (kind == 0) {

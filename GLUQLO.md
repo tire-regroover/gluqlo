@@ -1252,6 +1252,11 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
   `scene_core.c`, add it to `effect_table[]`, and call the renderer from `backdrop.c`.
 - **Gallery kind:** append it at the end of its band so existing kinds keep their numbers, then update the count
   constant and the `static_assert`.
+- **Kind counts:** counts are named constants, never repeated as literals. Demoscene is `CLASSIC_DEMOSCENE_KINDS`
+  (32, classic 0–31) plus `DEMOSCENE_GALLERY_KIND_COUNT` (24, line-art, in `scene_gallery.h`); its total
+  `DEMOSCENE_KINDS` is derived from them. Fractal uses `FRACTAL_KIND_COUNT`, Life uses `LIFE_GALLERY_KIND_COUNT`
+  built from its band constants. Change a count in one place and the dispatch and guards follow. `./gluqlo -effect
+  list` shows the totals the build actually uses.
 
 ### Harnesses
 
@@ -1360,6 +1365,8 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   They now tile the full width.
 - **Descriptions.** Every demoscene kind (32–85), and the foreground and long-scene placeholders, now has a
   description. The demoscene 32–51 entry was renamed to Orbit-trap Julia set, since it is a Julia set.
+- **Kind-count constants.** The demoscene split is named: `CLASSIC_DEMOSCENE_KINDS` and
+  `DEMOSCENE_GALLERY_KIND_COUNT` replace the literal 32, 24 and 56. The generated counts did not change.
 - **Famous seeds.** Sir Robin (kind 37) and Snark (kind 38) added from the lifeworldjs repository, as a
   late seed band. The guide gained anchor links throughout: contents, back-links, a Related line under
   each section, and links from every section reference.

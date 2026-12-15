@@ -408,7 +408,7 @@ static void gallery_line(RenderTarget *surface, double x1, double y1, double x2,
 
 void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale,
                               double fade, Uint32 seed) {
-  if (kind < 0 || kind >= 24 || surface->w <= 0 || surface->h <= 0) return;
+  if (kind < 0 || kind >= DEMOSCENE_GALLERY_KIND_COUNT || surface->w <= 0 || surface->h <= 0) return;
   double time = phase / 1800.0;
   double cx = surface->w * 0.5, cy = surface->h * 0.5;
   int stroke = scale / 300;
