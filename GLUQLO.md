@@ -331,18 +331,18 @@ interval. Kinds 27–36 are further rule variations, appended so earlier kind nu
 
 ### Rule kinds 27–36
 
-| Kind | Rule | Notation |
-| ---: | --- | --- |
-| 27 | Serviettes | B234/S |
-| 28 | Mazectric | B3/S1234 |
-| 29 | B1678/S0245 | B1678/S0245 |
-| 30 | B0367/S237 | B0367/S237 |
-| 31 | Ameoba | B357/S1358 |
-| 32 | B18/S0 | B18/S0 |
-| 33 | B2/S34 | B2/S34 |
-| 34 | B3/S0123 | B3/S0123 |
-| 35 | B0127/S78 | B0127/S78 |
-| 36 | B37/S1238 | B37/S1238 |
+| Kind | Rule | Notation | What it looks like |
+| ---: | --- | --- | --- |
+| 27 | Serviettes | B234/S | A dense, tangled orange web of short strands that never settles |
+| 28 | Mazectric | B3/S1234 | Interlocking teal and green corridors, like a maze that keeps reshaping |
+| 29 | Speckle | B1678/S0245 | Sparse olive-green speckle that drifts and flickers |
+| 30 | Crowded green | B0367/S237 | Dense green clusters packed tight, with small gaps between them |
+| 31 | Ameoba | B357/S1358 | Large, soft green blobs that merge and split |
+| 32 | Sparse teal | B18/S0 | Scattered teal specks and short bars on a dark field |
+| 33 | Teal noise | B2/S34 | Fine teal noise across the whole grid, busy but even |
+| 34 | Blue mesh | B3/S0123 | A dense blue mesh with occasional purple sparks |
+| 35 | Blue blobs | B0127/S78 | Big, slowly shifting blue masses with ragged edges |
+| 36 | Violet sparks | B37/S1238 | Purple cells with red glimmers, a busy violet field |
 
 The rules for kinds 29, 30, 32, 35 and 36 were found with `dev/tools/life_rule_search.py`, which keeps rules
 that stay alive at moderate density. Earlier candidates that died out or stayed sparse were dropped.
