@@ -12,9 +12,14 @@ It is not affiliated with, or endorsed by, the upstream project.
 
 ## What L-Space adds
 
-A landscape behind the cards that changes with seasons and weather, plus a lot of small scenes that
-turn up now and then, in the sky and on the hills. See `GLUQLO.md` for everything: how
-it works, every effect, the release process and the change history.
+
+- A landscape behind the cards that changes with the seasons, the weather and the time of day.
+- A stair walker on a hill that walks down a stairway, from a timed schedule of about one run every 23 minutes on average, plus the regular hill events.
+- Demoscene effects: 82 kinds, including fractal galleries (Julia sets, Mandelbrot variants, Newton basins) and line-art scenes.
+- Conway's Game of Life: 27 kinds, including the Gosper guns and seeds such as Pentadecathlon, a spaceship, Acorn and Pulsar.
+- Rare sky events, hill events, battles, autumn leaves and cherry blossoms.
+
+Everything is documented in `GLUQLO.md`: how it works, every effect, the release process and the change history.
 
 ## Requirements
 
@@ -79,11 +84,16 @@ If a configured locale has no matching glyphs, the date uses the language-indepe
 
 ### Testing effects
 
-Use `gluqlo -effect list` to see the available events and kinds. Preview one with
-`gluqlo -effect demoscene:19 -seed 3` or `gluqlo -effect life:0 -seed 3`. Scene effects scale to
-both windowed and fullscreen views.
-The Conway Life gallery includes a classic Gosper glider gun (`life:20`) and an original
-three-by-three Gosper gun bank (`life:21`).
+
+Use `gluqlo -effect list` to see the events and kinds. Examples:
+
+    gluqlo -effect demoscene:81 -seed 3     # the dendrite Julia set (fractal)
+    gluqlo -effect life:26 -seed 3          # the Pulsar seed
+    gluqlo -effect hill_event:300 -seed 3   # the stair walker
+
+Scene effects scale to both windowed and fullscreen views.
+The Conway Life gallery includes a classic Gosper glider gun (`life:20`) and an
+original three-by-three Gosper gun bank (`life:21`).
 
 ## Downloads
 

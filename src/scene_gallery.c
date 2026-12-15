@@ -40,6 +40,9 @@ static void complex_power(double real, double imag, int power, double *out_real,
 }
 
 
+// Angle in radians for the morphing Julia kinds, set once per frame by render_fractal_gallery.
+static double fractal_morph = 0.0;
+
 static double fractal_escape(int kind, double point_x, double point_y, double *trap) {
   double zr = 0.0, zi = 0.0, cr = point_x, ci = point_y;
   double previous_r = 0.0, previous_i = 0.0;
@@ -77,6 +80,24 @@ static double fractal_escape(int kind, double point_x, double point_y, double *t
       cr = -0.4;
       ci = 0.6;
     }
+  } else if (kind == 20) {
+    // Dragon Julia set: c = -0.70176 - 0.3842i.
+    zr = point_x;
+    zi = point_y;
+    cr = -0.70176;
+    ci = -0.3842;
+  } else if (kind == 21) {
+    // Morphing Julia set: c follows a Lissajous path set by the frame's phase, so the set reshapes.
+    zr = point_x;
+    zi = point_y;
+    cr = -0.4 + 0.25 * cos(fractal_morph);
+    ci = 0.6 + 0.2 * sin(1.6 * fractal_morph);
+  } else if (kind == 23) {
+    // Dendrite Julia set: c = -0.835 - 0.2321i.
+    zr = point_x;
+    zi = point_y;
+    cr = -0.835;
+    ci = -0.2321;
   } else if (kind == 25) {
     // Lambda fractal: starts at z = 0.5, and the pixel sets the parameter c.
     zr = 0.5;
@@ -151,6 +172,19 @@ static double fractal_escape(int kind, double point_x, double point_y, double *t
       complex_multiply(zr, zi, 1.0 - zr, -zi, &product_r, &product_i);
       complex_multiply(cr, ci, product_r, product_i, &next_r, &next_i);
     } else if (kind == 19) {
+      double zr2, zi2;
+      complex_power(zr, zi, 2, &zr2, &zi2);
+      next_r = zr2 + cr;
+      next_i = zi2 + ci;
+      *trap = fmin(*trap, fabs(sqrt(zr2 + zi2) - 0.7));
+    } else if (kind == 22) {
+      // Mandelbar cubic: z = conj(z)^3 + c.
+      double cube_r, cube_i;
+      complex_power(zr, -zi, 3, &cube_r, &cube_i);
+      next_r = cube_r + cr;
+      next_i = cube_i + ci;
+    } else if (kind == 20 || kind == 21 || kind == 23) {
+      // Quadratic Julia step: z = z^2 + c.
       double zr2, zi2;
       complex_power(zr, zi, 2, &zr2, &zi2);
       next_r = zr2 + cr;
@@ -236,6 +270,7 @@ void render_fractal_gallery(RenderTarget *surface, int kind, Uint32 phase, int s
   double rotation = 0.08 * sin(phase / 6700.0);
   double cosine = cos(rotation), sine = sin(rotation);
   double zoom = 1.0 + 0.12 * sin(phase / 5200.0);
+  fractal_morph = phase / 9000.0;
   double center_x = kind == 0 || kind == 14 || kind == 15 ? 0.0 : -0.42;
   double center_y = 0.0;
   Uint32 palette_shift = seed % 1000;

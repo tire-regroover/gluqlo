@@ -116,7 +116,7 @@ From `./gluqlo -effect list`:
 | `long_scene` | 7 | Kind 0 is the hill garden |
 | `rare_sky` | 311 | Kinds 0-22 are 3 classic visuals; 23-310 are individual events |
 | `atmosphere` | 4 | Aurora, flash, eclipse, solar flare |
-| `demoscene` | 78 | See section 5 |
+| `demoscene` | 82 | See section 5 |
 | `life` | 27 | 20 rule kinds and 7 seeds; see section 6 |
 | `foreground` | 4 | |
 | `screen_fade` | 1 | |
@@ -134,7 +134,7 @@ so re-measure after changing any gate.
 
 ---
 
-## 5. Demoscene (78 kinds)
+## 5. Demoscene (82 kinds)
 
 Kinds are numbered in four bands:
 
@@ -143,13 +143,13 @@ Kinds are numbered in four bands:
 | 0-31 | Classic | Plasma, star tunnel, vector torus, raster waves, perspective grid, amber oscilloscope, wireframe terrain, cube tunnel, data rain, copper bars, vectorball, checkerboard floor, rotozoom, fire, branching lightning, moiré rings, double helix, particle starbursts, kaleidoscope, 3D fractal tree, icosahedron, dot tunnel, particle swarm, polar rose, glyph scroller, lens flare, spectral grid, curved-blade pinwheel, vector city, a power-morphing Mandelbulb (29), rotating Sierpinski tetrahedron (30), rotating Menger sponge (31) |
 | 32-51 | Fractal gallery | Escape-time fractals drawn as a block grid: Julia lace, Burning Ship, Tricorn, Celtic and Buffalo Mandelbrot, Perpendicular, Phoenix, Spider, Nova (cubic, quartic), Magnet II, Multibrot (3, 4, 5), Burning Ship Julia, Celtic Julia, Newton basins (cubic, quartic), complex logistic map, orbit-trap Mandelbrot |
 | 52-71 | Line-art gallery | Chromatic ribbon field, Lissajous knot, three-orbit atom, petal rosette, hyperspace portal, sweep radar, neon spectrum, orbital rings, meteor shower, square mandala, spirograph knot, twelve-ray compass, elliptic pulse tunnel, eighteen-ray bloom, interference ribbons, hexagonal orbit field, five-planet orbits, wireframe cube, segmented equalizer, standing-wave grid |
-| 72-77 | Fractal additions | Multibrot power 5, Lambda, Newton basins for z⁵−1, rabbit Julia, spiral Julia, power-5 Julia |
+| 72-81 | Fractal additions | Multibrot power 5, Lambda, Newton basins for z⁵−1, rabbit Julia, spiral Julia, power-5 Julia, dragon Julia, Lissajous morphing Julia, Mandelbar cubic, dendrite Julia |
 
 Demoscene effects run for about 28-32 seconds. The fractal-torus rare sky event also runs for
 about 28-31 seconds.
 
 The fractal gallery (`render_fractal_gallery` in `src/scene_gallery.c`) uses `fractal_escape()`
-with a fixed iteration limit and palette cycling. Kinds 72-77 were appended after the gallery so
+with a fixed iteration limit and palette cycling. Kinds 72-81 were appended after the gallery so
 that no existing kind changed number.
 
 ---
@@ -322,7 +322,9 @@ Newest first. Earlier work is described by topic, since the session log did not 
 
 ### 2026-12-15
 
-- **Fractal additions.** Six fractal kinds (demoscene 72-77) were appended, after four candidates
+- **Fractal additions.** Ten fractal kinds (demoscene 72-81) were appended. Six went in first; four more
+  (dragon Julia, Lissajous morphing Julia, Mandelbar cubic and dendrite Julia) followed once the
+  earlier candidates were checked on screen. Earlier candidates
   (sine, exponential and their Julia sets) were removed for being empty or chunky. The rabbit and spiral
   Julia sets are distinct but related to existing kinds. `draw_fractal.sh` was added.
 - **Life seeds.** Five seeds were added (kinds 22-26 of the Life gallery, after the two Gosper guns:
