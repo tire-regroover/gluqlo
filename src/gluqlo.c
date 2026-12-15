@@ -119,6 +119,9 @@ int main(int argc, char **argv) {
           "  -effect NAME[:KIND]\tShow only one scheduled effect, repeating "
           "(NAME 'list' lists them)\n");
       printf(
+          "  -sweep SECONDS\tWith -effect NAME, show each of its kinds in turn, "
+          "SECONDS each, from 0 up\n");
+      printf(
           "  -seed N\tStart the scenery (season, weather, effects) at a fixed "
           "point instead of a random one\n");
       return 0;
@@ -187,6 +190,16 @@ int main(int argc, char **argv) {
       }
       scene_seed = (Uint32)parsed;
       seed_given = true;
+    } else if (strcmp("-sweep", argv[i]) == 0) {
+      const char *sweep_value = option_value(argc, argv, &i);
+      char *sweep_end = NULL;
+      long seconds = sweep_value ? strtol(sweep_value, &sweep_end, 10) : 0;
+      if (!sweep_value || sweep_end == sweep_value || *sweep_end != '\0' || seconds < 1 ||
+          seconds > 600) {
+        fprintf(stderr, "-sweep takes a whole number of seconds from 1 to 600\n");
+        return 1;
+      }
+      forced_sweep_ms = (Uint32)seconds * 1000u;
     } else if (strcmp("-effect", argv[i]) == 0) {
       const char *effect_value = option_value(argc, argv, &i);
       if (!effect_value) {
@@ -232,6 +245,21 @@ int main(int argc, char **argv) {
     } else {
       fprintf(stderr, "Invalid option -- %s\n", argv[i]);
       fprintf(stderr, "Try --help for more information.\n");
+      return 1;
+    }
+  }
+
+  if (forced_sweep_ms) {
+    if (!forced_effect) {
+      fprintf(stderr, "-sweep needs -effect NAME\n");
+      return 1;
+    }
+    if (forced_kind >= 0) {
+      fprintf(stderr, "-sweep cannot be combined with -effect NAME:KIND\n");
+      return 1;
+    }
+    if (forced_effect->kind_count == 0) {
+      fprintf(stderr, "Effect %s has no kinds to sweep\n", forced_effect->name);
       return 1;
     }
   }

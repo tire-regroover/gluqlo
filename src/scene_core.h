@@ -50,6 +50,7 @@ extern const EffectSpec *const effect_table[];
 extern const size_t effect_count;
 extern const EffectSpec *forced_effect;
 extern int forced_kind;
+extern Uint32 forced_sweep_ms;
 extern Uint32 scene_offset;
 extern Uint32 ridge_offset;
 

@@ -81,10 +81,11 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
     ./gluqlo -effect list                  list effect names and kind ranges
     ./gluqlo -effect NAME                  show one effect only, repeating
     ./gluqlo -effect NAME:KIND             show one kind only
+    ./gluqlo -effect NAME -sweep SECONDS   show each kind of NAME in turn, SECONDS each
     ./gluqlo -seed N                       reproducible start point
     ./gluqlo -help                         every option
 
-Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH`, `-anykeyclose`. Bad options exit with status 1.
+Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH`, `-anykeyclose`. `-sweep` needs `-effect NAME` and cannot be combined with `NAME:KIND`. Bad options exit with status 1.
 
 Examples:
 
@@ -1453,6 +1454,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-15
 
+- **Sweep option.** `-sweep SECONDS` with `-effect NAME` shows every kind of that effect in turn, each for the given number of seconds. It is built into the binary. Life, fractal and demoscene were each swept under the sanitizer build, one second per kind, with no errors.
 - **Effect split.** Fractals are now their own effect, `fractal`, with 56 kinds (0–55). Demoscene has 56
   kinds (classic 0–31, line-art 32–55). Demoscene kind 8 is plain white rain, replacing the green digit rain.
 - **Fractal kinds 30–55** added: Julia sets with fixed c, higher-power Multibrots, Burning Ship and Tricorn

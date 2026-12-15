@@ -202,6 +202,8 @@ const size_t effect_count = sizeof(effect_table) / sizeof(effect_table[0]);
 
 const EffectSpec *forced_effect = NULL;
 int forced_kind = -1;
+/* With -sweep, the forced effect steps through its kinds, each for this many milliseconds. */
+Uint32 forced_sweep_ms = 0;
 
 /*
  * Scene time is the clock every effect, season and weather runs on. It is the
@@ -247,8 +249,14 @@ const EffectSpec *find_effect(const char *name) {
 
 
 // Returns `kind`, or the kind requested with -effect NAME:KIND for this effect.
+// With -sweep, the forced effect's kind advances in time instead, so every kind is shown in turn.
 int effect_kind(const EffectSpec *spec, int kind) {
-  return (forced_effect == spec && forced_kind >= 0) ? forced_kind : kind;
+  if (forced_effect != spec) return kind;
+  if (forced_kind >= 0) return forced_kind;
+  if (forced_sweep_ms > 0 && spec->kind_count > 0) {
+    return (int)((scene_time() / forced_sweep_ms) % (Uint32)spec->kind_count);
+  }
+  return kind;
 }
 
 
