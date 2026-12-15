@@ -15,7 +15,8 @@ It is not affiliated with, or endorsed by, the upstream project.
 
 - A landscape behind the cards that changes with the seasons, the weather and the time of day.
 - A stair walker on a hill that walks down a stairway, from a timed schedule of about one run every 23 minutes on average, plus the regular hill events.
-- Demoscene effects: 86 kinds, including fractal galleries (Julia sets, Mandelbrot variants, Newton basins) and line-art scenes.
+- Demoscene effects: 56 kinds, including classic effects and a line-art gallery.
+- Fractals: 56 kinds (Julia sets, Mandelbrot variants, Newton basins), scheduled as their own effect.
 - Conway's Game of Life: 37 kinds, including the Gosper guns and seeds such as Pentadecathlon, a spaceship, Acorn and Pulsar.
 - Rare sky events, hill events, battles, autumn leaves and cherry blossoms.
 
@@ -87,7 +88,7 @@ If a configured locale has no matching glyphs, the date uses the language-indepe
 
 Use `gluqlo -effect list` to see the events and kinds. Examples:
 
-    gluqlo -effect demoscene:81 -seed 3     # the dendrite Julia set (fractal)
+    gluqlo -effect fractal:23 -seed 3       # the dendrite Julia set (fractal)
     gluqlo -effect life:26 -seed 3          # the Pulsar seed
     gluqlo -effect hill_event:300 -seed 3   # the stair walker
 

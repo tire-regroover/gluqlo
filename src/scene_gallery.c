@@ -107,6 +107,41 @@ static double fractal_escape(int kind, double point_x, double point_y, double *t
     zi = point_y;
   }
 
+  // Kinds 30-55 (appended): Julia constants, Newton and Nova starts, and fixed-c magnets.
+  if (kind >= 30 && kind <= 41) {
+    static const double JULIA_C[12][2] = {
+        {-0.8, 0.156},    {0.285, 0.01},   {-0.7269, 0.1889}, {0.37, 0.1},
+        {-0.54, 0.54},    {-1.0, 0.0},     {0.45, 0.1428},    {-0.1, 0.651},
+        {-0.75, 0.11},    {0.355, 0.355},  {-0.4, 0.1},       {-0.2, 0.75}};
+    zr = point_x;
+    zi = point_y;
+    cr = JULIA_C[kind - 30][0];
+    ci = JULIA_C[kind - 30][1];
+  } else if (kind == 42 || kind == 43 || kind == 54) {
+    zr = point_x;
+    zi = point_y;
+    cr = kind == 42 ? -0.55 : (kind == 43 ? 0.3 : -0.2);
+    ci = kind == 42 ? 0.55 : (kind == 43 ? 0.5 : 0.7);
+  } else if (kind == 49) {
+    zr = point_x;
+    zi = point_y;
+    cr = -0.6;
+    ci = 0.25;
+  } else if (kind >= 50 && kind <= 52) {
+    zr = point_x;
+    zi = point_y;
+  } else if (kind == 53) {
+    zr = point_x;
+    zi = point_y;
+    cr = 0.3;
+    ci = 0.1;
+  } else if (kind == 55) {
+    zr = point_x;
+    zi = point_y;
+    cr = 2.0;
+    ci = 0.0;
+  }
+
   *trap = 10.0;
   for (int iteration = 0; iteration < 52; iteration++) {
     double radius_squared = zr * zr + zi * zi;
@@ -212,6 +247,65 @@ static double fractal_escape(int kind, double point_x, double point_y, double *t
       next_r = zr - quotient_r * 0.8;
       next_i = zi - quotient_i * 0.8;
       if (fabs(pr - 1.0) + fabs(pi) < 0.0008) return iteration + 1.0;
+    } else if (kind >= 42) {
+      // Kinds 42-55 (appended): powers, folds and tricorns, then Newton and Nova, then magnets.
+      if (kind <= 48 || kind == 54) {
+        bool fold = kind == 46 || kind == 47;
+        bool conj = kind == 48 || kind == 54;
+        int power = (kind == 42 || kind == 46 || kind == 48) ? 3
+                    : (kind == 43 || kind == 47)           ? 4
+                    : kind == 44                           ? 6
+                    : kind == 45                           ? 7
+                                                           : 2;
+        double bx = fold ? fabs(zr) : zr;
+        double by = fold ? fabs(zi) : zi;
+        if (conj) by = -by;
+        double pr, pi;
+        complex_power(bx, by, power, &pr, &pi);
+        next_r = pr + cr;
+        next_i = pi + ci;
+      } else if (kind == 53 || kind == 55) {
+        // Magnet type I: z = ((z^2 + c - 1) / (2z + c - 2))^2.
+        double z2r, z2i, qr, qi;
+        complex_power(zr, zi, 2, &z2r, &z2i);
+        if (!complex_divide(z2r + cr - 1.0, z2i + ci, 2.0 * zr + cr - 2.0, 2.0 * zi + ci, &qr,
+                            &qi))
+          break;
+        complex_multiply(qr, qi, qr, qi, &next_r, &next_i);
+      } else {
+        // Newton steps z - p(z)/p'(z) for each kind's polynomial; kind 49 adds c (Nova).
+        double z2r, z2i, z3r, z3i, pr, pi, dr, di, qr, qi;
+        complex_power(zr, zi, 2, &z2r, &z2i);
+        complex_power(zr, zi, 3, &z3r, &z3i);
+        if (kind == 49) {
+          pr = z3r - 1.0;
+          pi = z3i;
+          dr = 3.0 * z2r;
+          di = 3.0 * z2i;
+        } else if (kind == 50) {
+          pr = z3r - 2.0 * zr + 2.0;
+          pi = z3i - 2.0 * zi;
+          dr = 3.0 * z2r - 2.0;
+          di = 3.0 * z2i;
+        } else if (kind == 51) {
+          pr = z3r + zr - 1.0;
+          pi = z3i + zi;
+          dr = 3.0 * z2r + 1.0;
+          di = 3.0 * z2i;
+        } else {
+          double z4r, z4i, z5r, z5i;
+          complex_power(zr, zi, 4, &z4r, &z4i);
+          complex_power(zr, zi, 5, &z5r, &z5i);
+          pr = z5r - zr;
+          pi = z5i - zi;
+          dr = 5.0 * z4r - 1.0;
+          di = 5.0 * z4i;
+        }
+        if (fabs(pr) + fabs(pi) < 0.0008) return iteration + 1.0;
+        if (!complex_divide(pr, pi, dr, di, &qr, &qi)) break;
+        next_r = zr - qr + (kind == 49 ? cr * 0.2 : 0.0);
+        next_i = zi - qi + (kind == 49 ? ci * 0.2 : 0.0);
+      }
     } else {
       double x = zr, y = zi;
       if (kind == 1 || kind == 14) {
@@ -257,7 +351,7 @@ static double fractal_escape(int kind, double point_x, double point_y, double *t
 void render_fractal_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                             Uint32 seed) {
   enum { MIN_COLUMNS = 64, MAX_COLUMNS = 144 };
-  if (kind < 0 || kind >= 30 || surface->w <= 0 || surface->h <= 0) return;
+  if (kind < 0 || kind >= FRACTAL_KIND_COUNT || surface->w <= 0 || surface->h <= 0) return;
 
   int columns = scale / 11;
   if (columns < MIN_COLUMNS) columns = MIN_COLUMNS;

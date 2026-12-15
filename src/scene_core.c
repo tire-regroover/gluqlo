@@ -95,16 +95,16 @@ static bool rare_sky_accept(Uint32 slot, Uint32 seed) {
 
 enum {
   ATMOSPHERE_KINDS = 4,
-  DEMOSCENE_KINDS = 86,
+  DEMOSCENE_KINDS = 56,
   FRACTAL_TORUS_SKY_KIND = 143,
   LONG_VISUAL_DURATION = 28000
 };
 
 enum {
   DEMOSCENE_START = ATMOSPHERE_KINDS,
-  LIFE_START = ATMOSPHERE_KINDS + DEMOSCENE_KINDS,
-  SCHEDULED_VISUAL_KINDS =
-      ATMOSPHERE_KINDS + DEMOSCENE_KINDS + LIFE_GALLERY_KIND_COUNT
+  FRACTAL_START = ATMOSPHERE_KINDS + DEMOSCENE_KINDS,
+  LIFE_START = FRACTAL_START + FRACTAL_KIND_COUNT,
+  SCHEDULED_VISUAL_KINDS = LIFE_START + LIFE_GALLERY_KIND_COUNT
 };
 
 static int scheduled_visual_kind(Uint32 seed) {
@@ -126,7 +126,14 @@ static bool atmosphere_accept(Uint32 slot, Uint32 seed) {
 static bool demoscene_accept(Uint32 slot, Uint32 seed) {
   (void)slot;
   int kind = scheduled_visual_kind(seed);
-  return accepted_visual_slot(seed) && kind >= DEMOSCENE_START && kind < LIFE_START;
+  return accepted_visual_slot(seed) && kind >= DEMOSCENE_START && kind < FRACTAL_START;
+}
+
+
+static bool fractal_accept(Uint32 slot, Uint32 seed) {
+  (void)slot;
+  int kind = scheduled_visual_kind(seed);
+  return accepted_visual_slot(seed) && kind >= FRACTAL_START && kind < LIFE_START;
 }
 
 
@@ -150,6 +157,9 @@ static const EffectSpec EFFECT_ATMOSPHERE = {
 static const EffectSpec EFFECT_DEMOSCENE = {
     "demoscene", 90000, 1, 0, false, 0, 6500, 4000, 9, true, 1300, 1200, DEMOSCENE_KINDS,
     GROUP_TAKEOVER, 3, demoscene_accept};
+static const EffectSpec EFFECT_FRACTAL = {
+    "fractal", 90000, 1, 0, false, 0, 6500, 4000, 9, true, 1300, 1200, FRACTAL_KIND_COUNT,
+    GROUP_TAKEOVER, 3, fractal_accept};
 static const EffectSpec EFFECT_LIFE = {
     "life", 90000, 1, 0, false, 0, 18000, 6000, 9, true, 1800, 2200,
     LIFE_GALLERY_KIND_COUNT,
@@ -183,7 +193,7 @@ const EffectSpec EFFECT_SCREEN_FADE = {"screen_fade", 300000, 1,    4, false,   
 
 const EffectSpec *const effect_table[] = {
     &EFFECT_ALIEN_WEATHER,     &EFFECT_WORLD_JUMP,   &EFFECT_LONG_SCENE,  &EFFECT_RARE_SKY,
-    &EFFECT_ATMOSPHERE,        &EFFECT_DEMOSCENE,    &EFFECT_LIFE,        &EFFECT_FOREGROUND,
+    &EFFECT_ATMOSPHERE,        &EFFECT_DEMOSCENE,    &EFFECT_FRACTAL,     &EFFECT_LIFE,        &EFFECT_FOREGROUND,
     &EFFECT_SCREEN_FADE,
     &EFFECT_BATTLE_FLYBY,      &EFFECT_BACKGROUND_BATTLE, &EFFECT_FLEET_BATTLE,
     &EFFECT_DOGFIGHT,          &EFFECT_HILL_EVENT,        &EFFECT_STAIR_WALK};
@@ -242,7 +252,7 @@ int effect_kind(const EffectSpec *spec, int kind) {
 
 
 static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool forced) {
-  if (spec == &EFFECT_DEMOSCENE) return LONG_VISUAL_DURATION;
+  if (spec == &EFFECT_DEMOSCENE || spec == &EFFECT_FRACTAL) return LONG_VISUAL_DURATION;
   if (spec == &EFFECT_RARE_SKY) {
     int kind = forced && forced_kind >= 0 ? forced_kind : (seed >> 24) % RARE_SKY_KINDS;
     if (kind == FRACTAL_TORUS_SKY_KIND) return LONG_VISUAL_DURATION;
@@ -994,68 +1004,25 @@ static void draw_demoscene_cube_tunnel(RenderTarget *surface, Uint32 phase, int 
 }
 
 
-static void draw_demoscene_data_rain(RenderTarget *surface, Uint32 phase, int scale, double fade,
+static void draw_demoscene_rain(RenderTarget *surface, Uint32 phase, int scale, double fade,
                                      Uint32 seed) {
-  int column_width = scale / 20;
-  if (column_width < 1) column_width = 1;
-  int columns = surface->w / column_width;
-  if (columns < 16) columns = 16;
-  if (columns > 48) columns = 48;
-  int glyph_width = scale / 58;
-  int glyph_height = scale / 30;
-  int stroke = scale / 320;
-  if (glyph_width < 8) glyph_width = 8;
-  if (glyph_height < 14) glyph_height = 14;
+  // Plain rain: short white droplets falling at varied speeds in soft columns.
+  int columns = 36;
+  double travel = surface->h + scale * 0.12;
+  int stroke = scale / 420;
   if (stroke < 1) stroke = 1;
-  double trail_step = glyph_height * 1.2;
-  double travel_range = surface->h + trail_step * 10.0;
-  static const Uint8 digit_segments[10] = {
-      0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f};
-
-  for (int col = 0; col < columns; col++) {
-    Uint32 stream_seed = seed + (Uint32)col * 2654435761u;
-    double x = (col + 0.5) * surface->w / columns +
-               sin(phase / 2300.0 + col * 1.7) * scale * 0.008;
-    double head = fmod((stream_seed % 10000) * travel_range / 10000.0 +
-                           phase * (0.12 + (stream_seed >> 12) % 8 * 0.012),
-                       travel_range);
-
-    for (int stream = 0; stream < 10; stream++) {
-      double y = head - stream * trail_step;
-      if (y < 0.0) y += travel_range;
-      if (y >= surface->h) continue;
-      double tail = 1.0 - stream / 10.0;
-      double emphasis = fullscreen_edge_emphasis(surface, scale, x, y);
-      Uint8 alpha = (Uint8)((stream == 0 ? 225.0 : 138.0 * tail) * fade * emphasis);
-      Uint8 red = stream == 0 ? 165 : 38;
-      Uint8 green = stream == 0 ? 255 : (Uint8)(92.0 + 108.0 * tail);
-      Uint8 blue = stream == 0 ? 186 : 60;
-      int digit = ((stream_seed >> ((stream * 3) % 24)) + stream * 7) % 10;
-      Uint8 mask = digit_segments[digit];
-      int left = (int)x - glyph_width / 2;
-      int right = left + glyph_width;
-      int top = (int)y - glyph_height / 2;
-      int middle = top + glyph_height / 2;
-      int bottom = top + glyph_height;
-
-      if (mask & 0x01) thickLineRGBA(surface, left + stroke, top, right - stroke, top,
-                                     stroke, red, green, blue, alpha);
-      if (mask & 0x02) thickLineRGBA(surface, right, top + stroke, right, middle - stroke,
-                                     stroke, red, green, blue, alpha);
-      if (mask & 0x04) thickLineRGBA(surface, right, middle + stroke, right, bottom - stroke,
-                                     stroke, red, green, blue, alpha);
-      if (mask & 0x08) thickLineRGBA(surface, left + stroke, bottom, right - stroke, bottom,
-                                     stroke, red, green, blue, alpha);
-      if (mask & 0x10) thickLineRGBA(surface, left, middle + stroke, left, bottom - stroke,
-                                     stroke, red, green, blue, alpha);
-      if (mask & 0x20) thickLineRGBA(surface, left, top + stroke, left, middle - stroke,
-                                     stroke, red, green, blue, alpha);
-      if (mask & 0x40) thickLineRGBA(surface, left + stroke, middle, right - stroke, middle,
-                                     stroke, red, green, blue, alpha);
-      if (stream == 0) {
-        filledCircleRGBA(surface, (int)x, (int)y, stroke + 1, 200, 255, 216, alpha);
-      }
-    }
+  for (int drop = 0; drop < 120; drop++) {
+    Uint32 drop_seed = seed + (Uint32)drop * 2654435761u;
+    int column = (int)(drop_seed % (Uint32)columns);
+    double x = (column + 0.5) * surface->w / columns + ((drop_seed >> 9) % 7) - 3.0;
+    double speed = 0.18 + ((drop_seed >> 16) % 9) * 0.03;
+    double y = fmod((drop_seed >> 4) % 10000 / 10000.0 * travel + phase * speed, travel) -
+               scale * 0.06;
+    if (y < 0.0 || y >= surface->h) continue;
+    double length = scale * (0.025 + ((drop_seed >> 20) % 5) * 0.006);
+    Uint8 alpha = (Uint8)((90.0 + ((drop_seed >> 24) % 120)) * fade);
+    thickLineRGBA(surface, (int)x, (int)y, (int)(x - length * 0.12), (int)(y - length), stroke,
+                  214, 228, 240, alpha);
   }
 }
 
@@ -2278,24 +2245,9 @@ void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale) {
   }
   kind = effect_kind(&EFFECT_DEMOSCENE, kind);
   if (kind < 0 || kind >= DEMOSCENE_KINDS) return;
-  if (kind >= 32 && kind < 52) {
-    render_fractal_gallery(surface, kind - 32, phase, scale, fade, seed);
-    return;
-  }
-  // Fractal kinds 72-81 are appended after the gallery, so no existing kind changes number.
-  // 72-77 show gallery kinds 24-29; 78-81 show gallery kinds 20-23.
-  if (kind >= 72 && kind < 82) {
-    int gallery_kind = kind < 78 ? kind - 48 : kind - 58;
-    render_fractal_gallery(surface, gallery_kind, phase, scale, fade, seed);
-    return;
-  }
-  if (kind >= 52 && kind < 72) {
-    render_demoscene_gallery(surface, kind - 52, phase, scale, fade, seed);
-    return;
-  }
-  // Line-art kinds 82-85 are appended after the fractals and show gallery kinds 20-23.
-  if (kind >= 82 && kind < 86) {
-    render_demoscene_gallery(surface, kind - 62, phase, scale, fade, seed);
+  // Line-art kinds 32-55 are the gallery's 24 kinds (gallery 0-23). Classic kinds 0-31 follow.
+  if (kind >= 32) {
+    render_demoscene_gallery(surface, kind - 32, phase, scale, fade, seed);
     return;
   }
   if (kind == 0) {
@@ -2315,7 +2267,7 @@ void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale) {
   } else if (kind == 7) {
     draw_demoscene_cube_tunnel(surface, phase, scale, fade);
   } else if (kind == 8) {
-    draw_demoscene_data_rain(surface, phase, scale, fade, seed);
+    draw_demoscene_rain(surface, phase, scale, fade, seed);
   } else if (kind == 9) {
     draw_demoscene_copper_bars(surface, phase, scale, fade);
   } else if (kind == 10) {
@@ -2365,6 +2317,20 @@ void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale) {
   } else {
     draw_demoscene_menger_sponge(surface, phase, scale, fade, seed);
   }
+}
+
+
+void render_fractal_event(RenderTarget *surface, Uint32 ticks, int scale) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_FRACTAL, ticks, &window)) return;
+  Uint32 seed = window.seed;
+  int kind = scheduled_visual_kind(seed) - FRACTAL_START;
+  if (forced_effect == &EFFECT_FRACTAL && forced_kind < 0) {
+    kind = (seed >> 16) % FRACTAL_KIND_COUNT;
+  }
+  kind = effect_kind(&EFFECT_FRACTAL, kind);
+  if (kind < 0 || kind >= FRACTAL_KIND_COUNT) return;
+  render_fractal_gallery(surface, kind, window.phase, scale, window.fade, seed);
 }
 
 

@@ -8,7 +8,8 @@ enum {
   LIFE_SEED_KIND_COUNT = 7,   /* kinds 20-26: seed patterns */
   LIFE_EXTRA_FIRST = LIFE_RULE_KIND_COUNT + LIFE_SEED_KIND_COUNT,  /* 27 */
   LIFE_EXTRA_RULE_KIND_COUNT = 10,  /* kinds 27-36: more rule variations, appended */
-  LIFE_GALLERY_KIND_COUNT = LIFE_EXTRA_FIRST + LIFE_EXTRA_RULE_KIND_COUNT
+  LIFE_GALLERY_KIND_COUNT = LIFE_EXTRA_FIRST + LIFE_EXTRA_RULE_KIND_COUNT,
+  FRACTAL_KIND_COUNT = 56 /* fractal effect kinds 0-55 */
 };
 
 void render_fractal_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,

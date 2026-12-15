@@ -18,7 +18,7 @@ generated and always reflects the built program.
 2. Building, installing and running
 3. How it works
 4. Effect catalogue and scheduling
-5. Demoscene (86 kinds)
+5. Demoscene (56 kinds) and fractals (56 kinds)
 6. Conway's Game of Life (37 kinds)
 7. Hill events and the stair walker
 8. Rare sky events
@@ -141,6 +141,7 @@ Times are in seconds. The duration is the base length; some effects add a random
 | `long_scene` | 210 | 1 in 5 | 72 | takeover | 2 | Six long scenes, plus the hill garden |
 | `atmosphere` | 90 | every slot | 6.5 | takeover | 3 | Aurora, flash, eclipse, solar flare |
 | `demoscene` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see section 5 |
+| `fractal` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see section 5 |
 | `life` | 90 | every slot | 18 | takeover | 3 | Runs about 18–24 s, see section 6 |
 | `stair_walk` | 1650 (27.5 min) | every slot | 50 | takeover | 0 | Timed walker, see section 7 |
 | `hill_event` | 120 | 1 in 2 | 36 | takeover | 4 | Runs 30 s or more, see section 7 |
@@ -165,7 +166,8 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `long_scene` | 7 |
 | `rare_sky` | 311 |
 | `atmosphere` | 4 |
-| `demoscene` | 86 |
+| `demoscene` | 56 |
+| `fractal` | 56 |
 | `life` | 37 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
@@ -179,7 +181,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 
 ---
 
-## 5. Demoscene (86 kinds)
+## 5. Demoscene (56 kinds)
 
 Demoscene kinds are numbered in bands.
 
@@ -195,7 +197,7 @@ Demoscene kinds are numbered in bands.
 | 5 | Amber oscilloscope | An amber scope trace |
 | 6 | Wireframe terrain | Rolling wireframe landscape |
 | 7 | Cube tunnel | Cubes receding down a tunnel |
-| 8 | Data rain | Falling glyph columns |
+| 8 | Rain | Plain white droplets falling at varied speeds |
 | 9 | Copper bars | Classic copper bars |
 | 10 | Vectorball | A vector-shaded ball |
 | 11 | Checkerboard floor | A moving checkerboard |
@@ -220,81 +222,99 @@ Demoscene kinds are numbered in bands.
 | 30 | Sierpiński tetrahedron | A rotating recursive tetrahedron |
 | 31 | Menger sponge | A rotating Menger sponge lattice |
 
-### Kinds 32–51: fractal gallery
-
-Escape-time fractals drawn as a block grid with palette cycling.
-
-| Kind | Fractal | What it shows |
-| ---: | --- | --- |
-| 32 | Julia lace | Julia set for c = −0.18 + 0.71i, with lacy filaments. |
-| 33 | Burning Ship | Takes absolute values of both parts before squaring, so the plane folds into ship-like filaments. |
-| 34 | Tricorn | Conjugates z before each squaring, giving three-cornered symmetry. |
-| 35 | Celtic Mandelbrot | Squares with the absolute value of the real part, giving a bent, bulging outline. |
-| 36 | Buffalo Mandelbrot | Uses absolute values of both parts, giving a blocky, flattened outline. |
-| 37 | Perpendicular Mandelbrot | Folds the real part and mirrors the imaginary part, giving flat-topped arms. |
-| 38 | Phoenix | Adds a fraction of the previous iterate, so the forms curl and feather. |
-| 39 | Spider | Averages the parameter with z each step, giving spider-leg branches. |
-| 40 | Cubic Nova | Relaxed Newton iteration for z³ − 1 (damping 0.72), coloured by iteration count. |
-| 41 | Quartic Nova | Relaxed Newton iteration for z⁴ − 1 (damping 0.72), coloured by iteration count. |
-| 42 | Magnet type II | Iterates a rational map from the magnet family, with bands around the attractors. |
-| 43 | Cubic Multibrot | z³ + c over the plane, three-fold symmetric. |
-| 44 | Quartic Multibrot | z⁴ + c over the plane, four-fold symmetric. |
-| 45 | Quintic Multibrot | z⁵ + c over the plane, five-fold symmetric. |
-| 46 | Burning Ship Julia | Burning Ship folding with c = −0.42 + 0.61i. |
-| 47 | Celtic Julia | Celtic folding with c = 0.28 − 0.53i. |
-| 48 | Newton basins, cubic | Newton's method for z³ − 1: three colour basins meeting at fractal edges. |
-| 49 | Newton basins, quartic | Newton's method for z⁴ − 1: four colour basins meeting at fractal edges. |
-| 50 | Complex logistic map | z ← c·z·(1 − z) with c swept across the plane, giving bright folds. |
-| 51 | Orbit-trap Julia set | Julia set for c = −0.21 + 0.68i, coloured by how close each orbit comes to a circle of radius 0.7. |
-
-### Kinds 52–71: line-art gallery
+### Kinds 32–55: line-art gallery
 
 | Kind | Scene | What it shows |
 | ---: | --- | --- |
-| 52 | Chromatic ribbon field | Five wavy ribbons of colour sweeping across the width. |
-| 53 | Lissajous knot | A rotating Lissajous curve traced as a bright knot. |
-| 54 | Three-orbit atom | Three ellipses with a glowing point orbiting each, like electron shells. |
-| 55 | Petal rosette | Nine rotating petals around a centre, with concentric rings. |
-| 56 | Hyperspace portal | Twelve concentric ellipses that expand and shrink, like a tunnel of light. |
-| 57 | Sweep radar | Concentric range rings, a rotating sweep line and blinking blips. |
-| 58 | Neon spectrum | Thirty-six tall bars that rise and fall, coloured across the rainbow. |
-| 59 | Orbital rings | Eight elliptical orbits, each with a bright point circling it. |
-| 60 | Meteor shower | A field of streaks falling down the screen at varying speeds. |
-| 61 | Rotating square mandala | Sixteen nested squares turning in alternating directions. |
-| 62 | Spirograph knot | A rosette curve whose radius wobbles, drawn as a looping knot. |
-| 63 | Twelve-ray compass | Twelve rotating ray petals around rings of graded brightness. |
-| 64 | Elliptic pulse tunnel | Nine ellipses that pulse outward, like a tunnel receding. |
-| 65 | Eighteen-ray bloom | Eighteen rays fanning out from a centre with eight rings. |
-| 66 | Interference ribbons | Eight ribbons with faster waves, crossing as they interfere. |
-| 67 | Hexagonal orbit field | Nine hexagons rotating at slightly different speeds. |
-| 68 | Five-planet orbits | Five orbits with planets moving around a centre. |
-| 69 | Rotating wireframe cube | A wireframe cube in perspective, turning slowly. |
-| 70 | Segmented equaliser | Twenty-four segmented bars rising and falling in a travelling wave. |
-| 71 | Standing-wave grid | Forty-two wavy lines that form a standing-wave grid. |
+| 32 | Chromatic ribbon field | Five wavy ribbons of colour sweeping across the width. |
+| 33 | Lissajous knot | A rotating Lissajous curve traced as a bright knot. |
+| 34 | Three-orbit atom | Three ellipses with a glowing point orbiting each, like electron shells. |
+| 35 | Petal rosette | Nine rotating petals around a centre, with concentric rings. |
+| 36 | Hyperspace portal | Twelve concentric ellipses that expand and shrink, like a tunnel of light. |
+| 37 | Sweep radar | Concentric range rings, a rotating sweep line and blinking blips. |
+| 38 | Neon spectrum | Thirty-six tall bars that rise and fall, coloured across the rainbow. |
+| 39 | Orbital rings | Eight elliptical orbits, each with a bright point circling it. |
+| 40 | Meteor shower | A field of streaks falling down the screen at varying speeds. |
+| 41 | Rotating square mandala | Sixteen nested squares turning in alternating directions. |
+| 42 | Spirograph knot | A rosette curve whose radius wobbles, drawn as a looping knot. |
+| 43 | Twelve-ray compass | Twelve rotating ray petals around rings of graded brightness. |
+| 44 | Elliptic pulse tunnel | Nine ellipses that pulse outward, like a tunnel receding. |
+| 45 | Eighteen-ray bloom | Eighteen rays fanning out from a centre with eight rings. |
+| 46 | Interference ribbons | Eight ribbons with faster waves, crossing as they interfere. |
+| 47 | Hexagonal orbit field | Nine hexagons rotating at slightly different speeds. |
+| 48 | Five-planet orbits | Five orbits with planets moving around a centre. |
+| 49 | Rotating wireframe cube | A wireframe cube in perspective, turning slowly. |
+| 50 | Segmented equaliser | Twenty-four segmented bars rising and falling in a travelling wave. |
+| 51 | Standing-wave grid | Forty-two wavy lines that form a standing-wave grid. |
+| 52 | Spiral galaxy | Three arms of points winding out from a centre that slowly turns. |
+| 53 | Concentric wobble rings | Nine rings that breathe and turn in alternate directions. |
+| 54 | Constellation web | Twenty-four drifting stars joined by lines when they come close. |
+| 55 | Hexagon tunnel | Nested hexagons that rush inwards like a tunnel. |
 
-### Kinds 72–81: fractal additions
+---
+
+### Fractal kinds 0–55
+
+Escape-time fractals drawn as a block grid with palette cycling. The fractal effect is scheduled on its own, separate from the demoscene.
 
 | Kind | Fractal | What it shows |
 | ---: | --- | --- |
-| 72 | Multibrot power 5 (z⁵ + c) | Five-fold Multibrot with a slowly turning, zooming view. |
-| 73 | Lambda fractal (c·z·(1 − z)) | Starts z at 0.5 and sets c from each pixel, giving branching edges. |
-| 74 | Newton basins for z⁵ − 1 | Newton's method for z⁵ − 1: five colour basins around the origin. |
-| 75 | Rabbit Julia set | Julia set for c = −0.123 + 0.745i, the classic rabbit shape. |
-| 76 | Spiral Julia set | Julia set for c = −0.391 − 0.587i, with spiralling arms. |
-| 77 | Power-5 Julia set | Julia set for z⁵ + c with c = −0.4 + 0.6i. |
-| 78 | Dragon Julia set | Julia set for c = −0.70176 − 0.3842i, with dragon-like curls. |
-| 79 | Lissajous morphing Julia set | Julia set whose c follows a Lissajous path, so the shape reforms as the scene plays. |
-| 80 | Mandelbar cubic | conj(z)³ + c with c set by each pixel, a cubic with three-fold symmetry. |
-| 81 | Dendrite Julia set | Julia set for c = −0.835 − 0.2321i, with tree-like branches. |
-
-### Kinds 82–85: line-art additions
-
-| Kind | Scene | What it shows |
-| ---: | --- | --- |
-| 82 | Spiral galaxy | Three arms of points winding out from a centre that slowly turns. |
-| 83 | Concentric wobble rings | Nine rings that breathe and turn in alternate directions. |
-| 84 | Constellation web | Twenty-four drifting stars joined by lines when they come close. |
-| 85 | Hexagon tunnel | Nested hexagons that rush inwards like a tunnel. |
+| 0 | Julia lace | Julia set for c = −0.18 + 0.71i, with lacy filaments. |
+| 1 | Burning Ship | Takes absolute values of both parts before squaring, so the plane folds into ship-like filaments. |
+| 2 | Tricorn | Conjugates z before each squaring, giving three-cornered symmetry. |
+| 3 | Celtic Mandelbrot | Squares with the absolute value of the real part, giving a bent, bulging outline. |
+| 4 | Buffalo Mandelbrot | Uses absolute values of both parts, giving a blocky, flattened outline. |
+| 5 | Perpendicular Mandelbrot | Folds the real part and mirrors the imaginary part, giving flat-topped arms. |
+| 6 | Phoenix | Adds a fraction of the previous iterate, so the forms curl and feather. |
+| 7 | Spider | Averages the parameter with z each step, giving spider-leg branches. |
+| 8 | Cubic Nova | Relaxed Newton iteration for z³ − 1 (damping 0.72), coloured by iteration count. |
+| 9 | Quartic Nova | Relaxed Newton iteration for z⁴ − 1 (damping 0.72), coloured by iteration count. |
+| 10 | Magnet type II | Iterates a rational map from the magnet family, with bands around the attractors. |
+| 11 | Cubic Multibrot | z³ + c over the plane, three-fold symmetric. |
+| 12 | Quartic Multibrot | z⁴ + c over the plane, four-fold symmetric. |
+| 13 | Quintic Multibrot | z⁵ + c over the plane, five-fold symmetric. |
+| 14 | Burning Ship Julia | Burning Ship folding with c = −0.42 + 0.61i. |
+| 15 | Celtic Julia | Celtic folding with c = 0.28 − 0.53i. |
+| 16 | Newton basins, cubic | Newton's method for z³ − 1: three colour basins meeting at fractal edges. |
+| 17 | Newton basins, quartic | Newton's method for z⁴ − 1: four colour basins meeting at fractal edges. |
+| 18 | Complex logistic map | z ← c·z·(1 − z) with c swept across the plane, giving bright folds. |
+| 19 | Orbit-trap Julia set | Julia set for c = −0.21 + 0.68i, coloured by how close each orbit comes to a circle of radius 0.7. |
+| 20 | Dragon Julia set | Julia set for c = −0.70176 − 0.3842i, with dragon-like curls. |
+| 21 | Lissajous morphing Julia set | Julia set whose c follows a Lissajous path, so the shape reforms as the scene plays. |
+| 22 | Mandelbar cubic | conj(z)³ + c with c set by each pixel, a cubic with three-fold symmetry. |
+| 23 | Dendrite Julia set | Julia set for c = −0.835 − 0.2321i, with tree-like branches. |
+| 24 | Multibrot power 5 (z⁵ + c) | Five-fold Multibrot with a slowly turning, zooming view. |
+| 25 | Lambda fractal (c·z·(1 − z)) | Starts z at 0.5 and sets c from each pixel, giving branching edges. |
+| 26 | Newton basins for z⁵ − 1 | Newton's method for z⁵ − 1: five colour basins around the origin. |
+| 27 | Rabbit Julia set | Julia set for c = −0.123 + 0.745i, the classic rabbit shape. |
+| 28 | Spiral Julia set | Julia set for c = −0.391 − 0.587i, with spiralling arms. |
+| 29 | Power-5 Julia set | Julia set for z⁵ + c with c = −0.4 + 0.6i. |
+| 30 | Julia set, c = −0.8 + 0.156i | Spiral-and-branch Julia set with a connected outline. |
+| 31 | Julia set, c = 0.285 + 0.01i | Near-circular Julia set with a fine rim. |
+| 32 | Julia set, c = −0.727 + 0.189i | Julia set with delicate filaments. |
+| 33 | Julia set, c = 0.37 + 0.1i | Broken, dust-like Julia set. |
+| 34 | Julia set, c = −0.54 + 0.54i | Bright, branching arms. |
+| 35 | Julia set, c = −1 | Cross-shaped Julia set with a flat outline. |
+| 36 | Julia set, c = 0.45 + 0.143i | Julia set with fine concentric rings. |
+| 37 | Julia set, c = −0.1 + 0.651i | Rounded Julia set with tendrils. |
+| 38 | Julia set, c = −0.75 + 0.11i | Bulbous Julia set with spokes. |
+| 39 | Julia set, c = 0.355 + 0.355i | Sparse, dust-like Julia set. |
+| 40 | Julia set, c = −0.4 + 0.1i | Sprawling Julia set with bridges between lobes. |
+| 41 | Julia set, c = −0.2 + 0.75i | Julia set with curled arms. |
+| 42 | Cubic Julia set, c = −0.55 + 0.55i | z³ + c with a fixed c, three-fold symmetric. |
+| 43 | Quartic Julia set, c = 0.3 + 0.5i | z⁴ + c with a fixed c, four-fold symmetric. |
+| 44 | Sextic Multibrot | z⁶ + c over the plane, six-fold symmetric. |
+| 45 | Septic Multibrot | z⁷ + c over the plane, seven-fold symmetric. |
+| 46 | Cubic Burning Ship | Absolute values folded before the cube. |
+| 47 | Quartic Burning Ship | Absolute values folded before the fourth power. |
+| 48 | Cubic Tricorn | Conjugate-cubed z plus c, with three-cornered symmetry. |
+| 49 | Cubic Nova, small offset | Newton iteration for z³ − 1 with a small added offset; sparse. |
+| 50 | Newton basins, z³ − 2z + 2 | Newton's method for z³ − 2z + 2, with its colour basins. |
+| 51 | Newton basins, z³ + z − 1 | Newton's method for z³ + z − 1, with its colour basins. |
+| 52 | Newton basins, z⁵ − z | Newton's method for z⁵ − z, with its colour basins. |
+| 53 | Magnet type I, c = 0.3 + 0.1i | Magnet-family iteration with a fixed c; sparse. |
+| 54 | Conjugate-square Julia set, c = −0.2 + 0.7i | Conjugate z squared plus c, giving mirrored arms. |
+| 55 | Magnet type I, c = 2 | Magnet-family iteration with c = 2, drawn as a bright lattice. |
 
 ---
 
@@ -1240,6 +1260,10 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-15
 
+- **Effect split.** Fractals are now their own effect, `fractal`, with 56 kinds (0–55). Demoscene has 56
+  kinds (classic 0–31, line-art 32–55). Demoscene kind 8 is plain white rain, replacing the green digit rain.
+- **Fractal kinds 30–55** added: Julia sets with fixed c, higher-power Multibrots, Burning Ship and Tricorn
+  variants, Newton basins, and magnet-family sets. Kinds 49 and 53 are still sparse.
 - **Documentation.** The earlier two-file documentation was replaced by this single guide. The guide was then
   extended into a full reference covering every effect, with the rare-sky and hill-event catalogues generated from
   the source by `dev/tools/gen_catalogue.py`.
