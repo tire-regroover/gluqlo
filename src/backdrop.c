@@ -222,7 +222,8 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
   render_hill_event(surface, ticks, scale);
   render_stair_walk(surface, ticks, scale);
 
-  int autumn = weather.season[2] * 16;
+  // Autumn leaves: 40 at the height of the season, drifting down with a sideways sway.
+  int autumn = weather.season[2] * 40;
   for (int i = 0; i < autumn; i++) {
     unsigned int seed = (unsigned int)i * 2246822519u + 3266489917u;
     int x = (seed + ticks / (32 + i % 5 * 9)) % surface->w;
@@ -231,6 +232,17 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
     Uint8 alpha = (Uint8)(55 + 90 * weather.season[2]);
     thickLineRGBA(surface, x, y, x + sway + 2, y + 3, 2, (Uint8)(154 + i % 3 * 20),
                   (Uint8)(76 + i % 4 * 13), 43, alpha);
+  }
+
+  // Cherry blossoms: pale pink petals that drift down through spring, swaying as they fall.
+  int blossoms = weather.season[0] * 36;
+  for (int i = 0; i < blossoms; i++) {
+    unsigned int seed = (unsigned int)i * 1103515245u + 12345u;
+    int x = (seed + ticks / (40 + i % 6 * 8)) % surface->w;
+    int y = (seed / 13 + ticks * (1 + i % 3) / 60) % surface->h;
+    int sway = (int)(sin(ticks / 520.0 + i * 2.3) * scale * 0.018);
+    Uint8 alpha = (Uint8)(45 + 110 * weather.season[0]);
+    filledEllipseRGBA(surface, x + sway, y, 3, 2, 246, 190, 210, alpha);
   }
 
   unsigned int rain_seed = 0x7f4a7c15u;
