@@ -308,11 +308,11 @@ Escape-time fractals drawn as a block grid with palette cycling. The fractal eff
 | 46 | Cubic Burning Ship | Absolute values folded before the cube. |
 | 47 | Quartic Burning Ship | Absolute values folded before the fourth power. |
 | 48 | Cubic Tricorn | Conjugate-cubed z plus c, with three-cornered symmetry. |
-| 49 | Cubic Nova, small offset | Newton iteration for z³ − 1 with a small added offset; sparse. |
+| 49 | Cubic with pixel offset | z³ − z + p/2, where p is the pixel: a bulbous, dark-centred cubic set. |
 | 50 | Newton basins, z³ − 2z + 2 | Newton's method for z³ − 2z + 2, with its colour basins. |
 | 51 | Newton basins, z³ + z − 1 | Newton's method for z³ + z − 1, with its colour basins. |
 | 52 | Newton basins, z⁵ − z | Newton's method for z⁵ − z, with its colour basins. |
-| 53 | Magnet type I, c = 0.3 + 0.1i | Magnet-family iteration with a fixed c; sparse. |
+| 53 | Cubic Julia set, c = 0.3 + 0.5i | z³ + c with a fixed c, three-fold symmetric, with a filament edge. |
 | 54 | Conjugate-square Julia set, c = −0.2 + 0.7i | Conjugate z squared plus c, giving mirrored arms. |
 | 55 | Magnet type I, c = 2 | Magnet-family iteration with c = 2, drawn as a bright lattice. |
 

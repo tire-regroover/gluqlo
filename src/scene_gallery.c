@@ -122,19 +122,14 @@ static double fractal_escape(int kind, double point_x, double point_y, double *t
     zi = point_y;
     cr = kind == 42 ? -0.55 : (kind == 43 ? 0.3 : -0.2);
     ci = kind == 42 ? 0.55 : (kind == 43 ? 0.5 : 0.7);
-  } else if (kind == 49) {
-    zr = point_x;
-    zi = point_y;
-    cr = -0.6;
-    ci = 0.25;
-  } else if (kind >= 50 && kind <= 52) {
+  } else if (kind >= 49 && kind <= 52) {
     zr = point_x;
     zi = point_y;
   } else if (kind == 53) {
     zr = point_x;
     zi = point_y;
     cr = 0.3;
-    ci = 0.1;
+    ci = 0.5;
   } else if (kind == 55) {
     zr = point_x;
     zi = point_y;
@@ -249,10 +244,10 @@ static double fractal_escape(int kind, double point_x, double point_y, double *t
       if (fabs(pr - 1.0) + fabs(pi) < 0.0008) return iteration + 1.0;
     } else if (kind >= 42) {
       // Kinds 42-55 (appended): powers, folds and tricorns, then Newton and Nova, then magnets.
-      if (kind <= 48 || kind == 54) {
+      if (kind <= 48 || kind == 53 || kind == 54) {
         bool fold = kind == 46 || kind == 47;
         bool conj = kind == 48 || kind == 54;
-        int power = (kind == 42 || kind == 46 || kind == 48) ? 3
+        int power = (kind == 42 || kind == 46 || kind == 48 || kind == 53) ? 3
                     : (kind == 43 || kind == 47)           ? 4
                     : kind == 44                           ? 6
                     : kind == 45                           ? 7
@@ -264,7 +259,13 @@ static double fractal_escape(int kind, double point_x, double point_y, double *t
         complex_power(bx, by, power, &pr, &pi);
         next_r = pr + cr;
         next_i = pi + ci;
-      } else if (kind == 53 || kind == 55) {
+      } else if (kind == 49) {
+        // Cubic offset: z^3 - z + p/2, where p is the pixel.
+        double z3r, z3i;
+        complex_power(zr, zi, 3, &z3r, &z3i);
+        next_r = z3r - zr + 0.5 * cr;
+        next_i = z3i - zi + 0.5 * ci;
+      } else if (kind == 55) {
         // Magnet type I: z = ((z^2 + c - 1) / (2z + c - 2))^2.
         double z2r, z2i, qr, qi;
         complex_power(zr, zi, 2, &z2r, &z2i);
@@ -277,12 +278,7 @@ static double fractal_escape(int kind, double point_x, double point_y, double *t
         double z2r, z2i, z3r, z3i, pr, pi, dr, di, qr, qi;
         complex_power(zr, zi, 2, &z2r, &z2i);
         complex_power(zr, zi, 3, &z3r, &z3i);
-        if (kind == 49) {
-          pr = z3r - 1.0;
-          pi = z3i;
-          dr = 3.0 * z2r;
-          di = 3.0 * z2i;
-        } else if (kind == 50) {
+        if (kind == 50) {
           pr = z3r - 2.0 * zr + 2.0;
           pi = z3i - 2.0 * zi;
           dr = 3.0 * z2r - 2.0;
@@ -303,8 +299,8 @@ static double fractal_escape(int kind, double point_x, double point_y, double *t
         }
         if (fabs(pr) + fabs(pi) < 0.0008) return iteration + 1.0;
         if (!complex_divide(pr, pi, dr, di, &qr, &qi)) break;
-        next_r = zr - qr + (kind == 49 ? cr * 0.2 : 0.0);
-        next_i = zi - qi + (kind == 49 ? ci * 0.2 : 0.0);
+        next_r = zr - qr;
+        next_i = zi - qi;
       }
     } else {
       double x = zr, y = zi;
