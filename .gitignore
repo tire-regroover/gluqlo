@@ -1,3 +1,7 @@
 *.o
 *.d
 gluqlo
+
+# Python bytecode from dev tools
+__pycache__/
+*.pyc
