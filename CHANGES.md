@@ -133,4 +133,11 @@ The fractal-torus rare sky event also runs for about 28–31 seconds. Use
 | 20 | Gosper glider gun (B3/S23) |
 | 21 | Gosper gun bank (B3/S23) |
 
-There are 333 visual kinds across the whole program.
+## Rare-sky and hill events
+
+- Added 10 rare-sky events (kinds 301-310): moon-whale, paper-lantern flotilla, ringed planet,
+  aurora ribbons, brass skyship, constellation dragon, moon jellyfish, wind-up star clock,
+  crescent observatory and phoenix.
+- Added 10 hill events: moonlit orchard, tidepool, star observatory, snow fox, lantern flotilla,
+  moonfall, firefly theater, moth lantern, marsh heron and tea pavilion.
+- Both categories now contain 311 kinds (622 combined). The new kinds were smoke-tested on Xvfb.
