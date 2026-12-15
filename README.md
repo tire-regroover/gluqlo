@@ -70,10 +70,11 @@ see [this page](http://www.howtogeek.com/114027/how-to-add-screensavers-to-ubunt
 
     gluqlo -root \n\
 
-XScreenSaver compatibility with Wayland is still in progress. Elsewhere you can run `gluqlo` directly.
+Under Wayland, XScreenSaver is not yet fully compatible. Elsewhere you can run `gluqlo` directly.
 
 Options: `-root` (fullscreen), `-noflip`, `-ampm`, `-leadingzero`, `-w`, `-h`, `-r WxH`, `-s SCALE`,
-`-anykeyclose`, `-effect NAME[:KIND]`, `-effect NAME -sweep SECONDS` and `-seed N`. Run `gluqlo -help` for the full list.
+`-anykeyclose`, `-effect NAME[:KIND]`, `-effect NAME -sweep SECONDS` (1 to 60 seconds per kind) and `-seed N`.
+Run `gluqlo -help` for the full list.
 
 The date follows your system's `LC_TIME` locale. Text is converted to UTF-8 and drawn with PangoCairo and
 Fontconfig fallback, so most scripts render. Chakra Petch Bold is the primary face, and regional fonts fill in
@@ -99,14 +100,14 @@ original three-by-three Gosper gun bank (`life:21`).
 
 ## Downloads
 
-Prebuilt packages are published from tagged releases:
+Prebuilt packages are listed below and kept in the repository:
 
 - Windows: portable `.zip` for 64-bit Windows
 - macOS: `.tar.gz` for Apple Silicon and Intel Macs
 - Linux: `.tar.gz` for glibc-based distributions
 - Steam Deck: x86_64 `.tar.gz`, built against the Ubuntu 22.04 glibc baseline
 
-Binaries for Linux, Windows, macOS and Steam Deck are in [`downloads/l-space/`](https://github.com/tire-regroover/gluqlo/tree/l-space/downloads/l-space).
+The packages are in [`downloads/l-space/`](https://github.com/tire-regroover/gluqlo/tree/l-space/downloads/l-space).
 
 ## Repository layout
 
