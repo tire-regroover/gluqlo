@@ -4,9 +4,11 @@
 #include "gluqlo.h"
 
 enum {
-  LIFE_RULE_KIND_COUNT = 20,
-  LIFE_SEED_KIND_COUNT = 7,
-  LIFE_GALLERY_KIND_COUNT = LIFE_RULE_KIND_COUNT + LIFE_SEED_KIND_COUNT
+  LIFE_RULE_KIND_COUNT = 20,  /* kinds 0-19: rule variations */
+  LIFE_SEED_KIND_COUNT = 7,   /* kinds 20-26: seed patterns */
+  LIFE_EXTRA_FIRST = LIFE_RULE_KIND_COUNT + LIFE_SEED_KIND_COUNT,  /* 27 */
+  LIFE_EXTRA_RULE_KIND_COUNT = 10,  /* kinds 27-36: more rule variations, appended */
+  LIFE_GALLERY_KIND_COUNT = LIFE_EXTRA_FIRST + LIFE_EXTRA_RULE_KIND_COUNT
 };
 
 void render_fractal_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,

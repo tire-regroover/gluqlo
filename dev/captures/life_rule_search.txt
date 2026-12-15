@@ -1,0 +1,27 @@
+candidates kept: 101 of 600 sampled
+
+B0367/S237  density 0.21  swing 288  birth 0x0C9  survive 0x08C
+B23/S2  density 0.35  swing 235  birth 0x00C  survive 0x004
+B0127/S78  density 0.32  swing 233  birth 0x087  survive 0x180
+B18/S0  density 0.22  swing 216  birth 0x102  survive 0x001
+B0367/S023  density 0.17  swing 214  birth 0x0C9  survive 0x00D
+B37/S1238  density 0.35  swing 213  birth 0x088  survive 0x10E
+B0127/S68  density 0.33  swing 210  birth 0x087  survive 0x140
+B0168/S578  density 0.23  swing 180  birth 0x143  survive 0x1A0
+B16/S578  density 0.23  swing 177  birth 0x042  survive 0x1A0
+B1678/S0245  density 0.30  swing 170  birth 0x1C2  survive 0x035
+B01/S0147  density 0.28  swing 170  birth 0x003  survive 0x093
+B12/S167  density 0.35  swing 169  birth 0x006  survive 0x0C2
+B26/S0178  density 0.26  swing 167  birth 0x044  survive 0x183
+B156/S048  density 0.26  swing 166  birth 0x062  survive 0x111
+B258/S0178  density 0.29  swing 164  birth 0x124  survive 0x183
+B137/S027  density 0.34  swing 162  birth 0x08A  survive 0x085
+B01/S48  density 0.24  swing 157  birth 0x003  survive 0x110
+B167/S7  density 0.23  swing 157  birth 0x0C2  survive 0x080
+B0348/S0138  density 0.34  swing 156  birth 0x119  survive 0x10B
+B1478/S45  density 0.32  swing 155  birth 0x192  survive 0x030
+B17/S1458  density 0.28  swing 154  birth 0x082  survive 0x132
+B2/S06  density 0.21  swing 152  birth 0x004  survive 0x041
+B1/S018  density 0.23  swing 151  birth 0x002  survive 0x103
+B01/S6  density 0.21  swing 150  birth 0x003  survive 0x040
+B1/S06  density 0.21  swing 150  birth 0x002  survive 0x041

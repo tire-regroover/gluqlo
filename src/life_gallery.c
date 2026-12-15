@@ -49,6 +49,25 @@ static_assert(sizeof(LIFE_RULES) / sizeof(LIFE_RULES[0]) == LIFE_RULE_KIND_COUNT
 
 static const LifeRule CONWAY_LIFE_RULE = {1u << 3, (1u << 2) | (1u << 3)};
 
+/* Appended rule variations (kinds 27-36). Each is written as its B/S notation in the comment. */
+static const LifeRule LIFE_EXTRA_RULES[LIFE_EXTRA_RULE_KIND_COUNT] = {
+    {0x004 | 0x008 | 0x010, 0x000},  /* B234/S      Serviettes */
+    {0x008, 0x01E},                  /* B3/S1234    Mazectric */
+    {0x1C2, 0x035},                  /* B1678/S0245 */
+    {0x0C9, 0x08C},                  /* B0367/S237 */
+    {0x0A8, 0x12A},                  /* B357/S1358  Ameoba */
+    {0x102, 0x001},                  /* B18/S0 */
+    {0x004, 0x018},                  /* B2/S34 */
+    {0x008, 0x00F},                  /* B3/S0123 */
+    {0x087, 0x180},                  /* B0127/S78 */
+    {0x088, 0x10E},                  /* B37/S1238 */
+};
+
+/* Rule for a kind: kinds 0-19 use LIFE_RULES, appended kinds use LIFE_EXTRA_RULES. */
+static LifeRule life_rule_for(int kind) {
+  return kind < LIFE_RULE_KIND_COUNT ? LIFE_RULES[kind] : LIFE_EXTRA_RULES[kind - LIFE_EXTRA_FIRST];
+}
+
 static const char GOSPER_GLIDER_GUN_RLE[] =
     "24bo$22bobo$12b2o6b2o12b2o$11bo3bo4b2o12b2o$2o8bo5bo3b2o$2o8bo3bob2o4bobo$"
     "10bo5bo7bo$11bo3bo$12b2o!";
@@ -144,7 +163,7 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
   if (kind < 0 || kind >= LIFE_GALLERY_KIND_COUNT || surface->w <= 0 || surface->h <= 0) return;
 
   const LifeSeed *life_seed =
-      kind >= LIFE_RULE_KIND_COUNT ? &LIFE_SEEDS[kind - LIFE_RULE_KIND_COUNT] : NULL;
+      kind >= LIFE_RULE_KIND_COUNT && kind < LIFE_EXTRA_FIRST ? &LIFE_SEEDS[kind - LIFE_RULE_KIND_COUNT] : NULL;
   int cell_size = scale / 96;
   if (cell_size < 4) cell_size = 4;
   if (life_seed) {
@@ -211,7 +230,7 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     int next_board = 1 - cached_board;
     const Uint8 *current = boards[cached_board];
     Uint8 *next = boards[next_board];
-    const LifeRule rule = life_seed ? CONWAY_LIFE_RULE : LIFE_RULES[kind];
+    const LifeRule rule = life_seed ? CONWAY_LIFE_RULE : life_rule_for(kind);
     for (int y = 0; y < rows; y++) {
       int above = y == 0 ? rows - 1 : y - 1;
       int below = y + 1 == rows ? 0 : y + 1;

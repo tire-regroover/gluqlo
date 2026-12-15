@@ -19,7 +19,7 @@ generated and always reflects the built program.
 3. How it works
 4. Effect catalogue and scheduling
 5. Demoscene (86 kinds)
-6. Conway's Game of Life (27 kinds)
+6. Conway's Game of Life (37 kinds)
 7. Hill events and the stair walker
 8. Rare sky events
 9. Battles and ships
@@ -166,7 +166,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `rare_sky` | 311 |
 | `atmosphere` | 4 |
 | `demoscene` | 86 |
-| `life` | 27 |
+| `life` | 37 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
@@ -298,11 +298,11 @@ Escape-time fractals drawn as a block grid with palette cycling.
 
 ---
 
-## 6. Conway's Game of Life (27 kinds)
+## 6. Conway's Game of Life (37 kinds)
 
-Life kinds are numbered in two bands. Kinds 0–19 are rule variations: a seeded grid evolves every 170 ms under a
+Life kinds are numbered in three bands. Kinds 0–19 are rule variations: a seeded grid evolves every 170 ms under a
 Birth/Survive rule. Kinds 20–26 are seed patterns that run under Conway's rules with their own generation
-interval.
+interval. Kinds 27–36 are further rule variations, appended so earlier kind numbers stay stable.
 
 ### Rule kinds 0–19
 
@@ -328,6 +328,24 @@ interval.
 | 17 | Pseudo-Life | B357/S238 |
 | 18 | Life 34 | B34/S34 |
 | 19 | Fredkin | B1357/S02468 |
+
+### Rule kinds 27–36
+
+| Kind | Rule | Notation |
+| ---: | --- | --- |
+| 27 | Serviettes | B234/S |
+| 28 | Mazectric | B3/S1234 |
+| 29 | B1678/S0245 | B1678/S0245 |
+| 30 | B0367/S237 | B0367/S237 |
+| 31 | Ameoba | B357/S1358 |
+| 32 | B18/S0 | B18/S0 |
+| 33 | B2/S34 | B2/S34 |
+| 34 | B3/S0123 | B3/S0123 |
+| 35 | B0127/S78 | B0127/S78 |
+| 36 | B37/S1238 | B37/S1238 |
+
+The rules for kinds 29, 30, 32, 35 and 36 were found with `dev/tools/life_rule_search.py`, which keeps rules
+that stay alive at moderate density. Earlier candidates that died out or stayed sparse were dropped.
 
 ### Seed kinds 20–26
 
