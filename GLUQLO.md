@@ -1,27 +1,49 @@
-# Gluqlo L-Space: documentation
+# Gluqlo L-Space: the complete guide
 
-This is the single reference for L-Space: what it is, how to build and run it, how the code
-is organised, what every effect is, how releases work, and what changed and when.
+This is the single reference for L-Space. It covers what the program is, how to build and run it, how it is
+organised, every effect and every kind, how releases are made, and the change history.
 
-It replaces `CHANGES.md` and `NOTES.md`. Keep it current: when a change is made, update the
-relevant section and add a dated entry to the change history at the end.
+It is kept current. The effect catalogue for rare sky and hill events is generated from the source tables by
+`dev/tools/gen_catalogue.py`; run it after adding or changing an event. Everything else is written by hand and is
+updated with each change.
 
-Counts in this document were taken from `./gluqlo -effect list` and the source constants,
-at the date shown in the change history.
+Counts were taken from `./gluqlo -effect list` and the source constants. The effect counts table in section 4 is
+generated and always reflects the built program.
+
+---
+
+## Contents
+
+1. Overview
+2. Building, installing and running
+3. How it works
+4. Effect catalogue and scheduling
+5. Demoscene (86 kinds)
+6. Conway's Game of Life (27 kinds)
+7. Hill events and the stair walker
+8. Rare sky events
+9. Battles and ships
+10. Atmosphere, foreground, long scene, world jump, alien weather and screen fade
+11. Season and weather
+12. Typography and the clock
+13. Development
+14. Build, release and repository workflow
+15. Change history
+16. Known issues and open items
 
 ---
 
 ## 1. Overview
 
-L-Space is a flip clock that sits inside a night landscape. Things happen behind the clock:
-seasons and weather, rare sky events, hill events, battles, demoscene effects, fractals and
-Conway's Game of Life.
+L-Space is a flip clock that sits inside a night landscape. Behind the clock, things happen: the seasons and
+the weather change, rare events cross the sky, figures walk on the hills, ships fight, demoscene effects run,
+fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 
-It is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an
-SDL remake of the [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is based on
-[noflipqlo](https://github.com/bhm/noflipqlo) by Jacek Kuźniarski. The flip cards and flip
-animation come from those projects. Everything behind and around the cards is new in this
-branch. It is not affiliated with, or endorsed by, the upstream project.
+L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of
+the [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is based on
+[noflipqlo](https://github.com/bhm/noflipqlo) by Jacek Kuźniarski. The flip cards and flip animation come from
+those projects. Everything behind and around the cards is new in this branch. It is not affiliated with, or
+endorsed by, the upstream project.
 
 ---
 
@@ -29,10 +51,10 @@ branch. It is not affiliated with, or endorsed by, the upstream project.
 
 ### Requirements
 
-- SDL3 and SDL3_ttf (SDL 3.4.22 and SDL_ttf 3.2.2 are what CI builds)
+- SDL3 and SDL3_ttf (CI builds SDL 3.4.22 and SDL_ttf 3.2.2)
 - Fontconfig
-- PangoCairo (script shaping and font fallback)
-- XScreenSaver (optional, X11)
+- PangoCairo, for script shaping and font fallback
+- XScreenSaver, optional, for X11 screensaver use
 
 ### Build
 
@@ -40,253 +62,1108 @@ branch. It is not affiliated with, or endorsed by, the upstream project.
         libfontconfig-dev libpango1.0-dev fonts-noto-core fonts-noto-cjk
     make
 
-Install system-wide with `sudo make install`.
+Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE) are in `README.md`.
 
 ### Run
 
-    ./gluqlo -w 1024 -h 768 -ampm        # windowed, 12-hour clock
-    ./gluqlo -effect list                # list effect names and kind ranges
-    ./gluqlo -effect NAME                # show one effect only, repeating
-    ./gluqlo -effect NAME:KIND           # show one sub-kind only
-    ./gluqlo -seed N                     # reproducible start point
+    ./gluqlo -w 1024 -h 768 -ampm          windowed, 12-hour clock
+    ./gluqlo -root                         fullscreen (for XScreenSaver)
+    ./gluqlo -effect list                  list effect names and kind ranges
+    ./gluqlo -effect NAME                  show one effect only, repeating
+    ./gluqlo -effect NAME:KIND             show one kind only
+    ./gluqlo -seed N                       reproducible start point
+    ./gluqlo -help                         every option
 
-Examples: `./gluqlo -effect demoscene:72 -seed 3`, `./gluqlo -effect life:24 -seed 3`.
+Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH`, `-anykeyclose`. Bad options exit with status 1.
 
-Bad options exit with status 1.
+Examples:
+
+    ./gluqlo -effect demoscene:81 -seed 3      the dendrite Julia set
+    ./gluqlo -effect life:26 -seed 3           the Pulsar seed
+    ./gluqlo -effect hill_event:300 -seed 3    the stair walker
+    ./gluqlo -effect stair_walk -seed 3        the stair walker on its timed schedule
 
 ---
 
 ## 3. How it works
 
-- The clock is two flip cards drawn with SDL3 and SDL_gfx. `render_digits` does the flip,
-  `render_clock` is the per-frame driver, and a minute change runs a 260 ms flip.
-- `render_backdrop` builds a cached base (sky, nebula, clouds, three ridge layers) and then
-  draws the dynamic layers each frame.
+- The clock is two flip cards drawn with SDL3 and SDL_gfx. `render_digits` does the flip, `render_clock` drives
+  each frame, and a minute change runs a 260 ms flip.
+- `render_backdrop` builds a cached base (sky, nebula, clouds, and three ridge layers) and then draws the dynamic
+  layers every frame.
 - Draw order in `render_backdrop`:
   1. Season and weather tint.
   2. Atmosphere, demoscene, weather, alien weather and world jump.
   3. Sun, stars and birds.
-  4. Fleet battle, background battle, flyby, dogfight, rare sky, long scene, hill event
-     and stair walk.
-  5. Autumn leaves, cherry blossoms, rain, snow and warm overlay.
-- In `render_clock`, after the cards: card-local rain and snow, the foreground event and the
-  screen fade.
+  4. Fleet battle, background battle, flyby, dogfight, rare sky, long scene, hill event and stair walk.
+  5. Autumn leaves, cherry blossoms, rain, snow and the warm overlay.
+- In `render_clock`, after the cards: card-local rain and snow, the foreground event and the screen fade.
 
 ### Scheduled effects
 
-Every scheduled effect is an `EffectSpec` in `src/scene_core.c`: name, cycle, gate, duration,
-fades, group, priority and an optional `accept` predicate. Effects are pure functions of scene
-time (`scene_time()`, SDL ticks plus a per-launch offset):
+Each scheduled effect is an `EffectSpec` in `src/scene_core.c`: name, cycle, gate, duration, fades, group,
+priority and an optional `accept` predicate. Effects are pure functions of scene time (`scene_time()`, SDL ticks
+plus a per-launch offset):
 
 1. Pick a slot with `ticks / cycle`.
 2. Hash the slot into a seed.
-3. Gate on `seed % N`, and run the `accept` predicate if there is one.
-4. Fade in and out over the window.
+3. Gate on `seed % N`: a slot runs only when the result is 0, so a gate of N means about one slot in N.
+   A gate of 0 means every slot runs.
+4. Run the `accept` predicate if there is one.
+5. Fade in and out over the window.
 
-There is no per-effect state. Each launch starts at a different point of the season, weather
-and effect schedule (`scene_offset`). `-seed N` makes that reproducible; `-effect` starts at 0.
+There is no state. Each launch starts at a different point in the season, weather and effect schedule
+(`scene_offset`). `-seed N` makes that reproducible, and `-effect` starts at slot 0.
 
-**Groups and priority.** Effects in the same group never overlap. A lower-priority effect skips
-its whole slot when a higher-priority effect of the same group runs during it:
+**Groups and priority.** Effects in the same group never overlap. A lower-priority effect skips its whole
+slot if a higher-priority effect of the same group runs during it.
 
-- `GROUP_TAKEOVER`: world jump > alien weather > long scene > atmosphere/demoscene/life >
-  stair walk > hill event.
-- `GROUP_SKY`: fleet battle > background battle > rare sky > dogfight > battle flyby.
+- `GROUP_TAKEOVER`: world jump and stair walk (priority 0), then alien weather (1), then long scene (2), then
+  atmosphere, demoscene and life (3), then hill event (4). A lower number wins.
+- `GROUP_SKY`: fleet battle, then background battle, then rare sky, then dogfight, then battle flyby.
 
-**Accept predicates.** `rare_sky_accept`, `atmosphere_accept`, `demoscene_accept` and
-`life_accept` make "quiet" slots genuinely empty, so they no longer block other effects.
-
-### Season and weather
-
-Seasons last 5 minutes each (spring, summer, autumn, winter) and blend over the last 20 seconds.
-Weather changes every 65 seconds from a table of ten levels (sunshine, rain, snow, clouds, fog,
-wind, lightning and aurora). Rain and snow never fall together: a change between them fades one
-out before the other fades in.
+**Accept predicates.** `rare_sky_accept`, `atmosphere_accept`, `demoscene_accept` and `life_accept` make quiet
+slots genuinely empty, so they do not block other effects.
 
 ---
 
-## 4. Effect catalogue
+## 4. Effect catalogue and scheduling
 
-From `./gluqlo -effect list`:
+### Schedule of every effect
 
-| Effect | Kinds | Notes |
-| --- | ---: | --- |
-| `alien_weather` | 5 | Falling alien particles, always downward |
-| `world_jump` | 4 | |
-| `long_scene` | 7 | Kind 0 is the hill garden |
-| `rare_sky` | 311 | Kinds 0-22 are 3 classic visuals; 23-310 are individual events |
-| `atmosphere` | 4 | Aurora, flash, eclipse, solar flare |
-| `demoscene` | 86 | See section 5 |
-| `life` | 27 | 20 rule kinds and 7 seeds; see section 6 |
-| `foreground` | 4 | |
-| `screen_fade` | 1 | |
-| `battle_flyby` | 6 | |
-| `background_battle` | 5 | |
-| `fleet_battle` | 6 | |
-| `dogfight` | 6 | |
-| `hill_event` | 311 | Kind 300 is the stair walker; see section 7 |
-| `stair_walk` | 1 | The walker on its own hourly-ish schedule; see section 7 |
+Times are in seconds. The duration is the base length; some effects add a random jitter on top, or run longer
+(noted below).
 
-Spaceship events are rare: fleet battle gate 6, background battle gate 9, battle flyby gate 6,
-dogfight gate 4. Measured over 48 hours of scene time, starts per hour roughly halved after
-the gates were raised. Blocking by higher-priority effects means gates are not simply doubled,
-so re-measure after changing any gate.
+| Effect | Cycle | Gate | Base duration | Group | Priority | Notes |
+| --- | ---: | ---: | ---: | --- | ---: | --- |
+| `alien_weather` | 300 | 1 in 4 | 52 | takeover | 1 | Alien particle weather |
+| `world_jump` | 360 | 1 in 5 | 7.8 | takeover | 0 | Short scene transitions |
+| `long_scene` | 210 | 1 in 5 | 72 | takeover | 2 | Six long scenes, plus the hill garden |
+| `atmosphere` | 90 | every slot | 6.5 | takeover | 3 | Aurora, flash, eclipse, solar flare |
+| `demoscene` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see section 5 |
+| `life` | 90 | every slot | 18 | takeover | 3 | Runs about 18–24 s, see section 6 |
+| `stair_walk` | 1650 (27.5 min) | every slot | 50 | takeover | 0 | Timed walker, see section 7 |
+| `hill_event` | 120 | 1 in 2 | 36 | takeover | 4 | Runs 30 s or more, see section 7 |
+| `fleet_battle` | 240 | 1 in 6 | 60 | sky | 0 | Six scenarios, see section 9 |
+| `background_battle` | 90 | 1 in 9 | 32 | sky | 1 | Five scenarios, see section 9 |
+| `rare_sky` | 48 | 1 in 3 | 4.2 | sky | 2 | Short sky events, see section 8 |
+| `dogfight` | 75 | 1 in 4 | 18 | sky | 3 | Six scenarios, see section 9 |
+| `battle_flyby` | 60 | 1 in 6 | 14 | sky | 4 | Six scenarios, see section 9 |
+| `foreground` | 180 | 1 in 2 | 6.5 | none | 0 | Drifting particles over the clock |
+| `screen_fade` | 300 | 1 in 4 | 12 | none | 0 | Fades the whole screen |
+
+The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds run 28–32 s, through
+`effect_base_duration()`.
+
+### Effect counts (generated)
+
+<!-- CATALOGUE:START -->
+| Effect | Kinds |
+| --- | ---: |
+| `alien_weather` | 5 |
+| `world_jump` | 4 |
+| `long_scene` | 7 |
+| `rare_sky` | 311 |
+| `atmosphere` | 4 |
+| `demoscene` | 86 |
+| `life` | 27 |
+| `foreground` | 4 |
+| `screen_fade` | 1 |
+| `battle_flyby` | 6 |
+| `background_battle` | 5 |
+| `fleet_battle` | 6 |
+| `dogfight` | 6 |
+| `hill_event` | 311 |
+| `stair_walk` | 1 |
+<!-- CATALOGUE:END -->
 
 ---
 
 ## 5. Demoscene (86 kinds)
 
-Kinds are numbered in four bands:
+Demoscene kinds are numbered in bands.
 
-| Kinds | Band | What it is |
-| --- | --- | --- |
-| 0-31 | Classic | Plasma, star tunnel, vector torus, raster waves, perspective grid, amber oscilloscope, wireframe terrain, cube tunnel, data rain, copper bars, vectorball, checkerboard floor, rotozoom, fire, branching lightning, moiré rings, double helix, particle starbursts, kaleidoscope, 3D fractal tree, icosahedron, dot tunnel, particle swarm, polar rose, glyph scroller, lens flare, spectral grid, curved-blade pinwheel, vector city, a power-morphing Mandelbulb (29), rotating Sierpinski tetrahedron (30), rotating Menger sponge (31) |
-| 32-51 | Fractal gallery | Escape-time fractals drawn as a block grid: Julia lace, Burning Ship, Tricorn, Celtic and Buffalo Mandelbrot, Perpendicular, Phoenix, Spider, Nova (cubic, quartic), Magnet II, Multibrot (3, 4, 5), Burning Ship Julia, Celtic Julia, Newton basins (cubic, quartic), complex logistic map, orbit-trap Mandelbrot |
-| 52-71 | Line-art gallery | Chromatic ribbon field, Lissajous knot, three-orbit atom, petal rosette, hyperspace portal, sweep radar, neon spectrum, orbital rings, meteor shower, square mandala, spirograph knot, twelve-ray compass, elliptic pulse tunnel, eighteen-ray bloom, interference ribbons, hexagonal orbit field, five-planet orbits, wireframe cube, segmented equalizer, standing-wave grid |
-| 72-81 | Fractal additions | Multibrot power 5, Lambda, Newton basins for z⁵−1, rabbit Julia, spiral Julia, power-5 Julia, dragon Julia, Lissajous morphing Julia, Mandelbar cubic, dendrite Julia |
-| 82-85 | Line-art additions | Spiral galaxy, concentric wobble rings, constellation web, hexagon tunnel |
+### Kinds 0–31: classic effects
 
-Demoscene effects run for about 28-32 seconds. The fractal-torus rare sky event also runs for
-about 28-31 seconds.
+| Kind | Effect | What it does |
+| ---: | --- | --- |
+| 0 | Plasma | Shifting colour plasma |
+| 1 | Star tunnel | Stars rushing toward the viewer |
+| 2 | Vector torus | A wireframe torus turning in space |
+| 3 | Raster waves | Horizontal bands undulating like a raster bar |
+| 4 | Perspective grid | A receding grid floor |
+| 5 | Amber oscilloscope | An amber scope trace |
+| 6 | Wireframe terrain | Rolling wireframe landscape |
+| 7 | Cube tunnel | Cubes receding down a tunnel |
+| 8 | Data rain | Falling glyph columns |
+| 9 | Copper bars | Classic copper bars |
+| 10 | Vectorball | A vector-shaded ball |
+| 11 | Checkerboard floor | A moving checkerboard |
+| 12 | Rotozoom | A rotating, zooming texture |
+| 13 | Procedural fire | Fire rising from the bottom |
+| 14 | Branching lightning | Lightning bolts that fork |
+| 15 | Moiré rings | Interfering rings producing moiré |
+| 16 | Double helix | Two intertwined helices |
+| 17 | Particle starbursts | Bursts of particles |
+| 18 | Kaleidoscope | Mirrored, rotating patterns |
+| 19 | 3D fractal tree | A branching tree swaying in 3D |
+| 20 | Icosahedron | A turning icosahedron |
+| 21 | Dot tunnel | Dots flying down a tunnel |
+| 22 | Particle swarm | A swarm of particles |
+| 23 | Polar rose | A rose curve drawn with rotation |
+| 24 | Glyph scroller | Scrolling glyphs |
+| 25 | Lens flare | A lens flare with rings |
+| 26 | Spectral grid | A grid with spectral colour |
+| 27 | Curved-blade pinwheel | A pinwheel with curved blades |
+| 28 | Vector city | A wireframe city |
+| 29 | Power-morphing Mandelbulb | A 3D Mandelbulb whose power morphs between 6 and 10 |
+| 30 | Sierpiński tetrahedron | A rotating recursive tetrahedron |
+| 31 | Menger sponge | A rotating Menger sponge lattice |
 
-The fractal gallery (`render_fractal_gallery` in `src/scene_gallery.c`) uses `fractal_escape()`
-with a fixed iteration limit and palette cycling. Kinds 72-81 were appended after the gallery so
-that no existing kind changed number.
+### Kinds 32–51: fractal gallery
+
+Escape-time fractals drawn as a block grid with palette cycling.
+
+| Kind | Fractal |
+| ---: | --- |
+| 32 | Julia lace |
+| 33 | Burning Ship |
+| 34 | Tricorn |
+| 35 | Celtic Mandelbrot |
+| 36 | Buffalo Mandelbrot |
+| 37 | Perpendicular Mandelbrot |
+| 38 | Phoenix |
+| 39 | Spider |
+| 40 | Cubic Nova |
+| 41 | Quartic Nova |
+| 42 | Magnet type II |
+| 43 | Cubic Multibrot |
+| 44 | Quartic Multibrot |
+| 45 | Quintic Multibrot |
+| 46 | Burning Ship Julia |
+| 47 | Celtic Julia |
+| 48 | Newton basins, cubic |
+| 49 | Newton basins, quartic |
+| 50 | Complex logistic map |
+| 51 | Orbit-trap Mandelbrot |
+
+### Kinds 52–71: line-art gallery
+
+| Kind | Scene |
+| ---: | --- |
+| 52 | Chromatic ribbon field |
+| 53 | Lissajous knot |
+| 54 | Three-orbit atom |
+| 55 | Petal rosette |
+| 56 | Hyperspace portal |
+| 57 | Sweep radar |
+| 58 | Neon spectrum |
+| 59 | Orbital rings |
+| 60 | Meteor shower |
+| 61 | Rotating square mandala |
+| 62 | Spirograph knot |
+| 63 | Twelve-ray compass |
+| 64 | Elliptic pulse tunnel |
+| 65 | Eighteen-ray bloom |
+| 66 | Interference ribbons |
+| 67 | Hexagonal orbit field |
+| 68 | Five-planet orbits |
+| 69 | Rotating wireframe cube |
+| 70 | Segmented equaliser |
+| 71 | Standing-wave grid |
+
+### Kinds 72–81: fractal additions
+
+| Kind | Fractal |
+| ---: | --- |
+| 72 | Multibrot power 5 (z⁵ + c) |
+| 73 | Lambda fractal (c·z·(1 − z)) |
+| 74 | Newton basins for z⁵ − 1 |
+| 75 | Rabbit Julia set |
+| 76 | Spiral Julia set |
+| 77 | Power-5 Julia set |
+| 78 | Dragon Julia set |
+| 79 | Lissajous morphing Julia set |
+| 80 | Mandelbar cubic |
+| 81 | Dendrite Julia set |
+
+### Kinds 82–85: line-art additions
+
+| Kind | Scene |
+| ---: | --- |
+| 82 | Spiral galaxy |
+| 83 | Concentric wobble rings |
+| 84 | Constellation web |
+| 85 | Hexagon tunnel |
 
 ---
 
-## 6. Conway / Life (27 kinds)
+## 6. Conway's Game of Life (27 kinds)
 
-- Kinds 0-19 are Birth/Survive rule variations (Conway, HighLife, Seeds, Day & Night, Maze,
-  Replicator, Anneal, Coral, Gnarl, Fredkin and others). A rule grid evolves every 170 ms from a
-  seeded start.
-- Kinds 20-26 are seed patterns, each run with Conway's rules and a faster or slower
-  generation interval:
+Life kinds are numbered in two bands. Kinds 0–19 are rule variations: a seeded grid evolves every 170 ms under a
+Birth/Survive rule. Kinds 20–26 are seed patterns that run under Conway's rules with their own generation
+interval.
+
+### Rule kinds 0–19
+
+| Kind | Rule | Notation |
+| ---: | --- | --- |
+| 0 | Conway's Life | B3/S23 |
+| 1 | HighLife | B36/S23 |
+| 2 | Seeds | B2/S |
+| 3 | Day & Night | B3678/S34678 |
+| 4 | Life without Death | B3/S012345678 |
+| 5 | Maze | B3/S12345 |
+| 6 | 2×2 | B36/S125 |
+| 7 | Replicator | B1357/S1357 |
+| 8 | Anneal | B4678/S35678 |
+| 9 | Diamoeba | B35678/S5678 |
+| 10 | Long Life | B345/S5 |
+| 11 | Morley | B368/S245 |
+| 12 | Coral | B3/S45678 |
+| 13 | Assimilation | B345/S4567 |
+| 14 | Walled Cities | B45678/S2345 |
+| 15 | Stains | B3678/S235678 |
+| 16 | Gnarl | B1/S1 |
+| 17 | Pseudo-Life | B357/S238 |
+| 18 | Life 34 | B34/S34 |
+| 19 | Fredkin | B1357/S02468 |
+
+### Seed kinds 20–26
 
 | Kind | Seed | Behaviour |
 | ---: | --- | --- |
-| 20 | Gosper glider gun | Fires gliders |
-| 21 | Gosper gun bank | Three by three gun arrangement |
+| 20 | Gosper glider gun | Fires a stream of gliders |
+| 21 | Gosper gun bank | Three by three arrangement of guns |
 | 22 | Pentadecathlon | Period 15 |
-| 23 | Lightweight spaceship | Moves; period 192 |
+| 23 | Lightweight spaceship | Moves across the grid; period 192 |
 | 24 | R-pentomino | Grows for hundreds of generations |
 | 25 | Acorn | Grows for hundreds of generations |
 | 26 | Pulsar | Period 3, 48 cells |
 
-Seeds are drawn at about a third of the screen height, lifted toward white and drawn opaque, in
-a narrow gold-to-red band (not the full rainbow). Diehard, Toad, Beacon and Glider were tried
-and dropped: Diehard dies after about 130 generations, and the others were too small to read.
+Seeds are drawn at about a third of the screen height, lifted toward white and drawn opaque, in a narrow
+gold-to-red band rather than the full rainbow.
 
-`dev/tools/life_check.py` simulates a candidate pattern on a torus and reports its period and
-population. Every seed in the table was checked with it before it went in.
+Diehard, Toad, Beacon and Glider were tried and dropped: Diehard dies after about 130 generations, and the
+others were too small to read on screen.
+
+`dev/tools/life_check.py` simulates a candidate pattern on a torus and reports its period and population. Every
+seed above was checked with it before it went in.
 
 ---
 
 ## 7. Hill events and the stair walker
 
-- `hill_event` has 311 kinds. Kind 300 is the stair walker, chosen 9 times as often as each
-  other kind when a hill event is picked.
-- The walker is a charcoal figure in one of 20 hat designs, chosen once per occurrence. The hat
-  is all black, has no band, and is tilted 14 degrees. About one figure in five carries a brown
-  walking cane.
-- The feet alternate, each planted on alternate treads and hovering above them, so the walk never
-  touches the stairs. The walker starts standing on the top step, pauses through the 4-second
-  fade-in and about one more second, then walks.
-- Stairs are orange (most often), mustard, blue or green, chosen once per occurrence and darkened
-  as the sun sets. The sun crosses the sky slowly, with a steady halo, spikes, rays, expanding
-  rings, a ring of dots and a shaded disc. Nothing pulses or flickers.
-- `stair_walk` is a separate timed effect: one run per 27.5-minute slot, starting at a random point
-  in the slot and lasting 50 seconds, at top priority. Averaged with the random hill-event runs it
-  comes to about one every 23 minutes before blocking. The real rate is lower and has not been
-  measured over a long run.
+- `hill_event` has 311 kinds, described in the generated table in section 7a. Kind 300 is the stair walker.
+  When a hill event is picked, kind 300 is nine times as likely as each other kind.
+- The walker is a charcoal figure in one of 20 hat designs, chosen once per occurrence. The hat is all black,
+  has no band, and is tilted 14 degrees. About one figure in five carries a brown walking cane.
+- The feet alternate, each planted on alternate treads and hovering above them, so the walk never touches the
+  stairs. The walker starts standing on the top step, holds through the 4-second fade-in and about one more
+  second, then walks down.
+- Stairs are orange (most often), mustard, blue or green, chosen once per occurrence, and darken as the sun sets.
+  Pink is not used. The sun crosses the sky slowly, with a steady halo of six discs, 32 spikes, 16 rays,
+  expanding rings, a ring of 24 dots and a shaded disc. Nothing pulses or flickers.
+- `stair_walk` is a separate timed effect: one run per 27.5-minute slot, starting at a random point in the slot,
+  lasting 50 seconds, at top priority so nothing blocks it. With the random hill-event runs it averages about one
+  every 23 minutes before blocking by higher-priority effects. The real rate is lower and has not been measured
+  over a long run.
+
+### 7a. Hill event kinds (generated)
+
+<!-- HILL:START -->
+Kinds 0-310, in the order of `hill_event_kinds[]` (`src/hill_events_02.c`). Kind 300 is the stair walker. Total: 311 kinds.
+
+| Kind | Name | What it shows |
+| ---: | --- | --- |
+| 0 | Village | A village of small houses: windows light up one by one, chimneys smoke, and a church tower stands in the middle. |
+| 1 | Caravan | A line of travellers with lanterns walks along the ridge. |
+| 2 | Turbines | Wind turbines rise on the ridge and begin to turn, with red lights blinking on top. |
+| 3 | Lanterns | Paper lanterns float up from the hills, swaying as they climb and fading near the top. |
+| 4 | Campfire | A tent and a campfire at the edge of the screen; two figures sit by the fire and sparks and smoke rise from it. |
+| 5 | Bloom | Glowing plants along the ridge: waves of light pass through them, with a few that are much bigger than the rest. |
+| 6 | Herd | A herd of four-legged animals walks along the ridge, a calf at the back. |
+| 7 | Volcano | A volcano on the middle ridge at one edge of the screen. It grows, its crater begins to glow, and it erupts: lava is thrown in arcs, lava runs down the cone and an ash cloud rises and drifts. |
+| 8 | Beacons | A chain of signal towers on the ridge lights up one after another, each sending a searchlight beam into the sky that sweeps slowly from side to side. |
+| 9 | Fireflies | Fireflies drift over the ridge and blink on and off at their own pace. |
+| 10 | Kites | Kites on strings: small figures stand on the ridge and let kites climb, sway and trail ribbons. |
+| 11 | Fireworks | Fireworks: shells climb from the ridge, burst into rings of sparks that fall and fade. |
+| 12 | Train | A train with lit windows follows the ridge, its engine puffing smoke and shining a headlight ahead. |
+| 13 | Rocket | A rocket on a gantry vents steam, ignites and climbs out of the top of the screen on a column of smoke. |
+| 14 | Abduction | A flying saucer glides in, hovers and beams up a cow, then leaves. |
+| 15 | Geysers | Geysers erupt one after another: a water column, arcing drops and steam. |
+| 16 | Stones | A circle of standing stones: runes wake up on them one by one, then a pillar of light rises from the middle with motes spiralling up it. |
+| 17 | Ferris | A lit Ferris wheel rises on the ridge and turns, its gondolas and rim lights blinking. |
+| 18 | Observatory | A small observatory: the dome slit opens and a laser guide star beam climbs into the sky. |
+| 19 | Windmills | Old windmills grow on the ridge and their lattice sails start to turn. |
+| 20 | Lighttree | Two bare trees at the sides of the screen grow branch by branch and then light up with coloured lamps. |
+| 21 | Meteorite | Three meteorites crash into the ridge one after another. |
+| 22 | Dustdevils | Dust devils: whirling funnels of sand wander along the ridge. |
+| 23 | Lasers | A laser show: emitters along the ridge sweep fans of coloured beams across the sky. |
+| 24 | Tesla | Tesla towers charge up and throw lightning between their spheres and down to the ground. |
+| 25 | Balloons | Hot air balloons are inflated on the ridge, their burners roar and they lift off one by one. |
+| 26 | Giant | A giant walking figure strides slowly along the middle ridge, its eye and chest glowing. |
+| 27 | Clocktower | A clock tower rises and its lit face spins fast; every few seconds the bell sends out rings. |
+| 28 | Drones | A swarm of drone lights lifts off the ridge and forms a ring, a star, a heart and a wave. |
+| 29 | Bats | A cave mouth in a mound: a stream of bats pours out and fans over the sky. |
+| 30 | Gate | A stone gate wakes: the arch fills with a swirling light and travellers step out of it. |
+| 31 | Lighthouse | A striped lighthouse rises on the ridge; its lamp turns, sweeping two beams across the sky. |
+| 32 | Cherry | A cherry tree grows and comes into blossom, then lets its petals fall in a slow drift. |
+| 33 | Wolf | A wolf on a rock howls at a rising moon; rings of sound spread from its muzzle. |
+| 34 | Pumpkins | A pumpkin patch: round pumpkins swell out of the ground and their carved faces light up. |
+| 35 | Castle | A small castle with crenellated towers, lit windows, flickering gate torches and waving flags. |
+| 36 | Spaceelevator | A space elevator: a thin cable climbs from a base station to the top of the sky, with lit climbers running along it. |
+| 37 | Airstrip | A small airstrip: runway lights come on in a row and a little plane lands, taxis and lifts off again. |
+| 38 | Hotsprings | Hot springs: pools of glowing water on the ridge breathe slow clouds of steam. |
+| 39 | Market | A night market: stalls under striped awnings, strings of bulbs between poles, and a few shoppers. |
+| 40 | Lotus | A pond of floating lotus lights: little flames drift across dark water and ripples spread around them. |
+| 41 | Bonfire | A bonfire festival: a big fire in the middle, a ring of dancers circling it, sparks rising. |
+| 42 | Waterfall | A waterfall spills down the near ridge, with mist at the bottom and a pale stream running away. |
+| 43 | Scarecrows | Scarecrows stand in a field; crows land on them, flap off, and settle again. |
+| 44 | Pagoda | A tiered pagoda rises on the ridge, floor by floor, its eaves hung with swaying lanterns. |
+| 45 | Skaters | A frozen pond: figures glide in loops, leaving pale curved tracks on the ice. |
+| 46 | Shepherd | A flock of sheep is walked along the ridge by a shepherd with a lantern and a small dog. |
+| 47 | Bridge | An arched stone bridge over a stream; a lantern-carrying traveller crosses and the water glints beneath. |
+| 48 | Totems | Carved totem poles stand in a row; their eyes open one after another and glow. |
+| 49 | Snowmen | Snowmen build themselves ball by ball, then wave their twig arms as snow drifts down around them. |
+| 50 | Sunflowers | A row of sunflowers grows up and every head slowly turns to follow the sun across the sky. |
+| 51 | Crystals | Crystals push up out of the hillside, glowing in slow shifting colours, and sparkle at their tips. |
+| 52 | Mushrooms | Giant glowing mushrooms bloom on the hill and puff drifting spores into the air. |
+| 53 | Tents | Three tents pitch themselves around a camp; each lights up from inside and a plume of smoke rises between them. |
+| 54 | Fountain | A tiered fountain on the hill throws jets of water in slow shifting colours that fall back into the basin. |
+| 55 | Harvester | A harvester crawls along the ridge in the dark, its headlights lighting the crop and dust trailing behind. |
+| 56 | Cairns | Small stone cairns stack themselves stone by stone; the top one of each lights up when it is done. |
+| 57 | Watermill | A little watermill beside a stream: the wheel turns, its paddles drip, and the window is lit. |
+| 58 | Marsh | A reedy pond: cattails sway, ripples spread from rising fish, and two frog eyes glint at the edge. |
+| 59 | Stargazers | Three stargazers lie on the hill beside a telescope while shooting stars streak across the sky above them. |
+| 60 | Carousel | A lit carousel turns slowly, its painted horses rising and falling and its rim bulbs chasing round. |
+| 61 | Trebuchet | A trebuchet hurls glowing stones in high arcs that burst into sparks where they land. |
+| 62 | Orchard | An orchard: apple trees fill with fruit and a few apples fall with a little glint. |
+| 63 | Radiomast | A tall radio mast blinks its red lights and sends rings of signal rippling up into the sky. |
+| 64 | Greenhouse | A glass greenhouse glows from within, its plants swaying and a little steam venting from the roof. |
+| 65 | Swings | A swing set: two swings sway out of step, a child's silhouette on one of them. |
+| 66 | Beehives | Beehives in a flowery meadow: glowing bees weave figure-eights around the boxes. |
+| 67 | Cableway | A cableway: two pylons hold a long cable and lit gondolas glide up and down it past each other. |
+| 68 | Ruins | Old stone ruins: pillars light up with runes one after another and a few fragments float above them. |
+| 69 | Geodome | A geodesic dome whose panels light up in drifting patterns of colour. |
+| 70 | Cabin | A log cabin: its windows light up one by one and smoke curls from the chimney. |
+| 71 | Windchimes | Wind chimes hang from three poles; the tubes swing and a faint ring spreads when they strike. |
+| 72 | Picnic | A picnic blanket with a basket and two friends; a lantern at the middle lights their faces. |
+| 73 | Wishtree | A wishing tree: ribbons and glowing paper tags hang from its branches and flutter in a breeze. |
+| 74 | Mine | A mine mouth in the hillside: loaded ore carts roll out of the dark, their lamps sweeping the rails. |
+| 75 | Eggs | Large glowing eggs lie in a nest; they crack in turn and small bright wyrmlings climb out and flutter up. |
+| 76 | Hammock | Two trees hold a hammock that sways gently, a sleeper in it and a lantern glowing on a branch. |
+| 77 | Telegraph | A line of telegraph poles runs along the ridge; pulses of light race down the wires between them. |
+| 78 | Hamlet | A chimney-lit village of tiny houses on a hillside: windows blink on at random, and a church bell swings. |
+| 79 | Stepstones | A row of glowing stepping stones lights up across a dark pond, one after another, as a traveller hops along them. |
+| 80 | Seesaw | A seesaw rocks on the hill with two small figures; a gentle ripple of dust puffs at each landing. |
+| 81 | Laundry | A line of laundry strung between two poles: sheets and shirts billow in the wind and a lantern glows beneath. |
+| 82 | Well | A gentle wooden water-wheel pump by a well: a bucket rises on a rope, tips, and a silver trickle runs off down the hill. |
+| 83 | Kiln | A kiln on the hillside glows hot; potters carry glowing pots out one by one and set them in a row to cool. |
+| 84 | Ropebridge | A rope bridge sags between two rises; lanterns hang along it and sway as a traveller crosses. |
+| 85 | Belltower | A pottery-wheel-sized bell tower chimes: bells of different sizes swing in turn and each ring sends a pulse of light. |
+| 86 | Maze | A hedge maze of dark walls; a tiny lantern wanders its paths and, at the end, the centre blooms with light. |
+| 87 | Fisher | A fisherman sits on a rock beside a dark pool, casting a line; a fish rises, rings spread and the float bobs. |
+| 88 | Lanterntree | A lone cactus-like crystal tree blooms with tiny lanterns, each one lighting up and floating gently away. |
+| 89 | Forge | A blacksmith's forge: the anvil rings, a hammer rises and falls, and a fan of orange sparks leaps from each strike. |
+| 90 | Seedtree | A great bonsai-like tree on a rock holds a nest of glowing fireflies-free "star seeds" that drift up one by one into the sky. |
+| 91 | Stonecircle | A stone circle on the hilltop: each standing stone takes a turn glowing with a vertical beam, then all pulse together. |
+| 92 | Sandcastle | A sandcastle by a tide pool: turrets rise grain by grain, a tiny flag waves, and a wave washes in and trims one tower. |
+| 93 | Musicbox | A music box on a stump opens: a tiny dancer turns on its lid and notes float up from it in glowing wisps. |
+| 94 | Lightstairs | A tall spiral staircase of light winds up from a hilltop dais into the sky, steps lighting one after another. |
+| 95 | Armillary | A hilltop brass armillary sphere: three tilted concentric rings spin around a glowing sun-core while tiny planet beads orbit along the ecliptic. |
+| 96 | Monolith | 2001 / Lovecraftian cyclopean monolith: an impossibly sharp, pitch-black slab rises silently from the ridge; subtle geometric fractures pulse with cold lunar cyan while nearby dust motes drift upward in defiance of gravity. |
+| 97 | Abyssal reach | Lovecraftian abyssal horizon: vast, silent tendrils rise slowly from behind the ridge like the silhouette of something submerged in deep fog, with faint cold-phosphorescent eyes opening and closing near the crest. |
+| 98 | Shrikes tree | "Hyperion" (Dan Simmons): the Tree of Thorns rises in dark chrome silhouette on the ridge, its metallic branches glinting with cold crimson sparks while faint time-tide motes drift around its canopy. |
+| 99 | Pale lighthouse | "Annihilation" (Jeff VanderMeer): a weathered, pale coastal watchtower stands on the ridge; instead of a normal lantern, a strange spiral of living bioluminescent script winds slowly up its walls and breathes out into the night air. |
+| 100 | Derelict galleon | Weird maritime horror (Hodgson / Mieville): the dark, tilted hulk of an ancient stranded galleon rests high on the ridge, its broken masts draped in tattered rigging while cold St. Elmo's fire flickers at the yardarms. |
+| 101 | Threshold arch | Weird fiction threshold (Blackwood / Machen): an ancient, crooked stone archway stands alone on the ridge; inside its frame, a different, deeper starfield of pale violet-blue stars gleams where the hill should be. |
+| 102 | Glass forest | "The Crystal World" (J.G. Ballard): a grove of petrified, vitrified trees crystallizes along the ridge, catching starlight in sharp prismatic facets of pale ice-cyan and amber-rose. |
+| 103 | Tidal bell | A sunken tidal bell tower rises from the ridge mist, its bronze bell swinging in slow arcs and sending golden acoustic shock-rings outward. |
+| 104 | Canal skiff | "The Martian Chronicles" (Ray Bradbury): a slender sand-skiff with a translucent brass-ribbed sail glides silently along the ridge crest, trailed by pale dust motes and a warm prow lantern. |
+| 105 | Prism observatory | Star-crystal observatory: a stepped basalt dome on the ridge opens its brass shutter to project a soft indigo-cyan starlight beam upward, with motes drifting inside the beam. |
+| 106 | Aurora turbine | Aurora windmill: a tall, slender ridge-top collector tower with three bioluminescent emerald-tipped blades that trace faint glowing arcs as they turn. |
+| 107 | Solar mirror | Solar mirror array: three ridge-mounted heliostat dishes that track slowly together and bounce faint golden starlight beams to a central receiver spire. |
+| 108 | Ether fountain | Ether fountain: a tiered stone basin on the ridge sending up twin arcs of softly glowing lavender-blue luminous droplets. |
+| 109 | Signal pyre | Signal pyre: a tall stone brazier on the ridge crest flaring with warm amber flames and rising wind-blown embers. |
+| 110 | Tide lantern | Tide-lantern pier: a dark wooden jetty jutting along the ridge hollow with three hanging sea-green glass lanterns swaying gently in the night breeze. |
+| 111 | Frost obelisk | Frost obelisk: a slender tapered ice-stone spire on the ridge crest with pale glacial runes pulsing softly up its spine. |
+| 112 | Wind harp | Wind harp: twin curved wooden posts on the ridge strung with vertical silver chords that shimmer in waves when the wind passes through them. |
+| 113 | Lantern bridge | Lantern bridge: an arched stone footbridge spanning a dip on the ridge with warm amber lanterns perched along its parapet. |
+| 114 | Sun dial | Sundial gnomon: a tall angled stone pointer on the ridge crest with a faint starlight glint travelling along its tip. |
+| 115 | Glacier arch | Glacier arch: a jagged translucent ice arch on the ridge glowing softly with pale cyan internal light. |
+| 116 | Beacon windmill | Beacon windmill: a silhouette ridge windmill whose slowly turning sails carry warm amber marker lamps at their tips. |
+| 117 | Star basin | Star basin: a shallow stone reflecting pool on the ridge crest with twinkling pale-blue starlight ripples across its surface. |
+| 118 | Signal semaphores | Signal semaphores: twin tall ridge masts with slowly rotating mechanical arms tipped with alternating ruby and cyan signal lamps. |
+| 119 | Crystal geode | Crystal geode: a split dark basalt outcrop on the ridge revealing a softly glowing cluster of amethyst crystal shards inside. |
+| 120 | Hanging gardens | Hanging gardens: tiered dark stone terraces on the ridge with trailing luminescent emerald-gold vines swaying in the night air. |
+| 121 | Echo spire | Echo spire: a slender obsidian spire on the ridge emitting rising concentric pale-cyan acoustic rings. |
+| 122 | Amber kiln | Amber kiln: a domed brick kiln on the ridge glowing warmly from its arched mouth with rising sparks. |
+| 123 | Starlight mill | Starlight mill: a tall mill tower on the ridge with a glowing blue crystal wheel turning slowly. |
+| 124 | Reed beacons | Reed beacons: a cluster of slender marsh reeds along the ridge hollow tipped with gently swaying golden-green wisps. |
+| 125 | Stargate pylon | Star-gate pylon: a tall split-ring stone arch on the ridge with a faint shimmering violet-blue portal haze inside. |
+| 126 | Tide chimes | Tide chimes: a row of five slender bronze chimes hanging from a ridge beam that swing gently and glint with pale aqua highlights. |
+| 127 | Ember cairn | Ember cairn: a stacked stone cairn on the ridge with warm orange-gold ember light glowing between its upper stones. |
+| 128 | Mist crane | Mist crane: a tall silhouette crane perched on the ridge crest, slowly dipping its beak toward a small pale-silver pool. |
+| 129 | Moon dome | Moonlit observatory dome: a rounded silhouette dome on the ridge with a slit opening and a faint cyan-white telescope beam pointing skyward. |
+| 130 | Lantern arch | Star-lantern archway: a tall timber torii-like gate on the ridge with a single bright crimson-gold paper lantern swinging from its crossbeam. |
+| 131 | Bio grove | Bioluminescent grove: three slender dark willow silhouettes along the ridge with softly glowing aqua-green drooping leaf tips. |
+| 132 | Beacon mast | Beacon buoy: a tall skeletal mast on the ridge crest with a rhythmic amber-white warning strobe flashing at its summit. |
+| 133 | Tide clock | Tide clock: a slender stone gauge tower on the ridge with a glowing aqua level column rising and falling slowly inside its window. |
+| 134 | Fire wheel | Fire wheel: a festival Catherine wheel mounted on a ridge post, spinning slowly with warm amber sparks around its rim. |
+| 135 | Rune pillar | Rune pillar: a weathered standing monolith on the ridge with four emerald runes pulsing sequentially up its face. |
+| 136 | Star antenna | Star antenna: a parabolic dish mounted on the ridge nodding slowly toward the zenith with a faint cyan receiver glint. |
+| 137 | Lantern pergola | Lantern pergola: a low dark-wood ridge pergola hung with three swaying warm coral-gold paper lanterns. |
+| 138 | Star well | Star-well: a circular stone well curb on the ridge with a faint rising column of pale silver-blue starlight motes. |
+| 139 | Bell arch | Bell arch: a slender stone belfry arch on the ridge with a gently swinging bronze bell glinting in the moonlight. |
+| 140 | Aurora reeds | Aurora reeds: a row of crystalline spire-reeds along the ridge that shimmer in sequence with pale green-violet aurora light. |
+| 141 | Twin monoliths | Star-gate obelisk: twin angled stone monoliths on the ridge with a shimmering pale-gold energy arc sparking between their tips. |
+| 142 | Paper boats | Paper boat stream: three tiny lit paper boats gliding slowly along the ridge hollow with warm candle-amber reflections. |
+| 143 | Glow cave | Glow-worm cave: a dark stone archway tucked into the ridge with clusters of pale-blue bioluminescent dots twinkling inside. |
+| 144 | Pendulum | Starlight pendulum: a tall gallows-frame on the ridge with a glowing silver-blue bob swinging in a slow hypnotic arc. |
+| 145 | Falcon stoop | Peregrine falcon stoop: dives steeply from high sky onto the ridge and pulls up sharply with faint wind-shear streaks. |
+| 146 | Owl glide | Silent barn owl gliding low over the ridge contour, dipping into hollows. |
+| 147 | Roost flight | Roost flight: a flock of ravens lifts off from a ridge sentinel tree and arcs away into the night sky. |
+| 148 | Heron stalk | Night heron: tall slender silhouette on the ridge that launches into slow, majestic wingbeats. |
+| 149 | Swallow skim | Swallow skim: agile swallows darting in sweeping arcs just above the ridge. |
+| 150 | Eagle soar | Eagle soar: broad-winged eagle circling lazily on thermal updrafts above the hill crest. |
+| 151 | Crane dance | Crane dance: two tall cranes silhouetted on the ridge crest, bowing and leaping with moonlit wings. |
+| 152 | Nightjar hawk | Nightjar hawk: buoyant erratic banked turns over the ridge dusk. |
+| 153 | Raven spire | Raven spire: three ravens wheeling around a craggy stone pinnacle. |
+| 154 | Kingfisher dive | Kingfisher dart: sleek bird with faint cyan-blue sheen hovering briefly above a hollow before darting across. |
+| 155 | Vulture kettle | Vulture kettle: five broad-winged raptors spiraling steadily upward from the far ridge. |
+| 156 | Loon skitter | Loon skitter: a pair of night birds skimming fast and low across the ridge saddle, leaving subtle pale wake ripples behind. |
+| 157 | Starling wave | Starling wave: an undulating murmuration ribbon of 24 small birds sweeping over the hill line like living smoke. |
+| 158 | Phoenix crest | Phoenix crest: an ember-tipped raptor sweeping low over the ridge, shedding a brief trail of cooling golden sparks. |
+| 159 | Gull ridge | Gull ridge: coastal gulls riding the ridge updraft in a steady hover, banking slightly against the wind. |
+| 160 | Signal tower | Signal tower: a tall wooden watchtower with a rotating amber searchlight. |
+| 161 | Moon garden | Moon garden: pale silver blossoms opening along the ridge crest. |
+| 162 | Windmill row | Windmill row: three slender modern turbines turning together on the slope. |
+| 163 | Shrine torii | Shrine torii: a vermilion-tinted gate with two warm stone lanterns. |
+| 164 | Starry tent | Starry tent: a glowing amber canvas tent beside a crackling campfire. |
+| 165 | Ice spire | Ice spire: a faceted frost pillar catching faint cyan starlight. |
+| 166 | Lantern procession | Lantern procession: five small walkers carrying warm lanterns across the hill. |
+| 167 | Observatory dome | Observatory dome: a silver dome opening its slit toward the zenith. |
+| 168 | Weather vane | Weather vane: a tall iron mast with spinning anemometer cups and arrow. |
+| 169 | Geyser vent | Geyser vent: steam building and erupting in a tall pale plume. |
+| 170 | Bonsai pine | Bonsai pine: a windswept cliff pine silhouetted against a soft lantern. |
+| 171 | Brazier tripod | Brazier tripod: an iron tripod bowl burning with steady orange flame. |
+| 172 | Flagpole | Flagpole: a tall mast with a pennant snapping briskly in the ridge wind. |
+| 173 | Glowworm arch | Glowworm arch: a natural stone arch draped in faint blue-green glowworms. |
+| 174 | Haystacks | Haystacks: three rounded harvest stacks under drifting firefly-like chaff. |
+| 175 | Standing stones | Standing stones: a pair of weathered megaliths with a carved glowing rune. |
+| 176 | Kite festival | Kite festival: three colorful diamond kites tugging on lines from the hill. |
+| 177 | Firepot row | Firepot row: five clay firepots lining the ridge path with warm embers. |
+| 178 | Clockwork bird | Clockwork bird: a brass mechanical bird flapping steadily on a tall perch. |
+| 179 | Mirage pool | Mirage pool: a still reflective basin mirroring two faint star points. |
+| 180 | Signal mirror | Signal mirror: flashes of reflected moonlight blinking in slow Morse pulses. |
+| 181 | Cairn lantern | Cairn lantern: a stacked stone cairn crowned with a blue-white trail lamp. |
+| 182 | Reed boat | Reed boat: a curved crescent skiff resting on the dark ridge swell. |
+| 183 | Wind chimes row | Wind chimes row: three wooden frames with swaying silver tubes. |
+| 184 | Sundial plinth | Sundial plinth: a stone column casting a rotating shadow needle. |
+| 185 | Star map table | Star map table: an illuminated circular chart glowing softly on a pedestal. |
+| 186 | Lantern gate | Lantern gate: a wooden archway hung with a swaying paper lantern. |
+| 187 | Dew web | Dew web: a silver orb-weaver web glistening between two tall grass stalks. |
+| 188 | Ember tree | Ember tree: a leafless dark tree whose tips glow like cooling coals. |
+| 189 | Ice lantern | Ice lantern: a carved hollow ice block lit from within by a warm candle. |
+| 190 | Bell buoy | Bell buoy: a grounded coastal bell frame rocking gently as if on waves. |
+| 191 | Frost ferns | Frost ferns: delicate silver-blue fern fronds unfurling along the ridge. |
+| 192 | Paper lanterns | Paper lanterns: a low string of warm glowing festival lanterns between posts. |
+| 193 | Crystal cluster | Crystal cluster: five translucent amethyst crystals catching moonlight. |
+| 194 | Smoke signals | Smoke signals: rhythmic puffs of pale smoke rising from a ridge fire. |
+| 195 | Shepherd hut | Shepherd hut: a small wheeled wooden hut with one warm window. |
+| 196 | Moonstone ring | Moonstone ring: seven low pale stones arranged in an arc on the hill. |
+| 197 | Weather balloon | Weather balloon: a silver sounding balloon tethered and bobbing above. |
+| 198 | Water wheel | Water wheel: a wooden mill wheel turning beside a dark sluice trough. |
+| 199 | Starry campfire | Starry campfire: a bright hearth with drifting golden sparks rising high. |
+| 200 | Beacon arch | Beacon arch: a stone gateway crowned with a steady blue-green beacon. |
+| 201 | Night heron | Night heron: a tall wading silhouette pacing slowly along the ridge. |
+| 202 | Firefly bush | Firefly bush: a dark shrub pulsing with a dozen tiny chartreuse lights. |
+| 203 | Tethered kite | Tethered kite: a single glowing diamond-kite bobbing high above a small stake. |
+| 204 | Stone well | Stone well: a mossy circular well with a small pitched shingle roof. |
+| 205 | Aurora spire | Aurora spire: a slim crystal obelisk pulsing with pale emerald light. |
+| 206 | Lantern boat | Lantern boat: a small glowing paper boat perched on a ridge puddle. |
+| 207 | Camp lantern | Camp lantern: a single brass hurricane lamp hanging from a crooked staff. |
+| 208 | Wind sock | Wind sock: an illuminated striped cone streaming from a ridge pole. |
+| 209 | Moon gate | Moon gate: a circular stone portal framing a soft glow of mist. |
+| 210 | Starry trellis | Starry trellis: a garden arch covered in tiny twinkling white blossoms. |
+| 211 | Radio beacon | Radio beacon: a tall radio tower with a rhythmic crimson warning strobe. |
+| 212 | Owl perch | Owl perch: a perched barn owl rotating its head slowly on a crooked post. |
+| 213 | Snowdrift tree | Snowdrift tree: a frost-laden evergreen shimmering in the night breeze. |
+| 214 | Glow mushrooms | Glow mushrooms: a cluster of bioluminescent toadstools pulsing softly. |
+| 215 | Lantern bridge two | Lantern bridge: a low arched footbridge with two warm corner lamps. |
+| 216 | Starry obelisk | Starry obelisk: a tall dark monolith etched with rising golden light. |
+| 217 | Crane roost | Crane roost: two slender cranes standing motionless on one leg. |
+| 218 | Wind harp two | Wind harp: a tall stringed frame humming with shimmering silver waves. |
+| 219 | Beacon dome | Beacon dome: a geodesic glass dome glowing warmly from inside. |
+| 220 | Fire wheel two | Fire wheel: a spinning spark-wheel mounted on a wooden ridge post. |
+| 221 | Dew flowers | Dew flowers: tall pale blossoms swaying gently in the night breeze. |
+| 222 | Star lantern | Star lantern: a hanging brass-framed lantern swaying from a crooked ridge post. |
+| 223 | Frost chimes | Frost chimes: icy crystal rods suspended from a horizontal ridge bar. |
+| 224 | Ember braziers | Ember braziers: three low iron bowls glowing with pulsing orange coals. |
+| 225 | Stone arch | Stone arch: a weathered megalithic arch framing a small flickering hearth. |
+| 226 | Lantern post row | Lantern post row: four slender ridge posts lighting up in sequence. |
+| 227 | Reed lanterns | Reed lanterns: swaying tall reeds tipped with soft amber-green bulbs. |
+| 228 | Star sundial | Star sundial: a stone dial whose gnomon projects a rotating beam of starlight. |
+| 229 | Windmill beacon | Windmill beacon: a small ridge windmill with a warm lantern at the hub. |
+| 230 | Ice crystals | Ice crystals: three translucent blue-white spires catching starlight on the ridge. |
+| 231 | Lantern arch two | Lantern arch two: a wooden moon-arch hung with five warm glowing paper globes. |
+| 232 | Fire totem | Fire totem: a carved wooden pillar crowned with a flickering amber flame. |
+| 233 | Star flowerbed | Star flowerbed: five glowing silver-blue blossoms opening along the ridge. |
+| 234 | Clockwork owl | Clockwork owl: a brass owl perched on a post with blinking amber eyes. |
+| 235 | Ether windmill | Ether windmill: a slender tower with six glowing cyan-white sails turning slowly. |
+| 236 | Crystal obelisk | Crystal obelisk: a tall amethyst spire pulsing gently against the night sky. |
+| 237 | Sky mirror | Sky mirror: a tilted silver dish on the ridge reflecting a faint beam upward. |
+| 238 | Bell post | Bell post: a small bronze bell swinging gently beneath a wooden crossbeam. |
+| 239 | Fire pit | Fire pit: a stone-ringed fire pit sending up faint drifting embers. |
+| 240 | Moon pond | Moon pond: a shallow ridge pool reflecting a shimmering silver crescent. |
+| 241 | Lantern fence | Lantern fence: a low wooden ridge fence hung with three warm paper lanterns. |
+| 242 | Star telescope | Star telescope: a brass tripod telescope scanning the night sky. |
+| 243 | Glowing moss | Glowing moss: patches of bioluminescent teal moss pulsing along the ridge. |
+| 244 | Frost arch | Frost arch: a crystalline ice arch sparkling softly on the ridge. |
+| 245 | Torch circle | Torch circle: four wooden torches arranged in a shallow arc on the ridge. |
+| 246 | Reed wind | Reed wind: a cluster of tall silver-tipped reeds bending together in gusts. |
+| 247 | Beacon cairn | Beacon cairn: a stacked stone cairn topped with a pulsing blue-white crystal. |
+| 248 | Star pavilion | Star pavilion: a small pointed-roof ridge pavilion lit by a warm central lamp. |
+| 249 | Star arch | Star arch: two slender stone pillars topped with a glowing silver-gold arc. |
+| 250 | Star pergola | Star pergola: hillside pergola draped with glowing cyan-gold starlight vines. |
+| 251 | Moonlit gazebo | Moonlit gazebo: a domed hillside shelter with a warm hanging lantern. |
+| 252 | Lantern belfry | Lantern belfry: a slender timber frame holding a swaying amber bell-lantern. |
+| 253 | Aurora cairn | Aurora cairn: stacked hillside stones topped with a pulsing emerald-cyan orb. |
+| 254 | Signal lantern post | Signal lantern post: a tall iron post with twin blinking harbor-style lamps. |
+| 255 | Starry obelisk pair | Starry obelisk pair: two matching dark monoliths linked by a faint starlight arc. |
+| 256 | Glowing reed bed | Glowing reed bed: swaying hillside reeds tipped with pale lime-gold buds. |
+| 257 | Ember shrine | Ember shrine: a small stepped stone altar holding a warm flickering flame. |
+| 258 | Wind chime arch | Wind chime arch: a curved hillside frame hung with swaying silver chimes. |
+| 259 | Lunar sundial | Lunar sundial: a stone pedestal with a glowing silver gnomon sweeping slowly. |
+| 260 | Beacon tripod | Beacon tripod: three iron legs supporting a pulsing warm-amber lantern. |
+| 261 | Tidepool glow | Tidepool glow: a shallow hillside basin with bioluminescent cyan ripples. |
+| 262 | Starry pavilion two | Starry pavilion two: a peaked wooden roof over two glowing porch lanterns. |
+| 263 | Crystal lantern | Crystal lantern: a faceted blue-violet crystal perched on a stone plinth. |
+| 264 | Lantern boat two | Lantern boat two: a small crescent hull gliding along a misty hill crest. |
+| 265 | Beacon windmill two | Beacon windmill two: a hillside windmill with a glowing cyan hub and spinning sails. |
+| 266 | Dew lantern row | Dew lantern row: four low curved stems holding glowing pale-aqua dew drops. |
+| 267 | Firefly gate | Firefly gate: two wooden posts with drifting yellow-green fireflies between them. |
+| 268 | Observatory spire | Observatory spire: a slender dome-topped tower with a scanning starlight beam. |
+| 269 | Ember brazier row | Ember brazier row: three iron tripods holding flickering orange coals. |
+| 270 | Frost lantern | Frost lantern: a pale-blue crystalline lamp hanging from a curved iron crook. |
+| 271 | Reed pergola | Reed pergola: a woven arch of slender reeds with glowing emerald firefly buds. |
+| 272 | Lantern cairn row | Lantern cairn row: three low stone mounds each crowned with a warm paper lamp. |
+| 273 | Skywatch mast | Skywatch mast: a tall hillside mast with a rotating anemometer and beacon tip. |
+| 274 | Moonstone arch | Moonstone arch: a pale stone ring-gate glowing with cool silver-blue light. |
+| 275 | Tidebell post | Tidebell post: a coastal timber post with a swaying brass bell. |
+| 276 | Starry windmill three | Starry windmill three: a slender mill with glowing gold-tipped blades. |
+| 277 | Glowing fern | Glowing fern: unfurling emerald fronds tipped with tiny cyan spores. |
+| 278 | Beacon well | Beacon well: a low stone well emitting a gentle upward column of cyan motes. |
+| 279 | Starlight trellis | Starlight trellis: a crossed wooden lattice dotted with pale-gold blossoms. |
+| 280 | Bell lantern | Bell lantern: a small arched hillside frame holding a glowing brass bell-lamp. |
+| 281 | Ember lantern row | Ember lantern row: four low wooden stakes topped with warm coral-gold lamps. |
+| 282 | Windwheel tower | Windwheel tower: a slim lattice mast with a spinning golden pinwheel. |
+| 283 | Starlight pond | Starlight pond: a quiet hillside pool reflecting three twinkling star points. |
+| 284 | Lantern arbor | Lantern arbor: a curved wooden arch draped with three small glowing lanterns. |
+| 285 | Frost crystal arch | Frost crystal arch: twin angled ice spires leaning toward a glowing center. |
+| 286 | Moonlit cairn | Moonlit cairn: a balanced stone stack topped with a soft silver-blue crescent. |
+| 287 | Signal brazier | Signal brazier: a tall iron bowl on a hillside post burning with bright gold sparks. |
+| 288 | Lantern well | Lantern well: a small stone well with a crossbeam and a warm hanging lamp. |
+| 289 | Beacon gate | Beacon gate: two stone pillars with a glowing cyan lintel stone. |
+| 290 | Firefly reed row | Firefly reed row: five tall reeds with bobbing lime-yellow fireflies. |
+| 291 | Starry mast | Starry mast: a tall hillside pole with three glowing crossarm beacons. |
+| 292 | Dew arbor | Dew arbor: a leafy hillside arch dripping with shimmering aqua dew beads. |
+| 293 | Lantern bridge three | Lantern bridge three: a low arched footbridge with warm glowing handrail posts. |
+| 294 | Ember chime | Ember chime: a slender hillside rod suspending three glowing coral-gold chimes. |
+| 295 | Frost beacon | Frost beacon: a crystalline hillside spire pulsing with icy blue light. |
+| 296 | Reed lantern arch | Reed lantern arch: a slender reed arch with a single warm hanging paper lamp. |
+| 297 | Moonlit gazebo two | Moonlit gazebo two: a slender domed pavilion with a cool cyan-silver center lamp. |
+| 298 | Starlight well two | Starlight well two: a low stone basin with rising pale-gold motes. |
+| 299 | Celestial archway | Celestial archway: twin stone pillars supporting a glowing gold-and-cyan star arc. |
+| 300 | Stair walker | A charcoal figure in one of 20 hats walks down a stairway; see section 7. |
+| 301 | Moonlit orchard | A little moonlit orchard comes alive with fireflies and fruiting branches. |
+| 302 | Tidepool | A tucked-away tidepool catches starlight in layered blue pools and tiny waves. |
+| 303 | Star observatory | A tiny observatory opens its copper dome and sweeps a telescope across the stars. |
+| 304 | Snow fox | A fox trots along the ridge below an arch of pale, dancing northern lights. |
+| 305 | Lantern flotilla | Four lantern boats drift across a hillside pond, their reflections trembling below. |
+| 306 | Moonfall | A stepped waterfall tumbles into a flower-ringed pool, lit by cool moonlight. |
+| 307 | Firefly theater | A circular stone theater hosts a slow dance of warm fireflies. |
+| 308 | Moth lantern | A pair of giant moths circle a flower lantern suspended from a bent branch. |
+| 309 | Marsh heron | A silver heron fishes at the edge of a reed-fringed, moonlit marsh. |
+| 310 | Tea pavilion | A tiny tea pavilion glows beside its winding path, with steam curling from a pot. |
+<!-- HILL:END -->
 
 ---
 
-## 8. Sky, ships and other scenes
+## 8. Rare sky events
 
-- **Rare sky** has 311 kinds (`sky_event_kinds[]`). Kinds 43-50 include hot air balloons, geese,
-  a meteor shower, triangle lights, a skywriting loop, a sky whale, a storm cell and an eclipse.
-  Kinds 301-310 are the most recent additions: moon-whale, paper-lantern flotilla, ringed planet,
-  aurora ribbons, brass skyship, constellation dragon, moon jellyfish, wind-up star clock,
-  crescent observatory and phoenix.
-- **Ships and battles.** Ships are polygon designs (`ship_designs[]`) painted in bands of light
-  and drawn opaque, then blended back at `SHIP_OPACITY`. Nine weapons (`weapon_specs[]`): pulse,
-  beam, plasma, mass driver, flak, missile, swarm, torpedo and rail. `fleet_battle` places ships
-  with `fleet_pose()`, and the losing fleet loses ships one at a time. `dogfight` and
-  `background_battle` share `render_dogfight()`, where a chaser fires on a leader and one volley
-  hits.
-- **Weather particles.** Rain streaks lean the way the drop drifts. Alien weather falls down and
-  leans right for every kind, so nothing falls sideways or rises.
-- **Autumn and spring.** Autumn draws up to 40 leaves at the height of the season; spring draws up
-  to 36 cherry blossom petals that drift with a sway.
+Kinds 0–22 are three classic rare-sky visuals, shared between the 23 kinds. Kinds 23–310 are individual events.
+
+### 8a. Rare sky kinds (generated)
+
+<!-- SKY:START -->
+Kinds 0-22: three classic rare-sky visuals, shared by 23 kinds. Kinds 23-310: the 288 events in `sky_event_kinds[]` (`src/sky_events_02.c`). Total: 311 kinds.
+
+| Kind | Name | What it shows |
+| ---: | --- | --- |
+| 0-22 | Classic | Three classic visuals, shared between the kinds |
+| 23 | Event 23 | _No description in the source yet._ |
+| 24 | Event 24 | _No description in the source yet._ |
+| 25 | Event 25 | _No description in the source yet._ |
+| 26 | Event 26 | _No description in the source yet._ |
+| 27 | Event 27 | _No description in the source yet._ |
+| 28 | Event 28 | _No description in the source yet._ |
+| 29 | Event 29 | _No description in the source yet._ |
+| 30 | Event 30 | _No description in the source yet._ |
+| 31 | Event 31 | _No description in the source yet._ |
+| 32 | Event 32 | _No description in the source yet._ |
+| 33 | Event 33 | _No description in the source yet._ |
+| 34 | Event 34 | _No description in the source yet._ |
+| 35 | Event 35 | _No description in the source yet._ |
+| 36 | Event 36 | _No description in the source yet._ |
+| 37 | Event 37 | _No description in the source yet._ |
+| 38 | Event 38 | _No description in the source yet._ |
+| 39 | Event 39 | _No description in the source yet._ |
+| 40 | Event 40 | _No description in the source yet._ |
+| 41 | Event 41 | _No description in the source yet._ |
+| 42 | Event 42 | _No description in the source yet._ |
+| 43 | Event 43 | Three hot air balloons drift by, bobbing, their burners flaring now and then. |
+| 44 | Event 44 | A V of geese flaps past. |
+| 45 | Event 45 | A small meteor shower: streaks cross the sky one after another. |
+| 46 | Event 46 | Three lights in a triangle hang in the sky, turn slowly and dart sideways. |
+| 47 | Event 47 | A small plane writes a loop in the sky with a white trail. |
+| 48 | Event 48 | A huge whale made of faint dusk colours glides through the sky, its belly dotted with lights. |
+| 49 | Event 49 | A distant storm cell: a dark anvil cloud with rain below and sudden lightning bolts. |
+| 50 | Event 50 | A total solar eclipse: a dark moon slides over the sun, a corona blooms at totality and a bright glint flares on the edge as it ends. |
+| 51 | Event 51 | A long jade dragon undulates across the sky, with a mane of fins and whiskers streaming behind its snout. |
+| 52 | Event 52 | A small drift of jellyfish pulses through the sky, their tentacles trailing. |
+| 53 | Event 53 | A train of satellites crosses the sky in a line, glints running along it. |
+| 54 | Event 54 | A star explodes: it flares with spikes, then a coloured shock shell expands and thins out. |
+| 55 | Event 55 | Dandelion seeds drift past on their little parachutes. |
+| 56 | Event 56 | A double rainbow sweeps in across the sky and fades. |
+| 57 | Event 57 | A sun halo: a pale ring with two bright sundogs on either side and a faint light pillar. |
+| 58 | Event 58 | A small plane flies over and skydivers drop out, free-fall and open their canopies. |
+| 59 | Event 59 | A flying carpet glides by with a turbaned rider and a trail of golden sparkles. |
+| 60 | Event 60 | A glowing double helix of DNA turns as it flies across the sky. |
+| 61 | Event 61 | A single huge snowflake spins slowly as it sails down across the sky. |
+| 62 | Event 62 | A pulsar: a small star whose twin beams sweep round like a lighthouse, with pulse rings. |
+| 63 | Event 63 | A swirling portal opens in the sky, throws sparks and shoots out a bright streak before it closes. |
+| 64 | Event 64 | A ghostly sailing ship, half transparent, crosses the sky with its mist wake and a green lantern. |
+| 65 | Event 65 | Paper airplanes glide across the sky in a loose group, banking as they go. |
+| 66 | Event 66 | Soap bubbles drift by: thin iridescent rings, each with a bright glint. |
+| 67 | Event 67 | A big banded ringed planet slides slowly across the sky. |
+| 68 | Event 68 | A constellation draws itself: stars light up and thin lines join them one by one. |
+| 69 | Event 69 | A flock of folded paper cranes flaps slowly across the sky. |
+| 70 | Event 70 | A string of glowing sky lanterns rises and drifts, each pulsing softly. |
+| 71 | Event 71 | A big owl glides silently across the moonless sky, wings spread wide. |
+| 72 | Event 72 | A gust lifts a swirl of leaves that spiral across the sky and settle. |
+| 73 | Event 73 | A murmuration: a dense cloud of small birds twists and swells as it moves. |
+| 74 | Event 74 | A single bright aurora curtain unfurls, hangs rippling and folds away. |
+| 75 | Event 75 | A great comet with a bright head and a two-part tail: a straight blue ion tail and a curved golden dust tail. |
+| 76 | Event 76 | A small flock of pterosaurs with long head crests glides past on wide, slow wing beats. |
+| 77 | Event 77 | A swarm of luminous butterflies flutters across the sky in a loose, wandering cloud. |
+| 78 | Event 78 | A zeppelin cruises by sweeping a searchlight beam below it, its fins and gondola lit. |
+| 79 | Event 79 | Five small saucers hold a V formation, wheel together and wink their rim lights. |
+| 80 | Event 80 | A ball of plasma drifts across the sky throwing crackling arcs of violet light. |
+| 81 | Event 81 | Red sprites: faint crimson jellyfish-shaped flashes blink high above a distant storm. |
+| 82 | Event 82 | A modular space station crosses the sky: truss, habitat tubes, big solar wings catching the light. |
+| 83 | Event 83 | A binary star: two suns, one gold and one blue, orbit each other and pass in front of one another. |
+| 84 | Event 84 | A hawk circles on still wings, then folds them and stoops in a steep dive. |
+| 85 | Event 85 | A bunch of escaped party balloons floats up and away on their trailing strings. |
+| 86 | Event 86 | A golden haze of pollen drifts through the sky, each grain glinting as it turns. |
+| 87 | Event 87 | A serpent of pale mist winds across the sky, thickening in the middle, with two faint glowing eyes. |
+| 88 | Event 88 | Two small sky-galleons with billowing sails sail past, lanterns glowing at their sterns. |
+| 89 | Event 89 | A pale jellyfish drifts through the air, its bell pulsing and its tentacles trailing behind. |
+| 90 | Event 90 | Two manta rays glide past, wingtips rippling, one a little behind and below the other. |
+| 91 | Event 91 | Perfect smoke rings roll across the sky, each one spreading and thinning as it goes. |
+| 92 | Event 92 | Three hang gliders in coloured wings drift down in a loose line, banking on the air. |
+| 93 | Event 93 | A flurry of maple seeds spins down through the sky, each a single whirling wing. |
+| 94 | Event 94 | Three koi swim through the air in lazy S-curves, their tails fanning behind them. |
+| 95 | Event 95 | A flock of bright pinwheels spins across the sky on the wind. |
+| 96 | Event 96 | Two jets cross the sky on opposite diagonals, each drawing a long white contrail that slowly spreads and fades. |
+| 97 | Event 97 | A long ribbon of changing colour twists through the sky as if held by an invisible dancer. |
+| 98 | Event 98 | A giant moth with eye-spotted wings beats slowly across the sky, glowing softly. |
+| 99 | Event 99 | A phoenix of living flame crosses the sky, wings beating, shedding sparks that drift down behind it. |
+| 100 | Event 100 | A drift of diamond dust: tiny ice crystals that flash into four-point glints one after another. |
+| 101 | Event 101 | A solar sailer glides by: a big bright square sail on a thin mast catching sunlight in bands, a tiny hull below. |
+| 102 | Event 102 | A small gas giant with three moons that circle it while the whole system drifts across the sky. |
+| 103 | Event 103 | Four dragonflies zip and hover across the sky, their wings shimmering. |
+| 104 | Event 104 | A swirl of pink petals is lifted up and whirls across the sky, turning as it goes. |
+| 105 | Event 105 | A great ring of twelve glowing signs turns slowly across the sky inside a thinner counter-turning ring. |
+| 106 | Event 106 | A small spiral galaxy turns as it drifts, its arms made of thousands of faint stars around a warm core. |
+| 107 | Event 107 | A hummingbird darts through the sky, hovering and shooting forward in bursts, its wings a blur. |
+| 108 | Event 108 | A bunch of coloured umbrellas floats down through the sky, each rocking on the air. |
+| 109 | Event 109 | Two swans fly low in perfect step, necks stretched, wings beating in unison. |
+| 110 | Event 110 | A school of silver flying fish leaps in long arcs across the sky, one after another. |
+| 111 | Event 111 | A small floating island with a tree, a lamp-lit hut and a thin waterfall that falls away into the dark. |
+| 112 | Event 112 | A lens-shaped cloud hovers, layered like a stack of plates, its rim glowing in slow pastel pulses. |
+| 113 | Event 113 | Three dolphins leap through the sky in graceful arcs, one after another. |
+| 114 | Event 114 | A pinwheel firework spins in the sky, throwing curved arms of gold sparks. |
+| 115 | Event 115 | A thunderbird glides overhead, its wide wings edged with crackling blue lightning. |
+| 116 | Event 116 | A slim crescent moon sails across the sky with a tiny boat hung from its tip, fishing for a star. |
+| 117 | Event 117 | A big crystal sphere rolls through the sky with a slow storm of gold and violet turning inside it. |
+| 118 | Event 118 | A wavy musical staff unrolls across the sky and glowing notes rise and fall along it. |
+| 119 | Event 119 | A big diamond kite flies on a long string, its tail of paper bows whipping in the wind. |
+| 120 | Event 120 | Two comets circle one another as they travel, their tails braiding into a bright double spiral. |
+| 121 | Event 121 | A curtain of glowing glass beads falls in long strands, swaying as if hung on invisible threads. |
+| 122 | Event 122 | A great sea turtle paddles slowly through the sky, its shell patterned with softly glowing hexagons. |
+| 123 | Event 123 | A line of prayer flags streams across the sky on an unseen cord, each flag rippling in turn. |
+| 124 | Event 124 | A small spinning top of light floats across the sky, shedding a spiral of sparks from its tip. |
+| 125 | Event 125 | A feather drifts down through the sky, tumbling gently, leaving a faint shimmering trail. |
+| 126 | Event 126 | A school of glowing lantern-fish drifts through the sky, each with a bright bulb dangling in front of its mouth. |
+| 127 | Event 127 | A ring of paper cutout stars spins slowly like a mobile, each star turning on its own thread. |
+| 128 | Event 128 | A rolling wave of cloud curls over like surf, spray flying off its crest in fine droplets. |
+| 129 | Event 129 | A great white heron glides across the sky with slow wingbeats, long legs trailing, a ripple of light under each stroke. |
+| 130 | Event 130 | A flight of paper boats with glowing candle-flames sails through the sky on a slow river of mist. |
+| 131 | Event 131 | A glowing hourglass of drifting sand turns slowly end over end, a thin bright thread falling through its waist. |
+| 132 | Event 132 | A drift of glowing spores rises like champagne bubbles and bursts at the top into tiny rings of pale light. |
+| 133 | Event 133 | A lone figure on a glowing disc surfs the air on a long ribbon of light, carving slow S-curves. |
+| 134 | Event 134 | A bright aurora-coloured ribbon of birds wheels across the sky in a slow figure-eight, trailing glimmers. |
+| 135 | Event 135 | A small orrery drifts by: a bright sun with three planets circling it on faint rings, one with its own moon. |
+| 136 | Event 136 | A lace of frost spreads across the sky like a window pane: branching ice ferns grow outward and glitter. |
+| 137 | Event 137 | A string of glowing fairy lights unspools across the sky, each bulb twinkling in a travelling wave. |
+| 138 | Event 138 | A lone hot-air lantern balloon rises through a swarm of tiny sparks that spiral up around it like a chimney draught. |
+| 139 | Event 139 | "The Colour Out of Space" (Lovecraft): an unearthly, nameless miasma of sickly violet and phosphorescent chartreuse drifts across the sky, trailing slow, gravity-defying tendrils and motes that pulse out of phase with nature. |
+| 140 | Event 140 | "Black Stars" (Chambers' Carcosa / Ligotti): a triad of pitch-black suns ringed by pale, feverish coronas and twin eclipsed crescents; faint geometric filaments link them like a forbidden constellation. |
+| 141 | Event 141 | "Solaris" (Lem): a strange, living ocean-mimoid of symmetry-breaking concentric shells and iridescent ribs floats across the sky, folding and unfolding impossible crystalline symmetries as it passes. |
+| 142 | Event 142 | "Annihilation" / Area X (Jeff VanderMeer): a shimmering, refractive curtain-lens of bioluminescent gold and sea-teal spores arcs silently across the sky, bending starlight into slow concentric ripples. |
+| 143 | Event 143 | "Blindsight" (Peter Watts): Rorschach — a jagged, asymmetric fractal-torus of matte-black ribs shrouded in a cold, stuttering magenta-indigo EM corona; faint magnetic-field arcs flick between its spines as it drifts. |
+| 144 | Event 144 | "The Three-Body Problem" (Cixin Liu): a chaotic, unfolding sophon — a giant etched geometric eye-sphere in the upper sky, accompanied by three wandering suns drifting out of alignment. |
+| 145 | Event 145 | "Story of Your Life" (Ted Chiang): a circular Heptapod logogram of dark ink-smoke tendrils and varying-weight arcs coalesces in the sky, its misty calligraphy breathing slowly before dissolving. |
+| 146 | Event 146 | "Rendezvous with Rama" (Arthur C. Clarke): a colossal, slowly rotating cylindrical habitat with banded hull ribs, a lit aft radiator ring, and faint navigation strobes drifting silently across the upper sky. |
+| 147 | Event 147 | Dyson swarm (Stapledon / Dyson): a pale, ember-amber star partially occluded by concentric orbital collector rings and flickering power-relay glints drifting in formation around its corona. |
+| 148 | Event 148 | Pulsar lighthouse: a rapidly spinning magnetized neutron star sweeping twin relativistic cyan-violet beams across an elliptical accretion halo. |
+| 149 | Event 149 | Quantum prism: a rotating crystal octahedron refracts a single silver starlight ray into a fanning rainbow spectrum across the upper sky. |
+| 150 | Event 150 | Orbital docking ring: a rotating spoked wheel station with running lights and a tiny shuttle approaching along its central axis. |
+| 151 | Event 151 | Ion storm arc: twin charged plasma nodes crackle across the upper sky with flickering electric-violet filaments between them. |
+| 152 | Event 152 | Solar corona flare: a distant eclipsed sunlet in the upper sky erupting with three slowly curling golden-amber prominence loops. |
+| 153 | Event 153 | Nebula butterfly: a bipolar cosmic cloud with twin glowing magenta-cyan wing lobes and a bright central white-dwarf core. |
+| 154 | Event 154 | Comet shower: a tight cluster of three icy cyan-white cometoids streaking diagonally in formation with faint parallel dust tails. |
+| 155 | Event 155 | Starlight prism: a floating crystalline octahedron in the upper sky slowly tumbling and refracting a faint rainbow spectrum downward. |
+| 156 | Event 156 | Celestial compass: a rotating golden astrolabe ring in the upper sky with four cardinal pointers and a bright pole-star center. |
+| 157 | Event 157 | Sky jellyfish bloom: three translucent bioluminescent medusae pulsing gently across the upper sky with trailing tentacles. |
+| 158 | Event 158 | Twin eclipse: a dark moonlet crossing a pale amber star, leaving a bright diamond-ring flare along one limb. |
+| 159 | Event 159 | Starlight loom: a geometric web of fine silver-blue threads woven between four drifting star nodes. |
+| 160 | Event 160 | Magnetosphere ribbon: twin undulating violet-cyan magnetic field arcs curving across the upper sky. |
+| 161 | Event 161 | Orbital ringlet: a tilted halo of shimmering ice-dust moonlets rotating smoothly around a faint central gravity well. |
+| 162 | Event 162 | Void manta: a wide translucent indigo-cyan sky-ray gliding silently with softly undulating wingtips. |
+| 163 | Event 163 | Harmonic chimes: five vertical glowing golden tuning bars suspended in the upper sky, pulsing in a traveling wave. |
+| 164 | Event 164 | Supernova remnant: an expanding filamentary shell of rose-amber and teal gas around a bright pulsar core. |
+| 165 | Event 165 | Solar kite: a diamond-shaped golden-amber solar sailer riding a faint turquoise ion wake. |
+| 166 | Event 166 | Pulsar cross: a spinning neutron star with twin opposing cyan-white relativistic jets and a faint equatorial ring. |
+| 167 | Event 167 | Cloud whale: a gentle dark-blue leviathan silhouette gliding through the upper sky with glowing bioluminescent flank markings. |
+| 168 | Event 168 | Meteoric rosary: a curved string of five glowing amber-white embers drifting in formation. |
+| 169 | Event 169 | Binary pulsar: two tight cyan-white neutron stars waltzing around a shared center with sweeping faint beam cones. |
+| 170 | Event 170 | Sky lantern fleet: five warm paper-gold lanterns drifting upward in a gentle diagonal cluster. |
+| 171 | Event 171 | Chrono-ring: three concentric pale-gold astrolabe arcs rotating in opposite directions around a quiet star. |
+| 172 | Event 172 | Aurora crown: a shimmering overhead halo of emerald-teal rays fanning outward from a zenith point. |
+| 173 | Event 173 | Orbital mirror array: three golden hexagonal reflector satellites drifting in formation and glinting in starlight. |
+| 174 | Event 174 | Starlight dolphin: a sleek luminous cyan silhouette leaping in a smooth parabolic arc across the upper sky. |
+| 175 | Event 175 | Plasma ring: an expanding luminous violet-blue torus drifting slowly across the upper sky. |
+| 176 | Event 176 | Star-weaver moth: a pale luminescent luna moth with twin sweeping emerald-white wings fluttering across the sky. |
+| 177 | Event 177 | Jellyfish caravan: four tiny lavender-cyan medusae drifting in a diagonal string across the upper sky. |
+| 178 | Event 178 | Corona ring: a dark eclipsed disc ringed by six softly pulsing golden prominence flares. |
+| 179 | Event 179 | Ribbon comet: a bright emerald-white comet trailing a sinusoidal waving ion tail. |
+| 180 | Event 180 | Gravity lens arc: twin pale-blue Einstein arcs curving around an unseen dark mass with two lensed star glints. |
+| 181 | Event 181 | Celestial fan: a delicate fan of seven pale-gold starlight rays unfolding and sweeping gently across the upper sky. |
+| 182 | Event 182 | Comet pair: two icy blue-white comets sweeping in parallel with crisp twin tails. |
+| 183 | Event 183 | Star-crown halo: a ring of eight twinkling pearl-cyan stars rotating slowly around a soft nebula haze. |
+| 184 | Event 184 | Sky-kite squadron: three luminous rose-amber diamond kites gliding in chevron formation with fluttering tails. |
+| 185 | Event 185 | Sky-whale pod: two luminous indigo-aqua sky-whales gliding in tandem across the upper sky. |
+| 186 | Event 186 | Star-crystal snowflake: a six-pointed pale-cyan ice crystal rotating serenely in the upper sky. |
+| 187 | Event 187 | Ion ringlet swarm: three tiny glowing violet-blue plasma rings drifting in a loose triangle formation. |
+| 188 | Event 188 | Starlight pendulum arc: a sweeping golden-white meteor arc leaving a curved trail of five fading sparks. |
+| 189 | Event 189 | V-formation geese: a crisp chevron of 9 migratory birds with synchronized, slightly staggered wingbeats. |
+| 190 | Event 190 | Moonlit albatross: a wide-winged oceanic glider banking gently on long slender swept wings. |
+| 191 | Event 191 | Swift squadron: 7 crescent-winged swifts banking together in tight echelon. |
+| 192 | Event 192 | Crane migration: a long undulating diagonal line of 8 graceful cranes. |
+| 193 | Event 193 | Starlight murmuration: a fluid twisting cloud of 28 small birds morphing smoothly across the upper sky. |
+| 194 | Event 194 | Twin hawks: two agile hawks spiraling around each other in aerial chase. |
+| 195 | Event 195 | Night owl patrol: a large pale-bellied owl flying silent and steady with deep, slow wingstrokes. |
+| 196 | Event 196 | Condor thermal: a massive condor with broad wings riding a high-altitude arc. |
+| 197 | Event 197 | Storm petrels: five small dark seabirds weaving in sinusoidal wave-skimming flight across the sky. |
+| 198 | Event 198 | Raven trio: three sleek ravens flying in a loose staggered trail. |
+| 199 | Event 199 | Aurora bird: a ghostly bioluminescent cyan-emerald spectral bird gliding with a faint stardust wake. |
+| 200 | Event 200 | Peregrine pursuit: a fast raptor in a shallow power-dive chasing a nimble smaller bird that jinks ahead. |
+| 201 | Event 201 | Pelican line: five pelicans gliding in synchronized single-file line. |
+| 202 | Event 202 | Silver-winged tern: three slender arctic terns with long forked tails and silver-lit upper wings slicing cleanly through the night air. |
+| 203 | Event 203 | Constellation flock: seven luminous pale-gold star-birds flying in a loose diamond formation, each trailing a tiny pinpoint glimmer. |
+| 204 | Event 204 | Albatross pair: two long-winged ocean gliders banking slowly in tandem. |
+| 205 | Event 205 | Comet shower: three small icy comets streaking in parallel with cyan tails. |
+| 206 | Event 206 | Prism halo: a rotating hexagonal ice-crystal halo around a pale moonlet. |
+| 207 | Event 207 | Wind ribbons: two sinuous pale-lavender air currents drifting across. |
+| 208 | Event 208 | Celestial whale: a slow dark silhouette with soft cyan bioluminescent spots. |
+| 209 | Event 209 | Paper gliders: four crisp folded gliders riding a gentle thermal. |
+| 210 | Event 210 | Eclipse ring: a dark disc with a thin glowing golden corona drifting by. |
+| 211 | Event 211 | Crane chevron: five cranes gliding in an asymmetric V-formation. |
+| 212 | Event 212 | Astrolabe wheel: delicate spinning brass-toned rings and pointers. |
+| 213 | Event 213 | Noctilucent wisps: layered silver-blue high-altitude cloud streaks. |
+| 214 | Event 214 | Sky lantern cluster: five warm paper lanterns drifting gently upward. |
+| 215 | Event 215 | Manta pair: two graceful sky mantas gliding with undulating wingtips. |
+| 216 | Event 216 | Shooting star arc: a curved meteor leaving a sparkling amber-white wake. |
+| 217 | Event 217 | Sundog twin: pale prismatic mock-suns flanking a faint central arc. |
+| 218 | Event 218 | Swallowtail drift: three large nocturnal moths gliding on high thermals. |
+| 219 | Event 219 | Starlight harp: vertical shimmering aurora strings plucked by a passing wave. |
+| 220 | Event 220 | Cloud galleon: a translucent mist-ship with billowing vapor sails. |
+| 221 | Event 221 | Moonbow arc: a faint pale-silver and soft-violet lunar rainbow arc. |
+| 222 | Event 222 | Comet glider: a sleek winged silhouette towing a pale-gold stardust wake. |
+| 223 | Event 223 | Prism halo: a faint iridescent ring surrounding a pale drifting moonlet. |
+| 224 | Event 224 | Wind ribbon: a sinuous ribbon of pale-jade mist rippling through the sky. |
+| 225 | Event 225 | Starflower bloom: a rotating six-petaled glowing blossom drifting across the sky. |
+| 226 | Event 226 | Twin owls: two silent owls gliding wingtip-to-wingtip across the night sky. |
+| 227 | Event 227 | Meteorite shower: three staggered amber-white streaks racing in parallel. |
+| 228 | Event 228 | Sky jellyfish: a translucent bell pulsing gently with trailing filaments. |
+| 229 | Event 229 | Paper crane pair: two origami cranes banking gently in tandem. |
+| 230 | Event 230 | Aurora ribbon: a vertical curtain of pale green and violet light drifting by. |
+| 231 | Event 231 | Fireball ember: a bright orange-gold meteoroid shedding glowing sparks behind it. |
+| 232 | Event 232 | Starlit kite: a diamond kite with a fluttering ribbon tail drifting across the sky. |
+| 233 | Event 233 | Starlight glider: a delta-wing glider with faint teal wingtip trails. |
+| 234 | Event 234 | Moonseed float: glowing dandelion-like star seeds drifting on a gentle breeze. |
+| 235 | Event 235 | Solar wind sail: a luminous triangular sail catching a stream of golden motes. |
+| 236 | Event 236 | Starlight pendulum: a glowing bob swinging beneath a drifting silver arc. |
+| 237 | Event 237 | Sky-whale pod: two gentle sky-whales swimming side-by-side through the clouds. |
+| 238 | Event 238 | Ringed planetoid: a small lavender-gray globe with a tilted golden ring. |
+| 239 | Event 239 | Sparkler swirl: a spiraling trail of tiny pale-gold sparks drifting across the sky. |
+| 240 | Event 240 | Crescent moth: a pale-cyan nocturnal moth with curving crescent wings. |
+| 241 | Event 241 | Starlit ringlet: a spinning golden hoop trailing tiny sparkling motes. |
+| 242 | Event 242 | Twin starlets: two pale-blue and warm-gold stars orbiting each other as they drift. |
+| 243 | Event 243 | Floating lantern boat: a crescent paper skiff carrying a tiny amber lantern. |
+| 244 | Event 244 | Silver swift: a fast, slender swift banking smoothly across the upper sky. |
+| 245 | Event 245 | Stardust spiral: a curling helix of pale-gold motes drifting through the night. |
+| 246 | Event 246 | Sky compass: a faint glowing four-pointed star rotating slowly as it crosses. |
+| 247 | Event 247 | Vapor rings: three expanding smoke-like rings drifting gently across the sky. |
+| 248 | Event 248 | Meteor pair: two parallel cyan-white streaks racing together across the sky. |
+| 249 | Event 249 | Starlit ribbon: a drifting banner of pale lavender and silver stars. |
+| 250 | Event 250 | Twilight comet arc: a curved golden-amber comet with a sparkling tail. |
+| 251 | Event 251 | Aurora halo: an expanding emerald-teal ring with a soft inner shimmer. |
+| 252 | Event 252 | Stardust spiral: a rotating pinwheel of tiny gold and violet sparks. |
+| 253 | Event 253 | Nebula wisp: overlapping translucent rose and teal cloud puffs. |
+| 254 | Event 254 | Comet cross: two brief pale-gold shooting streaks crossing at an angle. |
+| 255 | Event 255 | Lunar corona: concentric iridescent ice-blue and pale-gold rings. |
+| 256 | Event 256 | Prism flare: a diamond-shaped refraction burst with spectral rays. |
+| 257 | Event 257 | Meteor fork: a fast meteor that splits into two diverging ember trails. |
+| 258 | Event 258 | Star kite: a drifting diamond constellation with a trailing tail of sparks. |
+| 259 | Event 259 | Crescent mirage: a shimmering double crescent arc in pale silver-blue. |
+| 260 | Event 260 | Celestial harp: parallel shimmering vertical light strings drifting in the sky. |
+| 261 | Event 261 | Polar shimmer: vertical ice-cyan light curtains swaying gently. |
+| 262 | Event 262 | Ion trail: a segmented violet-cyan streak with glowing nodes. |
+| 263 | Event 263 | Amber flare: a pulsing warm-orange star with four diagonal rays. |
+| 264 | Event 264 | Glider flock: three pale-silver V-shaped gliders cruising in formation. |
+| 265 | Event 265 | Comet wheel: a rotating ring of four amber-white comet sparks. |
+| 266 | Event 266 | Starlit cascade: three staggered falling star motes with faint vertical tails. |
+| 267 | Event 267 | Twin halo: two interlocking pale-gold and sky-blue orbital rings. |
+| 268 | Event 268 | Sky lantern trio: three warm paper lanterns drifting upward in a gentle arc. |
+| 269 | Event 269 | Aurora ribbon: a sinusoidal emerald-violet wave across the upper sky. |
+| 270 | Event 270 | Starlight crown: a five-point upward arc of pale gold and cyan stars. |
+| 271 | Event 271 | Meteor showerlet: three parallel short silver-gold streaks descending together. |
+| 272 | Event 272 | Zodiac gleam: four connected pale-blue stars forming a drifting zig-zag asterism. |
+| 273 | Event 273 | Sky prism arc: three thin concentric spectral arcs in coral, gold, and cyan. |
+| 274 | Event 274 | Orbiting twins: two bright cyan and gold sparks circling a shared center. |
+| 275 | Event 275 | Aurora plume: a rising fan of pale mint and lavender light rays. |
+| 276 | Event 276 | Comet braid: two intertwined sinusoidal trails behind a bright silver-gold head. |
+| 277 | Event 277 | Starlight diamond: four pulsing stars at the corners of a rotating diamond. |
+| 278 | Event 278 | Celestial compass: a rotating pale-gold crosshairs star with a faint outer ring. |
+| 279 | Event 279 | Nebula ring: a soft tilted ellipse of violet and pale-aqua dust motes. |
+| 280 | Event 280 | Starburst halo: six radial golden-white spikes around a bright core. |
+| 281 | Event 281 | Silver kite: a tilted glowing silver-blue delta kite gliding with a ribbon tail. |
+| 282 | Event 282 | Aurora arch: a high curved ribbon of pale green and cyan light segments. |
+| 283 | Event 283 | Stardust veil: five vertical shimmering threads of lavender-white dust. |
+| 284 | Event 284 | Solar mote: a warm golden orb surrounded by three orbiting ember specks. |
+| 285 | Event 285 | Frost halo: a pale-cyan hexagonal ring of ice-crystal points. |
+| 286 | Event 286 | Meteor arc: a bright silver meteor leaving a curved trail of three fading sparks. |
+| 287 | Event 287 | Sky chime: a horizontal silver bar with three dangling star-pendants. |
+| 288 | Event 288 | Twilight prism: a rotating pale-violet triangle with glowing vertices. |
+| 289 | Event 289 | Starlight plume: a drifting fan of four pale-gold spark trails. |
+| 290 | Event 290 | Aurora spire: a tall tapering column of emerald-cyan shimmer. |
+| 291 | Event 291 | Silver crescent pair: two facing pale-silver crescents drifting together. |
+| 292 | Event 292 | Starlight braid: two crossing sine waves of silver-gold sparks. |
+| 293 | Event 293 | Comet cluster: a tight trio of golden-white shooting streaks flying in formation. |
+| 294 | Event 294 | Starlight pendulum: a swaying silver-cyan star hanging from a faint upper point. |
+| 295 | Event 295 | Celestial ribbon: a twin-layered undulating band of pale blue and gold light. |
+| 296 | Event 296 | Starlit ringlet: a small ring of five twinkling pale-gold stars. |
+| 297 | Event 297 | Comet arrow: a sharp silver-blue arrowhead streak with a bright core. |
+| 298 | Event 298 | Starlight fan: five radiating silver-gold spokes from a drifting star center. |
+| 299 | Event 299 | Aurora crown: a shimmering arc of five emerald, cyan, and violet star points. |
+| 300 | Event 300 | A poised silhouette floats above a bright, rhythmic stairway. |
+| 301 | Event 301 | A moon-whale drifts by, its constellation-like markings glowing along its back. |
+| 302 | Event 302 | A small flotilla of paper lanterns sways beneath a curved golden thread. |
+| 303 | Event 303 | A jewel-blue planet turns slowly inside a broad, luminous ring. |
+| 304 | Event 304 | Three broad aurora ribbons ripple past like translucent silk in the night. |
+| 305 | Event 305 | A brass skyship sails on a bank of cloud, its striped balloon and propeller turning. |
+| 306 | Event 306 | A constellation dragon coils through the sky, leaving tiny stars in its wake. |
+| 307 | Event 307 | A giant moon-jelly pulses through the upper air, with fine, drifting tendrils. |
+| 308 | Event 308 | A wind-up star clock opens its four silver petals and releases bright sparks. |
+| 309 | Event 309 | A tiny observatory rides a crescent moon, its telescope tracking a falling star. |
+| 310 | Event 310 | A rose-gold phoenix unfurls a fan of ember-tipped wings across the sky. |
+<!-- SKY:END -->
 
 ---
 
-## 9. Typography and the clock
+## 9. Battles and ships
 
-- **Digits** (`get_digit_glyph_texture()`, `get_digit_pair_gap()`, `blit_digits()`): each glyph
-  measures its alpha-weighted centre of mass, average sidebearings and a 64-bin vertical edge
-  profile, so single digits are optically centred and pairs are kerned against `"00"`.
-- **Date** (`render_date_surface_with_spacing()`, `resolve_date_font_path()`): uses the system
-  `LC_TIME` locale for weekday and month names where supported. It uses the bundled Chakra Petch
-  Bold for Latin text and PangoCairo/Fontconfig fallback for other scripts. If the locale cannot be
-  rendered, the clock shows `YYYY · MM · DD`. `GLUQLO_DATE_FONT` overrides the font.
-- Previews: `dev/captures/date_font_choices.png`, `date_font_more_options.png`,
-  `date_font_more_options_chakra_bold.png`, `date_font_languages.png` and
-  `date_style_iso_preview.png`.
+Ships are polygon designs (`ship_designs[]`) painted in bands of light and drawn opaque, blended back at
+`SHIP_OPACITY`. Nine weapons (`weapon_specs[]`): pulse, beam, plasma, mass driver, flak, missile, swarm, torpedo and
+rail. Each shot is drawn from its age, so it is stateless.
+
+### Battle flyby (6 scenarios)
+
+| Kind | Scenario |
+| ---: | --- |
+| 0 | Classic head-on pass firing pulse bolts |
+| 1 | Pursuit ambush: a heavy mid-class raider chases two weaving fighters, firing plasma and flak volleys behind them |
+| 2 | Stealth torpedo run: a lone bomber swoops low, fires a glowing torpedo at a distant cruiser, and banks away |
+| 3 | FTL slingshot: a cruiser drops out of hyperspace in a bright flash, fires a broadside at a picket, then accelerates to warp |
+| 4 | Blockade break: a fast runner threads between two hovering gunboats, firing crossfire flak |
+| 5 | Stealth decloak strike: a cloaked corvette shimmers into view behind a frigate, fires a railgun lance and banks away |
+
+### Dogfight (6 scenarios)
+
+| Kind | Scenario |
+| ---: | --- |
+| 0 | Looping chase: one pair, two passes |
+| 1 | Scissors duel: two fighters weave from opposite edges in mirrored sine loops, exchanging fire until one is downed |
+| 2 | Strafing run: an interceptor dives repeatedly on a courier while a defender tries to screen it |
+| 3 | Vertical climb and stall: two fighters pull into steep climbing arcs, stall near the top, and dive back trading shots |
+| 4 | Wingman rescue: a damaged fighter flees a pursuer until a wingman dives in from above, downs the pursuer and escorts the survivor off screen |
+| 5 | Asteroid slalom: two fighters weave among four drifting sky-rocks, exchanging pulse bolts |
+
+### Background battle (5 scenarios)
+
+| Kind | Scenario |
+| ---: | --- |
+| 0 | Furball: two or three pairs fighting at once |
+| 1 | Convoy ambush: two mid-class ships cross the upper sky under fire from darting interceptors with swarm missiles and flak |
+| 2 | Orbital barrage: two distant capital ships hold station on opposite flanks, trading beam and railgun volleys across a fighter screen |
+| 3 | Minefield gauntlet: a blockade runner weaves through drifting proximity mines while fighters give chase |
+| 4 | Carrier launch: a heavy carrier holds station and launches fighters to intercept incoming bombers |
+
+### Fleet battle (6 scenarios)
+
+Fleet battles place ships with `fleet_pose()`, each gun fires on its own schedule (`fleet_fire()`), and the
+losing fleet loses ships one at a time (`fleet_death()`). Kinds 0–5 vary the fleet composition and engagement.
+The six scenarios are not individually written up in the source yet.
 
 ---
 
-## 10. Development
+## 10. Atmosphere, foreground, long scene, world jump, alien weather and screen fade
+
+### Atmosphere (4 kinds)
+
+| Kind | Effect |
+| ---: | --- |
+| 0 | Aurora, drawn by `draw_aurora()` |
+| 1 | Flash scene |
+| 2 | Eclipse scene |
+| 3 | Solar flare scene |
+
+### Foreground (4 kinds)
+
+Drifting particles drawn over the clock cards.
+
+| Kind | Effect |
+| ---: | --- |
+| 0 | Particles drifting down with a sway |
+| 1 | Red particles rising with the drift |
+| 2 | Warm particles falling in a stream |
+| 3 | Not individually described in the source yet |
+
+### Long scene (7 kinds)
+
+| Kind | Scene |
+| ---: | --- |
+| 0 | Hill garden: plants grow up the ridge |
+| 1 | Flood: a rising blue water line across the landscape |
+| 2 | Ember band: a warm fire glow along the middle ridge with flickering sparks |
+| 3 | Dusk bands: a dim blue overlay with six slow horizontal bands |
+| 4 | Lone figure: a figure stands on the landscape against a dark overlay |
+| 5 | Bioluminescent tide: glowing cyan-emerald surf swells up the near ridge with drifting motes |
+| 6 | Not described in the source yet |
+
+### World jump (4 kinds)
+
+Short transitions that cut to another scene and back. The four kinds are implemented in `render_world_jump()`
+and are not individually described in the source yet.
+
+### Alien weather (5 kinds)
+
+Alien particle weather that always falls downward and leans right, so nothing rises or falls sideways. The
+kinds change the streak length and the particle pattern. Kinds 2 and 3 include a planet and a flashing light,
+respectively. The rest are not individually described in the source yet.
+
+### Screen fade (1 kind)
+
+A full-screen fade in and out. Overlays like this force the backdrop to be redrawn once per fade.
+
+---
+
+## 11. Season and weather
+
+- Seasons last 5 minutes each (spring, summer, autumn, winter) and blend over the last 20 seconds.
+- Weather changes every 65 seconds from a table of ten levels, each giving sunshine, rain, snow, clouds, fog,
+  wind, lightning and aurora. Weather levels are blended over 12 seconds.
+- Rain and snow never fall together. A change from one to the other fades the first out before the second fades in.
+- Autumn draws up to 40 leaves at the height of the season. Spring draws up to 36 cherry blossom petals that
+  drift with a sway.
+
+---
+
+## 12. Typography and the clock
+
+- **Digits** (`get_digit_glyph_texture()`, `get_digit_pair_gap()`, `blit_digits()`): each glyph is measured for its
+  alpha-weighted centre of mass, average sidebearings and a 64-bin vertical edge profile. Single digits are
+  optically centred, and pairs are kerned against `"00"`.
+- **Date** (`render_date_surface_with_spacing()`, `resolve_date_font_path()`): uses the system `LC_TIME` locale for
+  weekday and month names where supported. The bundled Chakra Petch Bold is the primary face for Latin text, with
+  PangoCairo and Fontconfig fallback for other scripts. If the locale cannot be rendered, the clock shows
+  `YYYY · MM · DD`. `GLUQLO_DATE_FONT` overrides the font.
+- Previews are in `dev/captures/`: `date_font_choices.png`, `date_font_more_options.png`,
+  `date_font_more_options_chakra_bold.png`, `date_font_languages.png` and `date_style_iso_preview.png`.
+
+---
+
+## 13. Development
 
 ### Adding an event
 
-- **Sky or hill event:** write the function above the `NEW_SKY_EVENTS_ABOVE` or `NEW_HILL_EVENTS_ABOVE`
-  marker, add it to the table above `NEW_SKY_KINDS_ABOVE` or `NEW_HILL_KINDS_ABOVE`, and bump
-  `RARE_SKY_KINDS` or `HILL_EVENT_KINDS`. A `static_assert` fails the build if they disagree.
-- **Scheduled effect:** write `render_xxx()` starting with `effect_window()`, add an `EffectSpec`
-  in `scene_core.c`, add it to `effect_table[]`, and call the renderer from `backdrop.c`.
-- **Gallery kind:** append it at the end of its band so existing kinds keep their numbers, then
-  update the count constant and the `static_assert`.
+- **Rare sky or hill event:** write the function above the `NEW_SKY_EVENTS_ABOVE` or `NEW_HILL_EVENTS_ABOVE`
+  marker, add it to the table above `NEW_SKY_KINDS_ABOVE` or `NEW_HILL_KINDS_ABOVE`, and bump `RARE_SKY_KINDS`
+  or `HILL_EVENT_KINDS`. A `static_assert` fails the build if they disagree. Give the function a comment directly
+  above it; the catalogue uses that comment as the description.
+- **Scheduled effect:** write `render_xxx()` starting with `effect_window()`, add an `EffectSpec` in
+  `scene_core.c`, add it to `effect_table[]`, and call the renderer from `backdrop.c`.
+- **Gallery kind:** append it at the end of its band so existing kinds keep their numbers, then update the count
+  constant and the `static_assert`.
 
 ### Harnesses
 
-All of these draw offscreen, so kinds can be judged without the clock cards in the way. They need
-the Xvfb virtual display (`DISPLAY=:90`).
+All of these draw offscreen, so kinds can be judged without the clock cards in the way. They need the Xvfb
+virtual display (`DISPLAY=:90`).
 
-- `dev/tools/check_event.sh sky|hill KIND [seconds]`: runs one kind on the virtual display and saves a screenshot.
-- `dev/tools/draw_sky.sh FIRST LAST`: draws rare-sky kinds mid-screen at full size.
+- `dev/tools/check_event.sh sky|hill KIND [seconds]`: one kind on the virtual display, with a screenshot.
+- `dev/tools/draw_sky.sh FIRST LAST`: rare-sky kinds mid-screen at full size.
 - `dev/tools/batch_sheet.sh`: contact sheet for a range of hill kinds.
-- `dev/tools/draw_life.sh FIRST LAST`: Life kinds, with a labelled contact sheet.
+- `dev/tools/draw_life.sh FIRST LAST`: Life kinds, with a contact sheet.
 - `dev/tools/draw_fractal.sh FIRST LAST`: fractal-gallery kinds, with a contact sheet.
+- `dev/tools/draw_lineart.sh FIRST LAST`: line-art gallery kinds, with a contact sheet.
 - `dev/tools/life_check.py`: simulates a Life pattern and reports its period and population.
+- `dev/tools/gen_catalogue.py`: regenerates the catalogue tables in this document (`--check` to test).
 
-Screenshots: `xwd -root` on `DISPLAY=:90`, cropped to the 1024×768 window at (128, 16), then converted
+Screenshots are taken with `xwd -root` on `DISPLAY=:90`, cropped to the 1024×768 window at (128, 16), and converted
 with Pillow. ImageMagick is not installed on this machine.
 
-Check that a binary is fresh before judging a change: a stale binary once made a change look like it
-had no effect.
-
-### Tests of the schedule
-
-`effect_window()` can be called directly. A harness linked against `gluqlo.o` (with its `main`
-renamed) can count runs over a range of scene time. This is how the stair walk slot was checked.
+Check that a binary is fresh before judging a change. A stale binary once made a change look as if it had no effect.
 
 ---
 
-## 11. Build, release and repository workflow
+## 14. Build, release and repository workflow
 
-### Branches and remote
+### Branches
 
-- Work happens on `l-space`, the repository's default branch on GitHub. `master` is upstream's
-  branch and is not used for releases.
+- Work happens on `l-space`, the repository's default branch on GitHub. `master` is upstream's branch and is not
+  used for releases.
 - `release-linux-windows` was a temporary branch. It was merged into `l-space` and deleted.
 
 ### Pushing
 
 - Push code changes to `origin l-space` after checking the build with `make`.
-- Add `[skip ci]` to commit messages for code pushes, so no build starts.
-- Do not push tags (`v*`) or start release builds unless a release has been requested.
+- Add `[skip ci]` to the commit message of code pushes, so no build starts.
+- Do not push tags (`v*`) or start release builds unless a release is requested.
 
 ### The release workflow
 
@@ -295,88 +1172,87 @@ renamed) can count runs over a range of scene time. This is how the stair walk s
 | Package | Runner | Status |
 | --- | --- | --- |
 | `linux-x86_64` | ubuntu-24.04 | Builds |
-| `steamdeck-x86_64` | ubuntu-22.04 | Builds (older glibc) |
+| `steamdeck-x86_64` | ubuntu-22.04 | Builds (older glibc baseline) |
 | `windows-x86_64` | windows-latest, MSYS2 UCRT64 | Builds |
-| `macos-x86_64` | macos-15-intel | Has failed: Homebrew can no longer build some dependencies for Intel macOS. The release job tolerates it. |
+| `macos-x86_64` | macos-15-intel | Has failed: Homebrew can no longer build some dependencies for Intel macOS. The release job tolerates the failure. |
 | `macos-arm64` | macos-15 | Not yet confirmed to pass |
 
 - **Triggers:** manual start only (`workflow_dispatch`). Pushes and tags do not start a build.
-- **Release job:** runs when Linux and Windows succeed, even if a macOS job fails. It copies whichever
-  archives exist to `downloads/<ref>/` on `l-space`, and creates a GitHub release when the ref is a tag.
+- **Release job:** runs when Linux and Windows succeed, even if a macOS job fails. It copies the archives that exist
+  to `downloads/<ref>/` on `l-space`, and creates a GitHub release when the ref is a tag.
 - **Making a release:** push the tag yourself, then start the workflow on it:
 
       gh workflow run release.yml -R tire-regroover/gluqlo --ref vX.Y.Z
 
-  or use **Run workflow** on the Actions page and pick the tag.
+  or use **Run workflow** on the Actions page and choose the tag.
 
 ### Local Linux package
 
-`dev/build/build_linux.sh` builds and packages the Linux archive locally, with a launcher script
-in place of `patchelf`. `dev/build/build_all.sh` runs it and lists the packages that need CI.
-Notes are in `dev/build/README.md`.
+`dev/build/build_linux.sh` builds and packages the Linux archive locally, using a launcher script in place of
+`patchelf`. `dev/build/build_all.sh` runs it and lists the packages that need CI. Notes are in
+`dev/build/README.md`.
 
 ---
 
-## 12. Change history
+## 15. Change history
 
-Newest first. Earlier work is described by topic, since the session log did not keep dates.
+Newest first. Earlier work is grouped by topic, because the session log did not keep dates.
 
 ### 2026-12-15
 
-- **Line-art additions.** Four demoscene line-art kinds (82-85) were appended: a spiral galaxy,
-  concentric wobble rings, a constellation web and a hexagon tunnel. `draw_lineart.sh` was added.
-- **Fractal additions.** Ten fractal kinds (demoscene 72-81) were appended. Six went in first; four more
-  (dragon Julia, Lissajous morphing Julia, Mandelbar cubic and dendrite Julia) followed once the
-  earlier candidates were checked on screen. Earlier candidates
-  (sine, exponential and their Julia sets) were removed for being empty or chunky. The rabbit and spiral
-  Julia sets are distinct but related to existing kinds. `draw_fractal.sh` was added.
-- **Life seeds.** Five seeds were added (kinds 22-26 of the Life gallery, after the two Gosper guns:
-  Pentadecathlon, spaceship, R-pentomino, Acorn, Pulsar), checked with `life_check.py`. Diehard, Toad,
-  Beacon and Glider were dropped. Seeds were scaled up and lifted toward white. `draw_life.sh` was added.
-- **Stair walker timing.** `stair_walk` was added as a timed effect: one run per 27.5-minute slot,
-  priority 0. The hill event's own walker now pauses on the top step for about one second after its
-  4-second fade-in.
+- **Documentation.** The earlier two-file documentation was replaced by this single guide. The guide was then
+  extended into a full reference covering every effect, with the rare-sky and hill-event catalogues generated from
+  the source by `dev/tools/gen_catalogue.py`.
+- **Demoscene line-art.** Four kinds added (82–85): spiral galaxy, concentric wobble rings, constellation web,
+  hexagon tunnel.
+- **Demoscene fractals.** Ten kinds in total (72–81): Multibrot power 5, Lambda, Newton basins for z⁵ − 1, rabbit
+  Julia, spiral Julia, power-5 Julia, dragon Julia, Lissajous morphing Julia, Mandelbar cubic, dendrite Julia.
+  Four tried candidates (sine, exponential and their Julia sets) were removed for being empty or chunky.
+- **Life seeds.** Five seeds added (kinds 22–26 of the gallery, after the two Gosper guns): Pentadecathlon,
+  spaceship, R-pentomino, Acorn, Pulsar. Diehard, Toad, Beacon and Glider were dropped. Seeds are scaled up and
+  lifted toward white.
+- **Stair walker timing.** `stair_walk` added: one run per 27.5-minute slot, priority 0. The walker now pauses on
+  the top step for about a second after its 4-second fade-in.
 - **Cane.** The cane shaft was lengthened to 3 units.
 - **Autumn and spring.** Autumn leaves went from 16 to 40. Cherry blossoms were added (36 petals).
-- **Releases.** The release workflow became manual-only. macOS jobs were enabled, and the release job
-  tolerates a macOS failure. `v1.0.0` was released and then deleted (its target was `master`). `v1.1.0`
-  was tagged on `a8d2c04`, and its build was still running when this was written.
+- **Releases.** The release workflow became manual-only. macOS jobs were enabled, and the release job tolerates
+  a macOS failure. `v1.0.0` was released and then deleted (its target was `master`). `v1.1.0` was tagged on
+  `a8d2c04`; its build was still running when this was written.
 - **Default branch.** Changed to `l-space` on GitHub.
-- **Documentation.** `CHANGES.md` and `NOTES.md` were merged into this file.
 
 ### 2026-12-14 and earlier (summarised)
 
-- **Hill event 300 (stair walker).** The walker was built up over many iterations: stick figure to a
-  solid silhouette, hats and then a 20-design hat set, hands from fists to angular blades, black desert
-  boots, a neck and collar with a yoke, a raised head, a longer coat, a flattened chest corner, the
-  sun from a splatter field to a steady halo and rays, and stairs from one shade to a per-occurrence
-  colour (orange, mustard, blue or green, never pink). A NaN in the hat dome that drew a black streak was
-  fixed.
-- **Demoscene.** Grew from 32 kinds to 72, with a fractal gallery (kinds 32-51), a line-art gallery
-  (52-71) and the new fractal additions (72-77).
-- **Conway / Life.** Grew from 20 rule kinds to 22, with two gun seeds.
-- **Rare sky and hill events.** Rare sky reached 311 kinds and hill events 311, including 10 new rare-sky
-  events (kinds 301-310) and 10 new hill events.
-- **Clock and date.** Chakra Petch Bold was selected; locale-aware date text and multilingual font
-  fallback were added; the optional card shadow was tried and removed.
-- **Ships and weapons.** Polygon ship designs, nine weapons and the fleet, dogfight and flyby battles.
-- **Weather and season.** Season and weather schedule, rain and snow that never overlap, and alien
-  weather that always falls down.
-- **Effect scheduling.** Groups, priorities, accept predicates and the `-effect` and `-seed` options.
+- **Hill event 300 (stair walker).** Built up over many iterations: from a stick figure to a solid silhouette,
+  a 20-design hat set, hands from fists to angular blades, black desert boots, a neck and collar with a yoke, a
+  raised head, a longer coat, a flattened chest corner, a sun from a splatter field to a steady halo and rays,
+  and stairs from one shade to a per-occurrence colour (never pink). A NaN in the hat dome that drew a black streak
+  was fixed.
+- **Demoscene.** Grew from 32 kinds to 72, with a fractal gallery (32–51) and a line-art gallery (52–71).
+- **Conway's Life.** Grew from 20 rule kinds to 22, with two gun seeds.
+- **Rare sky and hill events.** Rare sky reached 311 kinds and hill events 311, including 10 new rare-sky events
+  (301–310) and 10 new hill events.
+- **Clock and date.** Chakra Petch Bold was chosen. Locale-aware date text and multilingual font fallback were added.
+  An optional card shadow was tried and removed.
+- **Ships and weapons.** Polygon ship designs, nine weapons, and the fleet, dogfight and flyby battles.
+- **Weather and season.** The season and weather schedule, rain and snow that never overlap, and alien weather that
+  always falls down.
+- **Effect scheduling.** Groups, priorities, accept predicates, and the `-effect` and `-seed` options.
 
 ---
 
-## 13. Known issues and open items
+## 16. Known issues and open items
 
-- The bodies of the moved `sky_event_NN()`, `render_world_jump()` and `render_long_scene()` keep the
-  extra indentation they had when they were branches of one large function.
-- Performance: every 100 ms frame redraws all dynamic layers with SDL_gfx. `GLUQLO_PROFILE=1` logs slow
-  frames.
+- The bodies of the moved `sky_event_NN()`, `render_world_jump()` and `render_long_scene()` keep the extra
+  indentation they had when they were branches of one large function.
+- Performance: every 100 ms frame redraws all dynamic layers with SDL_gfx. `GLUQLO_PROFILE=1` logs slow frames.
 - `long_scene` can still run alongside rare sky events and battles, because they are in different groups.
-- The stair walker's real hourly rate is unmeasured, because blocking by higher-priority effects is not
-  included in the estimate.
-- The macOS Intel build fails in the Homebrew dependency step and is tolerated by the release job. The
-  arm64 build has not yet been confirmed.
+- The stair walker's real hourly rate is unmeasured, because blocking by higher-priority effects is not included
+  in the estimate.
+- Some catalogue entries have no description in the source yet. They are marked in the generated tables.
+- Several small effects (world jump, alien weather kinds, long scene kind 6, fleet battle scenarios) are described
+  only briefly here, because their kinds are not individually commented in the source.
+- The macOS Intel build fails in the Homebrew dependency step and is tolerated by the release job. The arm64
+  build has not yet been confirmed.
 - Everything has been checked on a virtual display (Xvfb) and offscreen only, not on a real screen.
 - Life seeds and fractal additions have been checked as still frames, not over a full run.
-- `preview.png` is an earlier typography capture with the English date text and `DejaVu Sans Bold`.
+- `preview.png` is an earlier typography capture showing the English date text and `DejaVu Sans Bold`.

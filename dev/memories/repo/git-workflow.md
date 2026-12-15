@@ -8,5 +8,7 @@
 
 - Keep `GLUQLO.md` accurate: update its sections and add a dated entry to its change history for every change, and check it against the code.
 
+- After adding or changing any sky or hill event, run `python3 dev/tools/gen_catalogue.py` so the tables in `GLUQLO.md` stay current.
+
 ## Workspace Conventions
 - Keep `/memories/` notes and any outside-of-workspace working files mirrored/stored inside `dev/memories/` (and `dev/`) in the workspace.
