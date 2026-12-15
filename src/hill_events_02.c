@@ -5069,14 +5069,6 @@ static void bass_poly(const BassFrame *f, RenderTarget *surface, const double pt
   }
 }
 
-// Rotate (x, y) about (cx, cy) by `rad`.
-static void bass_rot(double *x, double *y, double cx, double cy, double rad) {
-  double dx = *x - cx, dy = *y - cy;
-  double c = cos(rad), s = sin(rad);
-  *x = cx + dx * c - dy * s;
-  *y = cy + dx * s + dy * c;
-}
-
 // Angular hand at the wrist: flat sides, a squared-off end and a thumb corner. No fingers.
 static void bass_hand(const BassFrame *f, RenderTarget *surface, const double wrist[2],
                       const double elbow[2], Uint8 a) {
@@ -5416,22 +5408,21 @@ static void hill_bass_session(const HillEvent *event) {
   double sun_x = bass_px_x(&stairs, 2.5 + 9.0 * sun_p), sun_y = bass_px_y(&stairs, 6.0 - 4.0 * sun_p);
   double sun_r = 2.3 * u;
 
-  // Glow: three soft discs that breathe in and out, outermost first, so the centre is brightest.
-  double breathe = 0.5 + 0.5 * sin(2.0 * SCENE_PI * event->progress * 6.0);
-  double glow_k = 1.0 + 0.08 * breathe;
-  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * 2.1 * glow_k), 246, 200, 120,
-                   weapon_alpha((40.0 + 30.0 * breathe) * event->fade));
-  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * 1.65 * glow_k), 246, 200, 120,
-                   weapon_alpha((70.0 + 40.0 * breathe) * event->fade));
-  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * 1.3 * glow_k), 250, 220, 150,
-                   weapon_alpha((110.0 + 50.0 * breathe) * event->fade));
+  // Glow: a steady, wide halo of six concentric discs, outermost first, brightest at the centre.
+  static const double glow_scale[6] = {3.2, 2.7, 2.25, 1.85, 1.5, 1.28};
+  static const Uint8 glow_rgb[6][3] = {{246, 200, 120}, {246, 200, 120}, {246, 205, 130},
+                                       {250, 215, 140}, {252, 228, 165}, {255, 240, 200}};
+  static const double glow_alpha[6] = {20.0, 28.0, 38.0, 54.0, 74.0, 98.0};
+  for (int k = 0; k < 6; k++) {
+    filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * glow_scale[k]), glow_rgb[k][0],
+                     glow_rgb[k][1], glow_rgb[k][2], weapon_alpha(glow_alpha[k] * event->fade));
+  }
 
-  // Long, fast rays: 32 thin spikes that flicker in brightness, drawn behind the main rays.
+  // Long rays: 32 spikes of steady length, alternating long and short, turning slowly.
   for (int j = 0; j < 32; j++) {
     double ang = 2.0 * SCENE_PI * j / 32.0 + event->progress * 2.0 * SCENE_PI * 0.7;
-    double flick = 0.5 + 0.5 * sin(2.0 * SCENE_PI * event->progress * 10.0 + j * 1.9);
-    double tip = sun_r * (2.6 + 1.6 * flick);
-    Uint8 spike_a = weapon_alpha((60.0 + 120.0 * flick) * event->fade);
+    double tip = sun_r * ((j % 2 == 0) ? 4.0 : 3.1);
+    Uint8 spike_a = weapon_alpha(130.0 * event->fade);
     filledTrigonRGBA(surface, (int)(sun_x + sun_r * 1.2 * cos(ang - 0.03)),
                      (int)(sun_y - sun_r * 1.2 * sin(ang - 0.03)),
                      (int)(sun_x + sun_r * 1.2 * cos(ang + 0.03)),
@@ -5442,11 +5433,9 @@ static void hill_bass_session(const HillEvent *event) {
   // Sparkle ring: bright points that orbit the sun and twinkle.
   for (int j = 0; j < 12; j++) {
     double ang = 2.0 * SCENE_PI * j / 12.0 - event->progress * 2.0 * SCENE_PI * 0.4;
-    double orbit = sun_r * (2.2 + 0.5 * sin(event->progress * 2.0 * SCENE_PI * 3.0 + j));
-    double tw = 0.5 + 0.5 * sin(2.0 * SCENE_PI * event->progress * 14.0 + j * 2.3);
+    double orbit = sun_r * 2.3;
     filledCircleRGBA(surface, (int)(sun_x + orbit * cos(ang)), (int)(sun_y - orbit * sin(ang)),
-                     (int)(0.12 * u + 0.1 * u * tw), 255, 245, 210,
-                     weapon_alpha((90.0 + 165.0 * tw) * event->fade));
+                     (int)(0.16 * u), 255, 245, 210, weapon_alpha(200.0 * event->fade));
   }
 
   // Radiating rays: 16 evenly spaced wedges. Each ray's tip travels outward from the sun and
@@ -5485,16 +5474,28 @@ static void hill_bass_session(const HillEvent *event) {
                      (int)(0.14 * u), 214, 52, 40, weapon_alpha(230.0 * event->fade));
   }
 
-  // Solid disc and a small highlight.
-  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)sun_r, 214, 52, 40, stair_a);
+  // Bright rim just outside the disc, then the disc itself shaded from a dark red edge to a
+  // warm centre, with a small highlight.
+  circleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * 1.08), 255, 230, 160,
+             weapon_alpha(210.0 * event->fade));
+  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)sun_r, 170, 30, 28, stair_a);
+  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * 0.8), 214, 52, 40, stair_a);
+  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * 0.5), 240, 90, 70, stair_a);
   filledCircleRGBA(surface, (int)(sun_x - 0.35 * sun_r), (int)(sun_y - 0.35 * sun_r),
-                   (int)(0.45 * sun_r), 240, 110, 90, weapon_alpha(160.0 * event->fade));
+                   (int)(0.4 * sun_r), 255, 170, 150, weapon_alpha(170.0 * event->fade));
 
   // Stepped mustard blocks with a red stripe under each tread. The whole flight shares one shade
   // that pulses over time, so the staircase reads as a single lit surface rather than strips.
   // Shade follows the sun's descent: bright mustard while it is high, deeper amber as it sets.
+  // The stair colour is picked once per occurrence from warm and pop colours that stand apart from
+  // the blue, green and grey landscape. It darkens as the sun sets.
+  static const Uint8 stair_palette[6][3] = {{242, 184, 40}, {245, 130, 40}, {214, 64, 160},
+                                            {240, 150, 190}, {250, 215, 90}, {196, 150, 235}};
+  const Uint8 *stair_base = stair_palette[(int)(hill_random(event, 510, 13) * 6) % 6];
   double lit = 1.0 - 0.8 * sun_p;
-  Uint8 sr = (Uint8)(200 + 55 * lit), sg = (Uint8)(110 + 80 * lit), sb = (Uint8)(30 + 30 * lit);
+  double shade = 0.55 + 0.45 * lit;
+  Uint8 sr = (Uint8)(stair_base[0] * shade), sg = (Uint8)(stair_base[1] * shade),
+        sb = (Uint8)(stair_base[2] * shade);
   for (int t = 0; t < n_steps; t++) {
     double x0 = t * BASS_RUN, x1 = x0 + BASS_RUN, top = -t * BASS_RISE;
     const double block[4][2] = {{x0, top}, {x1, top}, {x1, floor_y}, {x0, floor_y}};
@@ -6232,6 +6233,16 @@ void render_hill_event(RenderTarget *surface, Uint32 ticks, int scale) {
   event.progress = window.progress;
   event.fade = window.fade;
   event.direction = (window.seed >> 6) & 1 ? 1 : -1;
-  int kind = effect_kind(&EFFECT_HILL_EVENT, (window.seed >> 10) % HILL_EVENT_KINDS);
+  // Kind 300 (the stair walker) is three times as likely as each other hill kind.
+  const int kinds_total = HILL_EVENT_KINDS + 2;  // 300 has weight 3, the rest weight 1
+  int pick = (int)((window.seed >> 10) % (Uint32)kinds_total);
+  int kind;
+  if (pick < 3) {
+    kind = 300;
+  } else {
+    int other = pick - 3;  // 0 .. HILL_EVENT_KINDS-2, every kind except 300
+    kind = other < 300 ? other : other + 1;
+  }
+  kind = effect_kind(&EFFECT_HILL_EVENT, kind);
   hill_event_kinds[kind](&event);
 }
