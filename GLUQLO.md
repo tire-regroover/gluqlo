@@ -20,7 +20,7 @@ generated and always reflects the built program.
 4. [Effect catalogue and scheduling](#4-effect-catalogue-and-scheduling)
 <!-- COUNTS:START -->
 5. [Demoscene (56 kinds) and fractals (56 kinds)](#5-demoscene)
-6. [Conway's Game of Life (39 kinds)](#6-conways-game-of-life)
+6. [Conway's Game of Life (45 kinds)](#6-conways-game-of-life)
 <!-- COUNTS:END -->
 7. [Hill events and the stair walker](#7-hill-events-and-the-stair-walker)
 8. [Rare sky events](#8-rare-sky-events)
@@ -186,7 +186,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `atmosphere` | 4 |
 | `demoscene` | 56 |
 | `fractal` | 56 |
-| `life` | 39 |
+| `life` | 45 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
@@ -354,16 +354,16 @@ Escape-time fractals drawn as a block grid with palette cycling. The fractal eff
 
 ## 6. Conway's Game of Life
 <!-- SEC6:START -->
-_Life: 39 kinds (0–38)._
+_Life: 45 kinds (0–44)._
 <!-- SEC6:END -->
 
 [Back to contents](#contents)
 
 *Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 5](#5-demoscene) · [section 13](#13-development)
 
-Life kinds are numbered in four bands. Kinds 0–19 are rule variations: a seeded grid evolves every 170 ms under a
+Life kinds are numbered in five bands. Kinds 0–19 are rule variations: a seeded grid evolves every 170 ms under a
 Birth/Survive rule. Kinds 20–26 are seed patterns that run under Conway's rules with their own generation
-interval. Kinds 27–36 are further rule variations, appended so earlier kind numbers stay stable. Kinds 37–38 are famous seeds, appended after them.
+interval. Kinds 27–36 are further rule variations, appended so earlier kind numbers stay stable. Kinds 37–38 are famous seeds, and kinds 39–44 are seeds of the B2/S (Seeds) rule. Each band is appended after the last, so earlier kind numbers stay stable.
 
 ### Rule variations, first set
 <!-- BAND_RULE1:START -->
@@ -451,6 +451,26 @@ _Kinds 37–38._
 Both patterns come from [lifeworldjs](https://github.com/destbreso/lifeworldjs), where they are written
 inline as RLE in `test/rle.test.ts` (the repo's fixture files are too large to use). Each was simulated on a torus with `dev/tools/life_check.py` for 400 generations, and neither dies out.
 They are drawn with the same seed code as kinds 20–26, under Conway's rules.
+
+### Seeds of the B2/S rule (kinds 39–44)
+<!-- BAND_B2S:START -->
+_Kinds 39–44._
+<!-- BAND_B2S:END -->
+
+These run under the B2/S (Seeds) rule, not Conway's: a dead cell with exactly two live neighbours is born,
+and no live cell survives. Each was taken from Jason Summers' Seeds collection (`b2s.zip` at
+entropymine.com/jason/life/alt/) and simulated under its own rule with `dev/tools/b2s_check.py`. Patterns
+that exploded into thousands of cells under B2/S, or that were wider than the 140-cell limit for seeds, were
+left out.
+
+| Kind | Seed | Size | Behaviour |
+| ---: | --- | --- | --- |
+| 39 | Eaters | 33 × 63, 84 cells | Period 4. |
+| 40 | Period-6 oscillator | 16 × 15, 38 cells | Period 6. |
+| 41 | Period-4 oscillator | 108 × 98, 513 cells | Period 4. |
+| 42 | Quasi-steady pattern c2p002 | 91 × 109, 832 cells | Not periodic within 240 generations; its population stays between 832 and 860. |
+| 43 | Quasi-steady pattern c4d | 83 × 82, 348 cells | Not periodic within 240 generations; its population stays between 348 and 364. |
+| 44 | Long-period pattern c1p001 | 23 × 3, 12 cells | Period 63. |
 
 ---
 

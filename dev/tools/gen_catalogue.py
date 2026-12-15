@@ -225,11 +225,11 @@ def section_block(key):
 
 
 BAND_KEYS = ["BAND_CLASSIC", "BAND_LINEART", "BAND_FRACTAL", "BAND_RULE1",
-             "BAND_SEED", "BAND_RULE2", "BAND_FAMOUS"]
+             "BAND_SEED", "BAND_RULE2", "BAND_FAMOUS", "BAND_B2S"]
 
 
 KIND_CONSTANTS = ["LIFE_RULE_KIND_COUNT", "LIFE_SEED_KIND_COUNT", "LIFE_EXTRA_RULE_KIND_COUNT",
-                  "LIFE_LATE_SEED_KIND_COUNT", "CLASSIC_DEMOSCENE_KINDS"]
+                  "LIFE_LATE_SEED_KIND_COUNT", "LIFE_B2S_SEED_KIND_COUNT", "CLASSIC_DEMOSCENE_KINDS"]
 
 
 def constants():
@@ -254,9 +254,10 @@ def band_ranges(totals):
     c = constants()
     rule, seed = c["LIFE_RULE_KIND_COUNT"], c["LIFE_SEED_KIND_COUNT"]
     extra, late = c["LIFE_EXTRA_RULE_KIND_COUNT"], c["LIFE_LATE_SEED_KIND_COUNT"]
+    b2s = c["LIFE_B2S_SEED_KIND_COUNT"]
     classic = c["CLASSIC_DEMOSCENE_KINDS"]
     demo, fractal, life = totals["demoscene"], totals["fractal"], totals["life"]
-    if life != rule + seed + extra + late:
+    if life != rule + seed + extra + late + b2s:
         raise SystemExit("Life bands do not add up to the build's Life total; check the kind constants")
     return {
         "BAND_CLASSIC": (0, classic - 1),
@@ -265,7 +266,8 @@ def band_ranges(totals):
         "BAND_RULE1": (0, rule - 1),
         "BAND_SEED": (rule, rule + seed - 1),
         "BAND_RULE2": (rule + seed, rule + seed + extra - 1),
-        "BAND_FAMOUS": (rule + seed + extra, life - 1),
+        "BAND_FAMOUS": (rule + seed + extra, rule + seed + extra + late - 1),
+        "BAND_B2S": (rule + seed + extra + late, life - 1),
     }
 
 
