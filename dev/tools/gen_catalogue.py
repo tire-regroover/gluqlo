@@ -3,6 +3,7 @@
 
 Three blocks in GLUQLO.md are rewritten between their markers:
   CATALOGUE  live effect counts, from `./gluqlo -effect list`
+  COUNTS     kind totals in the guide's contents list and in README.md's feature bullets
   SKY        rare-sky kinds, from sky_event_kinds[] in src/sky_events_02.c
   HILL       hill-event kinds, from hill_event_kinds[] in src/hill_events_02.c
 
@@ -180,11 +181,39 @@ def effect_counts():
     return "\n".join(rows)
 
 
+def live_totals():
+    """Total kinds per effect, as the build reports them: {name: count}."""
+    exe = os.path.join(ROOT, "gluqlo")
+    try:
+        out = subprocess.run([exe, "-effect", "list"], capture_output=True, text=True,
+                             timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    totals = {}
+    for line in out.strip().split("\n"):
+        m = re.match(r"(\S+)(?: \(kinds 0-(\d+)\))?$", line.strip())
+        if m:
+            totals[m.group(1)] = 1 if m.group(2) is None else int(m.group(2)) + 1
+    return totals
+
+
+def counts_block():
+    """Overview-list counts, written from the build so they cannot drift."""
+    totals = live_totals()
+    if totals is None:
+        return "_Build `gluqlo` first; these counts come from its `-effect list` output._"
+    lines = [
+        f"5. [Demoscene ({totals['demoscene']} kinds) and fractals ({totals['fractal']} kinds)](#5-demoscene-56-kinds)",
+        f"6. [Conway's Game of Life ({totals['life']} kinds)](#6-conways-game-of-life-39-kinds)",
+    ]
+    return "\n".join(lines)
+
+
 def blocks():
     texts = read_sources()
     sky, n_sky = sky_block(texts)
     hill, n_hill = hill_block(texts)
-    return {"CATALOGUE": effect_counts(), "SKY": sky, "HILL": hill}, n_sky, n_hill
+    return {"CATALOGUE": effect_counts(), "COUNTS": counts_block(), "SKY": sky, "HILL": hill}, n_sky, n_hill
 
 
 def splice(doc, name, body):
@@ -196,6 +225,17 @@ def splice(doc, name, body):
     return doc[:s] + "\n" + body + "\n" + doc[e:]
 
 
+def readme_counts_block():
+    totals = live_totals()
+    if totals is None:
+        return None
+    return "\n".join([
+        f"- Demoscene effects: {totals['demoscene']} kinds, including classic effects and a line-art gallery.",
+        f"- Fractals: {totals['fractal']} kinds (Julia sets, Mandelbrot variants, Newton basins), scheduled as their own effect.",
+        f"- Conway's Game of Life: {totals['life']} kinds, including the Gosper guns, the famous Sir Robin knightship and Snark reflector, and seeds such as Pentadecathlon, a spaceship, Acorn and Pulsar.",
+    ])
+
+
 def main():
     bodies, n_sky, n_hill = blocks()
     with open(DOC, encoding="utf-8") as f:
@@ -203,13 +243,20 @@ def main():
     new = doc
     for name, body in bodies.items():
         new = splice(new, name, body)
+    readme = os.path.join(ROOT, "README.md")
+    with open(readme, encoding="utf-8") as f:
+        readme_text = f.read()
+    readme_body = readme_counts_block()
+    new_readme = splice(readme_text, "COUNTS", readme_body) if readme_body is not None else readme_text
     if "--check" in sys.argv:
-        ok = new == doc
+        ok = new == doc and new_readme == readme_text
         print("up to date" if ok else "OUT OF DATE")
         sys.exit(0 if ok else 1)
     with open(DOC, "w", encoding="utf-8") as f:
         f.write(new)
-    print(f"rare sky: {n_sky} entries (+23 classic); hill: {n_hill} kinds; GLUQLO.md updated")
+    with open(readme, "w", encoding="utf-8") as f:
+        f.write(new_readme)
+    print(f"rare sky: {n_sky} entries (+23 classic); hill: {n_hill} kinds; GLUQLO.md and README.md updated")
 
 
 if __name__ == "__main__":

@@ -18,8 +18,10 @@ generated and always reflects the built program.
 2. [Building, installing and running](#2-building-installing-and-running)
 3. [How it works](#3-how-it-works)
 4. [Effect catalogue and scheduling](#4-effect-catalogue-and-scheduling)
+<!-- COUNTS:START -->
 5. [Demoscene (56 kinds) and fractals (56 kinds)](#5-demoscene-56-kinds)
 6. [Conway's Game of Life (39 kinds)](#6-conways-game-of-life-39-kinds)
+<!-- COUNTS:END -->
 7. [Hill events and the stair walker](#7-hill-events-and-the-stair-walker)
 8. [Rare sky events](#8-rare-sky-events)
 9. [Battles and ships](#9-battles-and-ships)
@@ -1270,7 +1272,7 @@ virtual display (`DISPLAY=:90`).
 - `dev/tools/draw_fractal.sh FIRST LAST`: fractal-gallery kinds, with a contact sheet.
 - `dev/tools/draw_lineart.sh FIRST LAST`: line-art gallery kinds, with a contact sheet.
 - `dev/tools/life_check.py`: simulates a Life pattern and reports its period and population.
-- `dev/tools/gen_catalogue.py`: regenerates the catalogue tables in this document (`--check` to test).
+- `dev/tools/gen_catalogue.py`: regenerates the generated blocks in this document (`CATALOGUE`, `COUNTS`, `SKY`, `HILL`) and the `COUNTS` block in `README.md`, all from the build's `-effect list` output and the sources. `--check` fails when any of them is out of date, so a count changed in the code cannot drift from the docs.
 
 Screenshots are taken with `xwd -root` on `DISPLAY=:90`, cropped to the 1024×768 window at (128, 16), and converted
 with Pillow. ImageMagick is not installed on this machine.
@@ -1365,6 +1367,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   They now tile the full width.
 - **Descriptions.** Every demoscene kind (32–85), and the foreground and long-scene placeholders, now has a
   description. The demoscene 32–51 entry was renamed to Orbit-trap Julia set, since it is a Julia set.
+- **Generated counts.** The contents-list totals and the README feature bullets now come from `./gluqlo -effect list` through `gen_catalogue.py` (`COUNTS` blocks). Their numbers can't be hand-edited out of step.
 - **Kind-count constants.** The demoscene split is named: `CLASSIC_DEMOSCENE_KINDS` and
   `DEMOSCENE_GALLERY_KIND_COUNT` replace the literal 32, 24 and 56. The generated counts did not change.
 - **Famous seeds.** Sir Robin (kind 37) and Snark (kind 38) added from the lifeworldjs repository, as a
