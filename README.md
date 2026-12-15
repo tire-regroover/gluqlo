@@ -14,7 +14,7 @@ It is not affiliated with, or endorsed by, the upstream project.
 
 
 - A landscape behind the cards that changes with the seasons, the weather and the time of day.
-- A stair walker on a hill that walks down a stairway, from a timed schedule of about one run every 23 minutes on average, plus the regular hill events.
+- A stair walker on a hill that walks down a stairway, on a timed schedule of about one run every 23 minutes, plus the regular hill events.
 <!-- COUNTS:START -->
 - Demoscene effects: 56 kinds, including classic effects and a line-art gallery.
 - Fractals: 56 kinds (Julia sets, Mandelbrot variants, Newton basins), scheduled as their own effect.
@@ -22,7 +22,7 @@ It is not affiliated with, or endorsed by, the upstream project.
 <!-- COUNTS:END -->
 - Rare sky events, hill events, battles, autumn leaves and cherry blossoms.
 
-Everything is documented in `GLUQLO.md`: how it works, every effect, the release process and the change history.
+The full documentation is in `GLUQLO.md`: how it works, every effect, the release process and the change history.
 
 ## Requirements
 
@@ -72,10 +72,10 @@ see [this page](http://www.howtogeek.com/114027/how-to-add-screensavers-to-ubunt
 
     gluqlo -root \n\
 
-With Wayland, XScreenSaver is still being worked on to be compatible.  Otherwise, you can just run it as is.
+XScreenSaver compatibility with Wayland is still in progress. Elsewhere you can run `gluqlo` directly.
 
 Options: `-root` (fullscreen), `-noflip`, `-ampm`, `-leadingzero`, `-w`, `-h`, `-r WxH`, `-s SCALE`,
-`-anykeyclose`, `-effect NAME[:KIND]` and `-seed N`. Run `gluqlo -help` for the full list.
+`-anykeyclose`, `-effect NAME[:KIND]`, `-effect NAME -sweep SECONDS` and `-seed N`. Run `gluqlo -help` for the full list.
 
 The date uses your system's `LC_TIME` locale, converts its text encoding to UTF-8, and uses PangoCairo
 shaping with Fontconfig fallback. The bundled Chakra Petch Bold remains the primary face; regional
@@ -87,12 +87,12 @@ If a configured locale has no matching glyphs, the date uses the language-indepe
 
 ### Testing effects
 
-
-Use `gluqlo -effect list` to see the events and kinds. Examples:
+Use `gluqlo -effect list` to see the effects and kind ranges. Examples:
 
     gluqlo -effect fractal:23 -seed 3       # the dendrite Julia set (fractal)
     gluqlo -effect life:26 -seed 3          # the Pulsar seed
     gluqlo -effect hill_event:300 -seed 3   # the stair walker
+    gluqlo -effect life -sweep 2            # every Life kind, 2 seconds each
 
 Scene effects scale to both windowed and fullscreen views.
 The Conway Life gallery includes a classic Gosper glider gun (`life:20`) and an
@@ -112,8 +112,9 @@ Binaries for Linux, Windows, Mac OS, and Steam Deck are in [`downloads/l-space/`
 ## Repository layout
 
 - `src/` – the program
-- `assets/` – program assets, most vitally gluqlo.ttf
-- `dev/` – developer tools; not needed to build
+- `assets/` – program assets, including `gluqlo.ttf`
+- `dev/` – developer tools and captures; not needed to build
+- `downloads/` – prebuilt packages published from releases
 - `GLUQLO.md` – the full documentation: code, effects, releases and change history
 
 ## Credits and licence

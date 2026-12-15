@@ -1523,13 +1523,12 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - `long_scene` can still run alongside rare sky events and battles, because they are in different groups.
 - The stair walker's real hourly rate is unmeasured, because blocking by higher-priority effects is not included
   in the estimate.
-- Rare-sky kinds 23-42 had no descriptions in the source. Their descriptions now live in
-  `dev/tools/gen_catalogue.py` (`OVERRIDES`), written from the drawing code. Add a comment above a new event
-  function instead, so the generator can read it.
-- Long scene kind 6 is still undescribed: its branch has no comment in the source.
+- Rare-sky kinds 23-42 have their descriptions in `dev/tools/gen_catalogue.py` (`OVERRIDES`), written from the
+  drawing code rather than from source comments. New events should carry a comment above their function instead,
+  so the generator can read it.
 - The fleet battle, world jump and alien weather entries were written from the code, not watched in motion.
 - The macOS Intel build fails in the Homebrew dependency step and is tolerated by the release job. The arm64
   build has not yet been confirmed.
 - Everything has been checked on a virtual display (Xvfb) and offscreen only, not on a real screen.
 - Life seeds and fractal additions have been checked as still frames, not over a full run.
-- `preview.png` is an earlier typography capture showing the English date text and `DejaVu Sans Bold`.
+- `preview.png` is an earlier typography capture showing the English date text and `DejaVu Sans Bold`. It does not show the current Chakra Petch date face.
