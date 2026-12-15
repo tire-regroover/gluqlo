@@ -13,8 +13,8 @@ It is not affiliated with, or endorsed by, the upstream project.
 ## What L-Space adds
 
 A landscape behind the cards that changes with seasons and weather, plus a lot of small scenes that
-turn up now and then, in the sky and on the hills. See `CHANGES.md` for a session summary and
-`NOTES.md` for implementation details.
+turn up now and then, in the sky and on the hills. See `GLUQLO.md` for everything: how
+it works, every effect, the release process and the change history.
 
 ## Requirements
 
@@ -101,7 +101,7 @@ Binaries for Linux, Windows, Mac OS, and Steam Deck are in [`downloads/l-space/`
 - `src/` – the program
 - `assets/` – program assets, most vitally gluqlo.ttf
 - `dev/` – developer tools; not needed to build
-- `NOTES.md` – some notes on how the code works
+- `GLUQLO.md` – the full documentation: code, effects, releases and change history
 
 ## Credits and licence
 
