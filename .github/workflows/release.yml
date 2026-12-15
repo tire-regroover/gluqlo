@@ -130,6 +130,9 @@ jobs:
           path: gluqlo-windows-x86_64.zip
 
   macos:
+    # Disabled: the macOS x86_64 Homebrew install fails on this runner image (Intel is Tier 3).
+    # Re-enable by deleting the next line; the matrix and steps below are unchanged.
+    if: false
     strategy:
       fail-fast: false
       matrix:
@@ -173,7 +176,8 @@ jobs:
           path: gluqlo-macos-${{ matrix.arch }}.tar.gz
 
   release:
-    needs: [linux, windows, macos]
+    # macos is left out while its jobs are disabled. Add it back here when they are re-enabled.
+    needs: [linux, windows]
     runs-on: ubuntu-24.04
     if: github.ref == 'refs/heads/l-space' || startsWith(github.ref, 'refs/tags/')
     steps:
@@ -192,8 +196,7 @@ jobs:
           cp artifacts/gluqlo-linux-x86_64.tar.gz "downloads/${GITHUB_REF_NAME}/"
           cp artifacts/gluqlo-steamdeck-x86_64.tar.gz "downloads/${GITHUB_REF_NAME}/"
           cp artifacts/gluqlo-windows-x86_64.zip "downloads/${GITHUB_REF_NAME}/"
-          cp artifacts/gluqlo-macos-x86_64.tar.gz "downloads/${GITHUB_REF_NAME}/"
-          cp artifacts/gluqlo-macos-arm64.tar.gz "downloads/${GITHUB_REF_NAME}/"
+          # macOS copy lines are disabled with the macOS jobs; re-enable them with those jobs.
       - name: Commit binaries to l-space
         shell: bash
         run: |
@@ -211,5 +214,5 @@ jobs:
             artifacts/**/gluqlo-linux-x86_64.tar.gz
             artifacts/**/gluqlo-steamdeck-x86_64.tar.gz
             artifacts/**/gluqlo-windows-x86_64.zip
-            artifacts/**/gluqlo-macos-x86_64.tar.gz
-            artifacts/**/gluqlo-macos-arm64.tar.gz
+            # artifacts/**/gluqlo-macos-x86_64.tar.gz
+            # artifacts/**/gluqlo-macos-arm64.tar.gz
