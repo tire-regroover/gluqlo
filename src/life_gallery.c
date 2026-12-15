@@ -411,7 +411,9 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
       Uint8 age = board[y * columns + x];
       if (!age) continue;
       // Seeds stay in a narrow gold-to-red band that shifts gently with age and time.
-      double hue = life_seed ? 0.06 + 0.035 * sin(age * 0.045) + 0.01 * sin(phase / 12000.0)
+      // Seeds each get their own hue: the golden-ratio step spreads neighbouring kinds apart on the
+      // colour wheel, with the same slow drift as before.
+      double hue = life_seed ? fmod(kind * 0.61803398875 + 0.03 * sin(age * 0.045) + 0.02 * sin(phase / 12000.0) + 1.0, 1.0)
                              : kind * 0.071 + age * 0.009 + phase / 36000.0;
       Uint8 red, green, blue;
       life_color(hue, &red, &green, &blue);
