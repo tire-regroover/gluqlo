@@ -116,7 +116,7 @@ From `./gluqlo -effect list`:
 | `long_scene` | 7 | Kind 0 is the hill garden |
 | `rare_sky` | 311 | Kinds 0-22 are 3 classic visuals; 23-310 are individual events |
 | `atmosphere` | 4 | Aurora, flash, eclipse, solar flare |
-| `demoscene` | 82 | See section 5 |
+| `demoscene` | 86 | See section 5 |
 | `life` | 27 | 20 rule kinds and 7 seeds; see section 6 |
 | `foreground` | 4 | |
 | `screen_fade` | 1 | |
@@ -134,7 +134,7 @@ so re-measure after changing any gate.
 
 ---
 
-## 5. Demoscene (82 kinds)
+## 5. Demoscene (86 kinds)
 
 Kinds are numbered in four bands:
 
@@ -144,6 +144,7 @@ Kinds are numbered in four bands:
 | 32-51 | Fractal gallery | Escape-time fractals drawn as a block grid: Julia lace, Burning Ship, Tricorn, Celtic and Buffalo Mandelbrot, Perpendicular, Phoenix, Spider, Nova (cubic, quartic), Magnet II, Multibrot (3, 4, 5), Burning Ship Julia, Celtic Julia, Newton basins (cubic, quartic), complex logistic map, orbit-trap Mandelbrot |
 | 52-71 | Line-art gallery | Chromatic ribbon field, Lissajous knot, three-orbit atom, petal rosette, hyperspace portal, sweep radar, neon spectrum, orbital rings, meteor shower, square mandala, spirograph knot, twelve-ray compass, elliptic pulse tunnel, eighteen-ray bloom, interference ribbons, hexagonal orbit field, five-planet orbits, wireframe cube, segmented equalizer, standing-wave grid |
 | 72-81 | Fractal additions | Multibrot power 5, Lambda, Newton basins for z⁵−1, rabbit Julia, spiral Julia, power-5 Julia, dragon Julia, Lissajous morphing Julia, Mandelbar cubic, dendrite Julia |
+| 82-85 | Line-art additions | Spiral galaxy, concentric wobble rings, constellation web, hexagon tunnel |
 
 Demoscene effects run for about 28-32 seconds. The fractal-torus rare sky event also runs for
 about 28-31 seconds.
@@ -322,6 +323,8 @@ Newest first. Earlier work is described by topic, since the session log did not 
 
 ### 2026-12-15
 
+- **Line-art additions.** Four demoscene line-art kinds (82-85) were appended: a spiral galaxy,
+  concentric wobble rings, a constellation web and a hexagon tunnel. `draw_lineart.sh` was added.
 - **Fractal additions.** Ten fractal kinds (demoscene 72-81) were appended. Six went in first; four more
   (dragon Julia, Lissajous morphing Julia, Mandelbar cubic and dendrite Julia) followed once the
   earlier candidates were checked on screen. Earlier candidates

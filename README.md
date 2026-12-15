@@ -15,7 +15,7 @@ It is not affiliated with, or endorsed by, the upstream project.
 
 - A landscape behind the cards that changes with the seasons, the weather and the time of day.
 - A stair walker on a hill that walks down a stairway, from a timed schedule of about one run every 23 minutes on average, plus the regular hill events.
-- Demoscene effects: 82 kinds, including fractal galleries (Julia sets, Mandelbrot variants, Newton basins) and line-art scenes.
+- Demoscene effects: 86 kinds, including fractal galleries (Julia sets, Mandelbrot variants, Newton basins) and line-art scenes.
 - Conway's Game of Life: 27 kinds, including the Gosper guns and seeds such as Pentadecathlon, a spaceship, Acorn and Pulsar.
 - Rare sky events, hill events, battles, autumn leaves and cherry blossoms.
 

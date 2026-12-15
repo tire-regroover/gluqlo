@@ -95,7 +95,7 @@ static bool rare_sky_accept(Uint32 slot, Uint32 seed) {
 
 enum {
   ATMOSPHERE_KINDS = 4,
-  DEMOSCENE_KINDS = 82,
+  DEMOSCENE_KINDS = 86,
   FRACTAL_TORUS_SKY_KIND = 143,
   LONG_VISUAL_DURATION = 28000
 };
@@ -2289,8 +2289,13 @@ void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale) {
     render_fractal_gallery(surface, gallery_kind, phase, scale, fade, seed);
     return;
   }
-  if (kind >= 52) {
+  if (kind >= 52 && kind < 72) {
     render_demoscene_gallery(surface, kind - 52, phase, scale, fade, seed);
+    return;
+  }
+  // Line-art kinds 82-85 are appended after the fractals and show gallery kinds 20-23.
+  if (kind >= 82 && kind < 86) {
+    render_demoscene_gallery(surface, kind - 62, phase, scale, fade, seed);
     return;
   }
   if (kind == 0) {

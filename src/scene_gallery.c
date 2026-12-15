@@ -318,7 +318,7 @@ static void gallery_line(RenderTarget *surface, double x1, double y1, double x2,
 
 void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale,
                               double fade, Uint32 seed) {
-  if (kind < 0 || kind >= 20 || surface->w <= 0 || surface->h <= 0) return;
+  if (kind < 0 || kind >= 24 || surface->w <= 0 || surface->h <= 0) return;
   double time = phase / 1800.0;
   double cx = surface->w * 0.5, cy = surface->h * 0.5;
   int stroke = scale / 300;
@@ -494,6 +494,82 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
                      row / 42.0 + wave * 0.06, fade * 0.68, 1);
         previous_x = x;
         previous_y = next_y;
+      }
+    }
+  } else if (kind == 20) {
+    // Spiral galaxy: three arms of points wind out from the centre and slowly turn.
+    for (int arm = 0; arm < 3; arm++) {
+      double previous_x = cx, previous_y = cy;
+      for (int step = 1; step <= 90; step++) {
+        double t = step / 90.0;
+        double radius = scale * 0.46 * t;
+        double angle = t * 7.0 + arm * SCENE_TAU / 3.0 + time * 0.6;
+        double x = cx + cos(angle) * radius;
+        double y = cy + sin(angle) * radius * 0.55;
+        gallery_line(surface, previous_x, previous_y, x, y, arm / 3.0 + t * 0.4 + time * 0.03,
+                     fade * (1.0 - t * 0.5), stroke);
+        previous_x = x;
+        previous_y = y;
+      }
+    }
+  } else if (kind == 21) {
+    // Concentric wobble rings: nine rings that breathe, turning in alternate directions.
+    for (int ring = 0; ring < 9; ring++) {
+      double base = scale * (0.07 + ring * 0.045);
+      double turn = (ring & 1 ? -1.0 : 1.0) * time * 0.35;
+      double previous_x = 0.0, previous_y = 0.0;
+      for (int step = 0; step <= 96; step++) {
+        double a = step / 96.0 * SCENE_TAU;
+        double wobble = 1.0 + 0.12 * sin(a * (ring + 3) + time * 1.3);
+        double x = cx + cos(a + turn) * base * wobble;
+        double y = cy + sin(a + turn) * base * wobble * 0.55;
+        if (step > 0) {
+          gallery_line(surface, previous_x, previous_y, x, y, ring / 9.0 + time * 0.02,
+                       fade * 0.9, stroke);
+        }
+        previous_x = x;
+        previous_y = y;
+      }
+    }
+  } else if (kind == 22) {
+    // Constellation web: 24 stars drift on a loose ring, joined by lines wherever two are close.
+    double sx[24], sy[24];
+    for (int star = 0; star < 24; star++) {
+      double a = star * SCENE_TAU / 24.0 + sin(time * 0.5 + star) * 0.15;
+      double r = scale * (0.3 + 0.08 * sin(time * 0.7 + star * 1.9));
+      sx[star] = cx + cos(a) * r;
+      sy[star] = cy + sin(a) * r * 0.6;
+    }
+    for (int i = 0; i < 24; i++) {
+      for (int j = i + 1; j < 24; j++) {
+        double dx = sx[i] - sx[j], dy = sy[i] - sy[j];
+        double distance = sqrt(dx * dx + dy * dy);
+        if (distance < scale * 0.28) {
+          double closeness = 1.0 - distance / (scale * 0.28);
+          gallery_line(surface, sx[i], sy[i], sx[j], sy[j], i / 24.0 + time * 0.02,
+                       fade * closeness, stroke);
+        }
+      }
+      filledCircleRGBA(surface, (int)sx[i], (int)sy[i], 2 + stroke, 255, 240, 200,
+                       (Uint8)(220 * fade));
+    }
+  } else if (kind == 23) {
+    // Hexagon tunnel: nested hexagons recede and turn, so the rings seem to rush inwards.
+    for (int ring = 0; ring < 14; ring++) {
+      double depth = fmod(ring * 0.1 + time * 0.12, 1.4) / 1.4;
+      double radius = scale * (0.05 + 0.5 * depth * depth);
+      double turn = time * 0.3 + depth * 0.9;
+      double previous_x = 0.0, previous_y = 0.0;
+      for (int side = 0; side <= 6; side++) {
+        double a = turn + side * SCENE_TAU / 6.0;
+        double x = cx + cos(a) * radius;
+        double y = cy + sin(a) * radius * 0.6;
+        if (side > 0) {
+          gallery_line(surface, previous_x, previous_y, x, y, depth + time * 0.02,
+                       fade * (0.3 + 0.7 * depth), stroke);
+        }
+        previous_x = x;
+        previous_y = y;
       }
     }
   }
