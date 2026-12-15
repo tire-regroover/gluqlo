@@ -14,6 +14,8 @@ import sys
 N = 48
 GENS = 240
 SAMPLES = int(sys.argv[1]) if len(sys.argv) > 1 else 1500
+SEED = int(sys.argv[2]) if len(sys.argv) > 2 else 7
+KEEP = 120
 OUT = os.path.join(os.path.dirname(__file__), "..", "captures", "life_rule_search.txt")
 
 
@@ -53,7 +55,7 @@ def notation(mask, label):
 
 
 def main():
-    rng = random.Random(7)
+    rng = random.Random(SEED)
     found = []
     for _ in range(SAMPLES):
         birth = sum(1 << i for i in range(9) if rng.random() < 0.3)
@@ -68,7 +70,7 @@ def main():
             found.append((swing, density, birth, surv))
     found.sort(reverse=True)
     lines = [f"candidates kept: {len(found)} of {SAMPLES} sampled", ""]
-    for swing, density, birth, surv in found[:25]:
+    for swing, density, birth, surv in found[:KEEP]:
         lines.append(
             f"{notation(birth, 'B')}/{notation(surv, 'S')}  density {density:.2f}  swing {swing}  "
             f"birth 0x{birth:03X}  survive 0x{surv:03X}"
