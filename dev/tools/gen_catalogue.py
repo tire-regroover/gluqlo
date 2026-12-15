@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Regenerate the generated tables in GLUQLO.md from the source.
 
-Three blocks in GLUQLO.md are rewritten between their markers:
+Blocks in GLUQLO.md are rewritten between their markers (COUNTS also in README.md):
   CATALOGUE  live effect counts, from `./gluqlo -effect list`
-  COUNTS     kind totals in the guide's contents list and in README.md's feature bullets
+  COUNTS     kind totals in the contents list and README.md's feature bullets (build)
+  SEC5, SEC6 count lines under the demoscene and Life headings (build)
+  BAND_*     kind ranges under each prose band heading (build and kind constants)
   SKY        rare-sky kinds, from sky_event_kinds[] in src/sky_events_02.c
   HILL       hill-event kinds, from hill_event_kinds[] in src/hill_events_02.c
 
@@ -226,13 +228,24 @@ BAND_KEYS = ["BAND_CLASSIC", "BAND_LINEART", "BAND_FRACTAL", "BAND_RULE1",
              "BAND_SEED", "BAND_RULE2", "BAND_FAMOUS"]
 
 
+KIND_CONSTANTS = ["LIFE_RULE_KIND_COUNT", "LIFE_SEED_KIND_COUNT", "LIFE_EXTRA_RULE_KIND_COUNT",
+                  "LIFE_LATE_SEED_KIND_COUNT", "CLASSIC_DEMOSCENE_KINDS"]
+
+
 def constants():
-    """Kind-count constants from the sources: {NAME: value} for literal `NAME = 123`."""
-    values = {}
+    """The kind-count constants, each defined exactly once as `NAME = <integer>,` in src/."""
+    found = {name: [] for name in KIND_CONSTANTS}
     for path in glob.glob(os.path.join(SRC, "*.[ch]")):
         with open(path, encoding="utf-8") as f:
-            for m in re.finditer(r"\b([A-Z][A-Z0-9_]*)\s*=\s*(\d+)\b", f.read()):
-                values.setdefault(m.group(1), int(m.group(2)))
+            text = f.read()
+        for name in KIND_CONSTANTS:
+            for m in re.finditer(r"\b%s\s*=\s*(\d+)\s*," % name, text):
+                found[name].append((int(m.group(1)), os.path.basename(path)))
+    values = {}
+    for name, defs in found.items():
+        if len(defs) != 1:
+            raise SystemExit(f"{name} must be defined exactly once in src/, found {len(defs)}: {defs}")
+        values[name] = defs[0][0]
     return values
 
 

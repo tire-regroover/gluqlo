@@ -323,32 +323,32 @@ Escape-time fractals drawn as a block grid with palette cycling. The fractal eff
 | 27 | Rabbit Julia set | Julia set for c = −0.123 + 0.745i, the classic rabbit shape. |
 | 28 | Spiral Julia set | Julia set for c = −0.391 − 0.587i, with spiralling arms. |
 | 29 | Power-5 Julia set | Julia set for z⁵ + c with c = −0.4 + 0.6i. |
-| 30 | Julia set, c = −0.8 + 0.156i | Spiral-and-branch Julia set with a connected outline. |
-| 31 | Julia set, c = 0.285 + 0.01i | Near-circular Julia set with a fine rim. |
-| 32 | Julia set, c = −0.727 + 0.189i | Julia set with delicate filaments. |
-| 33 | Julia set, c = 0.37 + 0.1i | Broken, dust-like Julia set. |
-| 34 | Julia set, c = −0.54 + 0.54i | Bright, branching arms. |
-| 35 | Julia set, c = −1 | Cross-shaped Julia set with a flat outline. |
-| 36 | Julia set, c = 0.45 + 0.143i | Julia set with fine concentric rings. |
-| 37 | Julia set, c = −0.1 + 0.651i | Rounded Julia set with tendrils. |
-| 38 | Julia set, c = −0.75 + 0.11i | Bulbous Julia set with spokes. |
-| 39 | Julia set, c = 0.355 + 0.355i | Sparse, dust-like Julia set. |
-| 40 | Julia set, c = −0.4 + 0.1i | Sprawling Julia set with bridges between lobes. |
-| 41 | Julia set, c = −0.2 + 0.75i | Julia set with curled arms. |
-| 42 | Cubic Julia set, c = −0.55 + 0.55i | z³ + c with a fixed c, three-fold symmetric. |
-| 43 | Quartic Julia set, c = 0.3 + 0.5i | z⁴ + c with a fixed c, four-fold symmetric. |
-| 44 | Sextic Multibrot | z⁶ + c over the plane, six-fold symmetric. |
-| 45 | Septic Multibrot | z⁷ + c over the plane, seven-fold symmetric. |
-| 46 | Cubic Burning Ship | Absolute values folded before the cube. |
-| 47 | Quartic Burning Ship | Absolute values folded before the fourth power. |
-| 48 | Cubic Tricorn | Conjugate-cubed z plus c, with three-cornered symmetry. |
-| 49 | Cubic with pixel offset | z³ − z + p/2, where p is the pixel: a bulbous, dark-centred cubic set. |
-| 50 | Newton basins, z³ − 2z + 2 | Newton's method for z³ − 2z + 2, with its colour basins. |
-| 51 | Newton basins, z³ + z − 1 | Newton's method for z³ + z − 1, with its colour basins. |
-| 52 | Newton basins, z⁵ − z | Newton's method for z⁵ − z, with its colour basins. |
-| 53 | Cubic Julia set, c = 0.3 + 0.5i | z³ + c with a fixed c, three-fold symmetric, with a filament edge. |
-| 54 | Conjugate-square Julia set, c = −0.2 + 0.7i | Conjugate z squared plus c, giving mirrored arms. |
-| 55 | Magnet type I, c = 2 | Magnet-family iteration with c = 2, drawn as a bright lattice. |
+| 30 | Julia set, c = −0.8 + 0.156i | z ← z² + c, with z starting at each pixel. |
+| 31 | Julia set, c = 0.285 + 0.01i | z ← z² + c, with z starting at each pixel. |
+| 32 | Julia set, c = −0.727 + 0.189i | z ← z² + c, with z starting at each pixel. |
+| 33 | Julia set, c = 0.37 + 0.1i | z ← z² + c, with z starting at each pixel. |
+| 34 | Julia set, c = −0.54 + 0.54i | z ← z² + c, with z starting at each pixel. |
+| 35 | Julia set, c = −1 | z ← z² + c, with z starting at each pixel. |
+| 36 | Julia set, c = 0.45 + 0.143i | z ← z² + c, with z starting at each pixel. |
+| 37 | Julia set, c = −0.1 + 0.651i | z ← z² + c, with z starting at each pixel. |
+| 38 | Julia set, c = −0.75 + 0.11i | z ← z² + c, with z starting at each pixel. |
+| 39 | Julia set, c = 0.355 + 0.355i | z ← z² + c, with z starting at each pixel. |
+| 40 | Julia set, c = −0.4 + 0.1i | z ← z² + c, with z starting at each pixel. |
+| 41 | Julia set, c = −0.2 + 0.75i | z ← z² + c, with z starting at each pixel. |
+| 42 | Cubic Julia set, c = −0.55 + 0.55i | z ← z³ + c, with z starting at each pixel. |
+| 43 | Quartic Julia set, c = 0.3 + 0.5i | z ← z⁴ + c, with z starting at each pixel. |
+| 44 | Sextic Multibrot | z ← z⁶ + c, with c set by each pixel. |
+| 45 | Septic Multibrot | z ← z⁷ + c, with c set by each pixel. |
+| 46 | Cubic Burning Ship | Real and imaginary parts folded to their absolute values, then z ← z³ + c, with c set by each pixel. |
+| 47 | Quartic Burning Ship | Real and imaginary parts folded to their absolute values, then z ← z⁴ + c, with c set by each pixel. |
+| 48 | Cubic Tricorn | z is conjugated, then z ← z̄³ + c, with c set by each pixel. |
+| 49 | Cubic with pixel offset | z ← z³ − z + p/2, where p is the pixel. |
+| 50 | Newton iteration, z³ − 2z + 2 | Newton step for z³ − 2z + 2, shaded by the steps taken to converge. |
+| 51 | Newton iteration, z³ + z − 1 | Newton step for z³ + z − 1, shaded by the steps taken to converge. |
+| 52 | Newton iteration, z⁵ − z | Newton step for z⁵ − z, shaded by the steps taken to converge. |
+| 53 | Cubic Julia set, c = 0.3 + 0.5i | z ← z³ + c with a fixed c, with z starting at each pixel. |
+| 54 | Conjugate-square Julia set, c = −0.2 + 0.7i | z ← z̄² + c with a fixed c, with z starting at each pixel. |
+| 55 | Magnet type I, c = 2 | z ← ((z² + c − 1) / (2z + c − 2))², with z starting at each pixel and c = 2. |
 
 ---
 
@@ -448,8 +448,8 @@ _Kinds 37–38._
 | 37 | Sir Robin | 31 × 79, 282 cells | The first elementary knightship (Goucher, 2018); it travels across the grid. |
 | 38 | Snark | 17 × 23, 57 cells | The fastest and smallest 90-degree stable glider reflector (Mike Playle, 2013). |
 
-Both patterns come from the test fixtures of [lifeworldjs](https://github.com/destbreso/lifeworldjs), which store
-them as RLE. Each was simulated on a torus with `dev/tools/life_check.py` for 400 generations, and neither dies out.
+Both patterns come from [lifeworldjs](https://github.com/destbreso/lifeworldjs), where they are written
+inline as RLE in `test/rle.test.ts` (the repo's fixture files are too large to use). Each was simulated on a torus with `dev/tools/life_check.py` for 400 generations, and neither dies out.
 They are drawn with the same seed code as kinds 20–26, under Conway's rules.
 
 ---
@@ -1299,7 +1299,7 @@ virtual display (`DISPLAY=:90`).
 - `dev/tools/draw_fractal.sh FIRST LAST`: fractal-gallery kinds, with a contact sheet.
 - `dev/tools/draw_lineart.sh FIRST LAST`: line-art gallery kinds, with a contact sheet.
 - `dev/tools/life_check.py`: simulates a Life pattern and reports its period and population.
-- `dev/tools/gen_catalogue.py`: regenerates the generated blocks in this document (`CATALOGUE`, `COUNTS`, `SKY`, `HILL`) and the `COUNTS` block in `README.md`, all from the build's `-effect list` output and the sources. `--check` fails when any of them is out of date, so a count changed in the code cannot drift from the docs.
+- `dev/tools/gen_catalogue.py`: regenerates the generated blocks in this document (`CATALOGUE`, `COUNTS`, `SEC5`, `SEC6`, the seven `BAND_*` blocks, `SKY` and `HILL`) and the `COUNTS` block in `README.md`, all from the build's `-effect list` output and the sources. `--check` fails when any of them is out of date, so a count changed in the code cannot drift from the docs.
 
 Screenshots are taken with `xwd -root` on `DISPLAY=:90`, cropped to the 1024×768 window at (128, 16), and converted
 with Pillow. ImageMagick is not installed on this machine.
