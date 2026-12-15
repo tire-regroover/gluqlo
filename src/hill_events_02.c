@@ -4992,30 +4992,37 @@ static void hill_celestial_archway(const HillEvent *event) {
 
 
 // Charcoal man in a hat walks down eight mustard stairs. He starts on the top step and walks
-// off the far side of the screen. Pop-art styling: red sun with rays, red tread stripes, an ink
-// outline and a cream halo around the figure.
+// off the far side of the screen. Pop-art styling: an animated red sun with rays and a halftone
+// ring of dots, red tread stripes, an ink figure with angular hands and tan desert boots.
 #define BASS_MAX_STEPS 40
-#define BASS_RUN 1.7    // tread width (units)
-#define BASS_RISE 1.35  // step height (units)
+#define BASS_RUN 1.7        // tread width (units)
+#define BASS_RISE 1.35      // step height (units)
+#define BASS_HIP_X 0.75     // hip joint, in figure pose units
+#define BASS_HIP_Y 3.1
+#define BASS_FIG_K 1.12     // figure scale relative to the stairs
+#define BASS_HOVER 0.42     // feet clear the tread tops by this much (units)
+#define BASS_LIFT 0.9       // height of a swinging foot's arc (units)
+#define BASS_HIP_DROP 2.5   // hip height above the feet (units)
 
 typedef struct {
-  double ox, oy;  // pixel position of unit (0, 0): the top corner of the first tread
+  double ox, oy;  // pixel position of unit (0, 0)
   double d;       // +1: stairs descend to the right, -1: to the left
   double u;       // pixels per unit
-  double wx, wy;  // unit offset of this frame's origin (the figure moves, the stairs do not)
+  double wx, wy;  // unit offset of this frame's origin
+  double k;       // scale of this frame's shapes (1 for the stairs, BASS_FIG_K for the figure)
 } BassFrame;
 
 static double bass_px_x(const BassFrame *f, double x) {
-  return f->ox + f->d * (x + f->wx) * f->u;
+  return f->ox + f->d * (x * f->k + f->wx) * f->u;
 }
 
 static double bass_px_y(const BassFrame *f, double y) {
-  return f->oy - (y + f->wy) * f->u;
+  return f->oy - (y * f->k + f->wy) * f->u;
 }
 
 static void bass_seg(const BassFrame *f, RenderTarget *surface, double x1, double y1, double x2,
                      double y2, double width, double grow, Uint8 r, Uint8 g, Uint8 b, Uint8 a) {
-  int px = (int)((width + 2.0 * grow) * f->u);
+  int px = (int)((width + 2.0 * grow) * f->u * f->k);
   if (px < 2) px = 2;
   thickLineRGBA(surface, (int)bass_px_x(f, x1), (int)bass_px_y(f, y1), (int)bass_px_x(f, x2),
                 (int)bass_px_y(f, y2), px, r, g, b, a);
@@ -5024,7 +5031,7 @@ static void bass_seg(const BassFrame *f, RenderTarget *surface, double x1, doubl
 static void bass_dot(const BassFrame *f, RenderTarget *surface, double x, double y, double radius,
                      double grow, Uint8 r, Uint8 g, Uint8 b, Uint8 a) {
   filledCircleRGBA(surface, (int)bass_px_x(f, x), (int)bass_px_y(f, y),
-                   (int)((radius + grow) * f->u), r, g, b, a);
+                   (int)((radius + grow) * f->u * f->k), r, g, b, a);
 }
 
 // Chain of thick segments with round joints.
@@ -5070,54 +5077,88 @@ static void bass_rot(double *x, double *y, double cx, double cy, double rad) {
   *y = cy + dx * s + dy * c;
 }
 
-// Glove silhouette at the wrist: a solid mitten-shaped ellipse pointing along the forearm.
-// No fingers, so it reads as a filled shape rather than a wireframe.
-static void bass_glove(const BassFrame *f, RenderTarget *surface, const double wrist[2],
-                       const double elbow[2], Uint8 r, Uint8 g, Uint8 b, Uint8 a) {
+// Angular hand at the wrist: flat sides, a squared-off end and a thumb corner. No fingers.
+static void bass_hand(const BassFrame *f, RenderTarget *surface, const double wrist[2],
+                      const double elbow[2], Uint8 a) {
   double dx = wrist[0] - elbow[0], dy = wrist[1] - elbow[1];
   double len = sqrt(dx * dx + dy * dy);
   if (len < 1e-6) return;
   double ux = dx / len, uy = dy / len;
   double px = -uy, py = ux;
-  double cx = wrist[0] + ux * 0.2, cy = wrist[1] + uy * 0.2;
-  const double rx = 0.3, ry = 0.25;
-  double pts[8][2];
-  for (int i = 0; i < 8; i++) {
-    double t = 2.0 * SCENE_PI * i / 8.0;
-    pts[i][0] = cx + ux * rx * cos(t) + px * ry * sin(t);
-    pts[i][1] = cy + uy * rx * cos(t) + py * ry * sin(t);
-  }
-  bass_poly(f, surface, pts, 8, 0.0, r, g, b, a);
+  double wx = wrist[0], wy = wrist[1];
+  double pts[6][2] = {
+      {wx + px * 0.17, wy + py * 0.17},
+      {wx + ux * 0.42 + px * 0.36, wy + uy * 0.42 + py * 0.36},
+      {wx + ux * 0.66 + px * 0.2, wy + uy * 0.66 + py * 0.2},
+      {wx + ux * 0.66 - px * 0.12, wy + uy * 0.66 - py * 0.12},
+      {wx + ux * 0.42 - px * 0.3, wy + uy * 0.42 - py * 0.3},
+      {wx - px * 0.17, wy - py * 0.17},
+  };
+  bass_poly(f, surface, pts, 6, 0.0, 18, 18, 22, a);
 }
 
-// The figure in pose units; its feet hover just above the treads. `stride` swings the legs
-// while the feet stay in the air.
-static void bass_figure(const BassFrame *f, RenderTarget *surface, double stride, double grow,
-                        Uint8 a) {
+// Desert boot: a tan suede ankle boot with a dark crepe sole, drawn around the ankle point.
+static void bass_boot(const BassFrame *f, RenderTarget *surface, double ax, double ay, Uint8 a) {
+  double pts[5][2] = {
+      {ax - 0.22, ay + 0.34},
+      {ax + 0.2, ay + 0.34},
+      {ax + 0.62, ay - 0.12},
+      {ax + 0.66, ay - 0.22},
+      {ax - 0.22, ay - 0.22},
+  };
+  bass_poly(f, surface, pts, 5, 0.0, 176, 128, 72, a);
+  const double sole[2][2] = {{ax - 0.22, ay - 0.22}, {ax + 0.66, ay - 0.22}};
+  bass_limb(f, surface, sole, 2, 0.1, 0.0, 18, 18, 22, a);
+}
+
+// Two-bone leg from the hip to the ankle (inverse kinematics), knee bent forward, then a boot.
+static void bass_leg(const BassFrame *f, RenderTarget *surface, const double foot[2], Uint8 a) {
+  const double L1 = 1.45, L2 = 1.3;
+  double dx = foot[0] - BASS_HIP_X, dy = foot[1] - BASS_HIP_Y;
+  double D = sqrt(dx * dx + dy * dy);
+  if (D < 1e-6) return;
+  double fx = foot[0], fy = foot[1];
+  double maxD = L1 + L2 - 0.02;
+  if (D > maxD) {
+    fx = BASS_HIP_X + dx * maxD / D;
+    fy = BASS_HIP_Y + dy * maxD / D;
+    D = maxD;
+  }
+  double ux = (fx - BASS_HIP_X) / D, uy = (fy - BASS_HIP_Y) / D;
+  double along = (L1 * L1 - L2 * L2 + D * D) / (2.0 * D);
+  double h = sqrt(fmax(0.0, L1 * L1 - along * along));
+  double px = -uy, py = ux;
+  if (px < 0) {
+    px = -px;
+    py = -py;
+  }
+  double knee[2] = {BASS_HIP_X + along * ux + h * px, BASS_HIP_Y + along * uy + h * py};
+  double pts[3][2] = {{BASS_HIP_X, BASS_HIP_Y}, {knee[0], knee[1]}, {fx, fy}};
+  bass_limb(f, surface, pts, 3, 0.46, 0.0, 18, 18, 22, a);
+  bass_boot(f, surface, fx, fy, a);
+}
+
+// The figure in pose units. feet[0] and feet[1] are the ankle positions; swing moves the arms.
+static void bass_figure(const BassFrame *f, RenderTarget *surface, const double feet[2][2],
+                        double swing, Uint8 a) {
   Uint8 r = 18, g = 18, b = 22;
 
-  const double back_arm[3][2] = {{0.4, 5.3}, {0.1, 4.6}, {-0.1, 4.0}};
-  const double back_leg[3][2] = {{0.7, 3.1}, {0.6 - stride, 1.7}, {0.6 - stride, 0.5}};
-  const double back_foot[2][2] = {{0.6 - stride, 0.5}, {1.1 - stride, 0.5}};
-  const double front_leg[3][2] = {{0.8, 3.1}, {1.5 + stride, 1.9}, {1.9 + stride, -0.7}};
-  const double front_foot[2][2] = {{1.9 + stride, -0.7}, {2.5 + stride, -0.7}};
-  const double front_arm[3][2] = {{1.2, 5.3}, {1.7, 4.5}, {1.9, 3.9}};
-  bass_limb(f, surface, back_arm, 3, 0.34, grow, r, g, b, a);
-  bass_glove(f, surface, back_arm[2], back_arm[1], r, g, b, a);
-  bass_limb(f, surface, back_leg, 3, 0.5, grow, r, g, b, a);
-  bass_limb(f, surface, back_foot, 2, 0.26, grow, r, g, b, a);
+  const double back_arm[3][2] = {{0.4, 5.3}, {0.1 - 0.25 * swing, 4.6}, {-0.1 - 0.4 * swing, 4.0}};
+  const double front_arm[3][2] = {{1.2, 5.3}, {1.7 + 0.25 * swing, 4.5}, {1.9 + 0.4 * swing, 3.9}};
+  bass_limb(f, surface, back_arm, 3, 0.34, 0.0, r, g, b, a);
+  bass_hand(f, surface, back_arm[2], back_arm[1], a);
+  bass_leg(f, surface, feet[0], a);
 
   // Coat: one tapered torso from hips to shoulders.
   const double coat[4][2] = {{0.2, 3.2}, {1.15, 3.1}, {1.6, 5.5}, {0.5, 5.7}};
-  bass_poly(f, surface, coat, 4, grow, r, g, b, a);
+  bass_poly(f, surface, coat, 4, 0.0, r, g, b, a);
 
-  bass_limb(f, surface, front_leg, 3, 0.5, grow, r, g, b, a);
-  bass_limb(f, surface, front_foot, 2, 0.26, grow, r, g, b, a);
-  bass_limb(f, surface, front_arm, 3, 0.34, grow, r, g, b, a);
-  bass_glove(f, surface, front_arm[2], front_arm[1], r, g, b, a);
+  bass_leg(f, surface, feet[1], a);
+  bass_limb(f, surface, front_arm, 3, 0.34, 0.0, r, g, b, a);
+  bass_hand(f, surface, front_arm[2], front_arm[1], a);
 
-  // Head.
-  bass_dot(f, surface, 1.1, 5.95, 0.42, grow, r, g, b, a);
+  // Head, raised off the neck. The hat stays where it was.
+  bass_dot(f, surface, 1.1, 6.25, 0.42, 0.0, r, g, b, a);
 
   // Small fedora: brim plus a pinched crown, tilted back slightly.
   const double hat_x = 1.2, hat_y = 6.5;
@@ -5125,7 +5166,7 @@ static void bass_figure(const BassFrame *f, RenderTarget *surface, double stride
   double b1x = hat_x - 0.74, b1y = hat_y, b2x = hat_x + 0.74, b2y = hat_y;
   bass_rot(&b1x, &b1y, hat_x, hat_y, tilt);
   bass_rot(&b2x, &b2y, hat_x, hat_y, tilt);
-  bass_seg(f, surface, b1x, b1y, b2x, b2y, 0.24, grow, r, g, b, a);
+  bass_seg(f, surface, b1x, b1y, b2x, b2y, 0.24, 0.0, r, g, b, a);
 
   static const double crown_rel[7][2] = {{-0.42, 0.0},  {-0.35, 0.35}, {-0.07, 0.47},
                                          {0.07, 0.39},  {0.32, 0.48},  {0.43, 0.32},
@@ -5136,19 +5177,17 @@ static void bass_figure(const BassFrame *f, RenderTarget *surface, double stride
     crown[i][1] = hat_y + crown_rel[i][1];
     bass_rot(&crown[i][0], &crown[i][1], hat_x, hat_y, tilt);
   }
-  bass_poly(f, surface, crown, 7, grow, r, g, b, a);
+  bass_poly(f, surface, crown, 7, 0.0, r, g, b, a);
 
-  {
-    static const double band_rel[4][2] = {{-0.42, 0.06}, {0.42, 0.06}, {0.42, 0.14},
-                                          {-0.42, 0.14}};
-    double band[4][2];
-    for (int i = 0; i < 4; i++) {
-      band[i][0] = hat_x + band_rel[i][0];
-      band[i][1] = hat_y + band_rel[i][1];
-      bass_rot(&band[i][0], &band[i][1], hat_x, hat_y, tilt);
-    }
-    bass_poly(f, surface, band, 4, 0.0, 214, 52, 40, a);
+  static const double band_rel[4][2] = {{-0.42, 0.06}, {0.42, 0.06}, {0.42, 0.14},
+                                        {-0.42, 0.14}};
+  double band[4][2];
+  for (int i = 0; i < 4; i++) {
+    band[i][0] = hat_x + band_rel[i][0];
+    band[i][1] = hat_y + band_rel[i][1];
+    bass_rot(&band[i][0], &band[i][1], hat_x, hat_y, tilt);
   }
+  bass_poly(f, surface, band, 4, 0.0, 214, 52, 40, a);
 }
 
 static void hill_bass_session(const HillEvent *event) {
@@ -5166,44 +5205,70 @@ static void hill_bass_session(const HillEvent *event) {
   double s_end = (steps_x > steps_y ? steps_x : steps_y) + 4.0;
   double s = event->progress * s_end;
 
-  // Enough stairs to run past the screen edge in both directions, so the staircase never ends on
-  // screen. Capped so the outline buffer below stays a fixed size.
+  // Enough stairs to run past the screen edge in both directions. Capped so the outline buffer
+  // below stays a fixed size.
   int n_steps = (int)ceil(s_end) + 2;
   if (n_steps > BASS_MAX_STEPS) n_steps = BASS_MAX_STEPS;
-
-  BassFrame stairs = {ox, oy, d, u, 0.0, 0.0};
-  double stride = 0.25 * sin(2.0 * SCENE_PI * s);
-
-  // Height of the figure. Each foot is held at least FOOT_CLEAR above the tread beneath its
-  // leftmost point. The line g(x) = -x * RISE / RUN + RISE + FOOT_CLEAR stays at least FOOT_CLEAR
-  // above every tread top at every x, so the feet never reach the stairs.
-  const double FOOT_CLEAR = 0.35;
-  const double back_foot_x = 0.6 - stride, back_foot_y = 0.5;
-  const double front_foot_x = 1.9 + stride, front_foot_y = -0.7;
-  double wy = -1e9;
-  double need[2] = {back_foot_y, front_foot_y};
-  double left[2] = {back_foot_x, front_foot_x};
-  for (int i = 0; i < 2; i++) {
-    double xs = left[i] + s * BASS_RUN;
-    double g = -xs * BASS_RISE / BASS_RUN + BASS_RISE + FOOT_CLEAR;
-    double cand = g - need[i];
-    if (cand > wy) wy = cand;
-  }
-  // Lift the whole figure a little so it sits higher above the treads.
-  const double FIGURE_LIFT = 0.2;
-  BassFrame walker = {ox, oy, d, u, s * BASS_RUN, wy + FIGURE_LIFT};
   double floor_y = -(surface->h - oy) / u - 1.0;
   Uint8 stair_a = weapon_alpha(240.0 * event->fade);
   Uint8 fig_a = weapon_alpha(245.0 * event->fade);
 
-  // Red sun with alternating rays, up and to the right of the stairs.
+  // Figure. H is the hip position in tread units. The two feet alternate: each is planted on
+  // every second tread, so one foot is always planted while the other swings to the next tread.
+  // Each stride the hip drops one step, and no foot ever reaches a tread top.
+  double H = s + 0.5;
+  double foot_x[2], foot_y[2];
+  for (int i = 0; i < 2; i++) {
+    double w = H - i;
+    double z = w - 2.0 * floor(w / 2.0);  // position inside a two-tread cycle, 0..2
+    double t = (w - z) + i;               // tread this foot is on, or leaving
+    if (z < 1.0) {
+      foot_x[i] = (t + 0.5) * BASS_RUN;
+      foot_y[i] = -BASS_RISE * t + BASS_HOVER;
+    } else {
+      double psi = z - 1.0;
+      foot_x[i] = (t + 0.5 + 2.0 * psi) * BASS_RUN;
+      foot_y[i] = -BASS_RISE * (t + 2.0 * psi) + BASS_HOVER + BASS_LIFT * sin(SCENE_PI * psi);
+    }
+  }
+  double hip_x = H * BASS_RUN;
+  double hip_y = 0.5 * (foot_y[0] + foot_y[1]) + BASS_HIP_DROP;
+  double feet[2][2];
+  for (int i = 0; i < 2; i++) {
+    feet[i][0] = (foot_x[i] - hip_x) / BASS_FIG_K + BASS_HIP_X;
+    feet[i][1] = (foot_y[i] - hip_y) / BASS_FIG_K + BASS_HIP_Y;
+  }
+  BassFrame stairs = {ox, oy, d, u, 0.0, 0.0, 1.0};
+  BassFrame walker = {ox, oy, d, u, hip_x - BASS_HIP_X * BASS_FIG_K,
+                      hip_y - BASS_HIP_Y * BASS_FIG_K, BASS_FIG_K};
+
+  // Sun: a red disc with a turning ring of rays that pulse in length, and a halftone ring of dots
+  // that shimmer. Drawn behind the stairs.
   double sun_x = bass_px_x(&stairs, 9.5), sun_y = bass_px_y(&stairs, 5.0);
-  double len = 6.0 * u;
-  for (int i = 0; i < 16; i += 2) {
-    double a1 = 2.0 * SCENE_PI * i / 16.0, a2 = 2.0 * SCENE_PI * (i + 1) / 16.0;
-    filledTrigonRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_x + len * cos(a1)),
-                     (int)(sun_y - len * sin(a1)), (int)(sun_x + len * cos(a2)),
-                     (int)(sun_y - len * sin(a2)), 234, 214, 160, weapon_alpha(170.0 * event->fade));
+  double spin = event->progress * 2.0 * SCENE_PI * 2.0;
+  for (int j = 0; j < 10; j++) {
+    double ang = spin + 2.0 * SCENE_PI * j / 10.0;
+    double pulse = sin(2.0 * SCENE_PI * event->progress * 6.0 + j);
+    double tip = (5.6 + 0.5 * pulse) * u;
+    double base = 2.4 * u, half = 0.16;
+    filledTrigonRGBA(surface, (int)(sun_x + base * cos(ang - half)),
+                     (int)(sun_y - base * sin(ang - half)), (int)(sun_x + base * cos(ang + half)),
+                     (int)(sun_y - base * sin(ang + half)), (int)(sun_x + tip * cos(ang)),
+                     (int)(sun_y - tip * sin(ang)), 234, 214, 160,
+                     weapon_alpha(200.0 * event->fade));
+  }
+  double spacing = 0.5 * u;
+  for (int gy = -10; gy <= 10; gy++) {
+    for (int gx = -10; gx <= 10; gx++) {
+      double dist = sqrt((double)(gx * gx + gy * gy)) * spacing;
+      if (dist < 2.6 * u || dist > 5.0 * u) continue;
+      double fall = (dist - 2.6 * u) / (2.4 * u);
+      double rad = 0.24 * u * (1.0 - fall) *
+                   (0.85 + 0.15 * sin(2.0 * SCENE_PI * event->progress * 4.0 + gx * 0.7));
+      if (rad < 0.8) continue;
+      filledCircleRGBA(surface, (int)(sun_x + gx * spacing), (int)(sun_y + gy * spacing),
+                       (int)rad, 214, 52, 40, weapon_alpha(230.0 * event->fade));
+    }
   }
   filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(2.3 * u), 214, 52, 40, stair_a);
 
@@ -5216,8 +5281,8 @@ static void hill_bass_session(const HillEvent *event) {
     bass_seg(&stairs, surface, x0, top - 0.14, x1, top - 0.14, 0.2, 0.0, 214, 52, 40, stair_a);
   }
 
-  // Ink outline of the stepped profile. It starts at the top step and runs on down the stairs
-  // with no left wall and no closing edge at the bottom.
+  // Ink outline of the stepped profile: from the top step down the stairs, with no left wall and
+  // no closing edge at the bottom.
   double outline[2 * BASS_MAX_STEPS + 2][2];
   int n = 0;
   outline[n][0] = 0.0; outline[n++][1] = 0.0;
@@ -5229,10 +5294,9 @@ static void hill_bass_session(const HillEvent *event) {
   }
   bass_limb(&stairs, surface, outline, n, 0.1, 0.0, 18, 18, 22, stair_a);
 
-  // Figure: one solid ink silhouette with its red band. No outline pass.
-  bass_figure(&walker, surface, stride, 0.0, fig_a);
+  // Figure: one solid ink silhouette.
+  bass_figure(&walker, surface, feet, sin(SCENE_PI * H), fig_a);
 }
-
 
 // A little moonlit orchard comes alive with fireflies and fruiting branches.
 static void hill_moonlit_orchard(const HillEvent *event) {
