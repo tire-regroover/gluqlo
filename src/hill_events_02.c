@@ -5241,35 +5241,45 @@ static void hill_bass_session(const HillEvent *event) {
   BassFrame walker = {ox, oy, d, u, hip_x - BASS_HIP_X * BASS_FIG_K,
                       hip_y - BASS_HIP_Y * BASS_FIG_K, BASS_FIG_K};
 
-  // Sun: a red disc with a turning ring of rays that pulse in length, and a halftone ring of dots
-  // that shimmer. Drawn behind the stairs.
+  // Sun: a warm glow, a ring of evenly spaced alternating rays that turn slowly, a solid red disc
+  // with a small highlight, and one tidy ring of dots at a fixed radius. Drawn behind the stairs.
   double sun_x = bass_px_x(&stairs, 9.5), sun_y = bass_px_y(&stairs, 5.0);
-  double spin = event->progress * 2.0 * SCENE_PI * 2.0;
-  for (int j = 0; j < 10; j++) {
-    double ang = spin + 2.0 * SCENE_PI * j / 10.0;
-    double pulse = sin(2.0 * SCENE_PI * event->progress * 6.0 + j);
-    double tip = (5.6 + 0.5 * pulse) * u;
-    double base = 2.4 * u, half = 0.16;
+  double sun_r = 2.3 * u;
+
+  // Glow: three soft, widening discs, outermost first, so the centre is the most opaque.
+  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * 1.9), 246, 200, 120,
+                   weapon_alpha(55.0 * event->fade));
+  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * 1.55), 246, 200, 120,
+                   weapon_alpha(85.0 * event->fade));
+  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * 1.25), 246, 200, 120,
+                   weapon_alpha(120.0 * event->fade));
+
+  // Rays: 16 evenly spaced wedges, alternating long and short, rotating very slowly.
+  double spin = event->progress * 2.0 * SCENE_PI * 0.5;
+  for (int j = 0; j < 16; j++) {
+    double ang = spin + 2.0 * SCENE_PI * j / 16.0;
+    double tip = (j % 2 == 0 ? 5.4 : 4.2) * u;
+    double base = sun_r * 1.15, half = 0.09;
     filledTrigonRGBA(surface, (int)(sun_x + base * cos(ang - half)),
                      (int)(sun_y - base * sin(ang - half)), (int)(sun_x + base * cos(ang + half)),
                      (int)(sun_y - base * sin(ang + half)), (int)(sun_x + tip * cos(ang)),
-                     (int)(sun_y - tip * sin(ang)), 234, 214, 160,
-                     weapon_alpha(200.0 * event->fade));
+                     (int)(sun_y - tip * sin(ang)), 240, 170, 80,
+                     weapon_alpha(210.0 * event->fade));
   }
-  double spacing = 0.5 * u;
-  for (int gy = -10; gy <= 10; gy++) {
-    for (int gx = -10; gx <= 10; gx++) {
-      double dist = sqrt((double)(gx * gx + gy * gy)) * spacing;
-      if (dist < 2.6 * u || dist > 11.0 * u) continue;
-      double fall = (dist - 2.6 * u) / (8.4 * u);
-      double rad = 0.24 * u * (1.0 - fall) *
-                   (0.85 + 0.15 * sin(2.0 * SCENE_PI * event->progress * 4.0 + gx * 0.7));
-      if (rad < 0.8) continue;
-      filledCircleRGBA(surface, (int)(sun_x + gx * spacing), (int)(sun_y + gy * spacing),
-                       (int)rad, 214, 52, 40, weapon_alpha(230.0 * event->fade));
-    }
+
+  // One ring of evenly spaced dots at a fixed radius. No scatter, no animation.
+  const int ring_dots = 24;
+  double ring_r = sun_r * 1.7;
+  for (int j = 0; j < ring_dots; j++) {
+    double ang = 2.0 * SCENE_PI * j / ring_dots;
+    filledCircleRGBA(surface, (int)(sun_x + ring_r * cos(ang)), (int)(sun_y - ring_r * sin(ang)),
+                     (int)(0.14 * u), 214, 52, 40, weapon_alpha(230.0 * event->fade));
   }
-  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(2.3 * u), 214, 52, 40, stair_a);
+
+  // Solid disc and a small highlight.
+  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)sun_r, 214, 52, 40, stair_a);
+  filledCircleRGBA(surface, (int)(sun_x - 0.35 * sun_r), (int)(sun_y - 0.35 * sun_r),
+                   (int)(0.45 * sun_r), 240, 110, 90, weapon_alpha(160.0 * event->fade));
 
   // Stepped mustard blocks with a red stripe under each tread. Every block runs down past the
   // bottom of the screen, and the last step is not closed off.
