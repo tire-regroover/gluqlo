@@ -20,7 +20,7 @@ generated and always reflects the built program.
 4. [Effect catalogue and scheduling](#4-effect-catalogue-and-scheduling)
 <!-- COUNTS:START -->
 5. [Demoscene (56 kinds) and fractals (56 kinds)](#5-demoscene)
-6. [Conway's Game of Life (45 kinds)](#6-conways-game-of-life)
+6. [Conway's Game of Life (61 kinds)](#6-conways-game-of-life)
 <!-- COUNTS:END -->
 7. [Hill events and the stair walker](#7-hill-events-and-the-stair-walker)
 8. [Rare sky events](#8-rare-sky-events)
@@ -186,7 +186,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `atmosphere` | 4 |
 | `demoscene` | 56 |
 | `fractal` | 56 |
-| `life` | 45 |
+| `life` | 61 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
@@ -354,16 +354,16 @@ Escape-time fractals drawn as a block grid with palette cycling. The fractal eff
 
 ## 6. Conway's Game of Life
 <!-- SEC6:START -->
-_Life: 45 kinds (0–44)._
+_Life: 61 kinds (0–60)._
 <!-- SEC6:END -->
 
 [Back to contents](#contents)
 
 *Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 5](#5-demoscene) · [section 13](#13-development)
 
-Life kinds are numbered in five bands. Kinds 0–19 are rule variations: a seeded grid evolves every 170 ms under a
+Life kinds are numbered in six bands. Kinds 0–19 are rule variations: a seeded grid evolves every 170 ms under a
 Birth/Survive rule. Kinds 20–26 are seed patterns that run under Conway's rules with their own generation
-interval. Kinds 27–36 are further rule variations, appended so earlier kind numbers stay stable. Kinds 37–38 are famous seeds, and kinds 39–44 are seeds of the B2/S (Seeds) rule. Each band is appended after the last, so earlier kind numbers stay stable.
+interval. Kinds 27–36 are further rule variations, appended so earlier kind numbers stay stable. Kinds 37–38 are famous seeds, kinds 39–44 are seeds of the B2/S (Seeds) rule, and kinds 45–60 are famous patterns from other rules, each run under its own rule. Each band is appended after the last, so earlier kind numbers stay stable.
 
 ### Rule variations, first set
 <!-- BAND_RULE1:START -->
@@ -471,6 +471,36 @@ left out.
 | 42 | Quasi-steady pattern c2p002 | 91 × 109, 832 cells | Not periodic within 240 generations; its population stays between 832 and 860. |
 | 43 | Quasi-steady pattern c4d | 83 × 82, 348 cells | Not periodic within 240 generations; its population stays between 348 and 364. |
 | 44 | Long-period pattern c1p001 | 23 × 3, 12 cells | Period 63. |
+
+### Famous patterns under their own rules (kinds 45–60)
+<!-- BAND_MIRROR:START -->
+_Kinds 45–60._
+<!-- BAND_MIRROR:END -->
+
+These are famous patterns from the LifeWiki collection, taken from the `lifewiki-oca` folder of
+[destbreso/life-patterns](https://github.com/destbreso/life-patterns). Each runs under its own rule, which the
+table gives in B/S form. Each was simulated under that rule with `dev/tools/b2s_check.py`. Patterns that grow
+without bound, and still lifes that never move, were left out, and so were patterns wider than the 140-cell
+limit for seeds.
+
+| Kind | Pattern | Rule | Size | What it does |
+| ---: | --- | --- | --- | --- |
+| 45 | 2x2 glider | B36/S125 | 5 × 4, 6 cells | A diagonal c/8 glider in the 2x2 rule (125/36). Not periodic within 240 generations; peak 11 cells, 6 at generation 240. |
+| 46 | 2x2 block oscillators | B36/S125 | 26 × 2, 40 cells | Block oscillators in the 2x2 rule (125/36). Period 42. |
+| 47 | 2x2 period 2 oscillators | B36/S125 | 51 × 16, 132 cells | A collection of period 2 oscillators in the 2x2 rule (125/36), by Lewis Patterson. Period 2. |
+| 48 | 2x2 line puffer | B36/S125 | 5 × 9, 9 cells | The first known pattern to exhibit infinite growth in 2x2 (B36/S125), by Nathaniel Johnston. On screen it wraps at the edges. Not periodic within 240 generations; peak 43 cells, 39 at generation 240. |
+| 49 | B3578/S238 replicator | B3578/S238 | 7 × 7, 16 cells | A replicator in the B3578/S238 rule, by heyitsguay. Period 2. |
+| 50 | Bomber predecessor | B36/S23 | 10 × 6, 9 cells | A predecessor of the bomber spaceship in HighLife (B36/S23), by Nathan Thompson. Not periodic within 240 generations; peak 65 cells, 22 at generation 240. |
+| 51 | Day & Night fireball | B3678/S34678 | 11 × 51, 225 cells | A pattern in Day & Night (B3678/S34678). Not periodic within 240 generations; peak 240 cells, 225 at generation 240. |
+| 52 | Golden head | B37/S23 | 10 × 13, 34 cells | A pattern in Dry Life (B37/S23), named after the Copperhead page it cites. Not periodic within 240 generations; peak 36 cells, 34 at generation 240. |
+| 53 | HighLife replicator oscillator | B36/S23 | 35 × 19, 24 cells | A replicator-based period 96 oscillator in HighLife (B36/S23). Period 96. |
+| 54 | Jason's bow | B368/S245 | 92 × 42, 330 cells | A period 404 double-barrelled gun in the Move rule (B368/S245), by Jason Summers, based on Safalra's bow. Not periodic within 240 generations; peak 428 cells, 249 at generation 240. |
+| 55 | Jellyfish | B368/S245 | 4 × 4, 5 cells | A c/7 period 7 diagonal spaceship in the Move rule (S245/B368). Not periodic within 240 generations; peak 11 cells, 9 at generation 240. |
+| 56 | Move puffer | B368/S245 | 2 × 6, 6 cells | A common puffer in the Move rule (S245/B368). Not periodic within 240 generations; peak 76 cells, 50 at generation 240. |
+| 57 | Maze period 2 | B3/S12345 | 28 × 5, 48 cells | Small period 2 oscillators in the Maze rule (S12345/B3). Period 2. |
+| 58 | Pedestrian Life oblique spaceship | B38/S23 | 40 × 28, 39 cells | A (5,2)c/190 oblique spaceship in Pedestrian Life (B38/S23). Not periodic within 240 generations; peak 130 cells, 95 at generation 240. |
+| 59 | Pedestrian Life period 106 gun | B38/S23 | 8 × 6, 14 cells | A statorless rotating period 106 glider gun in Pedestrian Life (B38/S23). Not periodic within 240 generations; peak 96 cells, 42 at generation 240. |
+| 60 | Replicator predecessor | B36/S23 | 4 × 4, 6 cells | A three-generation predecessor of the HighLife replicator, by Nathan Thompson. Not periodic within 240 generations; peak 240 cells, 48 at generation 240. |
 
 ---
 

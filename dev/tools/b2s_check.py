@@ -50,8 +50,17 @@ def body(text):
 
 
 def rule_sets(rule):
-    b, s = rule.split("/")
-    return {int(c) for c in b[1:]}, {int(c) for c in s[1:]}
+    """Birth and survival sets from a two-state rule: 'B../S..' or the older 'S../B..' form.
+
+    Returns None for rules this checker does not model (multi-state or non-Life-like)."""
+    r = rule.strip()
+    if re.fullmatch(r"[Bb][0-8]+/[Ss][0-8]*", r):
+        b, sv = r.split("/")
+        return {int(c) for c in b[1:]}, {int(c) for c in sv[1:]}
+    if re.fullmatch(r"[0-8]*/[0-8]+", r):
+        sv, b = r.split("/")
+        return {int(c) for c in b}, {int(c) for c in sv}
+    return None
 
 
 def step(cells, birth, survive, n):
@@ -68,7 +77,10 @@ def step(cells, birth, survive, n):
 
 def run(text, gens=240):
     w, h, rule = header(text)
-    birth, survive = rule_sets(rule)
+    sets = rule_sets(rule)
+    if sets is None:
+        return f"rule {rule} is not modelled by this checker"
+    birth, survive = sets
     start = parse_rle(body(text))
     n = max(w, h) + 40
     ox, oy = (n - w) // 2, (n - h) // 2

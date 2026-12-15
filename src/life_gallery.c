@@ -50,6 +50,7 @@ static_assert(sizeof(LIFE_RULES) / sizeof(LIFE_RULES[0]) == LIFE_RULE_KIND_COUNT
 static const LifeRule CONWAY_LIFE_RULE = {1u << 3, (1u << 2) | (1u << 3)};
 /* Seeds (B2/S): birth on exactly two neighbours, no survival. */
 static const LifeRule B2S_LIFE_RULE = {1u << 2, 0};
+/* Each famous pattern of kinds 45-60 runs under its own rule, listed in LIFE_MIRROR_SEEDS order. */
 
 /* Appended rule variations (kinds 27-36). Each is written as its B/S notation in the comment. */
 static const LifeRule LIFE_EXTRA_RULES[LIFE_EXTRA_RULE_KIND_COUNT] = {
@@ -133,6 +134,50 @@ static const LifeSeed LIFE_B2S_SEEDS[LIFE_B2S_SEED_KIND_COUNT] = {
 static_assert(sizeof(LIFE_B2S_SEEDS) / sizeof(LIFE_B2S_SEEDS[0]) == LIFE_B2S_SEED_KIND_COUNT,
               "Update LIFE_B2S_SEED_KIND_COUNT when adding a Seeds pattern");
 
+/* Famous patterns in other two-state rules, kinds 45-60. Each is taken from the lifewiki-oca folder
+   of destbreso/life-patterns (the LifeWiki pattern collection), checked with dev/tools/b2s_check.py under
+   its own rule, and drawn under that rule. Rules are masks of neighbour counts: bit n is set for n. */
+static const LifeSeed LIFE_MIRROR_SEEDS[LIFE_MIRROR_SEED_KIND_COUNT] = {
+    {"2x2 glider", 5, 4, 90, "3o2b2$2bobo$bo!"},
+    {"2x2 block oscillators", 26, 2, 90, "8o6b12o$8o6b12o!"},
+    {"2x2 period 2 oscillators", 51, 16, 90, "49b2o$34b2o11b2obo$27b2o4bobo4bo5bobo2b$2b2o3b2o4b2o4b3o4bo13bo5bo4b$3bo3b2o6bo2bobobo2bobo3bobo4bobobo4bobob$b2o4b2o3b2o4bobobo2bo5b2o5b2o2bo5b2ob$7b2o42b3$37b2o6b2o4b$2b2o5b2o7bo7bo2bo6bo2bo5bo5b$3bo5bob2o5bob2o5b3o4b3obo4bob4o2b$o3b2o5b2o7bobo3b3o4bo9b4obo2b$2o3bo5b2obo3bob2o4bo2bo4b2o10bo4b$2bo10b2o3bo26b2o4b$2b2o!"},
+    {"2x2 line puffer", 5, 9, 90, "4bo$3bob$2bo2b2$o4b$o2bob$obo2b2$2bo!"},
+    {"B3578/S238 replicator", 7, 7, 90, "3o4b$obo4b$3o4b2$4b3o$4bobo$4b3o!"},
+    {"Bomber predecessor", 10, 6, 90, "b3o6b$o9b$o9b$o8bo$9bo$9bo!"},
+    {"Day & Night fireball", 11, 51, 90, "6bo$6b2o2$8bo$5bo2bo$5b3o9$3bo$3bo$b3obob2o$ob3ob2obo$ob7o$b9o$3b7o$11o$obob5obo$2b6obo$bob4obo$3b6o$3b5o$3b2o$2b2o$3b2ob2o$3b2obo$4b3o$obob2obo$o2b5o$2b4obo$ob4o$b6o$2b4o$2b4obo$3b4ob2o$3b7o$4b5o$3b7o$11o$11o$b9o$8o$b8o$2b6o$3b4o$4b2o!"},
+    {"Golden head", 10, 13, 90, "4b2o$3b4o$4b2o$2b6o$3b4o2$2b2o2b2o$2obo2bob2o$3bo2bo3$4b2o$4b2o!"},
+    {"HighLife replicator oscillator", 35, 19, 90, "2o33b$2o10bo22b$11b2o22b$10bobo22b$9b3o23b$35b$15b3o17b$14bobo18b$14b2o19b$14bo20b$35b$35b$35b$35b$35b$35b$35b$33b2o$33b2o!"},
+    {"Jason's bow", 92, 42, 90, "15b2o75b$14b4obo72b$11b2obo2b2ob2o70b$10bo3b3o4b2o18b4o47b$9bo2bobo2b2o3bo18b4o47b$4o5bo2bobo2b2o3bo69b$4o6bo3b3o4b2o69b$11b2obo2b2ob2o70b$14b4obo33bo38b$15b2o37bo37b$51bob3o36b$51bo2bo13b4o3bo16b$40b2o10bobo13b3o3b2o16b$24b2o14b3o9b3o11b3obob3o17b$24b2o14b3o8bo2bo11b3obo3b2o16b$24b2o14b2o8bobo12b4o4bo18b$24b2o26bo13b3obo3b2o16b$52bo13b3obob3o17b$50b5o13b3o3b2o16b$51bo3b2o11b4o3bo16b$50bo5bo35b$20b2o28bo2b2obo35b$16b3ob4o26b3o39b$17bobo3bo26b2obo38b$17b2o4b2o26bobobobo34b$16b2o4b3o28bo3bo8b2o24b$18bo3b3o16b2o9b2ob2obo7b2o24b$16b2o4b3o16b3o6bob3ob2o8b2o24b$17b2o4b2o16b3o8b4o10b2o24b$17bobo3bo17b2o11bo37b$16b3ob4o68b$20b2o70b$62b2o28b$61b4obo25b$58b2obo2b2ob2o23b$57bo3b3o4b2o18b4o$56bo2bobo2b2o3bo18b4o$47b4o5bo2bobo2b2o3bo22b$47b4o6bo3b3o4b2o22b$58b2obo2b2ob2o23b$61b4obo25b$62b2o!"},
+    {"Jellyfish", 4, 4, 90, "bo2b$obob$3bo$2bo!"},
+    {"Move puffer", 2, 6, 90, "ob$bo$bo$bo$bo$o!"},
+    {"Maze period 2", 28, 5, 90, "2obo3b2obo4b2ob2o3b2ob2o$bobo4bobo5bobo5bob2o$o6bo2b2o3bo2b2o3bo2bob$o2bo3bo3bo3bo3bo3bo3bo$2b2o5b2o6b2o6b2o!"},
+    {"Pedestrian Life oblique spaceship", 40, 28, 90, "2o$2o2$8b2o$7bo2bo$5b2ob2o$5b2ob2o$7bo5$18b3o$18bobo$18b3o7$24b2o$23b3o$23bo2bo$24b2o$37b2o$37bobo$38bo!"},
+    {"Pedestrian Life period 106 gun", 8, 6, 90, "o2bo$5bo$o3bob2o$o3bo$ob2o$obo!"},
+    {"Replicator predecessor", 4, 4, 90, "b3o$o3b$o3b$o!"},
+};
+static_assert(sizeof(LIFE_MIRROR_SEEDS) / sizeof(LIFE_MIRROR_SEEDS[0]) == LIFE_MIRROR_SEED_KIND_COUNT,
+              "Update LIFE_MIRROR_SEED_KIND_COUNT when adding a pattern");
+static const LifeRule LIFE_MIRROR_RULES[LIFE_MIRROR_SEED_KIND_COUNT] = {
+    {0x048, 0x026}, /* 125/36 */
+    {0x048, 0x026}, /* 125/36 */
+    {0x048, 0x026}, /* 125/36 */
+    {0x048, 0x026}, /* b36/s125 */
+    {0x1A8, 0x10C}, /* 238/3578 */
+    {0x048, 0x00C}, /* 23/36 */
+    {0x1C8, 0x1D8}, /* B3678/S34678 */
+    {0x088, 0x00C}, /* B37/S23 */
+    {0x048, 0x00C}, /* B36/S23 */
+    {0x148, 0x034}, /* b368/s245 */
+    {0x148, 0x034}, /* 245/368 */
+    {0x148, 0x034}, /* 245/368 */
+    {0x008, 0x03E}, /* 12345/3 */
+    {0x108, 0x00C}, /* B38/S23 */
+    {0x108, 0x00C}, /* B38/S23 */
+    {0x048, 0x00C}, /* 23/36 */
+};
+static_assert(sizeof(LIFE_MIRROR_RULES) / sizeof(LIFE_MIRROR_RULES[0]) == LIFE_MIRROR_SEED_KIND_COUNT,
+              "Each mirror pattern needs one rule");
+
 
 static Uint32 life_hash(Uint32 value) {
   value ^= value >> 16;
@@ -193,8 +238,10 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     life_seed = &LIFE_SEEDS[kind - LIFE_RULE_KIND_COUNT];
   } else if (kind >= LIFE_LATE_SEED_FIRST && kind < LIFE_B2S_FIRST) {
     life_seed = &LIFE_LATE_SEEDS[kind - LIFE_LATE_SEED_FIRST];
-  } else if (kind >= LIFE_B2S_FIRST) {
+  } else if (kind >= LIFE_B2S_FIRST && kind < LIFE_MIRROR_FIRST) {
     life_seed = &LIFE_B2S_SEEDS[kind - LIFE_B2S_FIRST];
+  } else if (kind >= LIFE_MIRROR_FIRST) {
+    life_seed = &LIFE_MIRROR_SEEDS[kind - LIFE_MIRROR_FIRST];
   }
   int cell_size = scale / 96;
   if (cell_size < 4) cell_size = 4;
@@ -262,7 +309,8 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     int next_board = 1 - cached_board;
     const Uint8 *current = boards[cached_board];
     Uint8 *next = boards[next_board];
-    const LifeRule rule = life_seed ? (kind >= LIFE_B2S_FIRST ? B2S_LIFE_RULE : CONWAY_LIFE_RULE)
+    const LifeRule rule = life_seed ? (kind >= LIFE_MIRROR_FIRST ? LIFE_MIRROR_RULES[kind - LIFE_MIRROR_FIRST]
+                                       : kind >= LIFE_B2S_FIRST ? B2S_LIFE_RULE : CONWAY_LIFE_RULE)
                                     : life_rule_for(kind);
     for (int y = 0; y < rows; y++) {
       int above = y == 0 ? rows - 1 : y - 1;
