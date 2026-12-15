@@ -364,7 +364,7 @@ _Life: 86 kinds (0–85)._
 
 Life kinds are numbered in seven bands. Kinds 0–19 are rule variations: a seeded grid evolves every 170 ms under a
 Birth/Survive rule. Kinds 20–26 are seed patterns that run under Conway's rules with their own generation
-interval. Kinds 27–36 are further rule variations, appended so earlier kind numbers stay stable. Kinds 37–38 are famous seeds, kinds 39–44 are seeds of the B2/S (Seeds) rule, kinds 45–60 are famous patterns from other rules, and kinds 61–85 are famous Conway-rule patterns from the `all.zip` collection, each run under its own rule. Each band is appended after the last, so earlier kind numbers stay stable.
+interval. Kinds 27–36 are further rule variations, appended so earlier kind numbers stay stable. Kinds 37–38 are famous seeds, kinds 39–44 are seeds of the B2/S (Seeds) rule, kinds 45–60 are famous patterns from other rules, and kinds 61–85 are famous Conway-rule patterns from the `all.zip` collection, all under B3/S23.
 
 ### Rule variations, first set
 <!-- BAND_RULE1:START -->
@@ -430,8 +430,8 @@ _Kinds 20–26._
 | 25 | Acorn | Grows for hundreds of generations |
 | 26 | Pulsar | Period 3, 48 cells |
 
-Seeds are drawn at about a third of the screen height, lifted toward white and drawn opaque, in a narrow
-gold-to-red band rather than the full rainbow.
+Seeds are drawn at about a third of the screen height and lifted toward white. Each seed takes its own hue,
+spread by a golden-ratio step, so neighbouring kinds differ in colour.
 
 Diehard, Toad, Beacon and Glider were tried and dropped: Diehard dies after about 130 generations, and the
 others were too small to read on screen.
@@ -514,31 +514,31 @@ under B3/S23 for 240 generations. Duplicate `.cells` files and patterns that gro
 
 | Kind | Pattern | Rule | Size | What it does |
 | ---: | --- | --- | --- | --- |
-| 61 | Acorn | B3/S23 | 7x3 | A methuselah: a small pattern whose evolution runs for about 5200 generations. Not periodic within 240 generations. |
-| 62 | 2-engine Cordership | B3/S23 | 41x49 | The smallest known Cordership, a long diagonal spaceship. Not periodic within 240 generations. |
-| 63 | 4-engine Cordership | B3/S23 | 77x74 | A diagonal period 96 four-engine Cordership, a spaceship that moves at c/12. Not periodic within 240 generations. |
-| 64 | B-52 bomber | B3/S23 | 39x21 | A true period 104 double-barrelled glider gun that uses a B-heptomino. period 104. |
-| 65 | Half middleweight volcano | B3/S23 | 14x15 | A period 5 volcano oscillator. period 5. |
-| 66 | Period 7 sparker 120 | B3/S23 | 25x25 | A period 7 sparker, which fires sparks. period 7. |
-| 67 | Period 7 sparker 60 | B3/S23 | 22x14 | A smaller period 7 sparker. period 7. |
-| 68 | Period 8 sparker 50 | B3/S23 | 12x17 | A period 8 sparker. period 8. |
-| 69 | Period 8 sparker 58 | B3/S23 | 27x14 | A period 8 sparker, a little larger. period 8. |
-| 70 | Period 9 domino sparker | B3/S23 | 14x14 | A period 9 sparker built from dominoes. period 9. |
-| 71 | Air force | B3/S23 | 14x15 | A period 7 oscillator whose rotor is two copies of one shape. period 7. |
-| 72 | Four boats | B3/S23 | 8x8 | A period 2 oscillator made of four boats. period 2. |
-| 73 | Beacon | B3/S23 | 7x7 | A beacon, one of the most common period 2 oscillators. period 2. |
-| 74 | Two fumaroles and a blinker | B3/S23 | 15x12 | A period 10 oscillator built from two fumaroles and a blinker. period 10. |
-| 75 | Twin bees shuttle | B3/S23 | 29x11 | A twin bees shuttle of three blocks, period 46. period 46. |
-| 76 | Pentadecathlon on a period 7 pattern | B3/S23 | 26x11 | A period 105 pattern built on a pentadecathlon. period 105. |
-| 77 | Pre-pulsar shuttle | B3/S23 | 37x37 | A period 26 pre-pulsar shuttle. period 26. |
-| 78 | Honey farm hassler | B3/S23 | 48x46 | A period 28 honey farm hassler, supported by a period 7 pattern. period 28. |
-| 79 | Lobster | B3/S23 | 26x26 | The lobster spaceship (83P7H1V1). It does not settle within 240 generations. Not periodic within 240 generations. |
-| 80 | Two weekenders with a tagalong | B3/S23 | 37x24 | Two weekender spaceships with a tagalong. It does not settle within 240 generations. Not periodic within 240 generations. |
-| 81 | Queen bee shuttle | B3/S23 | 22x7 | A period 30 queen bee shuttle. period 30. |
-| 82 | Heavyweight volcano | B3/S23 | 24x17 | A period 5 heavyweight volcano. period 5. |
-| 83 | Merzenich's p31 | B3/S23 | 38x24 | A period 217 pattern built on Merzenich's p31. period 217. |
-| 84 | Herschel pair climber | B3/S23 | 61x58 | A reaction in which Herschels climb parallel chains of blocks. Not periodic within 240 generations. |
-| 85 | Kills a beehive | B3/S23 | 23x16 | A 37P4H1V0, a pattern that destroys a beehive. Not periodic within 240 generations. |
+| 61 | Acorn | B3/S23 | 7 × 3 | A methuselah that runs for about 5200 generations. The same start pattern as kind 25. |
+| 62 | 2-engine Cordership | B3/S23 | 41 × 49 | The smallest known Cordership, a long diagonal spaceship. Not periodic on the grid within 240 generations. |
+| 63 | 4-engine Cordership | B3/S23 | 77 × 74 | A diagonal spaceship with period 96 that moves at c/12. Not periodic on the grid within 240 generations. |
+| 64 | B-52 bomber | B3/S23 | 39 × 21 | A period 104 double-barrelled glider gun that uses a B-heptomino. |
+| 65 | Half middleweight volcano | B3/S23 | 14 × 15 | Period 5 volcano oscillator. |
+| 66 | Period 7 sparker 120 | B3/S23 | 25 × 25 | Period 7 sparker that fires sparks. |
+| 67 | Period 7 sparker 60 | B3/S23 | 22 × 14 | A smaller period 7 sparker. |
+| 68 | Period 8 sparker 50 | B3/S23 | 12 × 17 | Period 8 sparker. |
+| 69 | Period 8 sparker 58 | B3/S23 | 27 × 14 | Period 8 sparker, a little larger. |
+| 70 | Period 9 domino sparker | B3/S23 | 14 × 14 | Period 9 sparker built from dominoes. |
+| 71 | Air force | B3/S23 | 14 × 15 | Period 7 oscillator whose rotor is two copies of one shape. |
+| 72 | Four boats | B3/S23 | 8 × 8 | Period 2 oscillator made of four boats. |
+| 73 | Beacon | B3/S23 | 7 × 7 | Period 2 oscillator, one of the most common. Tried as a seed and dropped (see above). |
+| 74 | Two fumaroles and a blinker | B3/S23 | 15 × 12 | Period 10 oscillator built from two fumaroles and a blinker. |
+| 75 | Twin bees shuttle | B3/S23 | 29 × 11 | Period 46 shuttle made of three blocks. |
+| 76 | Pentadecathlon on a period 7 pattern | B3/S23 | 26 × 11 | Period 105 pattern built on a pentadecathlon. |
+| 77 | Pre-pulsar shuttle | B3/S23 | 37 × 37 | Period 26 pre-pulsar shuttle. |
+| 78 | Honey farm hassler | B3/S23 | 48 × 46 | Period 28 hassler, supported by a period 7 pattern. |
+| 79 | Lobster | B3/S23 | 26 × 26 | The lobster spaceship (83P7H1V1). Not periodic on the grid within 240 generations. |
+| 80 | Two weekenders with a tagalong | B3/S23 | 37 × 24 | Two weekender spaceships with a tagalong. Not periodic on the grid within 240 generations. |
+| 81 | Queen bee shuttle | B3/S23 | 22 × 7 | Period 30 shuttle. |
+| 82 | Heavyweight volcano | B3/S23 | 24 × 17 | Period 5 oscillator. |
+| 83 | Merzenich's p31 | B3/S23 | 38 × 24 | Period 217 pattern built on Merzenich's p31. |
+| 84 | Herschel pair climber | B3/S23 | 61 × 58 | A reaction in which Herschels climb parallel chains of blocks. Not periodic within 240 generations. |
+| 85 | Kills a beehive | B3/S23 | 23 × 16 | A 37P4H1V0 that destroys a beehive. Not periodic within 240 generations. |
 
 ---
 
@@ -891,7 +891,7 @@ Kinds 0-310, in the order of `hill_event_kinds[]` (`src/hill_events_02.c`). Kind
 
 *Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 11](#11-season-and-weather)
 
-Kinds 0–22 are three classic rare-sky visuals, shared between the 23 kinds. Kinds 23–310 are individual events.
+Kinds 0–22 each draw one of three classic rare-sky visuals. Kinds 23–310 are individual events, listed in the table below.
 
 ### 8a. Rare sky kinds (generated)
 
@@ -1242,7 +1242,7 @@ losing fleet loses ships one at a time (`fleet_death()`). The formation is chose
 
 | Kind | Scenario |
 | ---: | --- |
-| 0 | Standard engagement: two fleets approach, fire, and the loser retreats (the formation the source does not give a separate branch for) |
+| 0 | Standard engagement: two fleets approach, fire, and the loser retreats. This is the default formation, used when no other branch applies. |
 | 1 | Crescent encirclement: the winner forms a wide enveloping arc, while the trapped side clusters tighter toward the centre |
 | 2 | Parallel broadside: both lines steam across the sky side by side at different altitudes, trading broadsides before the loser peels off |
 | 3 | Dreadnought siege: one side anchors around a central flagship, while the attackers orbit in a wider flanking column |
@@ -1450,10 +1450,11 @@ Check that a binary is fresh before judging a change. A stale binary once made a
 
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
-Newest first. Earlier work is grouped by topic, because the session log did not keep dates.
+Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
 ### 2026-12-15
 
+- **Life seed colours.** Each seed takes its own hue from a golden-ratio step, replacing the single shared orange.
 - **Sweep option.** `-sweep SECONDS` with `-effect NAME` shows every kind of that effect in turn, each for the given number of seconds. It is built into the binary. Life, fractal and demoscene were each swept under the sanitizer build, one second per kind, with no errors.
 - **Effect split.** Fractals are now their own effect, `fractal`, with 56 kinds (0–55). Demoscene has 56
   kinds (classic 0–31, line-art 32–55). Demoscene kind 8 is plain white rain, replacing the green digit rain.

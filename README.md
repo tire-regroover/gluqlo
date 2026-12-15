@@ -14,7 +14,7 @@ It is not affiliated with, or endorsed by, the upstream project.
 
 
 - A landscape behind the cards that changes with the seasons, the weather and the time of day.
-- A stair walker on a hill that walks down a stairway, on a timed schedule of about one run every 23 minutes, plus the regular hill events.
+- A stair walker on a hill that walks down a stairway, on a timed schedule of one run per 27.5-minute slot, plus the regular hill events.
 - Demoscene effects, including classic effects and a line-art gallery.
 - Fractals (Julia sets, Mandelbrot variants, Newton basins), scheduled as their own effect.
 - Conway's Game of Life, including the Gosper guns, the famous Sir Robin knightship and Snark reflector, and seeds such as Pentadecathlon, a spaceship, Acorn and Pulsar.
@@ -75,13 +75,14 @@ XScreenSaver compatibility with Wayland is still in progress. Elsewhere you can 
 Options: `-root` (fullscreen), `-noflip`, `-ampm`, `-leadingzero`, `-w`, `-h`, `-r WxH`, `-s SCALE`,
 `-anykeyclose`, `-effect NAME[:KIND]`, `-effect NAME -sweep SECONDS` and `-seed N`. Run `gluqlo -help` for the full list.
 
-The date uses your system's `LC_TIME` locale, converts its text encoding to UTF-8, and uses PangoCairo
-shaping with Fontconfig fallback. The bundled Chakra Petch Bold remains the primary face; regional
-fonts supply missing scripts. Install Noto core and CJK font packages for broad coverage. If no
-regional locale is configured (`C`/`POSIX`), the date uses the long English weekday-and-month format.
-If a configured locale has no matching glyphs, the date uses the language-independent
-`YYYY · MM · DD` format instead of displaying missing-glyph boxes. Set
-`GLUQLO_DATE_FONT=/path/to/font.ttf` to override the primary date font.
+The date follows your system's `LC_TIME` locale. Text is converted to UTF-8 and drawn with PangoCairo and
+Fontconfig fallback, so most scripts render. Chakra Petch Bold is the primary face, and regional fonts fill in
+missing scripts. Install the Noto core and CJK font packages for broad coverage.
+
+- With a `C` or `POSIX` locale, the date uses the long English weekday-and-month format.
+- If a locale has no matching glyphs, the date uses the language-independent `YYYY · MM · DD` format instead of
+  showing missing-glyph boxes.
+- Set `GLUQLO_DATE_FONT=/path/to/font.ttf` to override the primary date font.
 
 ### Testing effects
 
@@ -105,7 +106,7 @@ Prebuilt packages are published from tagged releases:
 - Linux: `.tar.gz` for glibc-based distributions
 - Steam Deck: x86_64 `.tar.gz`, built against the Ubuntu 22.04 glibc baseline
 
-Binaries for Linux, Windows, Mac OS, and Steam Deck are in [`downloads/l-space/`](https://github.com/tire-regroover/gluqlo/tree/l-space/downloads/l-space).
+Binaries for Linux, Windows, macOS and Steam Deck are in [`downloads/l-space/`](https://github.com/tire-regroover/gluqlo/tree/l-space/downloads/l-space).
 
 ## Repository layout
 
@@ -127,8 +128,5 @@ Released under the ISC licence, the same as upstream. See `LICENSE`.
 
 ## Contributing
 
-1. Fork it!
-2. Create your feature branch (`git checkout -b my-new-feature`)
-3. Commit your changes (`git commit -am 'Add some feature'`)
-4. Push to the branch (`git push origin my-new-feature`)
-5. Create a new Pull Request
+Fork the repository, create a feature branch, commit your changes and open a pull request against `l-space`,
+the default branch. Run `make` and check that it succeeds before you submit.
