@@ -5070,11 +5070,31 @@ static void bass_rot(double *x, double *y, double cx, double cy, double rad) {
   *y = cy + dx * s + dy * c;
 }
 
+// Glove silhouette at the wrist: a solid mitten-shaped ellipse pointing along the forearm.
+// No fingers, so it reads as a filled shape rather than a wireframe.
+static void bass_glove(const BassFrame *f, RenderTarget *surface, const double wrist[2],
+                       const double elbow[2], Uint8 r, Uint8 g, Uint8 b, Uint8 a) {
+  double dx = wrist[0] - elbow[0], dy = wrist[1] - elbow[1];
+  double len = sqrt(dx * dx + dy * dy);
+  if (len < 1e-6) return;
+  double ux = dx / len, uy = dy / len;
+  double px = -uy, py = ux;
+  double cx = wrist[0] + ux * 0.2, cy = wrist[1] + uy * 0.2;
+  const double rx = 0.3, ry = 0.25;
+  double pts[8][2];
+  for (int i = 0; i < 8; i++) {
+    double t = 2.0 * SCENE_PI * i / 8.0;
+    pts[i][0] = cx + ux * rx * cos(t) + px * ry * sin(t);
+    pts[i][1] = cy + uy * rx * cos(t) + py * ry * sin(t);
+  }
+  bass_poly(f, surface, pts, 8, 0.0, r, g, b, a);
+}
+
 // The figure in pose units; its feet hover just above the treads. `stride` swings the legs
-// while the feet stay in the air. `halo` draws the cream outline pass before the ink pass.
+// while the feet stay in the air.
 static void bass_figure(const BassFrame *f, RenderTarget *surface, double stride, double grow,
-                        bool halo, Uint8 a) {
-  Uint8 r = halo ? 246 : 18, g = halo ? 236 : 18, b = halo ? 208 : 22;
+                        Uint8 a) {
+  Uint8 r = 18, g = 18, b = 22;
 
   const double back_arm[3][2] = {{0.4, 5.3}, {0.1, 4.6}, {-0.1, 4.0}};
   const double back_leg[3][2] = {{0.7, 3.1}, {0.6 - stride, 1.7}, {0.6 - stride, 0.5}};
@@ -5082,7 +5102,8 @@ static void bass_figure(const BassFrame *f, RenderTarget *surface, double stride
   const double front_leg[3][2] = {{0.8, 3.1}, {1.5 + stride, 1.9}, {1.9 + stride, -0.7}};
   const double front_foot[2][2] = {{1.9 + stride, -0.7}, {2.5 + stride, -0.7}};
   const double front_arm[3][2] = {{1.2, 5.3}, {1.7, 4.5}, {1.9, 3.9}};
-  bass_limb(f, surface, back_arm, 3, 0.3, grow, r, g, b, a);
+  bass_limb(f, surface, back_arm, 3, 0.34, grow, r, g, b, a);
+  bass_glove(f, surface, back_arm[2], back_arm[1], r, g, b, a);
   bass_limb(f, surface, back_leg, 3, 0.5, grow, r, g, b, a);
   bass_limb(f, surface, back_foot, 2, 0.26, grow, r, g, b, a);
 
@@ -5092,7 +5113,8 @@ static void bass_figure(const BassFrame *f, RenderTarget *surface, double stride
 
   bass_limb(f, surface, front_leg, 3, 0.5, grow, r, g, b, a);
   bass_limb(f, surface, front_foot, 2, 0.26, grow, r, g, b, a);
-  bass_limb(f, surface, front_arm, 3, 0.3, grow, r, g, b, a);
+  bass_limb(f, surface, front_arm, 3, 0.34, grow, r, g, b, a);
+  bass_glove(f, surface, front_arm[2], front_arm[1], r, g, b, a);
 
   // Head.
   bass_dot(f, surface, 1.1, 5.95, 0.42, grow, r, g, b, a);
@@ -5116,7 +5138,7 @@ static void bass_figure(const BassFrame *f, RenderTarget *surface, double stride
   }
   bass_poly(f, surface, crown, 7, grow, r, g, b, a);
 
-  if (!halo) {
+  {
     static const double band_rel[4][2] = {{-0.42, 0.06}, {0.42, 0.06}, {0.42, 0.14},
                                           {-0.42, 0.14}};
     double band[4][2];
@@ -5167,7 +5189,9 @@ static void hill_bass_session(const HillEvent *event) {
     double cand = g - need[i];
     if (cand > wy) wy = cand;
   }
-  BassFrame walker = {ox, oy, d, u, s * BASS_RUN, wy};
+  // Lift the whole figure a little so it sits higher above the treads.
+  const double FIGURE_LIFT = 0.2;
+  BassFrame walker = {ox, oy, d, u, s * BASS_RUN, wy + FIGURE_LIFT};
   double floor_y = -(surface->h - oy) / u - 1.0;
   Uint8 stair_a = weapon_alpha(240.0 * event->fade);
   Uint8 fig_a = weapon_alpha(245.0 * event->fade);
@@ -5205,9 +5229,8 @@ static void hill_bass_session(const HillEvent *event) {
   }
   bass_limb(&stairs, surface, outline, n, 0.1, 0.0, 18, 18, 22, stair_a);
 
-  // Figure: cream halo first, then the ink silhouette with its red band.
-  bass_figure(&walker, surface, stride, 0.12, true, fig_a);
-  bass_figure(&walker, surface, stride, 0.0, false, fig_a);
+  // Figure: one solid ink silhouette with its red band. No outline pass.
+  bass_figure(&walker, surface, stride, 0.0, fig_a);
 }
 
 
