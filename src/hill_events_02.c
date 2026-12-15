@@ -5156,37 +5156,35 @@ static void bass_figure(const BassFrame *f, RenderTarget *surface, const double 
   bass_limb(f, surface, front_arm, 3, 0.34, 0.0, r, g, b, a);
   bass_hand(f, surface, front_arm[2], front_arm[1], a);
 
+  // Neck and collar: a short column joining the head to the coat, with a wider collar bar.
+  bass_seg(f, surface, 1.1, 5.5, 1.1, 6.1, 0.3, 0.0, r, g, b, a);
+  // Collar rises at the back (-x side, behind him) and sits lower at the front.
+  bass_seg(f, surface, 0.7, 5.85, 1.4, 5.5, 0.18, 0.0, r, g, b, a);
+
   // Head, raised off the neck. The hat stays where it was.
   bass_dot(f, surface, 1.1, 6.25, 0.42, 0.0, r, g, b, a);
 
   // Small fedora: brim plus a pinched crown, tilted back slightly.
   const double hat_x = 1.2, hat_y = 6.5;
-  const double tilt = -8.0 * SCENE_PI / 180.0;
-  double b1x = hat_x - 0.74, b1y = hat_y, b2x = hat_x + 0.74, b2y = hat_y;
+  // Angled down at the front (+x side, the way he faces), about 18 degrees.
+  const double tilt = -18.0 * SCENE_PI / 180.0;
+  const double brim_half = 0.6;  // was 0.74
+  double b1x = hat_x - brim_half, b1y = hat_y, b2x = hat_x + brim_half, b2y = hat_y;
   bass_rot(&b1x, &b1y, hat_x, hat_y, tilt);
   bass_rot(&b2x, &b2y, hat_x, hat_y, tilt);
-  bass_seg(f, surface, b1x, b1y, b2x, b2y, 0.24, 0.0, r, g, b, a);
+  bass_seg(f, surface, b1x, b1y, b2x, b2y, 0.12, 0.0, r, g, b, a);
 
   static const double crown_rel[7][2] = {{-0.42, 0.0},  {-0.35, 0.35}, {-0.07, 0.47},
                                          {0.07, 0.39},  {0.32, 0.48},  {0.43, 0.32},
                                          {0.42, 0.0}};
   double crown[7][2];
   for (int i = 0; i < 7; i++) {
-    crown[i][0] = hat_x + crown_rel[i][0];
-    crown[i][1] = hat_y + crown_rel[i][1];
+    // Crown scaled to about 80% of its previous size, sitting on the brim.
+    crown[i][0] = hat_x + crown_rel[i][0] * 0.8;
+    crown[i][1] = hat_y + crown_rel[i][1] * 0.8;
     bass_rot(&crown[i][0], &crown[i][1], hat_x, hat_y, tilt);
   }
   bass_poly(f, surface, crown, 7, 0.0, r, g, b, a);
-
-  static const double band_rel[4][2] = {{-0.42, 0.06}, {0.42, 0.06}, {0.42, 0.14},
-                                        {-0.42, 0.14}};
-  double band[4][2];
-  for (int i = 0; i < 4; i++) {
-    band[i][0] = hat_x + band_rel[i][0];
-    band[i][1] = hat_y + band_rel[i][1];
-    bass_rot(&band[i][0], &band[i][1], hat_x, hat_y, tilt);
-  }
-  bass_poly(f, surface, band, 4, 0.0, 214, 52, 40, a);
 }
 
 static void hill_bass_session(const HillEvent *event) {
@@ -5254,17 +5252,31 @@ static void hill_bass_session(const HillEvent *event) {
   filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * 1.25), 246, 200, 120,
                    weapon_alpha(120.0 * event->fade));
 
-  // Rays: 16 evenly spaced wedges, alternating long and short, rotating very slowly.
-  double spin = event->progress * 2.0 * SCENE_PI * 0.5;
-  for (int j = 0; j < 16; j++) {
-    double ang = spin + 2.0 * SCENE_PI * j / 16.0;
-    double tip = (j % 2 == 0 ? 5.4 : 4.2) * u;
-    double base = sun_r * 1.15, half = 0.09;
-    filledTrigonRGBA(surface, (int)(sun_x + base * cos(ang - half)),
-                     (int)(sun_y - base * sin(ang - half)), (int)(sun_x + base * cos(ang + half)),
-                     (int)(sun_y - base * sin(ang + half)), (int)(sun_x + tip * cos(ang)),
-                     (int)(sun_y - tip * sin(ang)), 240, 170, 80,
-                     weapon_alpha(210.0 * event->fade));
+  // Radiating rays: 16 evenly spaced wedges. Each ray's tip travels outward from the sun and
+  // fades as it goes, and the rays are staggered so light seems to stream out continuously.
+  const int ray_count = 16;
+  const double ray_base = sun_r * 1.15, ray_far = 5.4 * u;
+  for (int j = 0; j < ray_count; j++) {
+    double ang = 2.0 * SCENE_PI * j / ray_count;
+    double p = event->progress * 4.0 + (double)j / ray_count;
+    p -= floor(p);  // 0..1 through each ray's trip
+    double tip = ray_base + p * (ray_far - ray_base);
+    double half = 0.09;
+    Uint8 ray_a = weapon_alpha(220.0 * (1.0 - p) * event->fade);
+    filledTrigonRGBA(surface, (int)(sun_x + ray_base * cos(ang - half)),
+                     (int)(sun_y - ray_base * sin(ang - half)),
+                     (int)(sun_x + ray_base * cos(ang + half)),
+                     (int)(sun_y - ray_base * sin(ang + half)), (int)(sun_x + tip * cos(ang)),
+                     (int)(sun_y - tip * sin(ang)), 240, 170, 80, ray_a);
+  }
+
+  // Expanding rings that ripple out across the sky, each fading as it grows.
+  for (int k = 0; k < 2; k++) {
+    double q = event->progress * 3.0 + 0.5 * k;
+    q -= floor(q);
+    double rr = sun_r * 1.5 + q * 6.0 * u;
+    circleRGBA(surface, (int)sun_x, (int)sun_y, (int)rr, 246, 200, 120,
+               weapon_alpha(120.0 * (1.0 - q) * event->fade));
   }
 
   // One ring of evenly spaced dots at a fixed radius. No scatter, no animation.
