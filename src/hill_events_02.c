@@ -5137,9 +5137,193 @@ static void bass_leg(const BassFrame *f, RenderTarget *surface, const double foo
   bass_boot(f, surface, fx, fy, a);
 }
 
+// ---- Hats ------------------------------------------------------------------------------------
+// Twenty designs, all solid ink. Each is drawn in hat-local units with its base at (0, 0) and y up,
+// then turned about its base by the wearing angle. hill_bass_session picks one per occurrence.
+#define HAT_COUNT 20
+#define HAT_SCALE 0.7  // hat size relative to the design units (matches the hat sheet)
+
+typedef struct {
+  double x, y;  // base of the hat on the head, in pose units
+  double rad;   // wearing angle; negative tips the front (+x) down
+} HatFrame;
+
+// Fill a polygon given in hat-local units. Fans from the centroid, so pinched crowns (which are
+// star-shaped about the centroid) fill correctly.
+static void hat_fill(const BassFrame *f, RenderTarget *surface, const HatFrame *h, double extra,
+                     const double pts[][2], int n, Uint8 a) {
+  double ang = h->rad + extra, c = cos(ang), s = sin(ang);
+  double xs[24], ys[24];
+  int px[24], py[24];
+  double cx = 0.0, cy = 0.0;
+  for (int i = 0; i < n; i++) {
+    double lx = pts[i][0] * HAT_SCALE, ly = pts[i][1] * HAT_SCALE;
+    xs[i] = h->x + lx * c - ly * s;
+    ys[i] = h->y + lx * s + ly * c;
+    cx += xs[i];
+    cy += ys[i];
+  }
+  cx /= n;
+  cy /= n;
+  int ccx = (int)bass_px_x(f, cx), ccy = (int)bass_px_y(f, cy);
+  for (int i = 0; i < n; i++) {
+    px[i] = (int)bass_px_x(f, xs[i]);
+    py[i] = (int)bass_px_y(f, ys[i]);
+  }
+  for (int i = 0; i < n; i++) {
+    int j = (i + 1) % n;
+    filledTrigonRGBA(surface, ccx, ccy, px[i], py[i], px[j], py[j], 18, 18, 22, a);
+  }
+}
+
+#define HAT_FILL(p) hat_fill(f, surface, &h, 0.0, p, (int)(sizeof(p) / sizeof((p)[0])), a)
+
+// Flat brim, `half` wide and `thick` tall, with its ends lowered by `droop`.
+static void hat_brim(const BassFrame *f, RenderTarget *surface, const HatFrame *h, double half,
+                     double thick, double droop, Uint8 a) {
+  const double p[4][2] = {{-half, -droop}, {half, -droop}, {half * 0.92, thick},
+                          {-half * 0.92, thick}};
+  hat_fill(f, surface, h, 0.0, p, 4, a);
+}
+
+// Domed crown from one side of the brim to the other. `pinch` dents the top centre.
+static void hat_dome(const BassFrame *f, RenderTarget *surface, const HatFrame *h, double half,
+                     double base, double height, double pinch, Uint8 a) {
+  double p[17][2];
+  for (int i = 0; i < 17; i++) {
+    double t = SCENE_PI * i / 16.0;
+    double dip = pinch * exp(-pow(cos(t) / 0.3, 2.0));
+    p[i][0] = -half * cos(t);
+    // SCENE_PI is a little above pi, so sin(t) can be a hair below zero at the end; clamp it.
+    p[i][1] = base + height * pow(fmax(0.0, sin(t)), 0.6) * (1.0 - dip);
+  }
+  hat_fill(f, surface, h, 0.0, p, 17, a);
+}
+
+// Draw hat `kind` (0 .. HAT_COUNT-1) with its base at (hx, hy) and turned by `rad`.
+static void bass_hat(const BassFrame *f, RenderTarget *surface, int kind, double hx, double hy,
+                     double rad, Uint8 a) {
+  HatFrame h = {hx, hy, rad};
+  switch (kind) {
+    case 0: {  // Al Capone snap brim
+      const double brim[4][2] = {{-0.85, 0.02}, {0.85, 0.02}, {0.78, 0.14}, {-0.78, 0.14}};
+      const double crown[5][2] = {{-0.5, 0.1}, {-0.3, 0.66}, {0.0, 0.58}, {0.3, 0.66}, {0.5, 0.1}};
+      HAT_FILL(brim);
+      HAT_FILL(crown);
+      break;
+    }
+    case 1: {  // Pinstripe fedora
+      const double brim[4][2] = {{-0.8, 0.0}, {0.8, 0.0}, {0.7, 0.1}, {-0.7, 0.1}};
+      const double crown[4][2] = {{-0.48, 0.08}, {-0.32, 0.62}, {0.32, 0.62}, {0.48, 0.08}};
+      HAT_FILL(brim);
+      HAT_FILL(crown);
+      break;
+    }
+    case 2:    // Gangster wide brim
+    case 8: {  // Fedora, plain (same design)
+      const double brim[4][2] = {{-0.95, 0.0}, {0.95, 0.0}, {0.9, 0.09}, {-0.9, 0.09}};
+      const double crown[5][2] = {{-0.46, 0.08}, {-0.18, 0.7}, {0.0, 0.5}, {0.18, 0.7}, {0.46, 0.08}};
+      HAT_FILL(brim);
+      HAT_FILL(crown);
+      break;
+    }
+    case 3: {  // Borsalino
+      const double brim[4][2] = {{-1.0, 0.0}, {1.0, 0.0}, {0.92, 0.11}, {-0.92, 0.11}};
+      const double crown[4][2] = {{-0.44, 0.1}, {-0.4, 0.8}, {0.4, 0.8}, {0.44, 0.1}};
+      HAT_FILL(brim);
+      HAT_FILL(crown);
+      break;
+    }
+    case 4: {  // Gangster homburg
+      const double brim[4][2] = {{-0.78, 0.0}, {0.78, 0.0}, {0.7, 0.1}, {-0.7, 0.1}};
+      const double crown[5][2] = {{-0.52, 0.08}, {-0.42, 0.56}, {0.0, 0.7}, {0.42, 0.56},
+                                  {0.52, 0.08}};
+      HAT_FILL(brim);
+      HAT_FILL(crown);
+      break;
+    }
+    case 5: {  // Tilted fedora: a further 8 degrees down at the front
+      const double brim[4][2] = {{-0.72, 0.0}, {0.72, 0.0}, {0.72, 0.1}, {-0.72, 0.1}};
+      const double crown[5][2] = {{-0.44, 0.08}, {-0.26, 0.55}, {0.0, 0.46}, {0.26, 0.55},
+                                  {0.44, 0.08}};
+      hat_fill(f, surface, &h, -8.0 * SCENE_PI / 180.0, brim, 4, a);
+      hat_fill(f, surface, &h, -8.0 * SCENE_PI / 180.0, crown, 5, a);
+      break;
+    }
+    case 6: {  // Sharp trilby
+      const double brim[4][2] = {{-0.9, 0.0}, {0.9, 0.0}, {0.8, 0.12}, {-0.8, 0.12}};
+      const double crown[4][2] = {{-0.5, 0.1}, {-0.46, 0.6}, {0.46, 0.6}, {0.5, 0.1}};
+      HAT_FILL(brim);
+      HAT_FILL(crown);
+      break;
+    }
+    case 7: {  // Cuban fedora
+      const double brim[4][2] = {{-0.82, 0.0}, {0.82, 0.0}, {0.82, 0.08}, {-0.82, 0.08}};
+      const double crown[6][2] = {{-0.52, 0.06}, {-0.5, 0.6}, {-0.16, 0.5}, {0.16, 0.5},
+                                  {0.5, 0.6}, {0.52, 0.06}};
+      HAT_FILL(brim);
+      HAT_FILL(crown);
+      break;
+    }
+    case 9:  // Snap brim, dented
+      hat_brim(f, surface, &h, 0.85, 0.08, 0.0, a);
+      hat_dome(f, surface, &h, 0.46, 0.08, 0.55, 0.5, a);
+      break;
+    case 10:  // Wide, low crown
+      hat_brim(f, surface, &h, 1.0, 0.07, 0.0, a);
+      hat_dome(f, surface, &h, 0.5, 0.07, 0.35, 0.2, a);
+      break;
+    case 11:  // Tall trilby
+      hat_brim(f, surface, &h, 0.82, 0.07, 0.0, a);
+      hat_dome(f, surface, &h, 0.44, 0.07, 0.7, 0.0, a);
+      break;
+    case 12: {  // Boater
+      hat_brim(f, surface, &h, 0.95, 0.04, 0.0, a);
+      const double band[4][2] = {{-0.4, 0.04}, {0.4, 0.04}, {0.4, 0.48}, {-0.4, 0.48}};
+      HAT_FILL(band);
+      break;
+    }
+    case 13: {  // Newsboy
+      hat_dome(f, surface, &h, 0.6, 0.02, 0.32, 0.0, a);
+      const double peak[4][2] = {{0.2, 0.02}, {0.85, -0.02}, {0.85, 0.06}, {0.2, 0.08}};
+      HAT_FILL(peak);
+      break;
+    }
+    case 14:  // Low bowler
+      hat_brim(f, surface, &h, 0.75, 0.05, 0.0, a);
+      hat_dome(f, surface, &h, 0.5, 0.05, 0.6, 0.0, a);
+      break;
+    case 15:  // Dented fedora
+      hat_brim(f, surface, &h, 0.9, 0.08, 0.0, a);
+      hat_dome(f, surface, &h, 0.46, 0.08, 0.6, 0.7, a);
+      break;
+    case 16:  // Bucket
+      hat_dome(f, surface, &h, 0.6, 0.0, 0.45, 0.0, a);
+      hat_brim(f, surface, &h, 0.8, 0.05, 0.1, a);
+      break;
+    case 17:  // Homburg, curled
+      hat_brim(f, surface, &h, 0.8, 0.06, 0.0, a);
+      hat_dome(f, surface, &h, 0.46, 0.06, 0.62, 0.3, a);
+      break;
+    case 18: {  // Flat cap, slanted
+      hat_dome(f, surface, &h, 0.6, 0.0, 0.3, 0.0, a);
+      const double peak[4][2] = {{0.3, 0.02}, {0.95, -0.06}, {0.95, 0.02}, {0.3, 0.1}};
+      HAT_FILL(peak);
+      break;
+    }
+    case 19:  // Wide Borsalino
+      hat_brim(f, surface, &h, 1.05, 0.09, 0.0, a);
+      hat_dome(f, surface, &h, 0.4, 0.09, 0.75, 0.4, a);
+      break;
+    default:
+      break;
+  }
+}
+
 // The figure in pose units. feet[0] and feet[1] are the ankle positions; swing moves the arms.
+// hat_kind picks the hat (see bass_hat).
 static void bass_figure(const BassFrame *f, RenderTarget *surface, const double feet[2][2],
-                        double swing, Uint8 a) {
+                        double swing, int hat_kind, Uint8 a) {
   Uint8 r = 18, g = 18, b = 22;
 
   const double back_arm[3][2] = {{0.4, 5.3}, {0.1 - 0.25 * swing, 4.6}, {-0.1 - 0.4 * swing, 4.0}};
@@ -5149,7 +5333,8 @@ static void bass_figure(const BassFrame *f, RenderTarget *surface, const double 
   bass_leg(f, surface, feet[0], a);
 
   // Coat: one tapered torso from hips to shoulders.
-  const double coat[4][2] = {{0.2, 3.2}, {1.15, 3.1}, {1.6, 5.5}, {0.5, 5.7}};
+  // Front edge runs as one flat slope from hip to shoulder, with no corner poking out of the chest.
+  const double coat[4][2] = {{0.2, 3.2}, {1.15, 3.1}, {1.38, 5.25}, {0.5, 5.7}};
   bass_poly(f, surface, coat, 4, 0.0, r, g, b, a);
 
   bass_leg(f, surface, feet[1], a);
@@ -5159,32 +5344,13 @@ static void bass_figure(const BassFrame *f, RenderTarget *surface, const double 
   // Neck and collar: a short column joining the head to the coat, with a wider collar bar.
   bass_seg(f, surface, 1.1, 5.5, 1.1, 6.1, 0.3, 0.0, r, g, b, a);
   // Collar rises at the back (-x side, behind him) and sits lower at the front.
-  bass_seg(f, surface, 0.55, 5.92, 1.55, 5.5, 0.3, 0.0, r, g, b, a);
+  bass_seg(f, surface, 0.55, 5.92, 1.3, 5.45, 0.3, 0.0, r, g, b, a);
 
   // Head, raised off the neck. The hat stays where it was.
   bass_dot(f, surface, 1.1, 6.25, 0.42, 0.0, r, g, b, a);
 
-  // Small fedora: brim plus a pinched crown, tilted back slightly.
-  const double hat_x = 1.2, hat_y = 6.5;
-  // Angled down at the front (+x side, the way he faces), about 18 degrees.
-  const double tilt = -18.0 * SCENE_PI / 180.0;
-  const double brim_half = 0.6;  // was 0.74
-  double b1x = hat_x - brim_half, b1y = hat_y, b2x = hat_x + brim_half, b2y = hat_y;
-  bass_rot(&b1x, &b1y, hat_x, hat_y, tilt);
-  bass_rot(&b2x, &b2y, hat_x, hat_y, tilt);
-  bass_seg(f, surface, b1x, b1y, b2x, b2y, 0.12, 0.0, r, g, b, a);
-
-  static const double crown_rel[7][2] = {{-0.42, 0.0},  {-0.35, 0.35}, {-0.07, 0.47},
-                                         {0.07, 0.39},  {0.32, 0.48},  {0.43, 0.32},
-                                         {0.42, 0.0}};
-  double crown[7][2];
-  for (int i = 0; i < 7; i++) {
-    // Crown scaled to about 80% of its previous size, sitting on the brim.
-    crown[i][0] = hat_x + crown_rel[i][0] * 0.8;
-    crown[i][1] = hat_y + crown_rel[i][1] * 0.8;
-    bass_rot(&crown[i][0], &crown[i][1], hat_x, hat_y, tilt);
-  }
-  bass_poly(f, surface, crown, 7, 0.0, r, g, b, a);
+  // Hat: worn tipped down at the front (about 14 degrees), base just above the head's centre.
+  bass_hat(f, surface, hat_kind, 1.2, 6.5, -14.0 * SCENE_PI / 180.0, a);
 }
 
 static void hill_bass_session(const HillEvent *event) {
@@ -5267,6 +5433,16 @@ static void hill_bass_session(const HillEvent *event) {
                      (int)(sun_y - tip * sin(ang)), 255, 225, 150, spike_a);
   }
 
+  // Sparkle ring: bright points that orbit the sun and twinkle.
+  for (int j = 0; j < 12; j++) {
+    double ang = 2.0 * SCENE_PI * j / 12.0 - event->progress * 2.0 * SCENE_PI * 0.4;
+    double orbit = sun_r * (2.2 + 0.5 * sin(event->progress * 2.0 * SCENE_PI * 3.0 + j));
+    double tw = 0.5 + 0.5 * sin(2.0 * SCENE_PI * event->progress * 14.0 + j * 2.3);
+    filledCircleRGBA(surface, (int)(sun_x + orbit * cos(ang)), (int)(sun_y - orbit * sin(ang)),
+                     (int)(0.12 * u + 0.1 * u * tw), 255, 245, 210,
+                     weapon_alpha((90.0 + 165.0 * tw) * event->fade));
+  }
+
   // Radiating rays: 16 evenly spaced wedges. Each ray's tip travels outward from the sun and
   // fades as it goes, and the rays are staggered so light seems to stream out continuously.
   const int ray_count = 16;
@@ -5308,18 +5484,14 @@ static void hill_bass_session(const HillEvent *event) {
   filledCircleRGBA(surface, (int)(sun_x - 0.35 * sun_r), (int)(sun_y - 0.35 * sun_r),
                    (int)(0.45 * sun_r), 240, 110, 90, weapon_alpha(160.0 * event->fade));
 
-  // Stepped mustard blocks with a red stripe under each tread. Light from the sun sweeps down the
-  // stairs: each block's shade follows a wave that travels down the flight, and blocks near the
-  // sun are lit more.
+  // Stepped mustard blocks with a red stripe under each tread. The whole flight shares one shade
+  // that pulses over time, so the staircase reads as a single lit surface rather than strips.
+  double flight_lit = 0.5 + 0.5 * sin(2.0 * SCENE_PI * event->progress * 4.0);
+  Uint8 sr = (Uint8)(205 + 50 * flight_lit), sg = (Uint8)(150 + 70 * flight_lit),
+        sb = (Uint8)(40 + 50 * flight_lit);
   for (int t = 0; t < n_steps; t++) {
     double x0 = t * BASS_RUN, x1 = x0 + BASS_RUN, top = -t * BASS_RISE;
     const double block[4][2] = {{x0, top}, {x1, top}, {x1, floor_y}, {x0, floor_y}};
-    double cxp = bass_px_x(&stairs, 0.5 * (x0 + x1)), cyp = bass_px_y(&stairs, top - 0.5 * BASS_RISE);
-    double dist = sqrt((cxp - sun_x) * (cxp - sun_x) + (cyp - sun_y) * (cyp - sun_y)) / (u * 10.0);
-    double prox = fmax(0.0, 1.0 - dist);
-    double wave = 0.5 + 0.5 * cos(2.0 * SCENE_PI * (event->progress * 4.0 - t * 0.12));
-    double lit = fmin(1.0, 0.45 * wave + 0.6 * prox);
-    Uint8 sr = (Uint8)(200 + 55 * lit), sg = (Uint8)(140 + 75 * lit), sb = (Uint8)(30 + 60 * lit);
     bass_poly(&stairs, surface, block, 4, 0.0, sr, sg, sb, stair_a);
     bass_seg(&stairs, surface, x0, top - 0.14, x1, top - 0.14, 0.2, 0.0, 214, 52, 40, stair_a);
   }
@@ -5338,7 +5510,10 @@ static void hill_bass_session(const HillEvent *event) {
   bass_limb(&stairs, surface, outline, n, 0.1, 0.0, 18, 18, 22, stair_a);
 
   // Figure: one solid ink silhouette.
-  bass_figure(&walker, surface, feet, sin(SCENE_PI * H), fig_a);
+  // One of the twenty hats, chosen once per occurrence from the event seed (same for the whole walk).
+  int hat_kind = (int)(hill_random(event, 300, 7) * HAT_COUNT);
+  if (hat_kind >= HAT_COUNT) hat_kind = HAT_COUNT - 1;
+  bass_figure(&walker, surface, feet, sin(SCENE_PI * H), hat_kind, fig_a);
 }
 
 // A little moonlit orchard comes alive with fireflies and fruiting branches.
