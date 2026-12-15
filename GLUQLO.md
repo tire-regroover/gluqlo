@@ -7,33 +7,35 @@ It is kept current. The effect catalogue for rare sky and hill events is generat
 `dev/tools/gen_catalogue.py`; run it after adding or changing an event. Everything else is written by hand and is
 updated with each change.
 
-Counts were taken from `./gluqlo -effect list` and the source constants. The effect counts table in section 4 is
+Counts were taken from `./gluqlo -effect list` and the source constants. The effect counts table in [section 4](#4-effect-catalogue-and-scheduling) is
 generated and always reflects the built program.
 
 ---
 
 ## Contents
 
-1. Overview
-2. Building, installing and running
-3. How it works
-4. Effect catalogue and scheduling
-5. Demoscene (56 kinds) and fractals (56 kinds)
-6. Conway's Game of Life (37 kinds)
-7. Hill events and the stair walker
-8. Rare sky events
-9. Battles and ships
-10. Atmosphere, foreground, long scene, world jump, alien weather and screen fade
-11. Season and weather
-12. Typography and the clock
-13. Development
-14. Build, release and repository workflow
-15. Change history
-16. Known issues and open items
+1. [Overview](#1-overview)
+2. [Building, installing and running](#2-building-installing-and-running)
+3. [How it works](#3-how-it-works)
+4. [Effect catalogue and scheduling](#4-effect-catalogue-and-scheduling)
+5. [Demoscene (56 kinds) and fractals (56 kinds)](#5-demoscene-56-kinds)
+6. [Conway's Game of Life (37 kinds)](#6-conways-game-of-life-37-kinds)
+7. [Hill events and the stair walker](#7-hill-events-and-the-stair-walker)
+8. [Rare sky events](#8-rare-sky-events)
+9. [Battles and ships](#9-battles-and-ships)
+10. [Atmosphere, foreground, long scene, world jump, alien weather and screen fade](#10-atmosphere-foreground-long-scene-world-jump-alien-weather-and-screen-fade)
+11. [Season and weather](#11-season-and-weather)
+12. [Typography and the clock](#12-typography-and-the-clock)
+13. [Development](#13-development)
+14. [Build, release and repository workflow](#14-build-release-and-repository-workflow)
+15. [Change history](#15-change-history)
+16. [Known issues and open items](#16-known-issues-and-open-items)
 
 ---
 
 ## 1. Overview
+
+[Back to contents](#contents)
 
 L-Space is a flip clock that sits inside a night landscape. Behind the clock, things happen: the seasons and
 the weather change, rare events cross the sky, figures walk on the hills, ships fight, demoscene effects run,
@@ -48,6 +50,8 @@ endorsed by, the upstream project.
 ---
 
 ## 2. Building, installing and running
+
+[Back to contents](#contents)
 
 ### Requirements
 
@@ -86,6 +90,8 @@ Examples:
 ---
 
 ## 3. How it works
+
+[Back to contents](#contents)
 
 - The clock is two flip cards drawn with SDL3 and SDL_gfx. `render_digits` does the flip, `render_clock` drives
   each frame, and a minute change runs a 260 ms flip.
@@ -129,6 +135,8 @@ slots genuinely empty, so they do not block other effects.
 
 ## 4. Effect catalogue and scheduling
 
+[Back to contents](#contents)
+
 ### Schedule of every effect
 
 Times are in seconds. The duration is the base length; some effects add a random jitter on top, or run longer
@@ -140,16 +148,16 @@ Times are in seconds. The duration is the base length; some effects add a random
 | `world_jump` | 360 | 1 in 5 | 7.8 | takeover | 0 | Short scene transitions |
 | `long_scene` | 210 | 1 in 5 | 72 | takeover | 2 | Six long scenes, plus the hill garden |
 | `atmosphere` | 90 | every slot | 6.5 | takeover | 3 | Aurora, flash, eclipse, solar flare |
-| `demoscene` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see section 5 |
-| `fractal` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see section 5 |
-| `life` | 90 | every slot | 18 | takeover | 3 | Runs about 18–24 s, see section 6 |
-| `stair_walk` | 1650 (27.5 min) | every slot | 50 | takeover | 0 | Timed walker, see section 7 |
-| `hill_event` | 120 | 1 in 2 | 36 | takeover | 4 | Runs 30 s or more, see section 7 |
-| `fleet_battle` | 240 | 1 in 6 | 60 | sky | 0 | Six scenarios, see section 9 |
-| `background_battle` | 90 | 1 in 9 | 32 | sky | 1 | Five scenarios, see section 9 |
-| `rare_sky` | 48 | 1 in 3 | 4.2 | sky | 2 | Short sky events, see section 8 |
-| `dogfight` | 75 | 1 in 4 | 18 | sky | 3 | Six scenarios, see section 9 |
-| `battle_flyby` | 60 | 1 in 6 | 14 | sky | 4 | Six scenarios, see section 9 |
+| `demoscene` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene-56-kinds) |
+| `fractal` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene-56-kinds) |
+| `life` | 90 | every slot | 18 | takeover | 3 | Runs about 18–24 s, see [section 6](#6-conways-game-of-life-37-kinds) |
+| `stair_walk` | 1650 (27.5 min) | every slot | 50 | takeover | 0 | Timed walker, see [section 7](#7-hill-events-and-the-stair-walker) |
+| `hill_event` | 120 | 1 in 2 | 36 | takeover | 4 | Runs 30 s or more, see [section 7](#7-hill-events-and-the-stair-walker) |
+| `fleet_battle` | 240 | 1 in 6 | 60 | sky | 0 | Six scenarios, see [section 9](#9-battles-and-ships) |
+| `background_battle` | 90 | 1 in 9 | 32 | sky | 1 | Five scenarios, see [section 9](#9-battles-and-ships) |
+| `rare_sky` | 48 | 1 in 3 | 4.2 | sky | 2 | Short sky events, see [section 8](#8-rare-sky-events) |
+| `dogfight` | 75 | 1 in 4 | 18 | sky | 3 | Six scenarios, see [section 9](#9-battles-and-ships) |
+| `battle_flyby` | 60 | 1 in 6 | 14 | sky | 4 | Six scenarios, see [section 9](#9-battles-and-ships) |
 | `foreground` | 180 | 1 in 2 | 6.5 | none | 0 | Drifting particles over the clock |
 | `screen_fade` | 300 | 1 in 4 | 12 | none | 0 | Fades the whole screen |
 
@@ -182,6 +190,8 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 ---
 
 ## 5. Demoscene (56 kinds)
+
+[Back to contents](#contents)
 
 Demoscene kinds are numbered in bands.
 
@@ -320,6 +330,8 @@ Escape-time fractals drawn as a block grid with palette cycling. The fractal eff
 
 ## 6. Conway's Game of Life (37 kinds)
 
+[Back to contents](#contents)
+
 Life kinds are numbered in three bands. Kinds 0–19 are rule variations: a seeded grid evolves every 170 ms under a
 Birth/Survive rule. Kinds 20–26 are seed patterns that run under Conway's rules with their own generation
 interval. Kinds 27–36 are further rule variations, appended so earlier kind numbers stay stable.
@@ -392,7 +404,9 @@ seed above was checked with it before it went in.
 
 ## 7. Hill events and the stair walker
 
-- `hill_event` has 311 kinds, described in the generated table in section 7a. Kind 300 is the stair walker.
+[Back to contents](#contents)
+
+- `hill_event` has 311 kinds, described in the generated table in [section 7a](#7a-hill-event-kinds-generated). Kind 300 is the stair walker.
   When a hill event is picked, kind 300 is nine times as likely as each other kind.
 - The walker is a charcoal figure in one of 20 hat designs, chosen once per occurrence. The hat is all black,
   has no band, and is tilted 14 degrees. About one figure in five carries a brown walking cane.
@@ -714,7 +728,7 @@ Kinds 0-310, in the order of `hill_event_kinds[]` (`src/hill_events_02.c`). Kind
 | 297 | Moonlit gazebo two | Moonlit gazebo two: a slender domed pavilion with a cool cyan-silver center lamp. |
 | 298 | Starlight well two | Starlight well two: a low stone basin with rising pale-gold motes. |
 | 299 | Celestial archway | Celestial archway: twin stone pillars supporting a glowing gold-and-cyan star arc. |
-| 300 | Stair walker | A charcoal figure in one of 20 hats walks down a stairway; see section 7. |
+| 300 | Stair walker | A charcoal figure in one of 20 hats walks down a stairway; see [section 7](#7-hill-events-and-the-stair-walker). |
 | 301 | Moonlit orchard | A little moonlit orchard comes alive with fireflies and fruiting branches. |
 | 302 | Tidepool | A tucked-away tidepool catches starlight in layered blue pools and tiny waves. |
 | 303 | Star observatory | A tiny observatory opens its copper dome and sweeps a telescope across the stars. |
@@ -730,6 +744,8 @@ Kinds 0-310, in the order of `hill_event_kinds[]` (`src/hill_events_02.c`). Kind
 ---
 
 ## 8. Rare sky events
+
+[Back to contents](#contents)
 
 Kinds 0–22 are three classic rare-sky visuals, shared between the 23 kinds. Kinds 23–310 are individual events.
 
@@ -1035,6 +1051,8 @@ Kinds 0-22: three classic rare-sky visuals, shared by 23 kinds. Kinds 23-310: th
 
 ## 9. Battles and ships
 
+[Back to contents](#contents)
+
 Ships are polygon designs (`ship_designs[]`) painted in bands of light and drawn opaque, blended back at
 `SHIP_OPACITY`. Nine weapons (`weapon_specs[]`): pulse, beam, plasma, mass driver, flak, missile, swarm, torpedo and
 rail. Each shot is drawn from its age, so it is stateless.
@@ -1088,6 +1106,8 @@ losing fleet loses ships one at a time (`fleet_death()`). The formation is chose
 ---
 
 ## 10. Atmosphere, foreground, long scene, world jump, alien weather and screen fade
+
+[Back to contents](#contents)
 
 ### Atmosphere (4 kinds)
 
@@ -1154,6 +1174,8 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
 
 ## 11. Season and weather
 
+[Back to contents](#contents)
+
 - Seasons last 5 minutes each (spring, summer, autumn, winter) and blend over the last 20 seconds.
 - Weather changes every 65 seconds from a table of ten levels, each giving sunshine, rain, snow, clouds, fog,
   wind, lightning and aurora. Weather levels are blended over 12 seconds.
@@ -1164,6 +1186,8 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
 ---
 
 ## 12. Typography and the clock
+
+[Back to contents](#contents)
 
 - **Digits** (`get_digit_glyph_texture()`, `get_digit_pair_gap()`, `blit_digits()`): each glyph is measured for its
   alpha-weighted centre of mass, average sidebearings and a 64-bin vertical edge profile. Single digits are
@@ -1178,6 +1202,8 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
 ---
 
 ## 13. Development
+
+[Back to contents](#contents)
 
 ### Adding an event
 
@@ -1212,6 +1238,8 @@ Check that a binary is fresh before judging a change. A stale binary once made a
 ---
 
 ## 14. Build, release and repository workflow
+
+[Back to contents](#contents)
 
 ### Branches
 
@@ -1255,6 +1283,8 @@ Check that a binary is fresh before judging a change. A stale binary once made a
 ---
 
 ## 15. Change history
+
+[Back to contents](#contents)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates.
 
@@ -1311,6 +1341,8 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 ---
 
 ## 16. Known issues and open items
+
+[Back to contents](#contents)
 
 - The bodies of the moved `sky_event_NN()`, `render_world_jump()` and `render_long_scene()` keep the extra
   indentation they had when they were branches of one large function.
