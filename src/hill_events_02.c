@@ -6233,14 +6233,15 @@ void render_hill_event(RenderTarget *surface, Uint32 ticks, int scale) {
   event.progress = window.progress;
   event.fade = window.fade;
   event.direction = (window.seed >> 6) & 1 ? 1 : -1;
-  // Kind 300 (the stair walker) is three times as likely as each other hill kind.
-  const int kinds_total = HILL_EVENT_KINDS + 2;  // 300 has weight 3, the rest weight 1
+  // Kind 300 (the stair walker) is nine times as likely as each other hill kind.
+  const int walker_weight = 9;
+  const int kinds_total = HILL_EVENT_KINDS - 1 + walker_weight;  // 310 others at 1 each, 300 at 9
   int pick = (int)((window.seed >> 10) % (Uint32)kinds_total);
   int kind;
-  if (pick < 3) {
+  if (pick < walker_weight) {
     kind = 300;
   } else {
-    int other = pick - 3;  // 0 .. HILL_EVENT_KINDS-2, every kind except 300
+    int other = pick - walker_weight;  // 0 .. HILL_EVENT_KINDS-2, every kind except 300
     kind = other < 300 ? other : other + 1;
   }
   kind = effect_kind(&EFFECT_HILL_EVENT, kind);
