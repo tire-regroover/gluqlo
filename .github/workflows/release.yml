@@ -1,11 +1,9 @@
 name: Release binaries
 
-# Runs only when started by hand (workflow_dispatch) or when a v* tag is pushed.
-# Pushes to l-space do not start a build.
+# Runs only when started by hand. Pushes and tags never start a build.
+# To make a release: push the tag yourself, then start this workflow on it:
+#   gh workflow run release.yml -R tire-regroover/gluqlo --ref v1.2.0
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
 
 concurrency:
