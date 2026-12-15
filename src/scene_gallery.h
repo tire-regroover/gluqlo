@@ -14,7 +14,9 @@ enum {
   LIFE_B2S_SEED_KIND_COUNT = 6,  /* kinds 39-44: seeds of the B2/S (Seeds) rule */
   LIFE_MIRROR_FIRST = LIFE_B2S_FIRST + LIFE_B2S_SEED_KIND_COUNT, /* 45 */
   LIFE_MIRROR_SEED_KIND_COUNT = 16, /* kinds 45-60: famous patterns in other two-state rules */
-  LIFE_GALLERY_KIND_COUNT = LIFE_MIRROR_FIRST + LIFE_MIRROR_SEED_KIND_COUNT,
+  LIFE_LIB_FIRST = LIFE_MIRROR_FIRST + LIFE_MIRROR_SEED_KIND_COUNT, /* 61 */
+  LIFE_LIB_SEED_KIND_COUNT = 25, /* kinds 61-85: famous Conway-rule patterns from all.zip */
+  LIFE_GALLERY_KIND_COUNT = LIFE_LIB_FIRST + LIFE_LIB_SEED_KIND_COUNT,
   DEMOSCENE_GALLERY_KIND_COUNT = 24, /* line-art gallery, shown as demoscene kinds 32-55 */
   FRACTAL_KIND_COUNT = 56 /* fractal effect kinds 0-55 */
 };

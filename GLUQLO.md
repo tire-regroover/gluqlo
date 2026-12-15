@@ -20,7 +20,7 @@ generated and always reflects the built program.
 4. [Effect catalogue and scheduling](#4-effect-catalogue-and-scheduling)
 <!-- COUNTS:START -->
 5. [Demoscene (56 kinds) and fractals (56 kinds)](#5-demoscene)
-6. [Conway's Game of Life (61 kinds)](#6-conways-game-of-life)
+6. [Conway's Game of Life (86 kinds)](#6-conways-game-of-life)
 <!-- COUNTS:END -->
 7. [Hill events and the stair walker](#7-hill-events-and-the-stair-walker)
 8. [Rare sky events](#8-rare-sky-events)
@@ -186,7 +186,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `atmosphere` | 4 |
 | `demoscene` | 56 |
 | `fractal` | 56 |
-| `life` | 61 |
+| `life` | 86 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
@@ -354,16 +354,16 @@ Escape-time fractals drawn as a block grid with palette cycling. The fractal eff
 
 ## 6. Conway's Game of Life
 <!-- SEC6:START -->
-_Life: 61 kinds (0–60)._
+_Life: 86 kinds (0–85)._
 <!-- SEC6:END -->
 
 [Back to contents](#contents)
 
 *Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 5](#5-demoscene) · [section 13](#13-development)
 
-Life kinds are numbered in six bands. Kinds 0–19 are rule variations: a seeded grid evolves every 170 ms under a
+Life kinds are numbered in seven bands. Kinds 0–19 are rule variations: a seeded grid evolves every 170 ms under a
 Birth/Survive rule. Kinds 20–26 are seed patterns that run under Conway's rules with their own generation
-interval. Kinds 27–36 are further rule variations, appended so earlier kind numbers stay stable. Kinds 37–38 are famous seeds, kinds 39–44 are seeds of the B2/S (Seeds) rule, and kinds 45–60 are famous patterns from other rules, each run under its own rule. Each band is appended after the last, so earlier kind numbers stay stable.
+interval. Kinds 27–36 are further rule variations, appended so earlier kind numbers stay stable. Kinds 37–38 are famous seeds, kinds 39–44 are seeds of the B2/S (Seeds) rule, kinds 45–60 are famous patterns from other rules, and kinds 61–85 are famous Conway-rule patterns from the `all.zip` collection, each run under its own rule. Each band is appended after the last, so earlier kind numbers stay stable.
 
 ### Rule variations, first set
 <!-- BAND_RULE1:START -->
@@ -501,6 +501,43 @@ limit for seeds.
 | 58 | Pedestrian Life oblique spaceship | B38/S23 | 40 × 28, 39 cells | A (5,2)c/190 oblique spaceship in Pedestrian Life (B38/S23). Not periodic within 240 generations; peak 130 cells, 95 at generation 240. |
 | 59 | Pedestrian Life period 106 gun | B38/S23 | 8 × 6, 14 cells | A statorless rotating period 106 glider gun in Pedestrian Life (B38/S23). Not periodic within 240 generations; peak 96 cells, 42 at generation 240. |
 | 60 | Replicator predecessor | B36/S23 | 4 × 4, 6 cells | A three-generation predecessor of the HighLife replicator, by Nathan Thompson. Not periodic within 240 generations; peak 240 cells, 48 at generation 240. |
+
+### Famous Conway-rule patterns (kinds 61–85)
+<!-- BAND_LIB:START -->
+_Kinds 61–85._
+<!-- BAND_LIB:END -->
+
+These are famous patterns from the `all.zip` Life collection (the `.rle` file of each), with their rule, size and
+behaviour. Each was checked with `dev/tools/b2s_check.py`: its header matches its parsed cells, and it stays bounded
+under B3/S23 for 240 generations. Duplicate `.cells` files and patterns that grow without limit were left out.
+
+| Kind | Pattern | Rule | Size | What it does |
+| ---: | --- | --- | --- | --- |
+| 61 | Acorn | B3/S23 | 7x3 | A methuselah: a small pattern whose evolution runs for about 5200 generations. Not periodic within 240 generations. |
+| 62 | 2-engine Cordership | B3/S23 | 41x49 | The smallest known Cordership, a long diagonal spaceship. Not periodic within 240 generations. |
+| 63 | 4-engine Cordership | B3/S23 | 77x74 | A diagonal period 96 four-engine Cordership, a spaceship that moves at c/12. Not periodic within 240 generations. |
+| 64 | B-52 bomber | B3/S23 | 39x21 | A true period 104 double-barrelled glider gun that uses a B-heptomino. period 104. |
+| 65 | Half middleweight volcano | B3/S23 | 14x15 | A period 5 volcano oscillator. period 5. |
+| 66 | Period 7 sparker 120 | B3/S23 | 25x25 | A period 7 sparker, which fires sparks. period 7. |
+| 67 | Period 7 sparker 60 | B3/S23 | 22x14 | A smaller period 7 sparker. period 7. |
+| 68 | Period 8 sparker 50 | B3/S23 | 12x17 | A period 8 sparker. period 8. |
+| 69 | Period 8 sparker 58 | B3/S23 | 27x14 | A period 8 sparker, a little larger. period 8. |
+| 70 | Period 9 domino sparker | B3/S23 | 14x14 | A period 9 sparker built from dominoes. period 9. |
+| 71 | Air force | B3/S23 | 14x15 | A period 7 oscillator whose rotor is two copies of one shape. period 7. |
+| 72 | Four boats | B3/S23 | 8x8 | A period 2 oscillator made of four boats. period 2. |
+| 73 | Beacon | B3/S23 | 7x7 | A beacon, one of the most common period 2 oscillators. period 2. |
+| 74 | Two fumaroles and a blinker | B3/S23 | 15x12 | A period 10 oscillator built from two fumaroles and a blinker. period 10. |
+| 75 | Twin bees shuttle | B3/S23 | 29x11 | A twin bees shuttle of three blocks, period 46. period 46. |
+| 76 | Pentadecathlon on a period 7 pattern | B3/S23 | 26x11 | A period 105 pattern built on a pentadecathlon. period 105. |
+| 77 | Pre-pulsar shuttle | B3/S23 | 37x37 | A period 26 pre-pulsar shuttle. period 26. |
+| 78 | Honey farm hassler | B3/S23 | 48x46 | A period 28 honey farm hassler, supported by a period 7 pattern. period 28. |
+| 79 | Lobster | B3/S23 | 26x26 | The lobster spaceship (83P7H1V1). It does not settle within 240 generations. Not periodic within 240 generations. |
+| 80 | Two weekenders with a tagalong | B3/S23 | 37x24 | Two weekender spaceships with a tagalong. It does not settle within 240 generations. Not periodic within 240 generations. |
+| 81 | Queen bee shuttle | B3/S23 | 22x7 | A period 30 queen bee shuttle. period 30. |
+| 82 | Heavyweight volcano | B3/S23 | 24x17 | A period 5 heavyweight volcano. period 5. |
+| 83 | Merzenich's p31 | B3/S23 | 38x24 | A period 217 pattern built on Merzenich's p31. period 217. |
+| 84 | Herschel pair climber | B3/S23 | 61x58 | A reaction in which Herschels climb parallel chains of blocks. Not periodic within 240 generations. |
+| 85 | Kills a beehive | B3/S23 | 23x16 | A 37P4H1V0, a pattern that destroys a beehive. Not periodic within 240 generations. |
 
 ---
 

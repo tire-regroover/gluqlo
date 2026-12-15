@@ -178,6 +178,67 @@ static const LifeRule LIFE_MIRROR_RULES[LIFE_MIRROR_SEED_KIND_COUNT] = {
 static_assert(sizeof(LIFE_MIRROR_RULES) / sizeof(LIFE_MIRROR_RULES[0]) == LIFE_MIRROR_SEED_KIND_COUNT,
               "Each mirror pattern needs one rule");
 
+/* Famous Conway-rule patterns from all.zip, kinds 61-85. Each file's header matches its parsed cells, and
+   each is bounded and moves or oscillates under B3/S23 (checked with dev/tools/b2s_check.py). */
+static const LifeSeed LIFE_LIB_SEEDS[LIFE_LIB_SEED_KIND_COUNT] = {
+    {"Acorn", 7, 3, 90, "bo5b$3bo3b$2o2b3o!"},
+    {"2-engine Cordership", 41, 49, 90, "19b2o$19b4o$19bob2o2$20bo$19b2o$19b3o$21bo$33b2o$33b2o7$36bo$35b2o$34bo3bo$35b2o2bo$40bo$37bobo$38bo$38bo$38b2o$38b2o3$13bo10bo$12b5o5bob2o11bo$11bo10bo3bo9bo$12b2o8b3obo9b2o$13b2o9b2o12bo$2o13bo21b3o$2o35b3o7$8b2o$8b2o11b2o$19b2o2bo$24bo3bo$18bo5bo3bo$19bo2b2o3bobo$20b3o5bo$28bo!"},
+    {"4-engine Cordership", 77, 74, 90, "48bo28b$48bo7bo20b$48bo5b3o20b$47b2o3bobo22b$53bo2bo20b$52bo2b2o20b$67b2o8b$67b2o8b7$75b2o$75b2o$56b2o3b2o14b$50bo3b4o3bobo13b$50bob2o2bo2bo3bo13b$50bob2o4bo3b2o13b$54bo3bo18b$59bo17b3$40b3o6bo27b$41b2o3b2obo27b$40b2o5bobo27b$45b3obo27b$48b2o27b9$27bo49b$24b4o49b4$27bobo47b$28bo48b$2o2bo21b2o49b$3bobo20bo2bo47b$2bo16bo5b2ob2o47b$19bo57b$4b2o13bo57b2$5b2o12b2o56b$4bo13bo2bo55b$2b2ob2o11bobo56b$5b2o10b2o58b$3bo13bo59b$20b2o55b$20b2o55b$20b2o55b$17b2obo56b$18b3o56b$19bo57b4$7b2o68b$7b2o68b7$15b2o60b$15b2o!"},
+    {"B-52 bomber", 39, 21, 90, "b2o36b$b2o17bo18b$19bobo12bobo2b$20bo12bo5b$2o7b2o23bo2bob$2obo5b2o23bobobo$3bo23bo7bo2bo$3bo23b2o7b2ob$o2bo17b2o5bo10b$b2o18bo17b$21b3o15b$36b2ob$36b2ob$b2o36b$o2bo35b$obobo16bobo4b2o5b2o2b$bo2bo17b2o4b2o5b2obo$5bo12bo3bo15bo$2bobo12bobo18bo$18bo16bo2bo$36b2o!"},
+    {"Half middleweight volcano", 14, 15, 90, "6bo$4bo$8bo$3bo$b3ob2obobo$o3bo2b2ob3o$2ob2o3b2o3bo$bobo7bobo$bo2bo2b6o$2b2o2bo$3bob2obob3o$3bo2bo4bobo$4bo3b2o3bo$5b3o2b3o$7bo2bo!"},
+    {"Period 7 sparker 120", 25, 25, 90, "8bo7bo$6bo3bo3bo3bo$5bo4bo3bo4bo$11bobo$7b3obobob3o$2bo4bo3bobo3bo4bo$bo9bobo9bo$4b2o5bobo5b2o$o3bo6bobo6bo3bo$4bo5bo3bo5bo$b2o6bo5bo6b2o$3b6o7b6o2$3b6o7b6o$b2o6bo5bo6b2o$4bo5bo3bo5bo$o3bo6bobo6bo3bo$4b2o5bobo5b2o$bo9bobo9bo$2bo4bo3bobo3bo4bo$7b3obobob3o$11bobo$5bo4bo3bo4bo$6bo3bo3bo3bo$8bo7bo!"},
+    {"Period 7 sparker 60", 22, 14, 90, "10b2o$8b6o$7b8o$6bo8bo$5b2o8b2o$3b3ob8ob3o$2bob2o2b6o2b2obo$b2ob2o4b2o4b2ob2o$2bo2b2o8b2o2bo$o2bobo10bobo2bo$2obobobo6bobobob2o$3bo2b2o6b2o2bo$2obo14bob2o$obo16bobo!"},
+    {"Period 8 sparker 50", 12, 17, 90, "9bo$2o2bo5bo$bo2bobo4bo$3bobob2obo2$3b6o$2bo6bo$bo8bo$bobo4bobo$2obo4bob2o$2bobo2bobo$2bo6bo$3bo4bo$4b4o2$5b2o$5b2o!"},
+    {"Period 8 sparker 58", 27, 14, 90, "o15bo$3o13b3o$3bo15bo$2bo15bo$2bo3bo11bo3bo2$2b2o3bo10b2o3bo$2bo2bobo10bo2bobo$2bobobo11bobobo$4bobobo11bobobo$2bobo2b2o9bobob2obo$bob2o13b2o5bo$bo23b2o$2o!"},
+    {"Period 9 domino sparker", 14, 14, 90, "2bo3b3o3bo$bobo7bobo$obo3bobo3bo$bo$5b4o$4bo4bobobo$obobob2obo3bo$o3bob2obobobo$obobo4bo$5b4o$12bo$bo3bobo3bobo$obo7bobo$bo3b3o3bo!"},
+    {"Air force", 14, 15, 90, "7bo6b$6bobo5b$7bo6b2$5b5o4b$4bo5bob2o$3bob2o3bob2o$3bobo2bobo3b$2obo3b2obo3b$2obo5bo4b$4b5o5b2$6bo7b$5bobo6b$6bo!"},
+    {"Four boats", 8, 8, 90, "3bo4b$2bobo3b$bob2o3b$obo2b2ob$b2o2bobo$3b2obob$3bobo2b$4bo!"},
+    {"Beacon", 7, 7, 90, "2b2o3b$bobo3b$o2bob2o$2obo2bo$bobo3b$bo2bo2b$2b2o!"},
+    {"Two fumaroles and a blinker", 15, 12, 90, "2o13b$o2b2o4bo5b$b2ob2o3bo5b$4b2o3bo5b$4b2o9b$b2ob2o4b2o3b$o2b2o3bo4bob$2o6bo4bob$8bo4bob$9bo2bo2b$7bobo2bobo$7b2o4b2o!"},
+    {"Twin bees shuttle", 29, 11, 90, "17b2o$2o15bobo7b2o$2o17bo7b2o$17b3o4$17b3o$2o17bo$2o15bobo$17b2o!"},
+    {"Pentadecathlon on a period 7 pattern", 26, 11, 90, "20b3o$19bo3bo$2b2o5bo8bo5bo$o2bo4bo$9bo2b2o3bo7bo$6b2obobo2bo2bo7bo$o4b2o2b2o4bo$bo2bobob2o8bo5bo$2b2o2bo12bo3bo$7bo4bo2bo4b3o$6bo5b2o!"},
+    {"Pre-pulsar shuttle", 37, 37, 90, "16bo3bo$10b2o4bo3bo4b2o$10bo5bo3bo5bo$7b2obo15bob2o$6bobob2o13b2obobo$6bobo5b3o3b3o5bobo$4b2o2bo5bobo3bobo5bo2b2o$3bo4b2o4b3o3b3o4b2o4bo$3b5o21b5o$7bo21bo$b4o27b4o$bo2bo27bo2bo2$15b2o3b2o$5b3o8bo3bo8b3o$5bobo5bo9bo5bobo$3o2b3o5b2o7b2o5b3o2b3o4$3o2b3o5b2o7b2o5b3o2b3o$5bobo5bo9bo5bobo$5b3o8bo3bo8b3o$15b2o3b2o2$bo2bo27bo2bo$b4o27b4o$7bo21bo$3b5o21b5o$3bo4b2o4b3o3b3o4b2o4bo$4b2o2bo5bobo3bobo5bo2b2o$6bobo5b3o3b3o5bobo$6bobob2o13b2obobo$7b2obo15bob2o$10bo5bo3bo5bo$10b2o4bo3bo4b2o$16bo3bo!"},
+    {"Honey farm hassler", 48, 46, 90, "8b2o12b2o$8bobo4b2o4bobo$10bo3bo2bo3bo$10b2o3b2o3b2o$12bo6bo$10b3ob4ob3o$9bo12bo$7bo2bo10bo2bo$7b2obo10bob2o$8bob12obo$8bobo10bobo$9bo12bo2$39b2o$37b3o6b2o$7b2o27bo4bo5bo$2o6b3o26b4obob3o$o5bo4bo5b3o20bobobo$b3obob4o5bo3bo16bobobo2bo$3bobobo7bo5bo14bo3bo$3bo2bobobo4bo5bo14bo4bo3bo$7bo3bo3bo5bo14bo4bo2bobo$2bo3bo4bo4bo3bo7b3o5bo4bo2bobo$bobo2bo4bo5b3o7bo3bo4bo4bo3bo$bobo2bo4bo14bo5bo3bo3bo$2bo3bo4bo14bo5bo4bobobo2bo$7bo3bo14bo5bo7bobobo$3bo2bobobo16bo3bo5b4obob3o$3bobobo20b3o5bo4bo5bo$b3obob4o26b3o6b2o$o5bo4bo27b2o$2o6b3o$7b2o2$25bo12bo$24bobo10bobo$24bob12obo$23b2obo10bob2o$23bo2bo10bo2bo$25bo12bo$26b3ob4ob3o$28bo6bo$26b2o3b2o3b2o$26bo3bo2bo3bo$24bobo4b2o4bobo$24b2o12b2o!"},
+    {"Lobster", 26, 26, 90, "11b3o$13bo$8b2o2bo$8b2o$12b2o$11b2o$10bo2bo2$8bo2bo$7bo3bo$6bob3o$5bo$5bo13bobo2b2o$6bo13b2obobo$b2o13b2o2bo4bo$o2b2o2b2o6bo3bo$5bo2bo6bo6b2o$9b2o4bobo4b2o$2bo3bo3bo5bo$6b2o4bo2bo$bobo5bo3b2o$2o8bo$5bo4bo$7bo3bo$4b2o5bo$4bo5bo!"},
+    {"Two weekenders with a tagalong", 37, 24, 90, "bo12bo7bo12bo$bo12bo7bo12bo$obo10bobo5bobo10bobo$bo12bo7bo12bo$bo12bo7bo12bo$2bo3b4o3bo9bo3b4o3bo$6b4o8bo8b4o$2b4o4b4o2b5o2b4o4b4o$15bobobobo$4bo6bo13bo6bo$5b2o2b2o6bobo6b2o2b2o$14bo2bobo2bo$14bo2bobo2bo$14bobo3bobo3$14b2o5b2o$14b2o5b2o2$16b2ob2o$15bobobobo$15bobobobo$17bobo$15b2o3b2o!"},
+    {"Queen bee shuttle", 22, 7, 90, "9bo$7bobo$6bobo$2o3bo2bo11b2o$2o4bobo11b2o$7bobo$9bo!"},
+    {"Heavyweight volcano", 24, 17, 90, "11b2o2$4bo3bo6bo3bo$2b3o2bo8bo2b3o$bo3b3o3b2o3b3o3bo$bob2ob5o2b5ob2obo$2obo6b4o6bob2o$bo2b5obo2bob5o2bo$bo7b2o2b2o7bo$2b3ob2obo4bob2ob3o$4bobo2bo4bo2bobo$4bo2bobo4bobo2bo$5bobob6obobo$4b2ob2o2b2o2b2ob2o$7bo8bo$7bobo4bobo$8b2o4b2o!"},
+    {"Merzenich's p31", 38, 24, 90, "22b2o7b2o$22b2o7b2o6$19bobo11bobo$18bo2b2o9b2o2bo$21b3o7b3o$20bo2b2o5b2o2bo$17bo2bob3o5b3obo2bo$6bo5b2o3bo2bob3o5b3obo2bo$7bo4bo2bo4bo2b2o5b2o2bo$2b2o2bo14b3o7b3o$bo2bobob2o8bo2b2o9b2o2bo$o4b2o2b2o4bo3bobo11bobo$6b2obobo2bo$9bo2b2o$o2bo4bo$2b2o5bo2$22b2o7b2o$22b2o7b2o!"},
+    {"Herschel pair climber", 61, 58, 90, "2o57b2o$2o57b2o30$2o57b2o$2o57b2o18$55b3o$55bo2bo$55bo2bo$54b4o$7b3o44b2o$8bo44bo$6b3o45bo$54bo!"},
+    {"Kills a beehive", 23, 16, 90, "bo$obo$obo$bo$5bo$5bo8bo$4bobo5bo3bo$12bo3b2o$9bob2o5b2o$5b6o2bo6bo$6b2o6bo3b3o$14bo3bob2o$17bo$22bo$21bo$21bo!"},
+};
+static_assert(sizeof(LIFE_LIB_SEEDS) / sizeof(LIFE_LIB_SEEDS[0]) == LIFE_LIB_SEED_KIND_COUNT,
+              "Update LIFE_LIB_SEED_KIND_COUNT when adding a pattern");
+static const LifeRule LIFE_LIB_RULES[LIFE_LIB_SEED_KIND_COUNT] = {
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+};
+static_assert(sizeof(LIFE_LIB_RULES) / sizeof(LIFE_LIB_RULES[0]) == LIFE_LIB_SEED_KIND_COUNT,
+              "Each library pattern needs one rule");
+
 
 static Uint32 life_hash(Uint32 value) {
   value ^= value >> 16;
@@ -240,8 +301,10 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     life_seed = &LIFE_LATE_SEEDS[kind - LIFE_LATE_SEED_FIRST];
   } else if (kind >= LIFE_B2S_FIRST && kind < LIFE_MIRROR_FIRST) {
     life_seed = &LIFE_B2S_SEEDS[kind - LIFE_B2S_FIRST];
-  } else if (kind >= LIFE_MIRROR_FIRST) {
+  } else if (kind >= LIFE_MIRROR_FIRST && kind < LIFE_LIB_FIRST) {
     life_seed = &LIFE_MIRROR_SEEDS[kind - LIFE_MIRROR_FIRST];
+  } else if (kind >= LIFE_LIB_FIRST) {
+    life_seed = &LIFE_LIB_SEEDS[kind - LIFE_LIB_FIRST];
   }
   int cell_size = scale / 96;
   if (cell_size < 4) cell_size = 4;
@@ -309,7 +372,8 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     int next_board = 1 - cached_board;
     const Uint8 *current = boards[cached_board];
     Uint8 *next = boards[next_board];
-    const LifeRule rule = life_seed ? (kind >= LIFE_MIRROR_FIRST ? LIFE_MIRROR_RULES[kind - LIFE_MIRROR_FIRST]
+    const LifeRule rule = life_seed ? (kind >= LIFE_LIB_FIRST ? LIFE_LIB_RULES[kind - LIFE_LIB_FIRST]
+                                       : kind >= LIFE_MIRROR_FIRST ? LIFE_MIRROR_RULES[kind - LIFE_MIRROR_FIRST]
                                        : kind >= LIFE_B2S_FIRST ? B2S_LIFE_RULE : CONWAY_LIFE_RULE)
                                     : life_rule_for(kind);
     for (int y = 0; y < rows; y++) {

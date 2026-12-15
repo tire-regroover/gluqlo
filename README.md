@@ -18,7 +18,7 @@ It is not affiliated with, or endorsed by, the upstream project.
 <!-- COUNTS:START -->
 - Demoscene effects: 56 kinds, including classic effects and a line-art gallery.
 - Fractals: 56 kinds (Julia sets, Mandelbrot variants, Newton basins), scheduled as their own effect.
-- Conway's Game of Life: 61 kinds, including the Gosper guns, the famous Sir Robin knightship and Snark reflector, and seeds such as Pentadecathlon, a spaceship, Acorn and Pulsar.
+- Conway's Game of Life: 86 kinds, including the Gosper guns, the famous Sir Robin knightship and Snark reflector, and seeds such as Pentadecathlon, a spaceship, Acorn and Pulsar.
 <!-- COUNTS:END -->
 - Rare sky events, hill events, battles, autumn leaves and cherry blossoms.
 
