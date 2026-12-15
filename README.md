@@ -107,14 +107,14 @@ Prebuilt packages are listed below and kept in the repository:
 - Linux: `.tar.gz` for glibc-based distributions
 - Steam Deck: x86_64 `.tar.gz`, built against the Ubuntu 22.04 glibc baseline
 
-The packages are in [`downloads/l-space/`](https://github.com/tire-regroover/gluqlo/tree/l-space/downloads/l-space).
+The current release is v1.1.1: see the [release page](https://github.com/tire-regroover/gluqlo/releases/tag/v1.1.1) or the packages in [`downloads/v1.1.1/`](https://github.com/tire-regroover/gluqlo/tree/l-space/downloads/v1.1.1). The macOS packages still in [`downloads/l-space/`](https://github.com/tire-regroover/gluqlo/tree/l-space/downloads/l-space) are from an earlier build.
 
 ## Repository layout
 
 - `src/` – the program
 - `assets/` – program assets, including `gluqlo.ttf`
 - `dev/` – developer tools and captures; not needed to build
-- `downloads/` – prebuilt packages published from releases
+- `downloads/<release>/` – prebuilt packages for each release, plus `l-space/` for earlier builds and data files
 - `GLUQLO.md` – the full documentation: code, effects, releases and change history
 
 ## Credits and licence
