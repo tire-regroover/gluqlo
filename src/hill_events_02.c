@@ -6272,3 +6272,21 @@ void render_hill_event(RenderTarget *surface, Uint32 ticks, int scale) {
   kind = effect_kind(&EFFECT_HILL_EVENT, kind);
   hill_event_kinds[kind](&event);
 }
+
+// The stair walker on its own timed slot, so it appears at least once every hour. It uses the
+// same drawing as hill_event kind 300.
+void render_stair_walk(RenderTarget *surface, Uint32 ticks, int scale) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_STAIR_WALK, ticks, &window)) return;
+  HillEvent event;
+  event.surface = surface;
+  event.ticks = ticks;
+  event.scale = scale;
+  event.seed = window.seed;
+  event.t = window.phase / 1000.0;
+  event.progress = window.progress;
+  event.duration_ms = window.duration;
+  event.fade = window.fade;
+  event.direction = (window.seed >> 6) & 1 ? 1 : -1;
+  hill_bass_session(&event);
+}

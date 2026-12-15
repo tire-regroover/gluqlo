@@ -166,6 +166,11 @@ const EffectSpec EFFECT_BATTLE_FLYBY = {"battle_flyby", 60000, 1,    6, false,  
                                         false,          900,   1100, 6, GROUP_SKY, 4, NULL};
 const EffectSpec EFFECT_DOGFIGHT = {"dogfight", 75000, 1,   4,    false, 0,         18000, 0,
                                     0,          true,  900, 1100, 6,     GROUP_SKY, 3,     NULL};
+/* The stair walker (hill_event kind 300) on a timed slot: one hour per slot, a random start
+   within that hour, and priority 0 so no other effect can block it. It lasts 50 s. */
+const EffectSpec EFFECT_STAIR_WALK = {
+    "stair_walk", 3600000, 0, 0, false, 0, 50000, 0, 0, true, 4000, 5000, 1, GROUP_TAKEOVER, 0,
+    NULL};
 const EffectSpec EFFECT_HILL_EVENT = {
     "hill_event",     120000,         0, 2,   false, 2654435761u, 36000, 22000, 8, true, 4000, 5000,
     HILL_EVENT_KINDS, GROUP_TAKEOVER, 4, NULL};
@@ -180,7 +185,7 @@ const EffectSpec *const effect_table[] = {
     &EFFECT_ATMOSPHERE,        &EFFECT_DEMOSCENE,    &EFFECT_LIFE,        &EFFECT_FOREGROUND,
     &EFFECT_SCREEN_FADE,
     &EFFECT_BATTLE_FLYBY,      &EFFECT_BACKGROUND_BATTLE, &EFFECT_FLEET_BATTLE,
-    &EFFECT_DOGFIGHT,          &EFFECT_HILL_EVENT};
+    &EFFECT_DOGFIGHT,          &EFFECT_HILL_EVENT,        &EFFECT_STAIR_WALK};
 const size_t effect_count = sizeof(effect_table) / sizeof(effect_table[0]);
 
 const EffectSpec *forced_effect = NULL;

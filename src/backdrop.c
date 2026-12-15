@@ -220,6 +220,7 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
   render_rare_sky_event(surface, ticks, scale);
   render_long_scene(surface, ticks, scale);
   render_hill_event(surface, ticks, scale);
+  render_stair_walk(surface, ticks, scale);
 
   int autumn = weather.season[2] * 16;
   for (int i = 0; i < autumn; i++) {

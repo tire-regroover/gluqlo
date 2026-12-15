@@ -19,5 +19,6 @@ extern void (*const hill_event_kinds[])(const HillEvent *);
 
 void render_long_scene(RenderTarget *surface, Uint32 ticks, int scale);
 void render_hill_event(RenderTarget *surface, Uint32 ticks, int scale);
+void render_stair_walk(RenderTarget *surface, Uint32 ticks, int scale);
 
 #endif
