@@ -1,6 +1,7 @@
 # Changes
 
 This file summarizes the user-facing changes made during this development session.
+It is kept current: every change is recorded here when it is made.
 
 ## Clock and date
 
@@ -141,3 +142,74 @@ The fractal-torus rare sky event also runs for about 28–31 seconds. Use
 - Added 10 hill events: moonlit orchard, tidepool, star observatory, snow fox, lantern flotilla,
   moonfall, firefly theater, moth lantern, marsh heron and tea pavilion.
 - Both categories now contain 311 kinds (622 combined). The new kinds were smoke-tested on Xvfb.
+
+## Hill event 300 (stair walker), timed walks, releases and Life seeds
+
+### Stair walker (hill event 300)
+
+- A charcoal figure in one of 20 hat designs walks down a stairway. The hat is
+  chosen once per occurrence, is all black, has no band, and is tilted 14 degrees.
+- The feet alternate, each planted on alternate treads and hovering above them,
+  so the walk never touches the stairs.
+- The walker starts standing on the top step. It stays still through the 4-second
+  fade-in and for about one more second, then walks.
+- Hands are angular blades, not fists. Shoes are black desert boots.
+- A neck and collar join the head to the coat. A yoke fills the gap between the
+  collar and the shoulders, the coat is longer at the back, the chest corner is
+  flattened, and the head is raised off the neck.
+- About one figure in five carries a brown walking cane.
+- Stairs are orange (most often), mustard, blue or green, chosen once per
+  occurrence. They darken as the sun sets. Pink is no longer used.
+- The sun moves slowly from the upper left to the lower right across the run. It
+  has a steady halo of six discs, 32 spikes, 16 rays, expanding rings, a ring of 24
+  dots and a shaded disc with a rim and highlight. Nothing pulses or flickers.
+- When a hill event is picked, kind 300 is nine times as likely as each other kind.
+- Fixed: a NaN in the hat dome produced a black streak, and an unused helper
+  produced a compiler warning.
+
+### Timed stair walk (`stair_walk`)
+
+- A new effect runs the walker once per 27.5-minute slot, starting at a random
+  point in the slot and lasting 50 seconds.
+- It has top priority, so nothing blocks it, and it suppresses hill events while it runs.
+- With the random hill-event runs it averages about one every 23 minutes, before
+  blocking by higher-priority effects. The real rate is lower and has not been
+  measured over a long run.
+
+### Autumn and spring
+
+- Autumn shows 40 leaves at the height of the season, up from 16.
+- Spring shows 36 cherry blossom petals that drift down with a sway.
+
+### Releases and the release workflow
+
+- The release workflow runs only when started by hand. Pushes and tags do not start
+  a build.
+- The macOS jobs are enabled. The release job runs when Linux and Windows succeed,
+  even if a macOS job fails, and copies only the macOS archives that were built.
+- Pushes to `l-space` that should not build are marked `[skip ci]`.
+- The default branch of the repository is `l-space`.
+- The branch `release-linux-windows` was deleted, both locally and on GitHub.
+  Its commit is in `l-space`.
+- `v1.0.0` (Linux, Steam Deck and Windows) was released, then deleted because
+  its target was `master`.
+- `v1.1.0` was tagged on `a8d2c04` as of 2026-12-15. Its build was in progress,
+  and no release existed yet at the time of writing.
+- Build scripts for the Linux package are in `dev/build/`, with notes in `dev/build/README.md`.
+
+### Conway / Life seeds
+
+- Five seed patterns were added (kinds 20 to 26, after the two Gosper guns):
+  Pentadecathlon, lightweight spaceship, R-pentomino, Acorn and Pulsar. Each was
+  checked with `dev/tools/life_check.py` before it went in.
+- Diehard, Toad, Beacon and Glider were dropped. Diehard dies after about 130
+  generations, and the other three were too small to read on screen.
+- Seeds are drawn at about a third of the screen height, lifted toward white and
+  drawn opaque. They use a narrow gold-to-red band, not the full rainbow.
+
+### Tools
+
+- `dev/tools/draw_life.sh FIRST LAST` renders Life kinds offscreen, without the
+  clock cards in the way.
+- `dev/tools/life_check.py` simulates a seed pattern and reports its period and
+  population.

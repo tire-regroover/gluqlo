@@ -79,6 +79,11 @@ static const char GOSPER_GUN_BANK_RLE[] =
 static const LifeSeed LIFE_SEEDS[] = {
     {"Gosper glider gun", 36, 9, 90, GOSPER_GLIDER_GUN_RLE},
     {"Gosper gun bank", 112, 31, 30, GOSPER_GUN_BANK_RLE},
+    {"Pentadecathlon", 10, 1, 90, "10o!"},
+    {"Lightweight spaceship", 5, 4, 60, "bo2bo$o4b$o3bo$4o!"},
+    {"R-pentomino", 3, 3, 110, "b2o$2ob$bo!"},
+    {"Acorn", 7, 3, 110, "bo5b$3bo$2o2b3o!"},
+    {"Pulsar", 13, 13, 150, "2b3o3b3o$$o4bobo4bo$o4bobo4bo$o4bobo4bo$2b3o3b3o$$2b3o3b3o$o4bobo4bo$o4bobo4bo$o4bobo4bo$$2b3o3b3o!"},
 };
 static_assert(sizeof(LIFE_SEEDS) / sizeof(LIFE_SEEDS[0]) == LIFE_SEED_KIND_COUNT,
               "Update LIFE_SEED_KIND_COUNT when adding a Conway seed");
@@ -142,6 +147,13 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
       kind >= LIFE_RULE_KIND_COUNT ? &LIFE_SEEDS[kind - LIFE_RULE_KIND_COUNT] : NULL;
   int cell_size = scale / 96;
   if (cell_size < 4) cell_size = 4;
+  if (life_seed) {
+    // Seeds are drawn large: the pattern spans about a third of the screen height, capped so
+    // the grid stays within MAX_SIDE cells.
+    int wanted = surface->h / (3 * life_seed->height);
+    if (wanted > cell_size) cell_size = wanted;
+    if (cell_size > 20) cell_size = 20;
+  }
   int columns = (surface->w + cell_size - 1) / cell_size;
   int rows = (surface->h + cell_size - 1) / cell_size;
   if (columns > MAX_SIDE) columns = MAX_SIDE;
@@ -234,7 +246,9 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     for (int x = 0; x < columns; x++) {
       Uint8 age = board[y * columns + x];
       if (!age) continue;
-      double hue = kind * 0.071 + age * 0.009 + phase / 36000.0;
+      // Seeds stay in a narrow gold-to-red band that shifts gently with age and time.
+      double hue = life_seed ? 0.06 + 0.035 * sin(age * 0.045) + 0.01 * sin(phase / 12000.0)
+                             : kind * 0.071 + age * 0.009 + phase / 36000.0;
       Uint8 red, green, blue;
       life_color(hue, &red, &green, &blue);
       int left = x * cell_w, top = y * cell_h;
@@ -242,6 +256,13 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
       if (right >= surface->w) right = surface->w - 1;
       if (bottom >= surface->h) bottom = surface->h - 1;
       Uint8 alpha = (Uint8)((122.0 + fmin(age, 110) * 1.15) * fade);
+      if (life_seed) {
+        // Seeds are lifted toward white and drawn opaque so the patterns stand out.
+        red = (Uint8)fmin(255.0, red * 0.7 + 110.0);
+        green = (Uint8)fmin(255.0, green * 0.7 + 90.0);
+        blue = (Uint8)fmin(255.0, blue * 0.7 + 60.0);
+        alpha = (Uint8)(255.0 * fade);
+      }
       boxRGBA(surface, left, top, right, bottom, red, green, blue, alpha);
     }
   }
