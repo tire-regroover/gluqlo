@@ -5337,7 +5337,7 @@ static void bass_figure(const BassFrame *f, RenderTarget *surface, const double 
     // Brown walking cane: a J-shaped handle in the front hand, shaft ending above the stairs.
     const double hx = front_arm[2][0], hy = front_arm[2][1];
     const double cane_pts[4][2] = {{hx - 0.32, hy + 0.32}, {hx - 0.04, hy + 0.38},
-                                   {hx + 0.02, hy + 0.06}, {hx + 0.02, hy - 1.9}};
+                                   {hx + 0.02, hy + 0.06}, {hx + 0.02, hy - 3.0}};
     bass_limb(f, surface, cane_pts, 4, 0.12, 0.0, 160, 100, 50, a);
   }
 

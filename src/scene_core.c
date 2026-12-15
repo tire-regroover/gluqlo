@@ -166,10 +166,11 @@ const EffectSpec EFFECT_BATTLE_FLYBY = {"battle_flyby", 60000, 1,    6, false,  
                                         false,          900,   1100, 6, GROUP_SKY, 4, NULL};
 const EffectSpec EFFECT_DOGFIGHT = {"dogfight", 75000, 1,   4,    false, 0,         18000, 0,
                                     0,          true,  900, 1100, 6,     GROUP_SKY, 3,     NULL};
-/* The stair walker (hill_event kind 300) on a timed slot: one hour per slot, a random start
-   within that hour, and priority 0 so no other effect can block it. It lasts 50 s. */
+/* The stair walker (hill_event kind 300) on a timed slot: one run per 27.5-minute slot, a random
+   start within the slot, and priority 0 so no other effect can block it. It lasts 50 s. With the
+   random runs from hill_event this averages about one every 23 minutes. */
 const EffectSpec EFFECT_STAIR_WALK = {
-    "stair_walk", 3600000, 0, 0, false, 0, 50000, 0, 0, true, 4000, 5000, 1, GROUP_TAKEOVER, 0,
+    "stair_walk", 1650000, 0, 0, false, 0, 50000, 0, 0, true, 4000, 5000, 1, GROUP_TAKEOVER, 0,
     NULL};
 const EffectSpec EFFECT_HILL_EVENT = {
     "hill_event",     120000,         0, 2,   false, 2654435761u, 36000, 22000, 8, true, 4000, 5000,
