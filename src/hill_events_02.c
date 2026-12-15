@@ -5315,7 +5315,7 @@ static void bass_hat(const BassFrame *f, RenderTarget *surface, int kind, double
 // The figure in pose units. feet[0] and feet[1] are the ankle positions; swing moves the arms.
 // hat_kind picks the hat (see bass_hat).
 static void bass_figure(const BassFrame *f, RenderTarget *surface, const double feet[2][2],
-                        double swing, int hat_kind, Uint8 a) {
+                        double swing, int hat_kind, bool cane, Uint8 a) {
   Uint8 r = 18, g = 18, b = 22;
 
   const double back_arm[3][2] = {{0.4, 5.3}, {0.1 - 0.25 * swing, 4.6}, {-0.1 - 0.4 * swing, 4.0}};
@@ -5333,6 +5333,13 @@ static void bass_figure(const BassFrame *f, RenderTarget *surface, const double 
   bass_leg(f, surface, feet[1], a);
   bass_limb(f, surface, front_arm, 3, 0.34, 0.0, r, g, b, a);
   bass_hand(f, surface, front_arm[2], front_arm[1], a);
+  if (cane) {
+    // Brown walking cane: a J-shaped handle in the front hand, shaft ending above the stairs.
+    const double hx = front_arm[2][0], hy = front_arm[2][1];
+    const double cane_pts[4][2] = {{hx - 0.32, hy + 0.32}, {hx - 0.04, hy + 0.38},
+                                   {hx + 0.02, hy + 0.06}, {hx + 0.02, hy - 1.9}};
+    bass_limb(f, surface, cane_pts, 4, 0.12, 0.0, 160, 100, 50, a);
+  }
 
   // Neck and collar: a short column joining the head to the coat, with a wider collar bar.
   bass_seg(f, surface, 1.1, 5.5, 1.1, 6.1, 0.3, 0.0, r, g, b, a);
@@ -5362,7 +5369,14 @@ static void hill_bass_session(const HillEvent *event) {
   double steps_x = (d > 0 ? surface->w - ox : ox) / (u * BASS_RUN);
   double steps_y = (surface->h - oy) / (u * BASS_RISE);
   double s_end = (steps_x > steps_y ? steps_x : steps_y) + 4.0;
-  double s = event->progress * s_end;
+  // He stands on the top step while the event fades in (fade_in is 4 s) and holds for a second
+  // more, then walks. Progress is remapped so the walk starts at WALK_START_MS and still reaches
+  // the end of the stairs when the event ends.
+  const double WALK_START_MS = 5000.0;
+  double walk_frac = event->duration_ms > WALK_START_MS ? WALK_START_MS / event->duration_ms : 0.0;
+  double walk_progress =
+      event->progress < walk_frac ? 0.0 : (event->progress - walk_frac) / (1.0 - walk_frac);
+  double s = walk_progress * s_end;
 
   // Enough stairs to run past the screen edge in both directions. Capped so the outline buffer
   // below stays a fixed size.
@@ -5495,11 +5509,11 @@ static void hill_bass_session(const HillEvent *event) {
   // Stepped mustard blocks with a red stripe under each tread. The whole flight shares one shade
   // that pulses over time, so the staircase reads as a single lit surface rather than strips.
   // Shade follows the sun's descent: bright mustard while it is high, deeper amber as it sets.
-  // The stair colour is picked once per occurrence from warm and pop colours that stand apart from
-  // the blue, green and grey landscape. It darkens as the sun sets.
-  static const Uint8 stair_palette[6][3] = {{242, 184, 40}, {245, 130, 40}, {214, 64, 160},
-                                            {240, 150, 190}, {250, 215, 90}, {196, 150, 235}};
-  const Uint8 *stair_base = stair_palette[(int)(hill_random(event, 510, 13) * 6) % 6];
+  // The stair colour is picked once per occurrence: orange (most often), mustard, blue or green.
+  // It darkens as the sun sets.
+  static const Uint8 stair_palette[5][3] = {{245, 130, 40}, {235, 110, 30}, {242, 184, 40},
+                                            {50, 120, 210}, {60, 160, 90}};
+  const Uint8 *stair_base = stair_palette[(int)(hill_random(event, 510, 13) * 5) % 5];
   double lit = 1.0 - 0.8 * sun_p;
   double shade = 0.55 + 0.45 * lit;
   Uint8 sr = (Uint8)(stair_base[0] * shade), sg = (Uint8)(stair_base[1] * shade),
@@ -5528,7 +5542,9 @@ static void hill_bass_session(const HillEvent *event) {
   // One of the twenty hats, chosen once per occurrence from the event seed (same for the whole walk).
   int hat_kind = (int)(hill_random(event, 300, 7) * HAT_COUNT);
   if (hat_kind >= HAT_COUNT) hat_kind = HAT_COUNT - 1;
-  bass_figure(&walker, surface, feet, sin(SCENE_PI * H), hat_kind, fig_a);
+  // About one figure in five carries a brown cane, chosen once per occurrence.
+  bool cane = hill_random(event, 330, 11) < 0.2;
+  bass_figure(&walker, surface, feet, sin(SCENE_PI * H), hat_kind, cane, fig_a);
 }
 
 // A little moonlit orchard comes alive with fireflies and fruiting branches.
@@ -6239,6 +6255,7 @@ void render_hill_event(RenderTarget *surface, Uint32 ticks, int scale) {
   event.seed = window.seed;
   event.t = window.phase / 1000.0;
   event.progress = window.progress;
+  event.duration_ms = window.duration;
   event.fade = window.fade;
   event.direction = (window.seed >> 6) & 1 ? 1 : -1;
   // Kind 300 (the stair walker) is nine times as likely as each other hill kind.

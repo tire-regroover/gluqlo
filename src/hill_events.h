@@ -10,6 +10,7 @@ typedef struct {
   Uint32 seed;
   double t;
   double progress;
+  double duration_ms;  // length of this event's window, for timing a pause at the start
   double fade;
   int direction;  // 1: things go left to right, -1: right to left
 } HillEvent;
