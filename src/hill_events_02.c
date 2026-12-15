@@ -5159,7 +5159,7 @@ static void bass_figure(const BassFrame *f, RenderTarget *surface, const double 
   // Neck and collar: a short column joining the head to the coat, with a wider collar bar.
   bass_seg(f, surface, 1.1, 5.5, 1.1, 6.1, 0.3, 0.0, r, g, b, a);
   // Collar rises at the back (-x side, behind him) and sits lower at the front.
-  bass_seg(f, surface, 0.7, 5.85, 1.4, 5.5, 0.18, 0.0, r, g, b, a);
+  bass_seg(f, surface, 0.55, 5.92, 1.55, 5.5, 0.3, 0.0, r, g, b, a);
 
   // Head, raised off the neck. The hat stays where it was.
   bass_dot(f, surface, 1.1, 6.25, 0.42, 0.0, r, g, b, a);
@@ -5244,13 +5244,28 @@ static void hill_bass_session(const HillEvent *event) {
   double sun_x = bass_px_x(&stairs, 9.5), sun_y = bass_px_y(&stairs, 5.0);
   double sun_r = 2.3 * u;
 
-  // Glow: three soft, widening discs, outermost first, so the centre is the most opaque.
-  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * 1.9), 246, 200, 120,
-                   weapon_alpha(55.0 * event->fade));
-  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * 1.55), 246, 200, 120,
-                   weapon_alpha(85.0 * event->fade));
-  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * 1.25), 246, 200, 120,
-                   weapon_alpha(120.0 * event->fade));
+  // Glow: three soft discs that breathe in and out, outermost first, so the centre is brightest.
+  double breathe = 0.5 + 0.5 * sin(2.0 * SCENE_PI * event->progress * 6.0);
+  double glow_k = 1.0 + 0.08 * breathe;
+  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * 2.1 * glow_k), 246, 200, 120,
+                   weapon_alpha((40.0 + 30.0 * breathe) * event->fade));
+  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * 1.65 * glow_k), 246, 200, 120,
+                   weapon_alpha((70.0 + 40.0 * breathe) * event->fade));
+  filledCircleRGBA(surface, (int)sun_x, (int)sun_y, (int)(sun_r * 1.3 * glow_k), 250, 220, 150,
+                   weapon_alpha((110.0 + 50.0 * breathe) * event->fade));
+
+  // Long, fast rays: 32 thin spikes that flicker in brightness, drawn behind the main rays.
+  for (int j = 0; j < 32; j++) {
+    double ang = 2.0 * SCENE_PI * j / 32.0 + event->progress * 2.0 * SCENE_PI * 0.7;
+    double flick = 0.5 + 0.5 * sin(2.0 * SCENE_PI * event->progress * 10.0 + j * 1.9);
+    double tip = sun_r * (2.6 + 1.6 * flick);
+    Uint8 spike_a = weapon_alpha((60.0 + 120.0 * flick) * event->fade);
+    filledTrigonRGBA(surface, (int)(sun_x + sun_r * 1.2 * cos(ang - 0.03)),
+                     (int)(sun_y - sun_r * 1.2 * sin(ang - 0.03)),
+                     (int)(sun_x + sun_r * 1.2 * cos(ang + 0.03)),
+                     (int)(sun_y - sun_r * 1.2 * sin(ang + 0.03)), (int)(sun_x + tip * cos(ang)),
+                     (int)(sun_y - tip * sin(ang)), 255, 225, 150, spike_a);
+  }
 
   // Radiating rays: 16 evenly spaced wedges. Each ray's tip travels outward from the sun and
   // fades as it goes, and the rays are staggered so light seems to stream out continuously.
@@ -5293,12 +5308,19 @@ static void hill_bass_session(const HillEvent *event) {
   filledCircleRGBA(surface, (int)(sun_x - 0.35 * sun_r), (int)(sun_y - 0.35 * sun_r),
                    (int)(0.45 * sun_r), 240, 110, 90, weapon_alpha(160.0 * event->fade));
 
-  // Stepped mustard blocks with a red stripe under each tread. Every block runs down past the
-  // bottom of the screen, and the last step is not closed off.
+  // Stepped mustard blocks with a red stripe under each tread. Light from the sun sweeps down the
+  // stairs: each block's shade follows a wave that travels down the flight, and blocks near the
+  // sun are lit more.
   for (int t = 0; t < n_steps; t++) {
     double x0 = t * BASS_RUN, x1 = x0 + BASS_RUN, top = -t * BASS_RISE;
     const double block[4][2] = {{x0, top}, {x1, top}, {x1, floor_y}, {x0, floor_y}};
-    bass_poly(&stairs, surface, block, 4, 0.0, 242, 184, 40, stair_a);
+    double cxp = bass_px_x(&stairs, 0.5 * (x0 + x1)), cyp = bass_px_y(&stairs, top - 0.5 * BASS_RISE);
+    double dist = sqrt((cxp - sun_x) * (cxp - sun_x) + (cyp - sun_y) * (cyp - sun_y)) / (u * 10.0);
+    double prox = fmax(0.0, 1.0 - dist);
+    double wave = 0.5 + 0.5 * cos(2.0 * SCENE_PI * (event->progress * 4.0 - t * 0.12));
+    double lit = fmin(1.0, 0.45 * wave + 0.6 * prox);
+    Uint8 sr = (Uint8)(200 + 55 * lit), sg = (Uint8)(140 + 75 * lit), sb = (Uint8)(30 + 60 * lit);
+    bass_poly(&stairs, surface, block, 4, 0.0, sr, sg, sb, stair_a);
     bass_seg(&stairs, surface, x0, top - 0.14, x1, top - 0.14, 0.2, 0.0, 214, 52, 40, stair_a);
   }
 
