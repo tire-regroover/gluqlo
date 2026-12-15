@@ -222,13 +222,60 @@ def section_block(key):
     return f"_Life: {d} kinds (0–{d - 1})._"
 
 
+BAND_KEYS = ["BAND_CLASSIC", "BAND_LINEART", "BAND_FRACTAL", "BAND_RULE1",
+             "BAND_SEED", "BAND_RULE2", "BAND_FAMOUS"]
+
+
+def constants():
+    """Kind-count constants from the sources: {NAME: value} for literal `NAME = 123`."""
+    values = {}
+    for path in glob.glob(os.path.join(SRC, "*.[ch]")):
+        with open(path, encoding="utf-8") as f:
+            for m in re.finditer(r"\b([A-Z][A-Z0-9_]*)\s*=\s*(\d+)\b", f.read()):
+                values.setdefault(m.group(1), int(m.group(2)))
+    return values
+
+
+def band_ranges(totals):
+    """Kind ranges for each prose band, computed from the constants and the build's totals."""
+    c = constants()
+    rule, seed = c["LIFE_RULE_KIND_COUNT"], c["LIFE_SEED_KIND_COUNT"]
+    extra, late = c["LIFE_EXTRA_RULE_KIND_COUNT"], c["LIFE_LATE_SEED_KIND_COUNT"]
+    classic = c["CLASSIC_DEMOSCENE_KINDS"]
+    demo, fractal, life = totals["demoscene"], totals["fractal"], totals["life"]
+    if life != rule + seed + extra + late:
+        raise SystemExit("Life bands do not add up to the build's Life total; check the kind constants")
+    return {
+        "BAND_CLASSIC": (0, classic - 1),
+        "BAND_LINEART": (classic, demo - 1),
+        "BAND_FRACTAL": (0, fractal - 1),
+        "BAND_RULE1": (0, rule - 1),
+        "BAND_SEED": (rule, rule + seed - 1),
+        "BAND_RULE2": (rule + seed, rule + seed + extra - 1),
+        "BAND_FAMOUS": (rule + seed + extra, life - 1),
+    }
+
+
+def band_block(key, totals):
+    lo, hi = band_ranges(totals)[key]
+    return f"_Kinds {lo}\u2013{hi}._"
+
+
 def blocks():
+    """Every generated body. Build-dependent blocks are included only when the build exists."""
     texts = read_sources()
     sky, n_sky = sky_block(texts)
     hill, n_hill = hill_block(texts)
-    return {"CATALOGUE": effect_counts(), "COUNTS": counts_block(), "SEC5": section_block("SEC5"),
-            "SEC6": section_block("SEC6"), "SKY": sky, "HILL": hill}, n_sky, n_hill
-
+    out = {"SKY": sky, "HILL": hill}
+    totals = live_totals()
+    if totals is not None:
+        out["CATALOGUE"] = effect_counts()
+        out["COUNTS"] = counts_block()
+        out["SEC5"] = section_block("SEC5")
+        out["SEC6"] = section_block("SEC6")
+        for key in BAND_KEYS:
+            out[key] = band_block(key, totals)
+    return out, n_sky, n_hill
 
 def splice(doc, name, body):
     start, end = f"<!-- {name}:START -->", f"<!-- {name}:END -->"
@@ -251,6 +298,7 @@ def readme_counts_block():
 
 
 def main():
+    build = live_totals() is not None
     bodies, n_sky, n_hill = blocks()
     with open(DOC, encoding="utf-8") as f:
         doc = f.read()
@@ -260,18 +308,23 @@ def main():
     readme = os.path.join(ROOT, "README.md")
     with open(readme, encoding="utf-8") as f:
         readme_text = f.read()
-    readme_body = readme_counts_block()
-    new_readme = splice(readme_text, "COUNTS", readme_body) if readme_body is not None else readme_text
+    new_readme = readme_text
+    if build:
+        new_readme = splice(readme_text, "COUNTS", readme_counts_block())
     if "--check" in sys.argv:
+        if not build:
+            print("cannot check: build gluqlo first (the build-dependent blocks need its -effect list)")
+            sys.exit(2)
         ok = new == doc and new_readme == readme_text
         print("up to date" if ok else "OUT OF DATE")
         sys.exit(0 if ok else 1)
+    if not build:
+        print("gluqlo not built: rewrote only the source-derived SKY and HILL blocks; build to update the rest")
     with open(DOC, "w", encoding="utf-8") as f:
         f.write(new)
     with open(readme, "w", encoding="utf-8") as f:
         f.write(new_readme)
     print(f"rare sky: {n_sky} entries (+23 classic); hill: {n_hill} kinds; GLUQLO.md and README.md updated")
-
 
 if __name__ == "__main__":
     main()

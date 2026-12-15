@@ -88,7 +88,7 @@ Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH`, `-anykeyclose`. 
 
 Examples:
 
-    ./gluqlo -effect demoscene:81 -seed 3      the dendrite Julia set
+    ./gluqlo -effect fractal:23 -seed 3       the dendrite Julia set
     ./gluqlo -effect life:26 -seed 3           the Pulsar seed
     ./gluqlo -effect hill_event:300 -seed 3    the stair walker
     ./gluqlo -effect stair_walk -seed 3        the stair walker on its timed schedule
@@ -210,7 +210,10 @@ _Demoscene: 56 kinds (0–55). Fractal effect: 56 kinds (0–55).
 
 Demoscene kinds are numbered in bands.
 
-### Kinds 0–31: classic effects
+### Classic effects
+<!-- BAND_CLASSIC:START -->
+_Kinds 0–31._
+<!-- BAND_CLASSIC:END -->
 
 | Kind | Effect | What it does |
 | ---: | --- | --- |
@@ -247,7 +250,10 @@ Demoscene kinds are numbered in bands.
 | 30 | Sierpiński tetrahedron | A rotating recursive tetrahedron |
 | 31 | Menger sponge | A rotating Menger sponge lattice |
 
-### Kinds 32–55: line-art gallery
+### Line-art gallery
+<!-- BAND_LINEART:START -->
+_Kinds 32–55._
+<!-- BAND_LINEART:END -->
 
 | Kind | Scene | What it shows |
 | ---: | --- | --- |
@@ -278,7 +284,10 @@ Demoscene kinds are numbered in bands.
 
 ---
 
-### Fractal kinds 0–55
+### Fractal gallery
+<!-- BAND_FRACTAL:START -->
+_Kinds 0–55._
+<!-- BAND_FRACTAL:END -->
 
 Escape-time fractals drawn as a block grid with palette cycling. The fractal effect is scheduled on its own, separate from the demoscene.
 
@@ -356,7 +365,10 @@ Life kinds are numbered in four bands. Kinds 0–19 are rule variations: a seede
 Birth/Survive rule. Kinds 20–26 are seed patterns that run under Conway's rules with their own generation
 interval. Kinds 27–36 are further rule variations, appended so earlier kind numbers stay stable. Kinds 37–38 are famous seeds, appended after them.
 
-### Rule kinds 0–19
+### Rule variations, first set
+<!-- BAND_RULE1:START -->
+_Kinds 0–19._
+<!-- BAND_RULE1:END -->
 
 | Kind | Rule | Notation |
 | ---: | --- | --- |
@@ -381,7 +393,10 @@ interval. Kinds 27–36 are further rule variations, appended so earlier kind nu
 | 18 | Life 34 | B34/S34 |
 | 19 | Fredkin | B1357/S02468 |
 
-### Rule kinds 27–36
+### Rule variations, appended
+<!-- BAND_RULE2:START -->
+_Kinds 27–36._
+<!-- BAND_RULE2:END -->
 
 | Kind | Rule | Notation | What it looks like |
 | ---: | --- | --- | --- |
@@ -399,7 +414,10 @@ interval. Kinds 27–36 are further rule variations, appended so earlier kind nu
 The rules for kinds 29, 30, 32, 35 and 36 were found with `dev/tools/life_rule_search.py`, which keeps rules
 that stay alive at moderate density. Earlier candidates that died out or stayed sparse were dropped.
 
-### Seed kinds 20–26
+### Seed patterns
+<!-- BAND_SEED:START -->
+_Kinds 20–26._
+<!-- BAND_SEED:END -->
 
 | Kind | Seed | Behaviour |
 | ---: | --- | --- |
@@ -420,7 +438,10 @@ others were too small to read on screen.
 `dev/tools/life_check.py` simulates a candidate pattern on a torus and reports its period and population. Every
 seed above was checked with it before it went in.
 
-### Famous seeds (kinds 37–38)
+### Famous seeds
+<!-- BAND_FAMOUS:START -->
+_Kinds 37–38._
+<!-- BAND_FAMOUS:END -->
 
 | Kind | Seed | Size | Behaviour |
 | ---: | --- | --- | --- |
