@@ -5086,15 +5086,14 @@ static void bass_hand(const BassFrame *f, RenderTarget *surface, const double wr
   double ux = dx / len, uy = dy / len;
   double px = -uy, py = ux;
   double wx = wrist[0], wy = wrist[1];
-  double pts[6][2] = {
-      {wx + px * 0.17, wy + py * 0.17},
-      {wx + ux * 0.42 + px * 0.36, wy + uy * 0.42 + py * 0.36},
-      {wx + ux * 0.66 + px * 0.2, wy + uy * 0.66 + py * 0.2},
-      {wx + ux * 0.66 - px * 0.12, wy + uy * 0.66 - py * 0.12},
-      {wx + ux * 0.42 - px * 0.3, wy + uy * 0.42 - py * 0.3},
-      {wx - px * 0.17, wy - py * 0.17},
+  // Flat, tapered blade: narrow at the wrist, a straight squared-off end, no bulge.
+  double pts[4][2] = {
+      {wx + px * 0.1, wy + py * 0.1},
+      {wx + ux * 0.6 + px * 0.2, wy + uy * 0.6 + py * 0.2},
+      {wx + ux * 0.6 - px * 0.2, wy + uy * 0.6 - py * 0.2},
+      {wx - px * 0.1, wy - py * 0.1},
   };
-  bass_poly(f, surface, pts, 6, 0.0, 18, 18, 22, a);
+  bass_poly(f, surface, pts, 4, 0.0, 18, 18, 22, a);
 }
 
 // Desert boot: a tan suede ankle boot with a dark crepe sole, drawn around the ankle point.
@@ -5106,7 +5105,7 @@ static void bass_boot(const BassFrame *f, RenderTarget *surface, double ax, doub
       {ax + 0.66, ay - 0.22},
       {ax - 0.22, ay - 0.22},
   };
-  bass_poly(f, surface, pts, 5, 0.0, 176, 128, 72, a);
+  bass_poly(f, surface, pts, 5, 0.0, 18, 18, 22, a);
   const double sole[2][2] = {{ax - 0.22, ay - 0.22}, {ax + 0.66, ay - 0.22}};
   bass_limb(f, surface, sole, 2, 0.1, 0.0, 18, 18, 22, a);
 }
@@ -5261,8 +5260,8 @@ static void hill_bass_session(const HillEvent *event) {
   for (int gy = -10; gy <= 10; gy++) {
     for (int gx = -10; gx <= 10; gx++) {
       double dist = sqrt((double)(gx * gx + gy * gy)) * spacing;
-      if (dist < 2.6 * u || dist > 5.0 * u) continue;
-      double fall = (dist - 2.6 * u) / (2.4 * u);
+      if (dist < 2.6 * u || dist > 11.0 * u) continue;
+      double fall = (dist - 2.6 * u) / (8.4 * u);
       double rad = 0.24 * u * (1.0 - fall) *
                    (0.85 + 0.15 * sin(2.0 * SCENE_PI * event->progress * 4.0 + gx * 0.7));
       if (rad < 0.8) continue;
