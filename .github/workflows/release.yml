@@ -125,16 +125,12 @@ jobs:
           name: gluqlo-windows-x86_64
           path: gluqlo-windows-x86_64.zip
 
-  macos:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-15-intel
-            arch: x86_64
-          - runner: macos-15
-            arch: arm64
-    runs-on: ${{ matrix.runner }}
+  # macOS runs last and never blocks the release. The Intel job waits for the arm64 job.
+  macos-arm64:
+    needs: [linux, windows]
+    if: always() && needs.linux.result == 'success' && needs.windows.result == 'success'
+    continue-on-error: true
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Install build dependencies
@@ -158,18 +154,56 @@ jobs:
         run: make clean && make
       - name: Package
         run: |
-          mkdir -p dist/gluqlo-macos-${{ matrix.arch }}/assets
-          cp gluqlo dist/gluqlo-macos-${{ matrix.arch }}/
-          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf dist/gluqlo-macos-${{ matrix.arch }}/assets/
-          cp README.md LICENSE dist/gluqlo-macos-${{ matrix.arch }}/
-          tar -C dist -czf gluqlo-macos-${{ matrix.arch }}.tar.gz gluqlo-macos-${{ matrix.arch }}
+          mkdir -p dist/gluqlo-macos-arm64/assets
+          cp gluqlo dist/gluqlo-macos-arm64/
+          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf dist/gluqlo-macos-arm64/assets/
+          cp README.md LICENSE dist/gluqlo-macos-arm64/
+          tar -C dist -czf gluqlo-macos-arm64.tar.gz gluqlo-macos-arm64
       - uses: actions/upload-artifact@v4
         with:
-          name: gluqlo-macos-${{ matrix.arch }}
-          path: gluqlo-macos-${{ matrix.arch }}.tar.gz
+          name: gluqlo-macos-arm64
+          path: gluqlo-macos-arm64.tar.gz
+
+  macos-x86_64:
+    needs: [linux, windows, macos-arm64]
+    if: always() && needs.linux.result == 'success' && needs.windows.result == 'success'
+    continue-on-error: true
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          brew install pkg-config cmake ninja fontconfig pango glib cairo freetype harfbuzz
+      - name: Build SDL dependencies
+        run: |
+          prefix="$(brew --prefix)"
+          git clone --depth 1 --branch release-3.4.22 https://github.com/libsdl-org/SDL.git "$RUNNER_TEMP/SDL"
+          cmake -S "$RUNNER_TEMP/SDL" -B "$RUNNER_TEMP/SDL-build" -G Ninja \
+            -DCMAKE_INSTALL_PREFIX="$prefix" -DSDL_SHARED=ON -DSDL_STATIC=OFF
+          cmake --build "$RUNNER_TEMP/SDL-build" --parallel
+          cmake --install "$RUNNER_TEMP/SDL-build"
+          git clone --depth 1 --branch release-3.2.2 https://github.com/libsdl-org/SDL_ttf.git "$RUNNER_TEMP/SDL_ttf"
+          cmake -S "$RUNNER_TEMP/SDL_ttf" -B "$RUNNER_TEMP/SDL_ttf-build" -G Ninja \
+            -DCMAKE_INSTALL_PREFIX="$prefix" -DCMAKE_PREFIX_PATH="$prefix" \
+            -DSDLTTF_VENDORED=OFF -DSDLTTF_STRICT=ON -DSDLTTF_PLUTOSVG=OFF
+          cmake --build "$RUNNER_TEMP/SDL_ttf-build" --parallel
+          cmake --install "$RUNNER_TEMP/SDL_ttf-build"
+      - name: Build
+        run: make clean && make
+      - name: Package
+        run: |
+          mkdir -p dist/gluqlo-macos-x86_64/assets
+          cp gluqlo dist/gluqlo-macos-x86_64/
+          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf dist/gluqlo-macos-x86_64/assets/
+          cp README.md LICENSE dist/gluqlo-macos-x86_64/
+          tar -C dist -czf gluqlo-macos-x86_64.tar.gz gluqlo-macos-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gluqlo-macos-x86_64
+          path: gluqlo-macos-x86_64.tar.gz
 
   release:
-    needs: [linux, windows, macos]
+    needs: [linux, windows, macos-arm64, macos-x86_64]
     runs-on: ubuntu-24.04
     # Runs even if a macOS job fails, as long as linux and windows succeeded.
     if: >-
