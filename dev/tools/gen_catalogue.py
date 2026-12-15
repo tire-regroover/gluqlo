@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Regenerate the generated tables in GLUQLO.md from the source.
 
-Blocks in GLUQLO.md are rewritten between their markers (COUNTS also in README.md):
+Blocks in GLUQLO.md are rewritten between their markers:
   CATALOGUE  live effect counts, from `./gluqlo -effect list`
-  COUNTS     kind totals in the contents list and README.md's feature bullets (build)
+  COUNTS     kind totals in the contents list of GLUQLO.md (build). README.md carries no counts.
   SEC5, SEC6 count lines under the demoscene and Life headings (build)
   BAND_*     kind ranges under each prose band heading (build and kind constants)
   SKY        rare-sky kinds, from sky_event_kinds[] in src/sky_events_02.c
@@ -306,17 +306,6 @@ def splice(doc, name, body):
     return doc[:s] + "\n" + body + "\n" + doc[e:]
 
 
-def readme_counts_block():
-    totals = live_totals()
-    if totals is None:
-        return None
-    return "\n".join([
-        f"- Demoscene effects: {totals['demoscene']} kinds, including classic effects and a line-art gallery.",
-        f"- Fractals: {totals['fractal']} kinds (Julia sets, Mandelbrot variants, Newton basins), scheduled as their own effect.",
-        f"- Conway's Game of Life: {totals['life']} kinds, including the Gosper guns, the famous Sir Robin knightship and Snark reflector, and seeds such as Pentadecathlon, a spaceship, Acorn and Pulsar.",
-    ])
-
-
 def main():
     build = live_totals() is not None
     bodies, n_sky, n_hill = blocks()
@@ -325,26 +314,18 @@ def main():
     new = doc
     for name, body in bodies.items():
         new = splice(new, name, body)
-    readme = os.path.join(ROOT, "README.md")
-    with open(readme, encoding="utf-8") as f:
-        readme_text = f.read()
-    new_readme = readme_text
-    if build:
-        new_readme = splice(readme_text, "COUNTS", readme_counts_block())
     if "--check" in sys.argv:
         if not build:
             print("cannot check: build gluqlo first (the build-dependent blocks need its -effect list)")
             sys.exit(2)
-        ok = new == doc and new_readme == readme_text
+        ok = new == doc
         print("up to date" if ok else "OUT OF DATE")
         sys.exit(0 if ok else 1)
     if not build:
         print("gluqlo not built: rewrote only the source-derived SKY and HILL blocks; build to update the rest")
     with open(DOC, "w", encoding="utf-8") as f:
         f.write(new)
-    with open(readme, "w", encoding="utf-8") as f:
-        f.write(new_readme)
-    print(f"rare sky: {n_sky} entries (+23 classic); hill: {n_hill} kinds; GLUQLO.md and README.md updated")
+    print(f"rare sky: {n_sky} entries (+23 classic); hill: {n_hill} kinds; GLUQLO.md updated")
 
 if __name__ == "__main__":
     main()

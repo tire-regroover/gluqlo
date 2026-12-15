@@ -1388,7 +1388,7 @@ virtual display (`DISPLAY=:90`).
 - `dev/tools/draw_lineart.sh FIRST LAST`: line-art gallery kinds, with a contact sheet.
 - `dev/tools/test_kinds.sh EFFECT [FIRST] [LAST] [SECONDS]`: tests every kind of any effect (the names in `./gluqlo -effect list`) through the real binary, one frame each, and writes a labelled contact sheet. It reports any kind the build rejects, any crash or early exit, and any sanitizer error (run it with `BIN=` pointing at a sanitizer build). Examples: `dev/tools/test_kinds.sh life`, `dev/tools/test_kinds.sh fractal 30 55 6`, and `BIN=/tmp/gluqlo_asan/gluqlo dev/tools/test_kinds.sh life`. The exit status is 1 if any kind failed.
 - `dev/tools/life_check.py`: simulates a Life pattern and reports its period and population.
-- `dev/tools/gen_catalogue.py`: regenerates the generated blocks in this document (`CATALOGUE`, `COUNTS`, `SEC5`, `SEC6`, the seven `BAND_*` blocks, `SKY` and `HILL`) and the `COUNTS` block in `README.md`, all from the build's `-effect list` output and the sources. `--check` fails when any of them is out of date, so a count changed in the code cannot drift from the docs.
+- `dev/tools/gen_catalogue.py`: regenerates the generated blocks in this document (`CATALOGUE`, `COUNTS`, `SEC5`, `SEC6`, the seven `BAND_*` blocks, `SKY` and `HILL`), all from the build's `-effect list` output and the sources. `--check` fails when any of them is out of date, so a count changed in the code cannot drift from the docs.
 
 Screenshots are taken with `xwd -root` on `DISPLAY=:90`, cropped to the 1024×768 window at (128, 16), and converted
 with Pillow. ImageMagick is not installed on this machine.
@@ -1484,7 +1484,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   They now tile the full width.
 - **Descriptions.** Every demoscene kind (32–85), and the foreground and long-scene placeholders, now has a
   description. The demoscene 32–51 entry was renamed to Orbit-trap Julia set, since it is a Julia set.
-- **Generated counts.** The contents-list totals and the README feature bullets now come from `./gluqlo -effect list` through `gen_catalogue.py` (`COUNTS` blocks). Their numbers can't be hand-edited out of step.
+- **Generated counts.** The contents-list totals now come from `./gluqlo -effect list` through `gen_catalogue.py` (`COUNTS` blocks). Their numbers can't be hand-edited out of step. README.md no longer states counts.
 - **Kind-count constants.** The demoscene split is named: `CLASSIC_DEMOSCENE_KINDS` and
   `DEMOSCENE_GALLERY_KIND_COUNT` replace the literal 32, 24 and 56. The generated counts did not change.
 - **Famous seeds.** Sir Robin (kind 37) and Snark (kind 38) added from the lifeworldjs repository, as a
