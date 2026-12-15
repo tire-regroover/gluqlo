@@ -559,9 +559,8 @@ under B3/S23 for 240 generations. Duplicate `.cells` files and patterns that gro
   Pink is not used. The sun crosses the sky slowly, with a steady halo of six discs, 32 spikes, 16 rays,
   expanding rings, a ring of 24 dots and a shaded disc. Nothing pulses or flickers.
 - `stair_walk` is a separate timed effect: one run per 27.5-minute slot, starting at a random point in the slot,
-  lasting 50 seconds, at top priority so nothing blocks it. With the random hill-event runs it averages about one
-  every 23 minutes before blocking by higher-priority effects. The real rate is lower and has not been measured
-  over a long run.
+  lasting 50 seconds, at top priority so nothing blocks it. Its overall rate, including the random hill-event runs,
+  has not been measured over a long run.
 
 ### 7a. Hill event kinds (generated)
 
@@ -1417,15 +1416,16 @@ Check that a binary is fresh before judging a change. A stale binary once made a
 
 ### The release workflow
 
-`.github/workflows/release.yml` builds five packages:
+`.github/workflows/release.yml` builds five packages, in two stages: Linux and Windows first, then the macOS jobs.
+The macOS jobs run last and cannot block a release.
 
 | Package | Runner | Status |
 | --- | --- | --- |
 | `linux-x86_64` | ubuntu-24.04 | Builds |
 | `steamdeck-x86_64` | ubuntu-22.04 | Builds (older glibc baseline) |
 | `windows-x86_64` | windows-latest, MSYS2 UCRT64 | Builds |
-| `macos-x86_64` | macos-15-intel | Has failed: Homebrew can no longer build some dependencies for Intel macOS. The release job tolerates the failure. |
-| `macos-arm64` | macos-15 | Not yet confirmed to pass |
+| `macos-arm64` | macos-15 | Not confirmed: the runs so far were cancelled before finishing. Starts after Linux and Windows. |
+| `macos-x86_64` | macos-15-intel | Fails. Starts after `macos-arm64`. See [section 16](#16-known-issues-and-open-items). |
 
 - **Triggers:** manual start only (`workflow_dispatch`). Pushes and tags do not start a build.
 - **Release job:** runs when Linux and Windows succeed, even if a macOS job fails. It copies the archives that exist
@@ -1454,6 +1454,13 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-15
 
+- **Release v1.1.1.** Built from `5f20e39` with Linux x86_64, Steam Deck x86_64 and Windows x86_64 packages. The
+  macOS jobs were cancelled and are not in this release. Its release notes were replaced with a hand-written summary.
+- **v1.1.0 deleted.** The GitHub release and tag were removed; v1.1.1 is the only release. The `standard` tag remains.
+- **Downloads cleaned.** Stale v1.1.0 packages and superseded Linux and Windows copies were removed from `downloads/`.
+  The macOS packages and the `all.zip` and `b2s.zip` data files remain in `downloads/l-space/`.
+- **macOS jobs split.** The single macOS matrix job became `macos-arm64` and `macos-x86_64`. Both run after Linux and
+  Windows, are marked `continue-on-error`, and the Intel job waits for arm64.
 - **Life seed colours.** Each seed takes its own hue from a golden-ratio step, replacing the single shared orange.
 - **Sweep option.** `-sweep SECONDS` with `-effect NAME` shows every kind of that effect in turn, each for the given number of seconds. It is built into the binary. Life, fractal and demoscene were each swept under the sanitizer build, one second per kind, with no errors.
 - **Effect split.** Fractals are now their own effect, `fractal`, with 56 kinds (0–55). Demoscene has 56
@@ -1477,7 +1484,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - **Autumn and spring.** Autumn leaves went from 16 to 40. Cherry blossoms were added (36 petals).
 - **Releases.** The release workflow became manual-only. macOS jobs were enabled, and the release job tolerates
   a macOS failure. `v1.0.0` was released and then deleted (its target was `master`). `v1.1.0` was tagged on
-  `a8d2c04`; its build was still running when this was written.
+  `a8d2c04` and later deleted, with its release.
 - **Default branch.** Changed to `l-space` on GitHub.
 - **Life rules.** Kinds 27–36 added: ten Birth/Survive rules found with `dev/tools/life_rule_search.py`. Kinds
   29, 30, 32, 35 and 36 were replaced after they died out or stayed sparse.
@@ -1522,14 +1529,17 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   indentation they had when they were branches of one large function.
 - Performance: every 100 ms frame redraws all dynamic layers with SDL_gfx. `GLUQLO_PROFILE=1` logs slow frames.
 - `long_scene` can still run alongside rare sky events and battles, because they are in different groups.
-- The stair walker's real hourly rate is unmeasured, because blocking by higher-priority effects is not included
-  in the estimate.
+- The stair walker's real run rate is unmeasured. No estimate yet accounts for blocking by higher-priority effects.
 - Rare-sky kinds 23-42 have their descriptions in `dev/tools/gen_catalogue.py` (`OVERRIDES`), written from the
   drawing code rather than from source comments. New events should carry a comment above their function instead,
   so the generator can read it.
 - The fleet battle, world jump and alien weather entries were written from the code, not watched in motion.
-- The macOS Intel build fails in the Homebrew dependency step and is tolerated by the release job. The arm64
-  build has not yet been confirmed.
+- The macOS Intel build fails. Homebrew has no prebuilt bottles for this configuration, so it builds `glib` and its
+  dependencies from source, and the build stops with `RuntimeError: ... gobject-introspection not present or broken`.
+  Options are a fix for that dependency, or MacPorts, which Homebrew's message suggests.
+- The macOS arm64 build has not been confirmed. Its runs so far were cancelled, not finished.
+- The macOS jobs run only when the release workflow is started by hand. Until one of them builds, the release has no
+  macOS package.
 - Everything has been checked on a virtual display (Xvfb) and offscreen only, not on a real screen.
 - Life seeds and fractal additions have been checked as still frames, not over a full run.
 - `preview.png` is an earlier typography capture showing the English date text and `DejaVu Sans Bold`. It does not show the current Chakra Petch date face.
