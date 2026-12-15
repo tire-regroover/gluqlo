@@ -418,7 +418,9 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
   } else if (kind == 6 || kind == 18) {
     int cols = kind == 6 ? 36 : 24;
     for (int col = 0; col < cols; col++) {
-      double x = (col + 0.5) * surface->w / cols;
+      /* Bars tile the full width: the first starts at the left edge, so no gap opens there. */
+      int left = col * surface->w / cols;
+      int right = (col + 1) * surface->w / cols - 2;
       double amount = 0.5 + 0.5 * sin(col * 0.63 + time * (kind == 6 ? 1.4 : 0.85));
       int height = (int)(surface->h * (kind == 6 ? 0.12 + amount * 0.55
                                                    : 0.08 + amount * 0.38));
@@ -428,7 +430,7 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
         int bottom = surface->h - height * segment / segments;
         Uint8 red, green, blue;
         gallery_color(col / (double)cols + segment * 0.04, &red, &green, &blue);
-        boxRGBA(surface, (int)x, top, (int)x + surface->w / cols - 2, bottom, red, green, blue,
+        boxRGBA(surface, left, top, right, bottom, red, green, blue,
                 (Uint8)((kind == 6 ? 195 : 145) * fade));
       }
     }
