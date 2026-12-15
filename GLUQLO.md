@@ -1036,8 +1036,16 @@ rail. Each shot is drawn from its age, so it is stateless.
 ### Fleet battle (6 scenarios)
 
 Fleet battles place ships with `fleet_pose()`, each gun fires on its own schedule (`fleet_fire()`), and the
-losing fleet loses ships one at a time (`fleet_death()`). Kinds 0–5 vary the fleet composition and engagement.
-The six scenarios are not individually written up in the source yet.
+losing fleet loses ships one at a time (`fleet_death()`). The formation is chosen by the kind.
+
+| Kind | Scenario |
+| ---: | --- |
+| 0 | Standard engagement: two fleets approach, fire, and the loser retreats (the formation the source does not give a separate branch for) |
+| 1 | Crescent encirclement: the winner forms a wide enveloping arc, while the trapped side clusters tighter toward the centre |
+| 2 | Parallel broadside: both lines steam across the sky side by side at different altitudes, trading broadsides before the loser peels off |
+| 3 | Dreadnought siege: one side anchors around a central flagship, while the attackers orbit in a wider flanking column |
+| 4 | Pincer crossfire: the winning fleet splits into two flanking wings that close around a retreating centre column |
+| 5 | V-wedge charge: the winning fleet forms a sharp spearhead that drives through a staggered defensive screen |
 
 ---
 
@@ -1077,14 +1085,28 @@ Drifting particles drawn over the clock cards.
 
 ### World jump (4 kinds)
 
-Short transitions that cut to another scene and back. The four kinds are implemented in `render_world_jump()`
-and are not individually described in the source yet.
+A short transition: a tunnel opens, the view jumps to a destination, and it returns. The kind is the destination.
+The destination sky is tinted by its palette, with terrain ridges drawn over it.
+
+| Kind | Destination | Sky tint |
+| ---: | --- | --- |
+| 0 | Teal world | Teal (36, 90, 112) |
+| 1 | Rust world | Rust (128, 66, 75) |
+| 2 | Moss world | Moss green (74, 103, 68) |
+| 3 | Violet world | Violet (98, 79, 132) |
 
 ### Alien weather (5 kinds)
 
-Alien particle weather that always falls downward and leans right, so nothing rises or falls sideways. The
-kinds change the streak length and the particle pattern. Kinds 2 and 3 include a planet and a flashing light,
-respectively. The rest are not individually described in the source yet.
+Alien particle weather. Every kind falls downward and leans right, like normal rain, so the particles never
+cross at different angles. Each kind has its own sky tint:
+
+| Kind | Sky tint | Notes |
+| ---: | --- | --- |
+| 0 | Green | Longer streaks |
+| 1 | Violet | Standard streaks |
+| 2 | Blue | Draws a large planet in the upper sky |
+| 3 | Red | Adds a flashing light |
+| 4 | Amber | Standard streaks |
 
 ### Screen fade (1 kind)
 
@@ -1251,8 +1273,8 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - Rare-sky kinds 23-42 had no descriptions in the source. Their descriptions now live in
   `dev/tools/gen_catalogue.py` (`OVERRIDES`), written from the drawing code. Add a comment above a new event
   function instead, so the generator can read it.
-- Several small effects (world jump, alien weather kinds, long scene kind 6, fleet battle scenarios) are described
-  only briefly here, because their kinds are not individually commented in the source.
+- Long scene kind 6 is still undescribed: its branch has no comment in the source.
+- The fleet battle, world jump and alien weather entries were written from the code, not watched in motion.
 - The macOS Intel build fails in the Homebrew dependency step and is tolerated by the release job. The arm64
   build has not yet been confirmed.
 - Everything has been checked on a virtual display (Xvfb) and offscreen only, not on a real screen.
