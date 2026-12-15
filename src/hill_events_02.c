@@ -5334,7 +5334,8 @@ static void bass_figure(const BassFrame *f, RenderTarget *surface, const double 
 
   // Coat: one tapered torso from hips to shoulders.
   // Front edge runs as one flat slope from hip to shoulder, with no corner poking out of the chest.
-  const double coat[4][2] = {{0.2, 3.2}, {1.15, 3.1}, {1.38, 5.25}, {0.5, 5.7}};
+  // Trench-style: the back hangs lower than before (to -0.15, 2.8), the front stays flat.
+  const double coat[4][2] = {{-0.15, 2.8}, {1.15, 2.9}, {1.38, 5.25}, {0.45, 5.75}};
   bass_poly(f, surface, coat, 4, 0.0, r, g, b, a);
 
   bass_leg(f, surface, feet[1], a);
@@ -5345,6 +5346,9 @@ static void bass_figure(const BassFrame *f, RenderTarget *surface, const double 
   bass_seg(f, surface, 1.1, 5.5, 1.1, 6.1, 0.3, 0.0, r, g, b, a);
   // Collar rises at the back (-x side, behind him) and sits lower at the front.
   bass_seg(f, surface, 0.55, 5.92, 1.3, 5.45, 0.3, 0.0, r, g, b, a);
+  // Yoke: fills the gap between the collar and the shoulders so the silhouette has no holes.
+  const double yoke[4][2] = {{0.45, 5.3}, {1.42, 5.25}, {1.45, 5.8}, {0.55, 5.9}};
+  bass_poly(f, surface, yoke, 4, 0.0, r, g, b, a);
 
   // Head, raised off the neck. The hat stays where it was.
   bass_dot(f, surface, 1.1, 6.25, 0.42, 0.0, r, g, b, a);
@@ -5407,7 +5411,9 @@ static void hill_bass_session(const HillEvent *event) {
 
   // Sun: a warm glow, a ring of evenly spaced alternating rays that turn slowly, a solid red disc
   // with a small highlight, and one tidy ring of dots at a fixed radius. Drawn behind the stairs.
-  double sun_x = bass_px_x(&stairs, 9.5), sun_y = bass_px_y(&stairs, 5.0);
+  // The sun travels slowly from left-high to right-low across the sky over the whole event.
+  double sun_p = event->progress;
+  double sun_x = bass_px_x(&stairs, 2.5 + 9.0 * sun_p), sun_y = bass_px_y(&stairs, 6.0 - 4.0 * sun_p);
   double sun_r = 2.3 * u;
 
   // Glow: three soft discs that breathe in and out, outermost first, so the centre is brightest.
@@ -5486,9 +5492,9 @@ static void hill_bass_session(const HillEvent *event) {
 
   // Stepped mustard blocks with a red stripe under each tread. The whole flight shares one shade
   // that pulses over time, so the staircase reads as a single lit surface rather than strips.
-  double flight_lit = 0.5 + 0.5 * sin(2.0 * SCENE_PI * event->progress * 4.0);
-  Uint8 sr = (Uint8)(205 + 50 * flight_lit), sg = (Uint8)(150 + 70 * flight_lit),
-        sb = (Uint8)(40 + 50 * flight_lit);
+  // Shade follows the sun's descent: bright mustard while it is high, deeper amber as it sets.
+  double lit = 1.0 - 0.8 * sun_p;
+  Uint8 sr = (Uint8)(200 + 55 * lit), sg = (Uint8)(110 + 80 * lit), sb = (Uint8)(30 + 30 * lit);
   for (int t = 0; t < n_steps; t++) {
     double x0 = t * BASS_RUN, x1 = x0 + BASS_RUN, top = -t * BASS_RISE;
     const double block[4][2] = {{x0, top}, {x1, top}, {x1, floor_y}, {x0, floor_y}};
