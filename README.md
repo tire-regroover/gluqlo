@@ -34,6 +34,10 @@ Then compile:
 
     $ make
 
+Install:
+
+    $ sudo make install
+
 ### Arch Linux
 
     $ sudo pacman -S --needed base-devel pkgconf sdl3 sdl3_ttf fontconfig pango noto-fonts noto-fonts-cjk
