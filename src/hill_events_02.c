@@ -5390,7 +5390,15 @@ static void hill_bass_session(const HillEvent *event) {
       foot_y[i] = -BASS_RISE * (t + 2.0 * psi) + BASS_HOVER + BASS_LIFT * sin(SCENE_PI * psi);
     }
   }
-  double hip_x = H * BASS_RUN;
+  // Lead-in: he starts standing on the very top step with both feet on it, and the normal stride
+  // takes over over the first tread. b is 0 at the start and 1 from one tread on.
+  double b = s < 1.0 ? s * s * (3.0 - 2.0 * s) : 1.0;
+  const double start_foot_x[2] = {0.5 * BASS_RUN + 0.2, 0.5 * BASS_RUN - 0.2};
+  for (int i = 0; i < 2; i++) {
+    foot_x[i] = (1.0 - b) * start_foot_x[i] + b * foot_x[i];
+    foot_y[i] = (1.0 - b) * BASS_HOVER + b * foot_y[i];
+  }
+  double hip_x = (1.0 - b) * 0.5 * BASS_RUN + b * (H * BASS_RUN);
   double hip_y = 0.5 * (foot_y[0] + foot_y[1]) + BASS_HIP_DROP;
   double feet[2][2];
   for (int i = 0; i < 2; i++) {
