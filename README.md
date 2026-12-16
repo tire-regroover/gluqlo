@@ -8,6 +8,9 @@ A flip clock that sits inside a night landscape. Things happen behind it while i
 ![Gluqlo L-Space: the date in Japanese](preview_japanese.png)
 *The date in Japanese (`LC_TIME=ja_JP.UTF-8`) over the procedural-fire effect, drawn with the script fallback.*
 
+![Gluqlo L-Space: the date in French](preview_french.png)
+*The date in French (`LC_TIME=fr_FR.UTF-8`), drawn with the bundled font.*
+
 ![Gluqlo L-Space: the date in Tibetan, with the stair walker](preview_tibetan_stairs.png)
 *The date in Tibetan (`LC_TIME=bo_CN.UTF-8`).*
 

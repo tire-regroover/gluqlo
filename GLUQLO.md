@@ -51,6 +51,9 @@ fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 ![The date in Japanese](preview_japanese.png)
 *The date in Japanese (`LC_TIME=ja_JP.UTF-8`) over the procedural-fire effect, drawn with the script fallback.*
 
+![The date in French](preview_french.png)
+*The date in French (`LC_TIME=fr_FR.UTF-8`), drawn with the bundled font.*
+
 ![The date in Tibetan, with the stair walker](preview_tibetan_stairs.png)
 *The date in Tibetan (`LC_TIME=bo_CN.UTF-8`) while the stair walker descends.*
 
@@ -1385,11 +1388,13 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
   Fontconfig at startup (`register_date_font_for_pango()`). Script detection uses glyph coverage
   (`date_font_covers_text()`), not `TTF_GetGlyphScript()`, which returns the same value for Latin and CJK in this
   SDL_ttf. If neither path renders, the clock shows `YYYY · MM · DD` through
-  `render_date_surface_with_spacing()`. `GLUQLO_DATE_FONT` overrides the font.
+  `render_date_surface_with_spacing()`. `GLUQLO_DATE_FONT` overrides the font. A dark, slightly transparent
+  outline (`date_outline_surface()`) is baked around the finished date surface so it stays readable over a
+  bright sky; it is applied at one point in `render_clock()` and does not affect font loading or script routing.
 - Previews are in `dev/captures/`: `date_font_choices.png`, `date_font_more_options.png`,
-  `date_font_more_options_chakra_bold.png`, `date_font_languages.png` and `date_style_iso_preview.png`. The three
-  full-screen captures at the repository root are `preview.png` (Game of Life), `preview_japanese.png` and
-  `preview_tibetan_stairs.png`.
+  `date_font_more_options_chakra_bold.png`, `date_font_languages.png` and `date_style_iso_preview.png`. The four
+  full-screen captures at the repository root are `preview.png` (Game of Life), `preview_japanese.png`,
+  `preview_french.png` and `preview_tibetan_stairs.png`.
 
 ---
 
@@ -1508,7 +1513,10 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - **Non-Latin date fallback restored.** Routing on glyph coverage rather than `TTF_GetGlyphScript()`, which
   reported Latin and CJK alike and sent every date down the SDL_ttf path, drawing blanks for Japanese, Tibetan and
   other scripts. Verified with `ja_JP.UTF-8` and `bo_CN.UTF-8`.
-- **Preview.** Three 1920×1080 captures (Toronto time, 12-hour clock): `preview.png` shows a tiled Game of Life
+- **Date outline.** A dark, slightly transparent outline is baked around the date glyphs so the text stays
+  readable over a bright sky (`date_outline_surface()`, applied at the date-texture chokepoint in
+  `render_clock()`).
+- **Preview.** Four 1920×1080 captures (Toronto time, 12-hour clock, minutes 41–44): `preview.png` shows a tiled Game of Life
   rule kind, `preview_japanese.png` the Japanese date, and `preview_tibetan_stairs.png` the Tibetan date with the
   stair walker.
 - **Background flocks.** Section 3 describes the four background flocks of ten birds that cross the sky left to right.

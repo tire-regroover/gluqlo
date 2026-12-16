@@ -38,6 +38,7 @@ static bool is_readable_file(const char *path);
 static int date_y = 0;
 SDL_Texture *date_texture_cache = NULL;
 static int date_texture_w = 0, date_texture_h = 0;
+static int date_outline_pad = 0;
 static int date_surface_yday = -1;
 static int past_yday = -1;
 static int burnin_x = 0, burnin_y = 0;
@@ -1099,6 +1100,64 @@ static bool format_localized_date(const struct tm *date, char *text, size_t text
 }
 
 
+// Dark, slightly transparent outline baked around the date glyphs so the text stays
+// readable over a bright sky. It works on whatever surface the date paths produced, so it
+// does not touch font loading or the script routing. The glyph area is dilated by pad,
+// painted with the outline colour at strength/255 of the local alpha, then the original
+// text is composited back on top.
+static SDL_Surface *date_outline_surface(SDL_Surface *src, int pad, int strength) {
+  if (!src || pad < 1) return src;
+  SDL_Surface *flat = src;
+  if (src->format != SDL_PIXELFORMAT_ARGB8888) {
+    flat = SDL_ConvertSurface(src, SDL_PIXELFORMAT_ARGB8888);
+    if (!flat) return src;
+  }
+
+  SDL_Surface *dst = SDL_CreateSurface(flat->w + 2 * pad, flat->h + 2 * pad,
+                                       SDL_PIXELFORMAT_ARGB8888);
+  if (!dst) {
+    if (flat != src) SDL_DestroySurface(flat);
+    return src;
+  }
+  SDL_FillSurfaceRect(dst, NULL, 0);
+
+  enum { OUT_R = 6, OUT_G = 8, OUT_B = 16 };
+  bool locked = SDL_LockSurface(flat) && SDL_LockSurface(dst);
+  if (locked) {
+    const Uint32 *sp = (const Uint32 *)flat->pixels;
+    Uint32 *dp = (Uint32 *)dst->pixels;
+    int spitch = flat->pitch / 4, dpitch = dst->pitch / 4;
+    for (int y = 0; y < dst->h; y++) {
+      for (int x = 0; x < dst->w; x++) {
+        int max_a = 0;
+        for (int dy = -pad; dy <= pad; dy++) {
+          int sy = y - pad + dy;
+          if (sy < 0 || sy >= flat->h) continue;
+          const Uint32 *row = sp + (size_t)sy * spitch;
+          for (int dx = -pad; dx <= pad; dx++) {
+            int sx = x - pad + dx;
+            if (sx < 0 || sx >= flat->w) continue;
+            int a = (int)(row[sx] >> 24);
+            if (a > max_a) max_a = a;
+          }
+        }
+        if (!max_a) continue;
+        int a = max_a * strength / 255;
+        dp[(size_t)y * dpitch + x] =
+            ((Uint32)a << 24) | ((Uint32)OUT_R << 16) | ((Uint32)OUT_G << 8) | (Uint32)OUT_B;
+      }
+    }
+    SDL_UnlockSurface(dst);
+    SDL_UnlockSurface(flat);
+  }
+
+  SDL_SetSurfaceBlendMode(flat, SDL_BLENDMODE_BLEND);
+  SDL_Rect where = {pad, pad, flat->w, flat->h};
+  SDL_BlitSurface(flat, NULL, dst, &where);
+  if (flat != src) SDL_DestroySurface(flat);
+  return dst;
+}
+
 void render_clock(int maxsteps, int step, bool ambient_frame) {
   static Uint64 last_profile_report = 0;
   char buffer[3], buffer2[3];
@@ -1194,6 +1253,13 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
     if (!new_date_surface) {
       fprintf(stderr, "Unable to render date: %s\n", SDL_GetError());
     } else {
+      int pad = font_date ? TTF_GetFontHeight(font_date) / 28 : 0;
+      if (pad < 1) pad = 1;
+      if (pad > 3) pad = 3;
+      SDL_Surface *outlined = date_outline_surface(new_date_surface, pad, 150);
+      if (outlined != new_date_surface) SDL_DestroySurface(new_date_surface);
+      new_date_surface = outlined;
+      date_outline_pad = pad;
       if (date_texture_cache) SDL_DestroyTexture(date_texture_cache);
       date_texture_w = new_date_surface->w;
       date_texture_h = new_date_surface->h;
@@ -1207,7 +1273,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
   }
   if (date_texture_cache && date_surface_yday == _time->tm_yday) {
     SDL_FRect date_coords = {(float)((screen->w - date_texture_w) / 2 + burnin_x),
-                             (float)(date_y + burnin_y), (float)date_texture_w,
+                             (float)(date_y + burnin_y - date_outline_pad), (float)date_texture_w,
                              (float)date_texture_h};
     SDL_RenderTexture(renderer, date_texture_cache, NULL, &date_coords);
     past_yday = _time->tm_yday;
