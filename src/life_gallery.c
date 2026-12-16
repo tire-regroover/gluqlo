@@ -383,13 +383,17 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     if (life_seed) {
       life_seed_rle(board, columns, rows, (columns - life_seed->width) / 2,
                     (rows - life_seed->height) / 2, life_seed->rle);
-    } else if (start) {
-      // Tile the pattern over the whole grid, so the start fills the screen edge to edge.
-      enum { TILE_GAP = 4 };
-      int step_x = start->width + TILE_GAP, step_y = start->height + TILE_GAP;
-      for (int ty = 0; ty < rows; ty += step_y) {
-        for (int tx = 0; tx < columns; tx += step_x) {
-          life_seed_rle(board, columns, rows, tx, ty, start->rle);
+    } else if (start && start->width <= 64 && start->height <= 64) {
+      // Stretch the pattern to fill the whole grid. Decode it once into a small buffer, then
+      // sample that buffer for every cell, so the start covers the screen edge to edge.
+      static Uint8 pattern[64 * 64];
+      memset(pattern, 0, sizeof(pattern));
+      life_seed_rle(pattern, start->width, start->height, 0, 0, start->rle);
+      for (int y = 0; y < rows; y++) {
+        int src_y = y * start->height / rows;
+        for (int x = 0; x < columns; x++) {
+          int src_x = x * start->width / columns;
+          board[y * columns + x] = pattern[src_y * start->width + src_x];
         }
       }
     } else {
