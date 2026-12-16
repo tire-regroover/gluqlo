@@ -32,12 +32,19 @@ rebuild) and `l-space` has none. Create with:
 The android codespace is `potential-giggle-pjr6j746r5j535vq`. The user works in it
 directly; do not build android there from the l-space codespace.
 
-## First APK build: DONE (2026-12-16)
+## Phase 1 COMPLETE (2026-12-16)
 `app-debug.apk` 3.6 MB, arm64-v8a, `libmain.so` 10.7 MB (static SDL3 + SDL3_ttf +
 vendored freetype/harfbuzz). Fonts in `assets/`: Audiowide-Regular, ChakraPetch-Bold,
 gluqlo.ttf. Statically verified: DT_NEEDED has no libSDL3.so, 0 undefined SDL_/TTF_
-symbols, SDL_main exported, 67 Java_ JNI exports, manifest OK. NOT yet run on any
-device — runtime is the only unverified part.
+symbols, SDL_main exported, 67 Java_ JNI exports, manifest OK. **Built, installed and
+ran on a real device** — the scene draws fullscreen, so the APK-asset font path and
+`SDL_GetPathInfo()` probing work as reasoned from the SDL source.
+
+Unrecorded from that run (ask before phase 2): landscape lock vs free orientation,
+whether the screen stays awake, how the numeric date reads in a non-Latin locale,
+heat after 10 min (redraw loop is 100 ms forever).
+
+Next: phase 2, localized dates via JNI into `android.icu`.
 
 ## Driving the android codespace over SSH (only for inspection; user works there)
 - Non-interactive `gh codespace ssh -- 'cmd'` has NO GITHUB_TOKEN and no `gh`. Wrap in

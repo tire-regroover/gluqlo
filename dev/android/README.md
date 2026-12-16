@@ -10,8 +10,10 @@ Phase 1: a fullscreen app that runs the whole scene with the SDL_ttf date path. 
 non-Latin date fallback (Pango/Cairo/Fontconfig/GLib) is compiled out on Android — the
 NDK ships none of them. Localized dates fall back to the numeric `YYYY · MM · DD` form.
 
-**The first APK build succeeded** (2026-12-16, arm64-v8a). It has not been run on a device
-or emulator yet — runtime is the only unverified part. See "First build" below.
+**The first APK build succeeded** (2026-12-16, arm64-v8a) and **ran on a real device the same
+day** — the scene draws, so the APK-asset font path, `SDL_GetPathInfo()` probing and GLES
+surface creation all work as reasoned. Runtime observations still to record: orientation,
+whether the screen stays awake, and heat. See "First build" below.
 
 ## Why it is a port, not a new build target
 
@@ -162,9 +164,9 @@ Static checks against the built `.so` with the NDK's llvm binutils:
   not-required, GLES 2 required.
 - All 12 `org.libsdl.app` classes plus `GluqloActivity` are in the dex.
 
-So the link is sound. What is *not* verified is anything that only shows up at runtime:
-the APK-asset font open path, `SDL_GetPathInfo()` probing, GLES surface creation, and
-the numeric date fallback actually rendering.
+So the link is sound, and the first device run confirmed the runtime path that was only
+reasoned from the SDL source: fonts open out of the APK, the asset probe works, and the
+scene renders fullscreen.
 
 ## Installing on a device
 
@@ -188,12 +190,12 @@ free, whether the screen stays awake, and how hot the device gets after ten minu
 
 ## Not yet done
 
-- No device or emulator test. The asset-loading path is reasoned from the SDL 3.4.22
-  source, not observed. This is the next thing to do.
+- The device run passed, but its details were not recorded. Still to note: whether the clock
+  is landscape-locked or free, whether the screen stays awake, how the numeric date reads in
+  a non-Latin locale, and heat after ten minutes.
 - The codespace has no `/dev/kvm` and no `emulator` package, so an AVD there would run
-  under pure software emulation. A real device is the cheap route; if an emulator is
-  wanted, it needs the emulator package plus an x86_64 system image and a
-  `GLUQLO_ABIS=x86_64` rebuild.
+  under pure software emulation. A real device is the cheap route and is now proven; an
+  emulator is only worth setting up if devices stop being handy.
 - Orientation: a clock is most useful landscape-locked, but the manifest leaves orientation
   to SDL's hint. Decide after seeing it run.
 - Battery: the redraw loop runs every 100 ms forever. Nothing pauses it when the activity
