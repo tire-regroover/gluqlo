@@ -89,8 +89,8 @@ date goes to PangoCairo with Fontconfig fallback, so other scripts still render;
 font packages for broad coverage.
 
 - With a `C` or `POSIX` locale, the date uses the long English weekday-and-month format.
-- If a locale has no matching glyphs, the date uses the language-independent `YYYY · MM · DD` format instead of
-  showing missing-glyph boxes.
+- If neither the bundled font nor a fontconfig fallback can draw a locale, the date uses the language-independent
+  `YYYY · MM · DD` format instead of showing missing-glyph boxes.
 - Set `GLUQLO_DATE_FONT=/path/to/font.ttf` to override the primary date font.
 
 ### Testing effects
