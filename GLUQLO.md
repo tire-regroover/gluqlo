@@ -1503,10 +1503,11 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-16
 
-- **Release v1.1.5 "Audiowide".** Built from `fbad4c8` with Linux x86_64, Steam Deck x86_64, Windows x86_64 and
-  macOS arm64 packages — the first release with a macOS package. The `macos-x86_64` job failed on the Homebrew
-  Intel deprecation and was removed right after; see the entry below. Its release notes were replaced with a
-  hand-written summary (`dev/notes/notes_v1.1.5.md`).
+- **Release v1.1.5 "Audiowide".** Tagged on the current head of `l-space`, so the release covers the build and the
+  housekeeping that came with it: the Intel macOS job removal, the hand-written release notes, and the preview
+  captures moving into `assets/`. The four packages — Linux x86_64, Steam Deck x86_64, Windows x86_64 and macOS
+  arm64, the first release with a macOS package — were built by the v1.1.5 workflow run from `fbad4c8`. The program
+  source is identical between `fbad4c8` and the tag, so the shipped binaries are current.
 - **Date font.** Audiowide is the primary date face, with Chakra Petch Bold as the fallback. The date is drawn with
   SDL_ttf straight from the font file, using the font's own kerning; the Pango date path and the custom per-pair
   tracking were removed. The bundled font is found before the installed copy. `assets/Audiowide-Regular.ttf` and its
