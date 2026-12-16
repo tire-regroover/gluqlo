@@ -842,6 +842,30 @@ static SDL_Surface *render_date_surface_with_spacing(TTF_Font *font, const char 
   return dst;
 }
 
+static bool date_text_supported(TTF_Font *font, const char *text) {
+  const char *p = text;
+  size_t len = strlen(text);
+  while (len > 0) {
+    Uint32 cp = SDL_StepUTF8(&p, &len);
+    if (cp == 0 || !TTF_FontHasGlyph(font, cp)) return false;
+  }
+  return true;
+}
+
+static Uint32 date_text_script(const char *text) {
+  Uint32 latin = TTF_GetGlyphScript('A');
+  Uint32 common = TTF_GetGlyphScript(' ');
+  const char *p = text;
+  size_t len = strlen(text);
+  while (len > 0) {
+    Uint32 cp = SDL_StepUTF8(&p, &len);
+    if (cp == 0) break;
+    Uint32 script = TTF_GetGlyphScript(cp);
+    if (script != latin && script != common) return script;
+  }
+  return latin;
+}
+
 static bool register_date_font_for_pango(const char *path) {
   if (!path || !*path) return false;
   if (strcmp(path, pango_registered_date_font) == 0) return true;
@@ -1029,7 +1053,10 @@ static SDL_Surface *render_pango_date_surface(TTF_Font *font, const char *text, 
 
 static SDL_Surface *render_localized_date(TTF_Font *font, const char *text, SDL_Color color,
                                           int max_width) {
-  // Every date goes through Pango, which applies the font's own kerning.
+  Uint32 script = date_text_script(text);
+  if (script == TTF_GetGlyphScript('A') && date_text_supported(font, text)) {
+    return render_date_surface_with_spacing(font, text, color);
+  }
   return render_pango_date_surface(font, text, color, max_width);
 }
 
