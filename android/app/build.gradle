@@ -56,10 +56,11 @@ android {
         }
     }
 
-    // The fonts and licences are shared with the desktop build in ../assets. They are
-    // copied into the APK asset tree by syncGluqloAssets below rather than committed
-    // twice.
-    sourceSets.main.assets.srcDirs += file('../dev/android/build/generated-assets')
+    // The fonts and licences are shared with the desktop build in the repository
+    // ../assets. They are copied into the APK asset tree by syncGluqloAssets below rather
+    // than committed twice. Both this and the task's `into` must resolve against the same
+    // directory: file() here is relative to this module (android/app).
+    sourceSets.main.assets.srcDirs += file('build/generated-assets')
 
     lint {
         abortOnError = false
@@ -69,12 +70,14 @@ android {
 // Copy the bundled fonts and OFL licences into the APK asset tree just before Gradle
 // merges assets. gluqlo.c opens them by relative path ("./gluqlo.ttf"), which SDL
 // resolves against internal storage and then the asset system.
+// `from` is the shared desktop asset tree (rootProject is android/, so ../assets is the
+// repository assets/). `into` is module-local and must match sourceSets above.
 def syncGluqloAssets = tasks.register('syncGluqloAssets', Copy) {
     from(rootProject.file('../assets')) {
         include '*.ttf'
         include '*OFL.txt'
     }
-    into rootProject.file('../dev/android/build/generated-assets')
+    into file('build/generated-assets')
 }
 
 tasks.configureEach { task ->

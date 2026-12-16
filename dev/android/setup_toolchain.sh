@@ -12,6 +12,8 @@ SDK_ROOT="${ANDROID_SDK_ROOT:-/tmp/android-sdk}"
 CMDLINE_VERSION="13114758"          # commandlinetools-linux r13
 BUILD_TOOLS="35.0.0"
 PLATFORM="android-35"
+CMAKE_VERSION="3.22.1"              # must match externalNativeBuild.cmake.version in
+                                    # android/app/build.gradle
 NDK_VERSION="${GLUQLO_NDK:-27.2.12479018}"   # matches ndkVersion in app/build.gradle
 
 echo "Android SDK root: $SDK_ROOT"
@@ -33,11 +35,15 @@ sdkmanager="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
 echo "Accepting licences..."
 yes 2>/dev/null | "$sdkmanager" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
 
-echo "Installing platform-tools, build-tools;$BUILD_TOOLS, platforms;$PLATFORM, ndk;$NDK_VERSION..."
+echo "Installing platform-tools, build-tools;$BUILD_TOOLS, platforms;$PLATFORM, cmake, ndk;$NDK_VERSION..."
+# cmake is required, not optional: AGP resolves the version named by
+# externalNativeBuild.cmake.version inside the SDK and does not fall back to a cmake on
+# PATH, so without it the native build fails with "CMake ... not found".
 "$sdkmanager" --sdk_root="$SDK_ROOT" \
   "platform-tools" \
   "build-tools;$BUILD_TOOLS" \
   "platforms;$PLATFORM" \
+  "cmake;$CMAKE_VERSION" \
   "ndk;$NDK_VERSION"
 
 cat <<EOF

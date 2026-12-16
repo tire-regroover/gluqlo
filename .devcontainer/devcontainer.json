@@ -6,7 +6,10 @@
       "version": "21",
       "installGradle": "true"
     },
-    "ghcr.io/devcontainers/features/desktop-lite:1": {}
+    "ghcr.io/devcontainers/features/desktop-lite:1": {},
+    "ghcr.io/devcontainers/features/sshd:1": {
+      "version": "latest"
+    }
   },
   "mounts": [
     "source=gluqlo-android-sdk,target=/usr/local/android-sdk,type=volume"

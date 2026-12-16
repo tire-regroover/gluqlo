@@ -10,6 +10,14 @@ cmake_minimum_required(VERSION 3.22)
 
 project(gluqlo_android_native)
 
+# Everything here ends up inside libmain.so, a shared library, so every static archive
+# must be position-independent. Neither SDL3 (which sets the property only on SDL3-shared)
+# nor SDL3_ttf (which sets it only when SDL3_ttf itself is shared) does this for a static
+# build, so set it globally before adding either subdirectory. Without it the link fails
+# with "relocation R_AARCH64_ADR_PREL_PG_HI16 ... can not be used when making a shared
+# object; recompile with -fPIC".
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL_STATIC ON CACHE BOOL "" FORCE)
 set(SDL_TESTS OFF CACHE BOOL "" FORCE)
