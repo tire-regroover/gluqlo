@@ -32,6 +32,15 @@ set(SDLTTF_PLUTOSVG OFF CACHE BOOL "" FORCE)
 set(SDLTTF_TESTS OFF CACHE BOOL "" FORCE)
 set(SDLTTF_INSTALL OFF CACHE BOOL "" FORCE)
 
+# AGP configures the native build with BUILD_SHARED_LIBS=ON. SDL3_ttf reads that flag to
+# pick which SDL3 target it expects: with it ON it wants SDL3::SDL3-shared, which does not
+# exist here because SDL_SHARED is forced OFF, so its guard falls through to
+# find_package(SDL3) and the configure dies with "Could not find a package configuration
+# file provided by SDL3 (requested version 3.2.6)". Forcing it OFF makes both libraries
+# agree on the static targets (SDL3::SDL3 and SDL3_ttf-static). Verified by configuring the
+# same tree both ways with the NDK toolchain file.
+set(BUILD_SHARED_LIBS OFF)
+
 add_subdirectory(SDL)
 add_subdirectory(SDL_ttf)
 

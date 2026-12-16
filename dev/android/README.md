@@ -99,6 +99,50 @@ the desktop toolchain in the container already has Xvfb.
   is taken from `SDL_GetDisplayBounds()`. SDL uses the requested size only to pick an
   orientation hint and ignores `0x0`, which would leave the manifest orientation in place.
 
+## Working from the Android codespace
+
+Everything needed is on this branch; the desktop codespace is not involved. Open
+`potential-giggle-pjr6j746r5j535vq` (or whichever it becomes) in the browser at
+[github.com/codespaces](https://github.com/codespaces), and use its integrated terminal.
+
+Provisioning is automatic: `.devcontainer/devcontainer.json` calls `dev/android/provision.sh`
+as `postCreateCommand`, which installs the apt dependencies, takes ownership of the SDK
+volume, then runs `setup_toolchain.sh` and `setup_deps.sh`. It is idempotent, so re-running
+it by hand after a change is safe:
+
+    dev/android/provision.sh
+
+To build after editing sources, just:
+
+    dev/android/build_apk.sh                    # arm64-v8a
+    GLUQLO_ABIS=x86_64 dev/android/build_apk.sh # emulator
+    tail -f /tmp/build.log                      # in a second terminal if you want to watch
+
+The Gradle and CMake caches under `android/` persist between builds, so an incremental
+rebuild of only gluqlo's own sources is fast; a clean rebuild of SDL3 plus the vendored
+freetype and harfbuzz is the slow part (tens of minutes on 2 cores).
+
+Nothing needs to be installed into the container image itself, so a container rebuild only
+re-downloads the SDK if the named volume is deleted. The SDK volume is
+`gluqlo-android-sdk` mounted at `/usr/local/android-sdk`.
+
+## Build gotchas found so far
+
+- **`BUILD_SHARED_LIBS`**: AGP sets it ON. SDL3_ttf then looks for `SDL3::SDL3-shared`,
+  which does not exist because `SDL_SHARED` is forced OFF, and its configure dies at
+  `find_package(SDL3)`. `app/jni/CMakeLists.txt` forces it OFF. This is the one flag that
+  is not a `CACHE ... FORCE` — it must be set before `add_subdirectory(SDL_ttf)`, which
+  copies it into `SDLTTF_BUILD_SHARED_LIBS`.
+- **Position independence**: with everything static and the output a shared `libmain.so`,
+  `CMAKE_POSITION_INDEPENDENT_CODE` must be ON globally.
+- **SDK CMake**: AGP resolves `externalNativeBuild.cmake.version` inside the SDK and does
+  not fall back to a `cmake` on `PATH`.
+- **Volume ownership**: Docker mounts a named volume root-owned, so the codespace user
+  cannot write the SDK directory until `provision.sh` chowns it.
+- **Gradle version**: the wrapper is 8.12 and AGP 8.9.1, matching SDL 3.4.22's own
+  template. Gradle 9 (what the container has on `PATH`) is not used — always go through
+  `./gradlew`.
+
 ## Not yet done
 
 - The NDK build has not been run. Expect the first compile to surface warnings from the
