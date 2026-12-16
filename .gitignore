@@ -5,10 +5,3 @@ gluqlo
 # Python bytecode from dev tools
 __pycache__/
 *.pyc
-
-# Working files that stay local under dev/ (bulky scratch, not for the repo)
-dev/logs/
-dev/kindtest/
-dev/captures/preview_candidates/
-dev/captures/previews_blue/
-dev/fonts/

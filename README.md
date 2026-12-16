@@ -2,7 +2,14 @@
 
 A flip clock that sits inside a night landscape. Things happen behind it while it keeps the time.
 
-![Gluqlo L-Space](preview.png)
+![Gluqlo L-Space: the clock over a Game of Life scene](preview.png)
+*Game of Life behind the cards: a tiled rule kind (kinds 86–96).*
+
+![Gluqlo L-Space: the date in Japanese](preview_japanese.png)
+*The date in Japanese (`LC_TIME=ja_JP.UTF-8`) over the procedural-fire effect, drawn with the script fallback.*
+
+![Gluqlo L-Space: the date in Tibetan, with the stair walker](preview_tibetan_stairs.png)
+*The date in Tibetan (`LC_TIME=bo_CN.UTF-8`).*
 
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of the
 [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is itself based on
@@ -76,9 +83,10 @@ Options: `-root` (fullscreen), `-noflip`, `-ampm`, `-leadingzero`, `-w`, `-h`, `
 `-anykeyclose`, `-effect NAME[:KIND]`, `-effect NAME -sweep SECONDS` (1 to 60 seconds per kind) and `-seed N`.
 Run `gluqlo -help` for the full list.
 
-The date follows your system's `LC_TIME` locale. Text is converted to UTF-8 and drawn with PangoCairo and
-Fontconfig fallback, so most scripts render. Audiowide is the primary date face, and regional fonts fill in
-missing scripts. Install the Noto core and CJK font packages for broad coverage.
+The date follows your system's `LC_TIME` locale, and its text is converted to UTF-8. When the bundled Audiowide
+has a glyph for every character, the date is drawn with it directly, using the font's own kerning. Otherwise the
+date goes to PangoCairo with Fontconfig fallback, so other scripts still render; install the Noto core and CJK
+font packages for broad coverage.
 
 - With a `C` or `POSIX` locale, the date uses the long English weekday-and-month format.
 - If a locale has no matching glyphs, the date uses the language-independent `YYYY · MM · DD` format instead of

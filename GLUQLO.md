@@ -45,6 +45,15 @@ L-Space is a flip clock that sits inside a night landscape. Behind the clock, th
 the weather change, rare events cross the sky, figures walk on the hills, ships fight, demoscene effects run,
 fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 
+![Game of Life behind the cards](preview.png)
+*Game of Life: a tiled rule kind (kinds 86–96).*
+
+![The date in Japanese](preview_japanese.png)
+*The date in Japanese (`LC_TIME=ja_JP.UTF-8`) over the procedural-fire effect, drawn with the script fallback.*
+
+![The date in Tibetan, with the stair walker](preview_tibetan_stairs.png)
+*The date in Tibetan (`LC_TIME=bo_CN.UTF-8`) while the stair walker descends.*
+
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of
 the [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is based on
 [noflipqlo](https://github.com/bhm/noflipqlo) by Jacek Kuźniarski. The flip cards and flip animation come from
@@ -1369,12 +1378,18 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
 - **Digits** (`get_digit_glyph_texture()`, `get_digit_pair_gap()`, `blit_digits()`): each glyph is measured for its
   alpha-weighted centre of mass, average sidebearings and a 64-bin vertical edge profile. Single digits are
   optically centred, and pairs are kerned against `"00"`.
-- **Date** (`render_date_surface_with_spacing()`, `resolve_date_font_path()`): uses the system `LC_TIME` locale for
-  weekday and month names where supported. The bundled Audiowide is the primary face for Latin text, with
-  PangoCairo and Fontconfig fallback for other scripts. If the locale cannot be rendered, the clock shows
-  `YYYY · MM · DD`. `GLUQLO_DATE_FONT` overrides the font.
+- **Date** (`render_localized_date()`, `resolve_date_font_path()`): uses the system `LC_TIME` locale for
+  weekday and month names. If the bundled Audiowide covers every character of the text, the date is drawn with
+  SDL_ttf straight from that file, with the font's own kerning (`TTF_SetFontKerning`). Otherwise it goes to
+  PangoCairo with Fontconfig fallback, which is how non-Latin scripts render; the font file is registered with
+  Fontconfig at startup (`register_date_font_for_pango()`). Script detection uses glyph coverage
+  (`date_font_covers_text()`), not `TTF_GetGlyphScript()`, which returns the same value for Latin and CJK in this
+  SDL_ttf. If neither path renders, the clock shows `YYYY · MM · DD` through
+  `render_date_surface_with_spacing()`. `GLUQLO_DATE_FONT` overrides the font.
 - Previews are in `dev/captures/`: `date_font_choices.png`, `date_font_more_options.png`,
-  `date_font_more_options_chakra_bold.png`, `date_font_languages.png` and `date_style_iso_preview.png`.
+  `date_font_more_options_chakra_bold.png`, `date_font_languages.png` and `date_style_iso_preview.png`. The three
+  full-screen captures at the repository root are `preview.png` (Game of Life), `preview_japanese.png` and
+  `preview_tibetan_stairs.png`.
 
 ---
 
@@ -1490,7 +1505,12 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   so no existing kind number moves.
 - **Packaging.** The release workflow and `dev/build/build_linux.sh` copy Audiowide and both font licences into every
   package.
-- **Preview.** `preview.png` is a 1920×1080 capture of the app (Toronto time, 12-hour clock) showing the Audiowide date.
+- **Non-Latin date fallback restored.** Routing on glyph coverage rather than `TTF_GetGlyphScript()`, which
+  reported Latin and CJK alike and sent every date down the SDL_ttf path, drawing blanks for Japanese, Tibetan and
+  other scripts. Verified with `ja_JP.UTF-8` and `bo_CN.UTF-8`.
+- **Preview.** Three 1920×1080 captures (Toronto time, 12-hour clock): `preview.png` shows a tiled Game of Life
+  rule kind, `preview_japanese.png` the Japanese date, and `preview_tibetan_stairs.png` the Tibetan date with the
+  stair walker.
 - **Background flocks.** Section 3 describes the four background flocks of ten birds that cross the sky left to right.
 
 ### 2026-12-15
@@ -1594,4 +1614,6 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   at a time with a frame captured. All 86 Life kinds and all 56 fractal kinds passed with no crash, rejection or
   sanitizer error. This is a check that they run and draw, not a judgement of how each one looks. Kinds 49 and 53 are
   still known to be sparse.
-- `preview.png` is a 1920×1080 capture of the app showing the Audiowide date face. It was taken on the virtual display.
+- The three `preview*.png` captures are 1920×1080 frames from the virtual display, not a real screen. The
+  Japanese and Tibetan dates were checked under generated locales on this machine only; other locales and other
+  platforms' font fallback are untested.
