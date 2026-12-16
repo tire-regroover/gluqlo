@@ -4,6 +4,9 @@
 - Push code changes to `origin l-space` after verifying the build (`make`).
 - Add `[skip ci]` to the commit message on code pushes, so no release build starts.
 - Do not push tags (`v*`) or trigger release builds unless the user asks for a release.
+- If a tag must be moved: delete the remote tag with `git push origin --delete vX` (the `:refs/tags/vX` form can
+  fail silently), then push the new tag. Deleting the remote tag flips the GitHub release to DRAFT — republish
+  with `gh release edit vX --draft=false`; the notes and assets survive the toggle.
 - Do not push at all if the user has said to hold off.
 
 - Keep `GLUQLO.md` accurate: update its sections and add a dated entry to its change history for every change, and check it against the code.
