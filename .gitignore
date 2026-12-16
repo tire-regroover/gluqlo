@@ -1,7 +1,17 @@
 *.o
 *.d
-gluqlo
+# The built binary, at the repository root only. Anchored so it does not also swallow
+# the Android Java package directory (android/app/src/main/java/com/tireregroover/gluqlo).
+/gluqlo
 
 # Python bytecode from dev tools
 __pycache__/
 *.pyc
+
+# Android build inputs and outputs (see dev/android/README.md)
+android/local.properties
+android/.gradle/
+android/app/build/
+android/app/jni/SDL/
+android/app/jni/SDL_ttf/
+dev/android/build/

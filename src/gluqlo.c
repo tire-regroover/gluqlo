@@ -10,6 +10,11 @@
 #include <errno.h>
 #include <locale.h>
 #include <time.h>
+#ifdef __ANDROID__
+// SDL.h deliberately does not pull in SDL_main.h, and on Android the header renames
+// main() to SDL_main(), which is what SDLActivity's native thread calls.
+#include <SDL3/SDL_main.h>
+#endif
 
 const char *TITLE = "Gluqlo L-Space";
 const int DEFAULT_WIDTH = 1024;
@@ -291,6 +296,28 @@ int main(int argc, char **argv) {
   }
   atexit(TTF_Quit);
 
+#ifdef __ANDROID__
+  // There is no windowed mode and no X11 window to embed in: the SDL surface fills the
+  // activity. The requested size only steers SDL's orientation hint (SDL ignores a 0x0
+  // request and would leave the manifest orientation in place), so ask for the real
+  // display size.
+  fullscreen = true;
+  int android_display_count = 0;
+  SDL_DisplayID *android_displays = SDL_GetDisplays(&android_display_count);
+  if (android_displays) {
+    SDL_Rect android_bounds;
+    if (android_display_count > 0 && SDL_GetDisplayBounds(android_displays[0], &android_bounds)) {
+      width = android_bounds.w;
+      height = android_bounds.h;
+    }
+    SDL_free(android_displays);
+  }
+  if (width <= 1 || height <= 1) {
+    width = DEFAULT_WIDTH;
+    height = DEFAULT_HEIGHT;
+  }
+#endif
+
   SDL_PropertiesID props = SDL_CreateProperties();
   SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, TITLE);
   SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, width);
@@ -318,6 +345,12 @@ int main(int argc, char **argv) {
   }
   SDL_SetRenderVSync(renderer, 1);
   screen_target.renderer = renderer;
+
+  // A screensaver that lets the display blank is useless. SDL only inhibits the
+  // screen saver when asked, and the Android driver routes this to FLAG_KEEP_SCREEN_ON.
+  if (!SDL_DisableScreenSaver()) {
+    fprintf(stderr, "Unable to keep the display awake: %s\n", SDL_GetError());
+  }
 
   if (fullscreen || wid) {
     SDL_HideCursor();

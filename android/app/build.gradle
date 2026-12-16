@@ -1,0 +1,88 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Android packaging for gluqlo. The native code is NOT built from Java-side sources:
+// app/jni/CMakeLists.txt pulls in the repository-root CMakeLists.txt, which compiles
+// src/ against SDL3 and SDL3_ttf built from the trees fetched by
+// dev/android/setup_deps.sh into app/jni/SDL and app/jni/SDL_ttf.
+//
+// Before running this, both setup scripts must have run:
+//   dev/android/setup_toolchain.sh   # SDK, build-tools, platform, NDK
+//   dev/android/setup_deps.sh        # SDL3 + SDL3_ttf sources
+//
+// The debug APK is signed with the universal debug key, so it installs on any device
+// without a release keystore.
+
+// ABIs to build, comma separated. Default arm64-v8a (modern phones/tablets).
+// Use x86_64 for an emulator:  -PgluqloAbis=x86_64
+def abis = (project.findProperty('gluqloAbis') ?: 'arm64-v8a').toString().split(',')
+
+android {
+    namespace 'com.tireregroover.gluqlo'
+    compileSdk 35
+
+    // Must match the NDK installed by setup_toolchain.sh. Override with -PgluqloNdk=...
+    ndkVersion (project.findProperty('gluqloNdk') ?: '27.2.12479018').toString()
+
+    defaultConfig {
+        applicationId 'com.tireregroover.gluqlo'
+        minSdk 21
+        targetSdk 35
+        versionCode 1
+        versionName '0.0.1-android-preview'
+
+        externalNativeBuild {
+            cmake {
+                arguments '-DANDROID_PLATFORM=android-21',
+                          '-DANDROID_STL=c++_static'
+                abiFilters(*abis.collect { it.trim() })
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                          'proguard-rules.pro'
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path 'jni/CMakeLists.txt'
+            version '3.22.1'
+        }
+    }
+
+    // The fonts and licences are shared with the desktop build in ../assets. They are
+    // copied into the APK asset tree by syncGluqloAssets below rather than committed
+    // twice.
+    sourceSets.main.assets.srcDirs += file('../dev/android/build/generated-assets')
+
+    lint {
+        abortOnError = false
+    }
+}
+
+// Copy the bundled fonts and OFL licences into the APK asset tree just before Gradle
+// merges assets. gluqlo.c opens them by relative path ("./gluqlo.ttf"), which SDL
+// resolves against internal storage and then the asset system.
+def syncGluqloAssets = tasks.register('syncGluqloAssets', Copy) {
+    from(rootProject.file('../assets')) {
+        include '*.ttf'
+        include '*OFL.txt'
+    }
+    into rootProject.file('../dev/android/build/generated-assets')
+}
+
+tasks.configureEach { task ->
+    if (task.name ==~ /^merge.*Assets$/) {
+        task.dependsOn(syncGluqloAssets)
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+}

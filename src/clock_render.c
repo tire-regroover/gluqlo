@@ -3,10 +3,15 @@
 #include "scene_core.h"
 #include "backdrop.h"
 #include "sky_events.h"
+// Pango/Cairo/Fontconfig/GLib provide the non-Latin date fallback on desktop. Android has
+// none of them in the NDK, so the whole localized-date fallback is compiled out there and
+// the date uses the bundled SDL_ttf face or the numeric form. See dev/android/README.md.
+#ifndef __ANDROID__
 #include <fontconfig/fontconfig.h>
 #include <pango/pangocairo.h>
-#include <ctype.h>
 #include <glib.h>
+#endif
+#include <ctype.h>
 #ifndef _WIN32
 #include <langinfo.h>
 #include <strings.h>
@@ -31,7 +36,9 @@
 
 static char resolved_clock_font[1024] = "";
 static char resolved_date_font[1024] = "";
+#ifndef __ANDROID__
 static char pango_registered_date_font[1024] = "";
+#endif
 
 static bool is_readable_file(const char *path);
 
@@ -868,6 +875,7 @@ static bool date_font_covers_text(TTF_Font *font, const char *text) {
   return any;
 }
 
+#ifndef __ANDROID__
 static bool register_date_font_for_pango(const char *path) {
   if (!path || !*path) return false;
   if (strcmp(path, pango_registered_date_font) == 0) return true;
@@ -1046,6 +1054,7 @@ static SDL_Surface *render_pango_date_surface(TTF_Font *font, const char *text, 
   g_object_unref(layout);
   return surface;
 }
+#endif  /* !__ANDROID__ */
 
 static SDL_Surface *render_localized_date(TTF_Font *font, const char *text, SDL_Color color,
                                           int max_width) {
@@ -1056,12 +1065,19 @@ static SDL_Surface *render_localized_date(TTF_Font *font, const char *text, SDL_
     TTF_SetFontKerning(font, true);
     return TTF_RenderText_Blended(font, text, strlen(text), color);
   }
+#ifndef __ANDROID__
   // The bundled face is missing glyphs (a non-Latin locale): use Pango so fontconfig can
   // fall back to a font that has them. If that fails, the caller uses the numeric date
   // rather than drawing blanks.
   return render_pango_date_surface(font, text, color, max_width);
+#else
+  // No fontconfig fallback on Android: the caller falls back to the numeric date.
+  (void)max_width;
+  return NULL;
+#endif
 }
 
+#ifndef __ANDROID__
 static bool convert_locale_text_to_utf8(const char *source, const char *codeset, char *text,
                                         size_t text_size) {
   if (!source || !codeset || !*codeset || !text || text_size == 0) return false;
@@ -1085,9 +1101,21 @@ static bool convert_locale_text_to_utf8(const char *source, const char *codeset,
   g_free(utf8);
   return true;
 }
+#endif  /* !__ANDROID__ */
 
 
 static bool format_localized_date(const struct tm *date, char *text, size_t text_size) {
+#ifdef __ANDROID__
+  // Bionic has no locale-switching libc: setlocale(LC_TIME, "") always yields "C", so
+  // strftime would return English names regardless of the device locale. There is no
+  // gettext-style translation available in C either, so the localized date is declined
+  // and the caller draws the numeric form. Phase 2 (see dev/android/README.md) would
+  // route this through android.icu via JNI.
+  (void)date;
+  (void)text;
+  (void)text_size;
+  return false;
+#else
 #ifdef _WIN32
   const char *codeset = NULL;
   g_get_charset(&codeset);
@@ -1097,6 +1125,7 @@ static bool format_localized_date(const struct tm *date, char *text, size_t text
   char locale_text[256];
   if (strftime(locale_text, sizeof(locale_text), "%A, %d %B %Y", date) == 0) return false;
   return convert_locale_text_to_utf8(locale_text, codeset, text, text_size);
+#endif
 }
 
 
@@ -1383,14 +1412,24 @@ void destroy_clock_caches(void) {
 
 
 static bool is_readable_file(const char *path) {
-#ifdef _WIN32
-  return path && path[0] != '\0' && _access(path, 4) == 0;
+  if (!path || path[0] == '\0') return false;
+#if defined(__ANDROID__)
+  // Bundled assets live inside the APK, where POSIX access() cannot see them. SDL routes
+  // relative paths to internal storage and then to the asset system, so probe the same
+  // way: access() first (a real file on disk), then SDL_GetPathInfo() on the path as SDL
+  // would resolve it.
+  if (access(path, R_OK) == 0) return true;
+  if (path[0] == '/') return false;  // absolute path outside the APK: access only
+  return SDL_GetPathInfo(path, NULL);
+#elif defined(_WIN32)
+  return _access(path, 4) == 0;
 #else
-  return path && path[0] != '\0' && access(path, R_OK) == 0;
+  return access(path, R_OK) == 0;
 #endif
 }
 
 
+#ifndef __ANDROID__
 static bool find_font_via_fontconfig(const char *pattern_str, const char *required_family,
                                      char *out, size_t out_size) {
   if (!FcInit()) return false;
@@ -1427,6 +1466,7 @@ static bool find_font_via_fontconfig(const char *pattern_str, const char *requir
   FcPatternDestroy(match);
   return found;
 }
+#endif  /* !__ANDROID__ */
 
 
 static bool font_supports_date_text(const char *path) {
@@ -1507,6 +1547,7 @@ static const char *resolve_date_font_path(void) {
     }
   }
 
+#ifndef __ANDROID__
   // Fall back to installed bold sans-serif fonts if the bundled date font is unavailable.
   static const struct {
     const char *family;
@@ -1539,6 +1580,7 @@ static const char *resolve_date_font_path(void) {
       return resolved_date_font;
     }
   }
+#endif
   return NULL;
 }
 
@@ -1576,12 +1618,14 @@ static const char *resolve_clock_font_path(void) {
     }
   }
 
+#ifndef __ANDROID__
   char fc_gluqlo[1024];
   if (find_font_via_fontconfig("Gluqlo", "Gluqlo", fc_gluqlo, sizeof(fc_gluqlo)) &&
       font_supports_clock_text(fc_gluqlo)) {
     snprintf(resolved_clock_font, sizeof(resolved_clock_font), "%s", fc_gluqlo);
     return resolved_clock_font;
   }
+#endif
 
   // Fallback to the resolved date font if gluqlo.ttf is not installed anywhere.
   const char *fallback = resolve_date_font_path();
@@ -1612,7 +1656,9 @@ void layout_clock(double display_scale_factor) {
   const char *date_font_path = resolve_date_font_path();
   float date_font_size = (float)((is_horizontal ? scaled_h : scaled_w) / 13.0);
   font_date = date_font_path ? TTF_OpenFont(date_font_path, date_font_size) : NULL;
+#ifndef __ANDROID__
   if (date_font_path) register_date_font_for_pango(date_font_path);
+#endif
   if (!font_date) {
     fprintf(stderr, "TTF_OpenFont (date font): %s\n",
             date_font_path ? SDL_GetError() : "no suitable date font found");
