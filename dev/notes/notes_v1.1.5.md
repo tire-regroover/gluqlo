@@ -1,8 +1,9 @@
 ## gluqlo v1.1.5 "Audiowide"
 
-Builds: Linux x86_64, Steam Deck x86_64, Windows x86_64. The macOS jobs run last and
-cannot block the release; they have not been confirmed to pass, so macOS packages may be
-absent.
+Builds: Linux x86_64, Steam Deck x86_64, Windows x86_64, macOS arm64. The macOS job runs
+last and cannot block the release; the arm64 build passed and its package is in this
+release. The Intel (macos-x86_64) job was removed right after this release: Homebrew no
+longer supports macOS Intel, and GitHub drops the Intel runners in 2027.
 
 ### Date
 
@@ -41,4 +42,6 @@ absent.
 - Nothing was run on a real screen; all captures are from the virtual display.
 - The stretched and tiled Life starts were checked as still frames, and their survival was
   measured on a 96-cell torus with a single copy, not the on-screen layout.
-- The packaging change had not run in CI before this release.
+
+The packaging change did run in CI for this release: every package carries Audiowide and
+both font licences, and the macOS arm64 package built and shipped.
