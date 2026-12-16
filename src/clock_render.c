@@ -811,9 +811,6 @@ static SDL_Surface *render_date_surface_with_spacing(TTF_Font *font, const char 
         hi = mid;
     }
     pos_x[i] = pos_x[i - 1] + 0.5 * (lo + hi);
-    // The T's top bar overhangs the u, which the optical solve reads as too tight.
-    // Open this one pair slightly; later glyphs follow because positions chain.
-    if (prev->cp == 'T' && curr->cp == 'u') pos_x[i] += tracking * 0.4;
   }
 
   double max_right = 1.0;
@@ -843,30 +840,6 @@ static SDL_Surface *render_date_surface_with_spacing(TTF_Font *font, const char 
   }
   for (int i = 0; i < n_cp; i++) free_date_glyph(&glyphs[i]);
   return dst;
-}
-
-static bool date_text_supported(TTF_Font *font, const char *text) {
-  const char *p = text;
-  size_t len = strlen(text);
-  while (len > 0) {
-    Uint32 cp = SDL_StepUTF8(&p, &len);
-    if (cp == 0 || !TTF_FontHasGlyph(font, cp)) return false;
-  }
-  return true;
-}
-
-static Uint32 date_text_script(const char *text) {
-  Uint32 latin = TTF_GetGlyphScript('A');
-  Uint32 common = TTF_GetGlyphScript(' ');
-  const char *p = text;
-  size_t len = strlen(text);
-  while (len > 0) {
-    Uint32 cp = SDL_StepUTF8(&p, &len);
-    if (cp == 0) break;
-    Uint32 script = TTF_GetGlyphScript(cp);
-    if (script != latin && script != common) return script;
-  }
-  return latin;
 }
 
 static bool register_date_font_for_pango(const char *path) {
@@ -955,12 +928,6 @@ static PangoLayout *create_pango_date_layout(TTF_Font *font, const char *text, i
   pango_layout_set_single_paragraph_mode(layout, TRUE);
   pango_layout_set_text(layout, text, -1);
 
-  PangoAttrList *attributes = pango_attr_list_new();
-  PangoAttribute *tracking = pango_attr_letter_spacing_new(
-      (int)(TTF_GetFontSize(font) * 0.045f * PANGO_SCALE));
-  pango_attr_list_insert(attributes, tracking);
-  pango_layout_set_attributes(layout, attributes);
-  pango_attr_list_unref(attributes);
 
   double size = TTF_GetFontSize(font);
   double min_size = size * 0.55;
@@ -1056,10 +1023,7 @@ static SDL_Surface *render_pango_date_surface(TTF_Font *font, const char *text, 
 
 static SDL_Surface *render_localized_date(TTF_Font *font, const char *text, SDL_Color color,
                                           int max_width) {
-  Uint32 script = date_text_script(text);
-  if (script == TTF_GetGlyphScript('A') && date_text_supported(font, text)) {
-    return render_date_surface_with_spacing(font, text, color);
-  }
+  // Chakra Petch default spacing: Pango applies the font's own kerning, with no extra tracking.
   return render_pango_date_surface(font, text, color, max_width);
 }
 
