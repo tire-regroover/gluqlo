@@ -4,12 +4,17 @@
 #include "backdrop.h"
 #include "sky_events.h"
 // Pango/Cairo/Fontconfig/GLib provide the non-Latin date fallback on desktop. Android has
-// none of them in the NDK, so the whole localized-date fallback is compiled out there and
-// the date uses the bundled SDL_ttf face or the numeric form. See dev/android/README.md.
+// none of them in the NDK, so the Java framework fills both halves of that job through JNI:
+// java.text.DateFormatSymbols supplies the localized names that bionic's strftime cannot
+// (setlocale(LC_TIME, "") always yields "C"), and android.graphics Paint/Canvas supply the
+// system-font glyph fallback that fontconfig provides here. See src/date_android.cpp and
+// dev/android/README.md.
 #ifndef __ANDROID__
 #include <fontconfig/fontconfig.h>
 #include <pango/pangocairo.h>
 #include <glib.h>
+#else
+#include "date_android.h"
 #endif
 #include <ctype.h>
 #ifndef _WIN32
@@ -1071,9 +1076,11 @@ static SDL_Surface *render_localized_date(TTF_Font *font, const char *text, SDL_
   // rather than drawing blanks.
   return render_pango_date_surface(font, text, color, max_width);
 #else
-  // No fontconfig fallback on Android: the caller falls back to the numeric date.
-  (void)max_width;
-  return NULL;
+  // No fontconfig in the NDK: hand the text to the framework, where Paint's default typeface
+  // walks the same kind of fallback chain (Roboto -> Noto Sans CJK -> Noto Sans Tibetan ...)
+  // that Pango drives here, so no font has to be shipped or registered. NULL on any failure,
+  // so the caller still draws the numeric date rather than tofu.
+  return android_render_date_surface(text, color, (float)TTF_GetFontSize(font), max_width);
 #endif
 }
 
@@ -1107,14 +1114,12 @@ static bool convert_locale_text_to_utf8(const char *source, const char *codeset,
 static bool format_localized_date(const struct tm *date, char *text, size_t text_size) {
 #ifdef __ANDROID__
   // Bionic has no locale-switching libc: setlocale(LC_TIME, "") always yields "C", so
-  // strftime would return English names regardless of the device locale. There is no
-  // gettext-style translation available in C either, so the localized date is declined
-  // and the caller draws the numeric form. Phase 2 (see dev/android/README.md) would
-  // route this through android.icu via JNI.
-  (void)date;
-  (void)text;
-  (void)text_size;
-  return false;
+  // strftime would return English names whatever the device locale, and there is no
+  // gettext-style translation in the NDK either. The names come from the framework instead,
+  // composed into desktop's literal "%A, %d %B %Y" layout. java.text rather than android.icu
+  // because minSdk is 21 and android.icu is API 24+; on Android java.text already delegates
+  // to ICU. false on any JNI failure makes the caller draw the numeric date.
+  return android_format_long_date(date, text, text_size);
 #else
 #ifdef _WIN32
   const char *codeset = NULL;

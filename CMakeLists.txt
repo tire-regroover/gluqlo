@@ -59,8 +59,14 @@ if(ANDROID)
   target_link_libraries(main PRIVATE SDL3::SDL3 SDL3_ttf::SDL3_ttf)
 
   # android.log is where stderr/stdout go on Android, so the diagnostics in the code
-  # reach logcat without extra plumbing.
-  target_link_libraries(main PRIVATE log)
+  # reach logcat without extra plumbing. jnigraphics lets src/date_android.cpp read the
+  # pixels of the Bitmap that android.graphics drew for the localized date.
+  target_link_libraries(main PRIVATE log jnigraphics)
+
+  # The localized-date JNI bridge. Deliberately NOT added to GLUQLO_SOURCES: it includes
+  # <jni.h> and <android/bitmap.h>, so the desktop build must never see it. target_sources
+  # keeps it in the Android target only, and .cpp needs no LANGUAGE CXX property.
+  target_sources(main PRIVATE src/date_android.cpp)
 else()
   add_executable(gluqlo ${GLUQLO_SOURCES})
   set(GLUQLO_INSTALL_FONT_DIR "/usr/share/gluqlo" CACHE STRING "Where make install puts the fonts")

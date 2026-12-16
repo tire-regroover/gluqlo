@@ -37,27 +37,90 @@ directly; do not build android there from the l-space codespace.
 vendored freetype/harfbuzz). Fonts in `assets/`: Audiowide-Regular, ChakraPetch-Bold,
 gluqlo.ttf. Statically verified: DT_NEEDED has no libSDL3.so, 0 undefined SDL_/TTF_
 symbols, SDL_main exported, 67 Java_ JNI exports, manifest OK. **Built, installed and
-ran on two real devices** — phone goes portrait, tablet goes landscape, so orientation
-follows the display and is NOT locked (no `android:screenOrientation` in the manifest).
+ran on two real devices** — phone went portrait, tablet went landscape.
 
-Still unmeasured: screen-stay-awake, heat after 10 min, battery drain, numeric date in a
-non-Latin locale.
+CORRECTION (learned in phase 2): that was NOT orientation "following the display". SDL had
+LOCKED the activity to the requested window's aspect ratio. `setOrientationBis()`
+(SDLActivity.java:1175) with no hint and a non-resizable window gives
+`SENSOR_LANDSCAPE` if w>h else `SENSOR_PORTRAIT`. See the phase-2 section for the fix.
 
-## Prerelease v1.1.5-android (2026-12-16)
-First Android GitHub release, tagged on `android` (not `l-space`), prerelease, target
-`android`. APK sha256 a7ab10081c08ddcfe155826fe93fcde97778b2f7420cdf67651aed300f381c49.
+Still unmeasured: screen-stay-awake, heat after 10 min, battery drain.
+
+## Phase 2 LANDED (2026-12-16) — localized dates, rotation, back, icon
+`src/date_android.{h,cpp}` + `GluqloDate.java`, wired via `target_sources(main PRIVATE ...)`
+(NOT GLUQLO_SOURCES, so desktop never sees jni.h) and `target_link_libraries(main PRIVATE
+log jnigraphics)`. JNI handles come from `SDL_GetAndroidJNIEnv()`/`SDL_GetAndroidActivity()`
+(SDL_system.h:326,351) — both return `void*`, so CAST them. No AttachCurrentThread needed:
+gluqlo runs on SDL's "SDLThread", already attached.
+
+Traps that cost real debugging time:
+- `DateFormatSymbols.getWeekdays()` is ONE-based (weekdays[0] is a placeholder,
+  Calendar.SUNDAY==1) while `getMonths()` is ZERO-based like tm_mon. Handle by array length.
+- `Locale.getDefault(Category.FORMAT)` is API 24+, `Paint.hasGlyph` is API 23+ → guard for
+  minSdk 21. `hasGlyph` has NO codepoint overload, only `hasGlyph(String)`.
+- `Bitmap.Config.ARGB_8888` is bytes R,G,B,A (`ANDROID_BITMAP_FORMAT_RGBA_8888`) = 0xAABBGGRR
+  as a LE uint32 — NOT the 0xAARRGGBB cairo word the desktop Pango path shifts. Read bytes
+  individually. android.graphics writes PREMULTIPLIED alpha; un-premultiply with the same
+  rounding as render_pango_layout_surface() or antialiased edges go dark.
+- `GetStringUTFChars` is Modified UTF-8 (6 bytes/ astral cp). Long dates are BMP-only, but
+  reject 4-byte lead bytes anyway so the caller falls back to numeric.
+- Compose `%A, %d %B %Y` BY HAND from the names. `DateFormat.getDateInstance(FULL)` reorders
+  to regional layout and would not match desktop. Pad digits in Java, not String.format, so
+  no locale emits Arabic-Indic numerals.
+- Use `java.text`, not `android.icu` (icu is API 24+, minSdk is 21). On Android java.text
+  already delegates to ICU.
+- Keep `date_font_covers_text()` FIRST in render_localized_date() so Latin locales stay on the
+  bundled Audiowide path and remain pixel-identical to desktop.
+- Everything fails soft → numeric date + `__android_log_print(ANDROID_LOG_WARN,"gluqlo",...)`.
+
+Orientation fix needs TWO levers: `SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft
+LandscapeRight Portrait PortraitUpsideDown")` BEFORE SDL_Init, AND
+`SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN = true`. setOrientationBis only promotes to
+FULL_USER when resizable && both axes allowed. Resizable is harmless: the backend overwrites
+window->w/h with the surface size and there are no decorations. Rotation relayout was already
+wired — Android_SendResize posts SDL_EVENT_WINDOW_RESIZED (SDL_androidvideo.c:299) and
+gluqlo's loop handles it. configChanges already lists orientation|screenSize.
+Back: `SDL_HINT_ANDROID_TRAP_BACK_BUTTON=1` makes onBackPressed() return early (line 731) so
+the key reaches SDL as SDLK_AC_BACK (AKEYCODE_BACK→SDL_SCANCODE_AC_BACK,
+SDL_androidkeyboard.c:78); set done=true on it. SDLMain.run() calls finish() when SDL_main
+returns (line 2181). Leave enableOnBackInvokedCallback=false.
+
+Icon: `dev/tools/draw_icon_candidates.py` (cwd-independent; writes to
+dev/captures/icon-candidates/, or with a key emits the 5 mipmap densities). PIL is NOT in the
+image — `sudo -n apt-get install -y python3-pil`. Legacy icons MUST be opaque: ImageDraw
+writes an RGBA fill literally (no blending), so translucent stars punch holes → draw through a
+layer + alpha_composite; emit() asserts min alpha==255. Fit art in the 66dp/264px safe zone.
+Only android:icon is set (no roundIcon, no anydpi-v26), so 5 PNGs are the whole story.
+
+## Purge (2026-12-16): android branch is Android-only
+680 desktop-only files deleted: Makefile, assets/gluqlo.{desktop,xml}, downloads/, dev/build/,
+dev/kindtest/, dev/logs/, dev/design-sheets/, most dev/captures/, all dev/tools except
+draw_icon_candidates.py. src/ untouched → back-merge to l-space is still src/ + CMakeLists.txt.
+No `make` on this branch; verify with dev/android/build_apk.sh.
+
+## Release v0.0.1-android-preview (2026-12-16)
+Supersedes and DELETES the v1.1.5-android prerelease (tag + release + asset). The Android line
+restarts at 0.0.1 because it is a new platform, not a continuation of the desktop sequence; the
+tag now matches the APK's own versionName `0.0.1-android-preview`. APK sha256
+a6013ca7581b014ab4bc7fd7171a35ab0d86867ddc378a9849a838148d06231d, 3.70 MB, arm64-v8a.
 Key facts for future releases:
 - `release.yml` has NO Android job. Do NOT `gh workflow run` on an android tag — it would
   rebuild/re-ship desktop packages from l-space. Build locally, upload the APK as an asset.
-- Uploading from a codespace without `gh`: POST the JSON body to
-  `/repos/{owner}/{repo}/releases/{id}/assets?name=app-debug.apk` with
-  `Content-Type: application/vnd.android.package-archive` using `$GITHUB_TOKEN`. The
-  codespace token CAN write releases (verified: 422 already_exists, not 403).
-- APK `versionName` is `0.0.1-android-preview` / versionCode 1, which does not match the
-  tag. Reconcile before the next Android release.
+- Uploading from a codespace without `gh`: create the release with POST
+  `/repos/{owner}/{repo}/releases`, then POST the bytes to the release's `upload_url`
+  (host is **uploads.github.com**, NOT api.github.com — the api host 404s on assets) with
+  `?name=<file>` and `Content-Type: application/vnd.android.package-archive`, using
+  `$GITHUB_TOKEN`. The codespace token CAN write releases (verified: 422 already_exists,
+  not 403).
 - Debug-signed only; no release keystore exists. Sideload-only, no Play Store.
+- versionCode is 1. The NEXT Android release must bump it or `adb install -r` refuses to
+  upgrade over a build with the same code.
+- ALWAYS `./gradlew clean` (or delete app/build) before a release build: an incremental
+  rebuild rewrote libmain.so in place and left 3.49 MB of dead NUL padding, giving a 6.9 MB
+  APK that still verified and aligned. Clean build = 3.70 MB, 4 KB signing block.
 
-Next: phase 2, localized dates via JNI into `android.icu`.
+Next: run the phase-2 APK on a device (rotation, back, a non-Latin locale), then a release
+keystore, then CI if Android releases stop being one-off.
 
 ## Driving the android codespace over SSH (only for inspection; user works there)
 - Non-interactive `gh codespace ssh -- 'cmd'` has NO GITHUB_TOKEN and no `gh`. Wrap in

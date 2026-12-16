@@ -2,6 +2,12 @@
 
 A flip clock that sits inside a night landscape. Things happen behind it while it keeps the time.
 
+**This branch (`android`) is the Android fork** — a phone/tablet clock that fills the screen and never
+sleeps. For the desktop build (Linux, macOS, Windows, XScreenSaver) use the
+[`l-space`](https://github.com/tire-regroover/gluqlo/tree/l-space) branch, which is the default. The two
+share `src/`, so a change here that is not Android-specific gets merged back. The preview captures
+below are desktop captures of the same scene the Android app renders.
+
 ![Gluqlo L-Space: the clock over a Game of Life scene](assets/preview.png)
 *Game of Life behind the cards: a tiled rule kind (kinds 86–96).*
 
@@ -30,107 +36,124 @@ It is not affiliated with, or endorsed by, the upstream project.
 - Conway's Game of Life, including the Gosper guns, the famous Sir Robin knightship and Snark reflector, and seeds such as Pentadecathlon, a spaceship, Acorn and Pulsar.
 - Rare sky events, hill events, battles, autumn leaves and cherry blossoms.
 
-The full documentation is in `GLUQLO.md`: how it works, every effect, the release process and the change history.
+The full documentation of the scene is in `GLUQLO.md`: how it works, every effect, and the change
+history. Its build and release sections describe the desktop line; the Android specifics are in
+`dev/android/README.md`.
 
-## Requirements
+## Device support
 
-- SDL3
-- SDL3_ttf
-- Fontconfig
-- PangoCairo (for script shaping and font fallback)
-- XScreenSaver (optional, X11)
+- **Android 5.0 (API 21) and up**, targeted at API 35.
+- **arm64-v8a** by default, which covers essentially every phone and tablet sold since 2016. Other ABIs
+  are a build-time flag, not a runtime one.
+- **OpenGL ES 2.0** is required — the floor for the SDL3 renderer.
+- **A touchscreen is not required**, nor are a gamepad, Bluetooth or USB host, so the app installs on
+  Android TV and on desktop-class devices.
+- **One permission, `VIBRATE`**, inherited from SDL's own manifest. There is no network access and
+  nothing is collected.
 
-## Building from source
+## Building
 
-Install the build-time dependencies:
+The short route is the codespace: this branch carries a `.devcontainer` that provisions the SDK, the NDK
+and the SDL sources automatically, after which one script produces the APK.
 
-    $ sudo apt-get install build-essential pkg-config libsdl3-dev libsdl3-ttf-dev libfontconfig-dev libpango1.0-dev fonts-noto-core fonts-noto-cjk
+    dev/android/provision.sh          # idempotent; runs automatically on codespace create
+    dev/android/build_apk.sh          # arm64-v8a
+    GLUQLO_ABIS=x86_64 dev/android/build_apk.sh   # for an emulator
 
-Then compile:
+Output is `android/app/build/outputs/apk/debug/app-debug.apk`. Without a codespace the same three steps
+are `dev/android/setup_toolchain.sh`, `dev/android/setup_deps.sh` and `dev/android/build_apk.sh`.
 
-    $ make
+Two things to know: always go through `./gradlew` — the project is Gradle 8.12 / AGP 8.9.1, and the
+Gradle 9 on a container's `PATH` is not what it wants — and the first build is slow because SDL3,
+SDL3_ttf and the vendored freetype and harfbuzz are compiled from source for the NDK. Incremental
+rebuilds of gluqlo's own sources take seconds. `dev/android/README.md` has the details and the gotchas.
 
-Install:
+## Installing
 
-    $ sudo make install
+The APK is signed with the universal Android debug key, so it installs directly with `adb`:
 
-### Arch Linux
+    adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 
-    $ sudo pacman -S --needed base-devel pkgconf sdl3 sdl3_ttf fontconfig pango noto-fonts noto-fonts-cjk
-    $ make && sudo make install
+That also means it is **sideload-only**: there is no release keystore, so this build cannot go to the
+Play Store and cannot be upgraded by a signed release that does.
 
-### openSUSE (Leap and Tumbleweed)
+## What is different from desktop
 
-    $ sudo zypper in +pattern:devel_C_C++ SDL3-devel SDL3_ttf-devel fontconfig-devel pango-devel
-    $ make && sudo make install
+- **Localized dates come from the Android framework, not from Pango.** The NDK ships no
+  Pango/Cairo/Fontconfig/GLib, and bionic has no locale-switching libc: `setlocale(LC_TIME, "")` always
+  returns `"C"`, so `strftime` would print English weekday names whatever the device locale is. The
+  weekday and month names are fetched through JNI from `java.text.DateFormatSymbols` for the device
+  locale and composed into desktop's literal `%A, %d %B %Y` layout; the text is drawn by
+  `android.graphics.Paint`, whose default typeface walks the system font fallback chain (Roboto, then
+  Noto Sans CJK, Noto Sans Tibetan, …) exactly as Pango drives fontconfig on desktop, so no extra font
+  has to be shipped or installed. Latin locales skip all of this and use the bundled Audiowide face
+  through SDL_ttf with its own kerning, so they are pixel-identical to the desktop clock. If a script
+  has no system glyph, or a JNI step fails, the date falls back to the language-independent
+  `YYYY · MM · DD` form rather than drawing boxes. Implementation: `src/date_android.cpp` and
+  `android/app/src/main/java/com/tireregroover/gluqlo/GluqloDate.java`.
+- **Always fullscreen.** There is no windowed mode and no X11 window to embed in, so the SDL surface
+  fills the activity and `fullscreen` is forced in `src/gluqlo.c`.
+- **Orientation follows the device.** Rotating a phone or tablet re-lays-out the clock: the two cards
+  sit side by side in landscape and stack vertically in portrait with the date below them.
+- **The back button exits.** It is trapped out of the system so quitting unwinds the normal cleanup
+  path instead of tearing down the activity underneath the render loop.
+- **The screen is held awake** with `SDL_DisableScreenSaver()`. SDL does that only when asked, on every
+  platform, and a clock that lets the display blank is useless.
+- **Fonts load straight out of the APK.** They are bundled as assets and opened through SDL's IO layer,
+  so there is no extraction step and nothing is written to storage at first run.
 
-`make install` puts the program in `/usr/libexec/xscreensaver`. If your XScreenSaver looks for its programs
-somewhere else (for example `/usr/lib64/xscreensaver` on openSUSE), copy `gluqlo` there, or put the full
-path in the `programs:` section of `~/.xscreensaver`, for example:
+## Options
 
-    /usr/libexec/xscreensaver/gluqlo -root \n\
+`GluqloActivity.getArguments()` currently passes `-ampm`, the 12-hour clock with an AM/PM badge; that
+method is where to change what the app starts with. The options that mean something on Android:
 
-The Ubuntu PPA from the upstream project installs upstream Gluqlo, not L-Space.
+- `-ampm` — 12-hour clock with an AM/PM badge (otherwise 24-hour).
+- `-leadingzero` — always pad the hour to two digits.
+- `-noflip` — change the time in one frame instead of animating the cards.
+- `-effect NAME[:KIND]` — show only one scheduled effect, repeating. `-effect list` names them.
+- `-sweep SECONDS` — with `-effect NAME`, show each of its kinds in turn, that many seconds each.
+- `-seed N` — start the scenery at a fixed point instead of a random one, so a launch is reproducible.
+- `-anykeyclose` — exit on any key press or mouse movement.
 
-## Usage
+The windowing and screensaver options — `-root`, `-f`, `-w`, `-h`, `-r`, `-s`, `-window-id` and the
+`XSCREENSAVER_WINDOW` environment variable — are still parsed but have no effect: the app is always
+fullscreen on the device's own display.
 
-To use L-Space as a screensaver you may need to remove gnome-screensaver and install XScreenSaver (on Ubuntu
-see [this page](http://www.howtogeek.com/114027/how-to-add-screensavers-to-ubuntu-12.04/)). Add it to your
-`~/.xscreensaver` config file (in the `programs:` section):
+Scene effects scale to both the landscape and portrait layouts. The Conway Life gallery includes a classic
+Gosper glider gun (`life:20`) and an original three-by-three Gosper gun bank (`life:21`).
 
-    gluqlo -root \n\
+To see one effect on the device, add the flags to `GluqloActivity.getArguments()`, rebuild and reinstall:
 
-Under Wayland, XScreenSaver is not yet fully compatible. Elsewhere you can run `gluqlo` directly.
-
-Options: `-root` (fullscreen), `-noflip`, `-ampm`, `-leadingzero`, `-w`, `-h`, `-r WxH`, `-s SCALE`,
-`-anykeyclose`, `-effect NAME[:KIND]`, `-effect NAME -sweep SECONDS` (1 to 60 seconds per kind) and `-seed N`.
-Run `gluqlo -help` for the full list.
-
-The date follows your system's `LC_TIME` locale, and its text is converted to UTF-8. When the bundled Audiowide
-has a glyph for every character, the date is drawn with it directly, using the font's own kerning. Otherwise the
-date goes to PangoCairo with Fontconfig fallback, so other scripts still render; install the Noto core and CJK
-font packages for broad coverage.
-
-- With a `C` or `POSIX` locale, the date uses the long English weekday-and-month format.
-- If neither the bundled font nor a fontconfig fallback can draw a locale, the date uses the language-independent
-  `YYYY · MM · DD` format instead of showing missing-glyph boxes.
-- Set `GLUQLO_DATE_FONT=/path/to/font.ttf` to override the primary date font.
-
-### Testing effects
-
-Use `gluqlo -effect list` to see the effects and kind ranges. Examples:
-
-    gluqlo -effect fractal:23 -seed 3       # the dendrite Julia set (fractal)
-    gluqlo -effect life:26 -seed 3          # the Pulsar seed
-    gluqlo -effect hill_event:300 -seed 3   # the stair walker
-    gluqlo -effect life -sweep 2            # every Life kind, 2 seconds each
-
-Scene effects scale to both windowed and fullscreen views.
-The Conway Life gallery includes a classic Gosper glider gun (`life:20`) and an
-original three-by-three Gosper gun bank (`life:21`).
+    return new String[] { "-ampm", "-effect", "life:26", "-seed", "3" };
 
 ## Downloads
 
-Prebuilt packages are listed below and kept in the repository:
-
-- Windows: portable `.zip` for 64-bit Windows
-- macOS: `.tar.gz` for Apple Silicon Macs (Intel Macs are no longer built)
-- Linux: `.tar.gz` for glibc-based distributions
-- Steam Deck: x86_64 `.tar.gz`, built against the Ubuntu 22.04 glibc baseline
-
-The current release is v1.1.5: see the [release page](https://github.com/tire-regroover/gluqlo/releases/tag/v1.1.5) or the packages in [`downloads/v1.1.5/`](https://github.com/tire-regroover/gluqlo/tree/l-space/downloads/v1.1.5). The macOS Intel packages still in [`downloads/l-space/`](https://github.com/tire-regroover/gluqlo/tree/l-space/downloads/l-space) are from an earlier build; Intel Macs are no longer built.
+Prebuilt Android APKs are attached to the
+[releases page](https://github.com/tire-regroover/gluqlo/releases). Android is not in
+`.github/workflows/release.yml` — that workflow builds only the desktop packages on `l-space` — so an
+APK is built in the codespace and uploaded to its release by hand. Every Android release so far is
+debug-signed and arm64-v8a only.
 
 ## Repository layout
 
-- `src/` – the program
-- `assets/` – program assets, including `gluqlo.ttf`, and the `preview*.png` captures used in this README
-- `dev/` – developer tools and captures; not needed to build
-- `downloads/<release>/` – prebuilt packages for each release, plus `l-space/` for earlier builds and data files
-- `GLUQLO.md` – the full documentation: code, effects, releases and change history
+- `src/` – the program, shared with the desktop branch. `src/date_android.cpp` and `src/date_android.h`
+  are the Android-only JNI bridge for the localized date.
+- `android/` – the Gradle project: manifest, launcher icons, `GluqloActivity`/`GluqloDate`, the vendored
+  `org.libsdl.app` Java layer, and `app/jni/` which builds SDL3 and SDL3_ttf from source
+- `assets/` – the fonts and their OFL licences, `gluqlo.ttf`, `gluqlo.png` (the desktop icon), and the
+  `preview*.png` captures used above. The fonts are copied into the APK asset tree at build time by the
+  `syncGluqloAssets` Gradle task rather than committed twice.
+- `dev/android/` – the Android build scripts and the port's working notes
+- `dev/tools/draw_icon_candidates.py` – generates the launcher icons from the clock's own card geometry
+- `dev/notes/` – per-release notes
+- `GLUQLO.md` – the full documentation of the scene and its effects
 
 ## Credits and licence
 
 - Gluqlo © 2014 Alexander Kovalenko; noflipqlo © 2010–2012 Jacek Kuźniarski.
+- SDL3 and SDL3_ttf are by the SDL project under the zlib licence, and are linked statically into
+  `libmain.so` — there is no `libSDL3.so` in the APK. freetype and harfbuzz come from SDL3_ttf's own
+  submodules and are vendored the same way. The `org.libsdl.app` Java layer is SDL's, unmodified.
 - Audiowide is by Brian J. Bonislawsky and is licensed under the SIL Open Font License 1.1;
   see [assets/Audiowide-OFL.txt](./assets/Audiowide-OFL.txt). Chakra Petch is by The Chakra Petch Project
   Authors and is licensed under the same licence; see [assets/ChakraPetch-OFL.txt](./assets/ChakraPetch-OFL.txt).
@@ -141,5 +164,7 @@ Released under the ISC licence, the same as upstream. See `LICENSE`.
 
 ## Contributing
 
-Fork the repository, create a feature branch, commit your changes and open a pull request against `l-space`,
-the default branch. Run `make` and check that it succeeds before you submit.
+Desktop work goes to `l-space`, the default branch. Android work goes to `android`; the branches share
+`src/`, so a change that is not Android-specific should be merged back, and anything guarded with
+`#ifdef __ANDROID__` should be reviewed before it moves. There is no `make` on this branch — verify a
+build with `dev/android/build_apk.sh` and, where the change touches rendering, on a real device.

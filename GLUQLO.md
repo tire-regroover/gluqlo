@@ -1484,15 +1484,17 @@ See [section 16](#16-known-issues-and-open-items).
       gh workflow run release.yml -R tire-regroover/gluqlo --ref vX.Y.Z
 
   or use **Run workflow** on the Actions page and choose the tag.
-- **Android is not in this workflow.** There is no Android job. The `v1.1.5-android` prerelease was built in
-  the Android codespace and uploaded to the release by hand, with the tag pushed separately. Do not start this
-  workflow on an Android tag: it would rebuild and re-ship the desktop packages from `l-space`.
+- **Android is not in this workflow.** There is no Android job. Android releases are built in the Android
+  codespace by `dev/android/build_apk.sh` and uploaded to the release by hand, with the tag pushed
+  separately. Do not start this workflow on an Android tag: it would rebuild and re-ship the desktop
+  packages from `l-space`.
 
 ### Local Linux package
 
 `dev/build/build_linux.sh` builds and packages the Linux archive locally, using a launcher script in place of
 `patchelf`. `dev/build/build_all.sh` runs it and lists the packages that need CI. Notes are in
-`dev/build/README.md`.
+`dev/build/README.md`. **Neither exists on the `android` branch** — that branch purges every desktop-only
+file, including `dev/build/`, `downloads/` and the Makefile.
 
 ---
 
@@ -1506,14 +1508,23 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-16
 
-- **Prerelease v1.1.5-android.** The first Android release, tagged on the `android` branch rather than
-  `l-space`, and the first release not produced by `.github/workflows/release.yml` — the APK was built in
-  the Android codespace by `dev/android/build_apk.sh` and uploaded by hand. arm64-v8a only, debug-signed,
-  sideload-only. Phase 1 of the port: the whole scene runs fullscreen through SDL3 and SDL3_ttf linked
-  statically into `libmain.so`, fonts open out of the APK, and dates are numeric because the NDK ships no
-  Pango. Run on two devices: portrait on a phone, landscape on a tablet, so orientation follows the display
-  and is not locked. No desktop source changed. Notes in `dev/notes/notes_v1.1.5-android.md`, build and
-  handoff notes in `dev/android/README.md`.
+- **Release v0.0.1-android-preview.** The Android line restarts at 0.0.1 rather than continuing the desktop
+  sequence, and the tag now matches the APK's own `versionName`. It supersedes the `v1.1.5-android` prerelease,
+  whose tag and release were deleted. Phase 1 plus phase 2: the whole scene runs fullscreen through SDL3 and
+  SDL3_ttf linked statically into `libmain.so`, fonts open out of the APK, and **localized long dates work** —
+  desktop's `%A, %d %B %Y` in the device's language, via JNI into `java.text.DateFormatSymbols` for the names
+  and `android.graphics.Paint` for the system-font glyph fallback, since the NDK ships no Pango and bionic has
+  no locale-switching libc. Latin locales keep the bundled Audiowide path and are pixel-identical to desktop;
+  unsupported scripts fall back to the numeric date. Orientation now follows the device (SDL had been locking
+  the activity to the requested window's aspect ratio — see `dev/android/README.md` for the source citations),
+  and the back button exits. A generated launcher icon replaces the stock SDL one. arm64-v8a only, debug-signed,
+  sideload-only, **not yet run on hardware**. No desktop source changed. Notes in
+  `dev/notes/notes_v0.0.1-android.md`.
+- **Android branch purge.** Every desktop-only file was removed from `android`: the Makefile, the XScreenSaver
+  assets (`gluqlo.desktop`, `gluqlo.xml`), `downloads/` (all release packages), `dev/build/`, `dev/kindtest/`,
+  `dev/logs/`, `dev/design-sheets/`, most of `dev/captures/` and all but `dev/tools/draw_icon_candidates.py`.
+  680 files. What remains builds the APK and documents the port. `src/` is untouched, so the back-merge to
+  `l-space` is still just `src/` plus `CMakeLists.txt`.
 - **Release v1.1.5 "Audiowide".** Tagged on the current head of `l-space`, so the release covers the build and the
   housekeeping that came with it: the Intel macOS job removal, the hand-written release notes, and the preview
   captures moving into `assets/`. The four packages — Linux x86_64, Steam Deck x86_64, Windows x86_64 and macOS
