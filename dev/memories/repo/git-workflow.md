@@ -20,3 +20,10 @@
 
 ## Workspace Conventions
 - Keep `/memories/` notes and any outside-of-workspace working files mirrored/stored inside `dev/memories/` (and `dev/`) in the workspace.
+- Harnesses: `GLUQLO.md` §13 says they all need Xvfb; only check_event.sh / run_kinds.sh /
+  test_kinds.sh really do (they grab the root window). The draw_*.sh harnesses only need
+  `SDL_Init(VIDEO)` to succeed, so `SDL_VIDEODRIVER=dummy` is enough. ImageMagick is not
+  installed on this machine — use Pillow for contact sheets.
+- Offscreen harness link line: every `src/*.o` EXCEPT `gluqlo.o` and `clock_render.o`
+  (clock_render references globals defined only in gluqlo.c); scene_core needs
+  scene_gallery.o and life_gallery.o.
