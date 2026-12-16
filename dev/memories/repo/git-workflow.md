@@ -8,6 +8,11 @@
   fail silently), then push the new tag. Deleting the remote tag flips the GitHub release to DRAFT — republish
   with `gh release edit vX --draft=false`; the notes and assets survive the toggle.
 - Do not push at all if the user has said to hold off.
+- A codespace cannot be created from inside a codespace: the built-in `GITHUB_TOKEN` has no OAuth scopes, and
+  `codespace:create` needs user-to-server auth. `gh codespace create` fails with "you cannot create codespaces
+  with that repository". Ask the user, or use the GitHub web UI.
+- Switching branches leaves empty untracked directory skeletons behind (a directory that git does not report).
+  Check with `find <dir> -type f` before assuming a path is clean.
 
 - Keep `GLUQLO.md` accurate: update its sections and add a dated entry to its change history for every change, and check it against the code.
 
