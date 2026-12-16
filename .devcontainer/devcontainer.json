@@ -19,7 +19,7 @@
     "ANDROID_HOME": "/usr/local/android-sdk",
     "GLUQLO_NDK": "27.2.12479018"
   },
-  "postCreateCommand": "bash -c 'sudo apt-get update && sudo apt-get install -y cmake ninja-build pkg-config git libfontconfig-dev libpango1.0-dev libcairo2-dev libglib2.0-dev libfreetype-dev libharfbuzz-dev patchelf xvfb && dev/android/setup_toolchain.sh && dev/android/setup_deps.sh'",
+  "postCreateCommand": "bash -c 'sudo apt-get update && sudo apt-get install -y cmake ninja-build pkg-config git libfontconfig-dev libpango1.0-dev libcairo2-dev libglib2.0-dev libfreetype-dev libharfbuzz-dev patchelf xvfb && sudo mkdir -p /usr/local/android-sdk && sudo chown -R "$(id -u):$(id -g)" /usr/local/android-sdk && dev/android/setup_toolchain.sh && dev/android/setup_deps.sh'",
   "customizations": {
     "vscode": {
       "extensions": ["ms-vscode.cmake-tools", "twxs.cmake", "redhat.vscode-xml"]
