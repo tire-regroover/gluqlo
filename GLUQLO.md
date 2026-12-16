@@ -367,7 +367,9 @@ _Life: 86 kinds (0–85)._
 *Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 5](#5-demoscene) · [section 13](#13-development)
 
 Life kinds are numbered in seven bands. Kinds 0–19 are rule variations: a seeded grid evolves every 280 ms under a
-Birth/Survive rule. Kinds 20–26 are seed patterns that run under Conway's rules with their own generation
+Birth/Survive rule. Eleven of them start from a curated pattern, chosen by `dev/tools/life_rule_starts.py` because it
+stays alive under that rule on a torus; the rest start from random soup, with a glider added. The table is in
+`src/life_gallery.c` (`LIFE_RULE_STARTS`). Kinds 20–26 are seed patterns that run under Conway's rules with their own generation
 interval. Kinds 27–36 are further rule variations, appended so earlier kind numbers stay stable. Kinds 37–38 are famous seeds, kinds 39–44 are seeds of the B2/S (Seeds) rule, kinds 45–60 are famous patterns from other rules, and kinds 61–85 are famous Conway-rule patterns from the `all.zip` collection, all under B3/S23.
 
 ### Rule variations, first set
@@ -1548,6 +1550,10 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - The macOS jobs run only when the release workflow is started by hand. Until one of them builds, the release has no
   macOS package.
 - Everything has been checked on a virtual display (Xvfb) and offscreen only, not on a real screen.
+- Rule-kind starts: only 11 of the 30 rule kinds (0, 1, 3, 6, 10, 12–15, 17, 30) got a curated start that survives
+  under its rule. The other 19 still start from random soup. The curated starts are checked on a 96-cell torus, not the
+  real grid, and on the virtual display they look sparse and mostly hidden behind the clock. Their visible effect is
+  small so far.
 - Life (kinds 0–85) and fractal (kinds 0–55) were each run through the real binary on the virtual display, one kind
   at a time with a frame captured. All 86 Life kinds and all 56 fractal kinds passed with no crash, rejection or
   sanitizer error. This is a check that they run and draw, not a judgement of how each one looks. Kinds 49 and 53 are
