@@ -10,8 +10,8 @@ Phase 1: a fullscreen app that runs the whole scene with the SDL_ttf date path. 
 non-Latin date fallback (Pango/Cairo/Fontconfig/GLib) is compiled out on Android — the
 NDK ships none of them. Localized dates fall back to the numeric `YYYY · MM · DD` form.
 
-Nothing has been run on a device or emulator yet. The native build has not been verified
-with the NDK; see "Not yet done" below.
+**The first APK build succeeded** (2026-12-16, arm64-v8a). It has not been run on a device
+or emulator yet — runtime is the only unverified part. See "First build" below.
 
 ## Why it is a port, not a new build target
 
@@ -143,12 +143,57 @@ re-downloads the SDK if the named volume is deleted. The SDK volume is
   template. Gradle 9 (what the container has on `PATH`) is not used — always go through
   `./gradlew`.
 
+## First build (2026-12-16)
+
+`dev/android/build_apk.sh` produced `android/app/build/outputs/apk/debug/app-debug.apk`:
+3.6 MB, arm64-v8a, `lib/arm64-v8a/libmain.so` at 10.7 MB with SDL3, SDL3_ttf and the
+vendored freetype/harfbuzz all linked in. `assets/` carries `Audiowide-Regular.ttf`,
+`ChakraPetch-Bold.ttf` and `gluqlo.ttf`, synced by the `syncGluqloAssets` task.
+
+Static checks against the built `.so` with the NDK's llvm binutils:
+
+- `DT_NEEDED` is only `liblog`, `libm`, `libOpenSLES`, `libdl`, `libandroid`,
+  `libGLESv1_CM`, `libGLESv2`, `libc` — no `libSDL3.so`, which is what the
+  `getLibraries()` override needs.
+- Zero undefined `SDL_*` / `TTF_*` symbols; `SDL_main` is exported (T); 67 `Java_`
+  JNI exports for SDLActivity's layer.
+- `aapt2 dump badging`: package `com.tireregroover.gluqlo`, minSdk 21, targetSdk 35,
+  launchable activity `GluqloActivity` labelled "Gluqlo L-Space", touchscreen
+  not-required, GLES 2 required.
+- All 12 `org.libsdl.app` classes plus `GluqloActivity` are in the dex.
+
+So the link is sound. What is *not* verified is anything that only shows up at runtime:
+the APK-asset font open path, `SDL_GetPathInfo()` probing, GLES surface creation, and
+the numeric date fallback actually rendering.
+
+## Installing on a device
+
+The APK is debug-signed with the universal debug key, so it installs directly:
+
+    adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+
+Watch the log while it starts — SDL prints a lot there, and a missing font or a failed
+asset open shows up as a `gluqlo`/`SDL` line rather than a crash:
+
+    adb logcat -s SDL:ver SDL_app:ver gluqlo:ver ActivityManager:I AndroidRuntime:E
+
+To pull the APK out of the codespace to your own machine, `gh codespace ssh` does not
+carry an scp transport; use `gh cs code`/the VS Code Remote explorer, or from the
+codespace itself `python3 -m http.server` and download it. It is a build product and is
+gitignored, so never commit it.
+
+Things worth recording from the first run: whether the clock is landscape-locked or
+free, whether the screen stays awake, and how hot the device gets after ten minutes
+(the redraw loop is 100 ms forever).
+
 ## Not yet done
 
-- The NDK build has not been run. Expect the first compile to surface warnings from the
-  bionic toolchain and possibly a CMake issue in SDL3_ttf's vendored freetype.
 - No device or emulator test. The asset-loading path is reasoned from the SDL 3.4.22
-  source, not observed.
+  source, not observed. This is the next thing to do.
+- The codespace has no `/dev/kvm` and no `emulator` package, so an AVD there would run
+  under pure software emulation. A real device is the cheap route; if an emulator is
+  wanted, it needs the emulator package plus an x86_64 system image and a
+  `GLUQLO_ABIS=x86_64` rebuild.
 - Orientation: a clock is most useful landscape-locked, but the manifest leaves orientation
   to SDL's hint. Decide after seeing it run.
 - Battery: the redraw loop runs every 100 ms forever. Nothing pauses it when the activity
@@ -166,3 +211,12 @@ Android toolchain; one from `l-space` gets whatever that branch has (currently n
 uses the default). The SDK lives in a named volume (`gluqlo-android-sdk` at
 `/usr/local/android-sdk`) so it survives rebuilds — recreating a codespace loses
 `/tmp`, which is where this container's toolchain was installed.
+
+The working codespace is `potential-giggle-pjr6j746r5j535vq`. Two gotchas if it is driven
+over `gh codespace ssh` from another codespace:
+
+- `git-lfs` is not in this image, and the repo uses LFS, so the pre-push hook aborts every
+  push. Fix once per rebuild: `sudo -n apt-get install -y git-lfs` then
+  `git lfs update --force` (plain `git lfs install` refuses because the hook file exists).
+- A non-interactive SSH command gets no `GITHUB_TOKEN` and no `gh` on `PATH`, so git auth
+  fails with "could not read Username". Wrap remote commands in `bash -lc "..."`.

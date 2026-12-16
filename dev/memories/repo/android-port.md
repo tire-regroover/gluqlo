@@ -28,3 +28,26 @@ GitHub reads `.devcontainer/` from the branch a codespace is created from, so th
 `android` branch carries its own config (SDK in a named volume, since /tmp is wiped on
 rebuild) and `l-space` has none. Create with:
 `gh codespace create --repo tire-regroover/gluqlo --branch android`
+
+The android codespace is `potential-giggle-pjr6j746r5j535vq`. The user works in it
+directly; do not build android there from the l-space codespace.
+
+## First APK build: DONE (2026-12-16)
+`app-debug.apk` 3.6 MB, arm64-v8a, `libmain.so` 10.7 MB (static SDL3 + SDL3_ttf +
+vendored freetype/harfbuzz). Fonts in `assets/`: Audiowide-Regular, ChakraPetch-Bold,
+gluqlo.ttf. Statically verified: DT_NEEDED has no libSDL3.so, 0 undefined SDL_/TTF_
+symbols, SDL_main exported, 67 Java_ JNI exports, manifest OK. NOT yet run on any
+device — runtime is the only unverified part.
+
+## Driving the android codespace over SSH (only for inspection; user works there)
+- Non-interactive `gh codespace ssh -- 'cmd'` has NO GITHUB_TOKEN and no `gh`. Wrap in
+  `bash -lc "..."` or git auth fails with "could not read Username".
+- `git-lfs` is absent from that image but the repo uses LFS, so pre-push aborts. Fix:
+  `sudo -n apt-get install -y git-lfs` then `git lfs update --force` (plain
+  `git lfs install` refuses; hook file already exists).
+- SDK at `/usr/local/android-sdk` on named volume `/dev/loop4` (32G, 9.1G used).
+  NDK 27.2.12479018 + 28.2.13676358; build pins 27.2. Java 21 via sdkman.
+- No `/dev/kvm`, no `emulator` package → an AVD there is pure software emulation.
+- NDK llvm binutils for static checks:
+  `$ND/toolchains/llvm/prebuilt/linux-x86_64/bin/{llvm-readelf,llvm-nm}`;
+  `aapt2 dump badging <apk>` under `/usr/local/android-sdk/build-tools/<ver>/`.

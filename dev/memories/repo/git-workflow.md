@@ -2,6 +2,8 @@
 
 ## Git Workflow
 - Push code changes to `origin l-space` after verifying the build (`make`).
+- Android work goes to `origin android`, not `l-space`. Check `git branch --show-current`
+  before pushing; a commit meant for the port landing on `l-space` splits the history.
 - Add `[skip ci]` to the commit message on code pushes, so no release build starts.
 - Do not push tags (`v*`) or trigger release builds unless the user asks for a release.
 - If a tag must be moved: delete the remote tag with `git push origin --delete vX` (the `:refs/tags/vX` form can
