@@ -852,8 +852,8 @@ static SDL_Surface *render_date_surface_with_spacing(TTF_Font *font, const char 
 
 static SDL_Surface *render_localized_date(TTF_Font *font, const char *text, SDL_Color color,
                                           int max_width) {
-  // Draw straight from the opened font file with SDL_ttf and its kerning on. This cannot
-  // be swapped for another face the way a fontconfig family lookup can.
+  // Draw with SDL_ttf from the opened file, with the font's own kerning. A family lookup
+  // through fontconfig can silently swap the face, so this path avoids it.
   (void)max_width;
   TTF_SetFontKerning(font, true);
   return TTF_RenderText_Blended(font, text, strlen(text), color);
@@ -1342,7 +1342,7 @@ void layout_clock(double display_scale_factor) {
   if (font_date) TTF_CloseFont(font_date);
   const char *clock_font_path = resolve_clock_font_path();
   const char *date_font_path = resolve_date_font_path();
-  float date_font_size = (float)((is_horizontal ? scaled_h : scaled_w) / 16.0);
+  float date_font_size = (float)((is_horizontal ? scaled_h : scaled_w) / 13.0);
   font_date = date_font_path ? TTF_OpenFont(date_font_path, date_font_size) : NULL;
   if (!font_date) {
     fprintf(stderr, "TTF_OpenFont (date font): %s\n",

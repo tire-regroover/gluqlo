@@ -27,7 +27,8 @@ make
 echo "== packaging $name"
 mkdir -p "$stage/$name/assets" "$stage/$name/lib"
 cp gluqlo "$stage/$name/"
-cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf "$stage/$name/assets/"
+cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf assets/Audiowide-Regular.ttf \
+   assets/ChakraPetch-OFL.txt assets/Audiowide-OFL.txt "$stage/$name/assets/"
 cp README.md LICENSE "$stage/$name/"
 
 sdl_libdir="$(pkg-config --variable=libdir sdl3)"

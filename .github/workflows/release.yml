@@ -55,7 +55,8 @@ jobs:
           package="gluqlo-${{ matrix.package }}"
           mkdir -p "dist/$package/assets" "dist/$package/lib"
           cp gluqlo "dist/$package/"
-          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf "dist/$package/assets/"
+          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf assets/Audiowide-Regular.ttf \
+             assets/ChakraPetch-OFL.txt assets/Audiowide-OFL.txt "dist/$package/assets/"
           cp README.md LICENSE "dist/$package/"
           sdl_libdir="$(pkg-config --variable=libdir sdl3)"
           cp -L "$sdl_libdir"/libSDL3.so* "$sdl_libdir"/libSDL3_ttf.so* "dist/$package/lib/"
@@ -113,7 +114,8 @@ jobs:
         run: |
           mkdir -p dist/gluqlo-windows-x86_64/assets
           cp gluqlo.exe dist/gluqlo-windows-x86_64/
-          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf dist/gluqlo-windows-x86_64/assets/
+          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf assets/Audiowide-Regular.ttf \
+             assets/ChakraPetch-OFL.txt assets/Audiowide-OFL.txt dist/gluqlo-windows-x86_64/assets/
           cp README.md LICENSE dist/gluqlo-windows-x86_64/
           for dll in $(ldd gluqlo.exe | awk '/mingw64|ucrt64/ { print $3 }'); do
             cp "$dll" dist/gluqlo-windows-x86_64/
@@ -156,7 +158,8 @@ jobs:
         run: |
           mkdir -p dist/gluqlo-macos-arm64/assets
           cp gluqlo dist/gluqlo-macos-arm64/
-          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf dist/gluqlo-macos-arm64/assets/
+          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf assets/Audiowide-Regular.ttf \
+             assets/ChakraPetch-OFL.txt assets/Audiowide-OFL.txt dist/gluqlo-macos-arm64/assets/
           cp README.md LICENSE dist/gluqlo-macos-arm64/
           tar -C dist -czf gluqlo-macos-arm64.tar.gz gluqlo-macos-arm64
       - uses: actions/upload-artifact@v4
@@ -194,7 +197,8 @@ jobs:
         run: |
           mkdir -p dist/gluqlo-macos-x86_64/assets
           cp gluqlo dist/gluqlo-macos-x86_64/
-          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf dist/gluqlo-macos-x86_64/assets/
+          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf assets/Audiowide-Regular.ttf \
+             assets/ChakraPetch-OFL.txt assets/Audiowide-OFL.txt dist/gluqlo-macos-x86_64/assets/
           cp README.md LICENSE dist/gluqlo-macos-x86_64/
           tar -C dist -czf gluqlo-macos-x86_64.tar.gz gluqlo-macos-x86_64
       - uses: actions/upload-artifact@v4

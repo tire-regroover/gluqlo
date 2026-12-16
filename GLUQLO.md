@@ -1478,6 +1478,21 @@ The macOS jobs run last and cannot block a release.
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-16
+
+- **Date font.** Audiowide is the primary date face, with Chakra Petch Bold as the fallback. The date is drawn with
+  SDL_ttf straight from the font file, using the font's own kerning; the Pango date path and the custom per-pair
+  tracking were removed. The bundled font is found before the installed copy. `assets/Audiowide-Regular.ttf` and its
+  OFL licence are added and installed by the Makefile. The date is drawn larger (`scaled / 13.0`, was `/ 16.0`).
+- **Life rule kinds.** Rule kinds use finer cells (grid up to 256 a side), 280 ms generations, a one-pixel gap and a
+  short fade-out for dying cells. Eleven of the 30 rule kinds got a curated start, chosen by
+  `dev/tools/life_rule_starts.py` and stretched to fill the grid. Kinds 86–96 are tiled copies of those 11, appended
+  so no existing kind number moves.
+- **Packaging.** The release workflow and `dev/build/build_linux.sh` copy Audiowide and both font licences into every
+  package.
+- **Preview.** `preview.png` is a 1920×1080 capture of the app (Toronto time, 12-hour clock) showing the Audiowide date.
+- **Background flocks.** Section 3 describes the four background flocks of ten birds that cross the sky left to right.
+
 ### 2026-12-15
 
 - **Release v1.1.1.** Built from `5f20e39` with Linux x86_64, Steam Deck x86_64 and Windows x86_64 packages. The
@@ -1579,4 +1594,4 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   at a time with a frame captured. All 86 Life kinds and all 56 fractal kinds passed with no crash, rejection or
   sanitizer error. This is a check that they run and draw, not a judgement of how each one looks. Kinds 49 and 53 are
   still known to be sparse.
-- `preview.png` is an earlier typography capture showing the English date text and `DejaVu Sans Bold`. It does not show the current Chakra Petch date face.
+- `preview.png` is a 1920×1080 capture of the app showing the Audiowide date face. It was taken on the virtual display.
