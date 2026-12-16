@@ -28,7 +28,6 @@
 
 static char resolved_clock_font[1024] = "";
 static char resolved_date_font[1024] = "";
-static char pango_registered_date_font[1024] = "";
 
 static bool is_readable_file(const char *path);
 
@@ -842,189 +841,19 @@ static SDL_Surface *render_date_surface_with_spacing(TTF_Font *font, const char 
   return dst;
 }
 
-static bool register_date_font_for_pango(const char *path) {
-  if (!path || !*path) return false;
-  if (strcmp(path, pango_registered_date_font) == 0) return true;
-
-  FcConfig *config = FcConfigGetCurrent();
-  if (!config || !FcConfigAppFontAddFile(config, (const FcChar8 *)path) ||
-      !FcConfigBuildFonts(config)) {
-    fprintf(stderr, "Unable to register date font with Fontconfig: %s\n", path);
-    return false;
-  }
-  snprintf(pango_registered_date_font, sizeof(pango_registered_date_font), "%s", path);
-  return true;
-}
-
-static void collect_pango_font_families(PangoLayout *layout, char *out, size_t out_size) {
-  if (!out || out_size == 0) return;
-  out[0] = '\0';
-
-  char seen[16][96] = {{0}};
-  int seen_count = 0;
-  PangoLayoutIter *iter = pango_layout_get_iter(layout);
-  if (!iter) return;
-  do {
-    PangoLayoutRun *run = pango_layout_iter_get_run_readonly(iter);
-    if (!run || !run->item || !run->item->analysis.font) continue;
-    PangoFontDescription *description = pango_font_describe(run->item->analysis.font);
-    if (!description) continue;
-    const char *family = pango_font_description_get_family(description);
-    bool already_seen = false;
-    for (int i = 0; family && i < seen_count; i++) {
-      if (strcmp(seen[i], family) == 0) {
-        already_seen = true;
-        break;
-      }
-    }
-    if (family && *family && !already_seen && seen_count < 16) {
-      snprintf(seen[seen_count++], sizeof(seen[0]), "%s", family);
-      size_t used = strlen(out);
-      snprintf(out + used, out_size - used, "%s%s", used ? ", " : "", family);
-    }
-    pango_font_description_free(description);
-  } while (pango_layout_iter_next_run(iter));
-  pango_layout_iter_free(iter);
-}
-
-static void set_pango_context_language(PangoContext *context, const char *locale) {
-  if (!locale || !*locale) return;
-  char language[32];
-  size_t used = 0;
-  while (*locale && *locale != '.' && *locale != '@' && used + 1 < sizeof(language)) {
-    language[used++] = *locale == '_' ? '-' : (char)tolower((unsigned char)*locale);
-    locale++;
-  }
-  language[used] = '\0';
-  if (used > 0) pango_context_set_language(context, pango_language_from_string(language));
-}
-
-static PangoLayout *create_pango_date_layout(TTF_Font *font, const char *text, int max_width,
-                                              const char *language, char *used_fonts,
-                                              size_t used_fonts_size) {
-  const char *family = TTF_GetFontFamilyName(font);
-  PangoFontMap *font_map = pango_cairo_font_map_get_default();
-  PangoContext *context = font_map ? pango_font_map_create_context(font_map) : NULL;
-  PangoLayout *layout = context ? pango_layout_new(context) : NULL;
-  PangoFontDescription *description = pango_font_description_new();
-  if (!context || !layout || !description) {
-    if (description) pango_font_description_free(description);
-    if (layout) g_object_unref(layout);
-    if (context) g_object_unref(context);
-    return NULL;
-  }
-
-  cairo_font_options_t *font_options = cairo_font_options_create();
-  cairo_font_options_set_antialias(font_options, CAIRO_ANTIALIAS_GRAY);
-  pango_cairo_context_set_font_options(context, font_options);
-  cairo_font_options_destroy(font_options);
-
-  pango_font_description_set_family(description, family ? family : "sans-serif");
-  pango_font_description_set_weight(description, PANGO_WEIGHT_BOLD);
-  pango_layout_set_font_description(layout, description);
-  if (!language || !*language) language = setlocale(LC_TIME, NULL);
-  set_pango_context_language(context, language);
-  pango_layout_set_auto_dir(layout, TRUE);
-  pango_layout_set_single_paragraph_mode(layout, TRUE);
-  pango_layout_set_text(layout, text, -1);
 
 
-  double size = TTF_GetFontSize(font);
-  double min_size = size * 0.55;
-  int width = 0, height = 0;
-  bool fits = false;
-  while (size >= min_size) {
-    pango_font_description_set_absolute_size(description, size * PANGO_SCALE);
-    pango_layout_set_font_description(layout, description);
-    pango_layout_get_pixel_size(layout, &width, &height);
-    if (pango_layout_get_unknown_glyphs_count(layout) != 0) break;
-    if (width <= max_width) {
-      fits = true;
-      break;
-    }
-    size -= size * 0.08;
-  }
-  pango_font_description_free(description);
 
-  if (!fits || width < 1 || height < 1) {
-    g_object_unref(layout);
-    g_object_unref(context);
-    return NULL;
-  }
 
-  collect_pango_font_families(layout, used_fonts, used_fonts_size);
-  g_object_unref(context);
-  return layout;
-}
 
-static SDL_Surface *render_pango_layout_surface(PangoLayout *layout, SDL_Color color) {
-  int width = 0, height = 0;
-  pango_layout_get_pixel_size(layout, &width, &height);
-  cairo_surface_t *cairo_surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height);
-  cairo_t *cairo = cairo_create(cairo_surface);
-  cairo_font_options_t *font_options = cairo_font_options_create();
-  cairo_font_options_set_antialias(font_options, CAIRO_ANTIALIAS_GRAY);
-  cairo_set_font_options(cairo, font_options);
-  cairo_font_options_destroy(font_options);
-  cairo_set_source_rgba(cairo, color.r / 255.0, color.g / 255.0, color.b / 255.0,
-                        color.a / 255.0);
-  pango_cairo_update_layout(cairo, layout);
-  pango_cairo_show_layout(cairo, layout);
-  cairo_surface_flush(cairo_surface);
-
-  SDL_Surface *surface = NULL;
-  if (cairo_status(cairo) == CAIRO_STATUS_SUCCESS &&
-      cairo_surface_status(cairo_surface) == CAIRO_STATUS_SUCCESS) {
-    surface = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_ARGB8888);
-  }
-  if (surface && SDL_LockSurface(surface)) {
-    const Uint8 *source = cairo_image_surface_get_data(cairo_surface);
-    int source_stride = cairo_image_surface_get_stride(cairo_surface);
-    const SDL_PixelFormatDetails *format = SDL_GetPixelFormatDetails(surface->format);
-    for (int y = 0; y < height; y++) {
-      const Uint32 *source_row = (const Uint32 *)(source + y * source_stride);
-      Uint8 *destination_row = (Uint8 *)surface->pixels + y * surface->pitch;
-      for (int x = 0; x < width; x++) {
-        Uint32 pixel = source_row[x];
-        Uint8 a = (Uint8)(pixel >> 24);
-        Uint8 r = (Uint8)(pixel >> 16);
-        Uint8 g = (Uint8)(pixel >> 8);
-        Uint8 b = (Uint8)pixel;
-        if (a > 0 && a < 255) {
-          r = (Uint8)((r * 255 + a / 2) / a);
-          g = (Uint8)((g * 255 + a / 2) / a);
-          b = (Uint8)((b * 255 + a / 2) / a);
-        }
-        Uint32 mapped = SDL_MapRGBA(format, NULL, r, g, b, a);
-        memcpy(destination_row + x * format->bytes_per_pixel, &mapped,
-               format->bytes_per_pixel);
-      }
-    }
-    SDL_UnlockSurface(surface);
-    SDL_SetSurfaceBlendMode(surface, SDL_BLENDMODE_BLEND);
-  } else if (surface) {
-    SDL_DestroySurface(surface);
-    surface = NULL;
-  }
-
-  cairo_destroy(cairo);
-  cairo_surface_destroy(cairo_surface);
-  return surface;
-}
-
-static SDL_Surface *render_pango_date_surface(TTF_Font *font, const char *text, SDL_Color color,
-                                               int max_width) {
-  PangoLayout *layout = create_pango_date_layout(font, text, max_width, NULL, NULL, 0);
-  if (!layout) return NULL;
-  SDL_Surface *surface = render_pango_layout_surface(layout, color);
-  g_object_unref(layout);
-  return surface;
-}
 
 static SDL_Surface *render_localized_date(TTF_Font *font, const char *text, SDL_Color color,
                                           int max_width) {
-  // Chakra Petch default spacing: Pango applies the font's own kerning, with no extra tracking.
-  return render_pango_date_surface(font, text, color, max_width);
+  // Draw straight from the opened font file with SDL_ttf and its kerning on. This cannot
+  // be swapped for another face the way a fontconfig family lookup can.
+  (void)max_width;
+  TTF_SetFontKerning(font, true);
+  return TTF_RenderText_Blended(font, text, strlen(text), color);
 }
 
 static bool convert_locale_text_to_utf8(const char *source, const char *codeset, char *text,
@@ -1383,12 +1212,14 @@ static const char *resolve_date_font_path(void) {
     snprintf(local_asset_date_font, sizeof(local_asset_date_font),
              "%sassets/ChakraPetch-Bold.ttf", base_path);
   }
+  // Bundled Chakra Petch first, so the app uses it whenever it is present. The installed
+  // copy (DATE_FONT_PATH) is only a last resort.
   const char *bundled_fonts[] = {
-      DATE_FONT_PATH,
-      local_date_font[0] ? local_date_font : NULL,
       local_asset_date_font[0] ? local_asset_date_font : NULL,
-      "./ChakraPetch-Bold.ttf",
+      local_date_font[0] ? local_date_font : NULL,
       "./assets/ChakraPetch-Bold.ttf",
+      "./ChakraPetch-Bold.ttf",
+      DATE_FONT_PATH,
   };
   for (size_t i = 0; i < sizeof(bundled_fonts) / sizeof(bundled_fonts[0]); i++) {
     if (is_readable_file(bundled_fonts[i]) && font_supports_date_text(bundled_fonts[i])) {
@@ -1507,7 +1338,6 @@ void layout_clock(double display_scale_factor) {
             date_font_path ? SDL_GetError() : "no suitable date font found");
     exit(1);
   }
-  register_date_font_for_pango(date_font_path);
 
   int rectsize, spacing, radius;
   int date_h = TTF_GetFontHeight(font_date);
