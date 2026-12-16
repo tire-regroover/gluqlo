@@ -813,7 +813,7 @@ static SDL_Surface *render_date_surface_with_spacing(TTF_Font *font, const char 
     pos_x[i] = pos_x[i - 1] + 0.5 * (lo + hi);
     // The T's top bar overhangs the u, which the optical solve reads as too tight.
     // Open this one pair slightly; later glyphs follow because positions chain.
-    if (prev->cp == 'T' && curr->cp == 'u') pos_x[i] += tracking * 0.8;
+    if (prev->cp == 'T' && curr->cp == 'u') pos_x[i] += tracking * 0.4;
   }
 
   double max_right = 1.0;
