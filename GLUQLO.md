@@ -1427,6 +1427,10 @@ virtual display (`DISPLAY=:90`).
 
 - `dev/tools/check_event.sh sky|hill KIND [seconds]`: one kind on the virtual display, with a screenshot.
 - `dev/tools/draw_sky.sh FIRST LAST`: rare-sky kinds mid-screen at full size.
+- `dev/tools/draw_backdrop.sh`: the default backdrop at six points of the season and weather schedule, tiled into
+  `sheet_backdrop.png`. Unlike the others it needs no display: it renders through a software renderer with
+  `SDL_VIDEODRIVER=dummy`, and links without `gluqlo.o` and `clock_render.o` because `clock_render.c` needs the
+  globals defined in `gluqlo.c`.
 - `dev/tools/batch_sheet.sh`: contact sheet for a range of hill kinds.
 - `dev/tools/draw_life.sh FIRST LAST`: Life kinds, with a contact sheet.
 - `dev/tools/draw_fractal.sh FIRST LAST`: fractal-gallery kinds, with a contact sheet.
@@ -1534,6 +1538,11 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   `dev/logs/`, `dev/design-sheets/`, most of `dev/captures/` and all but `dev/tools/draw_icon_candidates.py`.
   680 files. What remains builds the APK and documents the port. `src/` is untouched, so the back-merge to
   `l-space` is still just `src/` plus `CMakeLists.txt`.
+- **Default sky: night blue, not purple.** The base gradient in `render_backdrop()` leaned violet because the nebula
+  band carried red 62–151 against blue 145–226. Nebula red is down to 24–62 with green raised to 58–104, the gradient
+  is 3–18 / 8–38 / 24–76 (was 5–35 / 8–37 / 21–67), the cloud band is 74/104/152 (was 123/139/174) and the far ridge
+  is bluer (22/38/66, was 35/44/60). Weather tints are untouched, so the rare red sunset still reads red.
+  `dev/tools/draw_backdrop.sh` was added to judge the result offscreen.
 - **Release v1.1.5 "Audiowide".** Tagged on the current head of `l-space`, so the release covers the build and the
   housekeeping that came with it: the Intel macOS job removal, the hand-written release notes, and the preview
   captures moving into `assets/`. The four packages — Linux x86_64, Steam Deck x86_64, Windows x86_64 and macOS
