@@ -45,16 +45,16 @@ L-Space is a flip clock that sits inside a night landscape. Behind the clock, th
 the weather change, rare events cross the sky, figures walk on the hills, ships fight, demoscene effects run,
 fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 
-![Game of Life behind the cards](preview.png)
+![Game of Life behind the cards](assets/preview.png)
 *Game of Life: a tiled rule kind (kinds 86–96).*
 
-![The date in Japanese](preview_japanese.png)
+![The date in Japanese](assets/preview_japanese.png)
 *The date in Japanese (`LC_TIME=ja_JP.UTF-8`) over the procedural-fire effect, drawn with the script fallback.*
 
-![The date in French](preview_french.png)
+![The date in French](assets/preview_french.png)
 *The date in French (`LC_TIME=fr_FR.UTF-8`) over the Maze rule (life:5), drawn with the bundled font.*
 
-![The date in Tibetan, with the stair walker](preview_tibetan_stairs.png)
+![The date in Tibetan, with the stair walker](assets/preview_tibetan_stairs.png)
 *The date in Tibetan (`LC_TIME=bo_CN.UTF-8`) while the stair walker descends.*
 
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of
@@ -1393,7 +1393,7 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
   bright sky; it is applied at one point in `render_clock()` and does not affect font loading or script routing.
 - Previews are in `dev/captures/`: `date_font_choices.png`, `date_font_more_options.png`,
   `date_font_more_options_chakra_bold.png`, `date_font_languages.png` and `date_style_iso_preview.png`. The four
-  full-screen captures at the repository root are `preview.png` (Game of Life), `preview_japanese.png`,
+  full-screen captures are in `assets/`: `preview.png` (Game of Life), `preview_japanese.png`,
   `preview_french.png` and `preview_tibetan_stairs.png`.
 
 ---
@@ -1633,6 +1633,6 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   at a time with a frame captured. All 86 Life kinds and all 56 fractal kinds passed with no crash, rejection or
   sanitizer error. This is a check that they run and draw, not a judgement of how each one looks. Kinds 49 and 53 are
   still known to be sparse.
-- The three `preview*.png` captures are 1920×1080 frames from the virtual display, not a real screen. The
+- The four `assets/preview*.png` captures are 1920×1080 frames from the virtual display, not a real screen. The
   Japanese and Tibetan dates were checked under generated locales on this machine only; other locales and other
   platforms' font fallback are untested.

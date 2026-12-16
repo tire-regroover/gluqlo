@@ -2,16 +2,16 @@
 
 A flip clock that sits inside a night landscape. Things happen behind it while it keeps the time.
 
-![Gluqlo L-Space: the clock over a Game of Life scene](preview.png)
+![Gluqlo L-Space: the clock over a Game of Life scene](assets/preview.png)
 *Game of Life behind the cards: a tiled rule kind (kinds 86–96).*
 
-![Gluqlo L-Space: the date in Japanese](preview_japanese.png)
+![Gluqlo L-Space: the date in Japanese](assets/preview_japanese.png)
 *The date in Japanese (`LC_TIME=ja_JP.UTF-8`) over the procedural-fire effect, drawn with the script fallback.*
 
-![Gluqlo L-Space: the date in French](preview_french.png)
+![Gluqlo L-Space: the date in French](assets/preview_french.png)
 *The date in French (`LC_TIME=fr_FR.UTF-8`) over the Maze rule (life:5), drawn with the bundled font.*
 
-![Gluqlo L-Space: the date in Tibetan, with the stair walker](preview_tibetan_stairs.png)
+![Gluqlo L-Space: the date in Tibetan, with the stair walker](assets/preview_tibetan_stairs.png)
 *The date in Tibetan (`LC_TIME=bo_CN.UTF-8`).*
 
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of the
@@ -123,7 +123,7 @@ The current release is v1.1.5: see the [release page](https://github.com/tire-re
 ## Repository layout
 
 - `src/` – the program
-- `assets/` – program assets, including `gluqlo.ttf`
+- `assets/` – program assets, including `gluqlo.ttf`, and the `preview*.png` captures used in this README
 - `dev/` – developer tools and captures; not needed to build
 - `downloads/<release>/` – prebuilt packages for each release, plus `l-space/` for earlier builds and data files
 - `GLUQLO.md` – the full documentation: code, effects, releases and change history
