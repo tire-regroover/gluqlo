@@ -11,7 +11,9 @@ __pycache__/
 # Android build inputs and outputs (see dev/android/README.md)
 android/local.properties
 android/.gradle/
+android/build/
 android/app/build/
+android/app/.cxx/
 android/app/jni/SDL/
 android/app/jni/SDL_ttf/
 dev/android/build/
