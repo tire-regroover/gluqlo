@@ -10,10 +10,17 @@ Phase 1: a fullscreen app that runs the whole scene with the SDL_ttf date path. 
 non-Latin date fallback (Pango/Cairo/Fontconfig/GLib) is compiled out on Android — the
 NDK ships none of them. Localized dates fall back to the numeric `YYYY · MM · DD` form.
 
-**The first APK build succeeded** (2026-12-16, arm64-v8a) and **ran on a real device the same
-day** — the scene draws, so the APK-asset font path, `SDL_GetPathInfo()` probing and GLES
-surface creation all work as reasoned. Runtime observations still to record: orientation,
-whether the screen stays awake, and heat. See "First build" below.
+**The first APK build succeeded** (2026-12-16, arm64-v8a) and **ran on two real devices the
+same day** — a phone and a tablet. The scene draws, so the APK-asset font path,
+`SDL_GetPathInfo()` probing and GLES surface creation all work as reasoned, and the window
+follows the display: portrait on the phone, landscape on the tablet. See "First build" and
+"Device runs" below.
+
+**Prerelease `v1.1.5-android` is out** (2026-12-16): the tested `app-debug.apk` is attached to
+a GitHub prerelease whose target is the `android` branch. It is the first Android artifact
+and the only one not built by `.github/workflows/release.yml` — that workflow has no Android
+job, and the APK is debug-signed, so the release is sideload-only. Details in
+`dev/notes/notes_v1.1.5-android.md`.
 
 ## Why it is a port, not a new build target
 
@@ -168,6 +175,26 @@ So the link is sound, and the first device run confirmed the runtime path that w
 reasoned from the SDL source: fonts open out of the APK, the asset probe works, and the
 scene renders fullscreen.
 
+## Device runs (2026-12-16)
+
+The same `app-debug.apk` (3.6 MB, arm64-v8a, SHA-256 `a7ab10081c08ddcfe155826fe93fcde97778b2f7420cdf67651aed300f381c49`)
+was installed on two devices:
+
+| Device | Result |
+| --- | --- |
+| Phone | Runs fullscreen, **portrait** |
+| Tablet | Runs fullscreen, **landscape** |
+
+Orientation is therefore not locked: it follows the physical display, which is what the
+manifest intends — no `android:screenOrientation`, so SDL picks its hint from the window
+size taken from `SDL_GetDisplayBounds()`. For a wall clock this is the wrong default: a
+phone held upright wastes the wide layout. Locking landscape in the manifest is the one-line
+fix and is listed under "Not yet done".
+
+Still unmeasured after both runs: whether the screen stays awake (`SDL_DisableScreenSaver()`
+is called but its effect was not timed), heat after ten minutes of the 100 ms redraw loop,
+battery drain, and how the numeric date reads on a device in a non-Latin locale.
+
 ## Installing on a device
 
 The APK is debug-signed with the universal debug key, so it installs directly:
@@ -182,24 +209,30 @@ asset open shows up as a `gluqlo`/`SDL` line rather than a crash:
 To pull the APK out of the codespace to your own machine, `gh codespace ssh` does not
 carry an scp transport; use `gh cs code`/the VS Code Remote explorer, or from the
 codespace itself `python3 -m http.server` and download it. It is a build product and is
-gitignored, so never commit it.
+gitignored, so never commit it. The one exception is the prerelease: the tested APK is
+uploaded as an asset of the `v1.1.5-android` GitHub release, which is still not a commit.
 
-Things worth recording from the first run: whether the clock is landscape-locked or
-free, whether the screen stays awake, and how hot the device gets after ten minutes
-(the redraw loop is 100 ms forever).
+Orientation was settled by the two device runs in "Device runs" above: it follows the
+display, portrait on a phone and landscape on a tablet. Screen sleep, heat and battery
+remain to be measured.
 
 ## Not yet done
 
-- The device run passed, but its details were not recorded. Still to note: whether the clock
-  is landscape-locked or free, whether the screen stays awake, how the numeric date reads in
-  a non-Latin locale, and heat after ten minutes.
+- Orientation is free, confirmed on two devices. A clock is most useful landscape-locked, so
+  decide whether to add `android:screenOrientation="landscape"` to the activity and rebuild.
+- Screen sleep, heat after ten minutes, and battery drain are still unmeasured. The redraw
+  loop runs every 100 ms forever; nothing pauses it when the activity is backgrounded beyond
+  SDL's own suspend, and there is no doze handling.
+- The numeric date has not been checked on a device in a non-Latin locale.
+- An Android job is not in `.github/workflows/release.yml`. `v1.1.5-android` was built and
+  uploaded by hand from the codespace; the next Android release needs either the same manual
+  route or an NDK job in CI.
+- A release keystore does not exist. Every APK so far is debug-signed with the universal
+  debug key, which is fine for sideloading but not for an app store or for upgrade-safe
+  distribution.
 - The codespace has no `/dev/kvm` and no `emulator` package, so an AVD there would run
   under pure software emulation. A real device is the cheap route and is now proven; an
   emulator is only worth setting up if devices stop being handy.
-- Orientation: a clock is most useful landscape-locked, but the manifest leaves orientation
-  to SDL's hint. Decide after seeing it run.
-- Battery: the redraw loop runs every 100 ms forever. Nothing pauses it when the activity
-  is backgrounded beyond SDL's own suspend, and there is no doze handling.
 - Phase 2, the real port work: localized dates. Either JNI into `android.icu` for date
   formatting plus a system-font glyph path, or cross-compile the glib stack. The ICU route
   is the sane one.

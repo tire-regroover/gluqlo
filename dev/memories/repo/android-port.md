@@ -37,12 +37,25 @@ directly; do not build android there from the l-space codespace.
 vendored freetype/harfbuzz). Fonts in `assets/`: Audiowide-Regular, ChakraPetch-Bold,
 gluqlo.ttf. Statically verified: DT_NEEDED has no libSDL3.so, 0 undefined SDL_/TTF_
 symbols, SDL_main exported, 67 Java_ JNI exports, manifest OK. **Built, installed and
-ran on a real device** — the scene draws fullscreen, so the APK-asset font path and
-`SDL_GetPathInfo()` probing work as reasoned from the SDL source.
+ran on two real devices** — phone goes portrait, tablet goes landscape, so orientation
+follows the display and is NOT locked (no `android:screenOrientation` in the manifest).
 
-Unrecorded from that run (ask before phase 2): landscape lock vs free orientation,
-whether the screen stays awake, how the numeric date reads in a non-Latin locale,
-heat after 10 min (redraw loop is 100 ms forever).
+Still unmeasured: screen-stay-awake, heat after 10 min, battery drain, numeric date in a
+non-Latin locale.
+
+## Prerelease v1.1.5-android (2026-12-16)
+First Android GitHub release, tagged on `android` (not `l-space`), prerelease, target
+`android`. APK sha256 a7ab10081c08ddcfe155826fe93fcde97778b2f7420cdf67651aed300f381c49.
+Key facts for future releases:
+- `release.yml` has NO Android job. Do NOT `gh workflow run` on an android tag — it would
+  rebuild/re-ship desktop packages from l-space. Build locally, upload the APK as an asset.
+- Uploading from a codespace without `gh`: POST the JSON body to
+  `/repos/{owner}/{repo}/releases/{id}/assets?name=app-debug.apk` with
+  `Content-Type: application/vnd.android.package-archive` using `$GITHUB_TOKEN`. The
+  codespace token CAN write releases (verified: 422 already_exists, not 403).
+- APK `versionName` is `0.0.1-android-preview` / versionCode 1, which does not match the
+  tag. Reconcile before the next Android release.
+- Debug-signed only; no release keystore exists. Sideload-only, no Play Store.
 
 Next: phase 2, localized dates via JNI into `android.icu`.
 

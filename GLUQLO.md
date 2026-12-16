@@ -1484,6 +1484,9 @@ See [section 16](#16-known-issues-and-open-items).
       gh workflow run release.yml -R tire-regroover/gluqlo --ref vX.Y.Z
 
   or use **Run workflow** on the Actions page and choose the tag.
+- **Android is not in this workflow.** There is no Android job. The `v1.1.5-android` prerelease was built in
+  the Android codespace and uploaded to the release by hand, with the tag pushed separately. Do not start this
+  workflow on an Android tag: it would rebuild and re-ship the desktop packages from `l-space`.
 
 ### Local Linux package
 
@@ -1503,6 +1506,14 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-16
 
+- **Prerelease v1.1.5-android.** The first Android release, tagged on the `android` branch rather than
+  `l-space`, and the first release not produced by `.github/workflows/release.yml` — the APK was built in
+  the Android codespace by `dev/android/build_apk.sh` and uploaded by hand. arm64-v8a only, debug-signed,
+  sideload-only. Phase 1 of the port: the whole scene runs fullscreen through SDL3 and SDL3_ttf linked
+  statically into `libmain.so`, fonts open out of the APK, and dates are numeric because the NDK ships no
+  Pango. Run on two devices: portrait on a phone, landscape on a tablet, so orientation follows the display
+  and is not locked. No desktop source changed. Notes in `dev/notes/notes_v1.1.5-android.md`, build and
+  handoff notes in `dev/android/README.md`.
 - **Release v1.1.5 "Audiowide".** Tagged on the current head of `l-space`, so the release covers the build and the
   housekeeping that came with it: the Intel macOS job removal, the hand-written release notes, and the preview
   captures moving into `assets/`. The four packages — Linux x86_64, Steam Deck x86_64, Windows x86_64 and macOS
