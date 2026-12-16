@@ -44,12 +44,25 @@ Android 5.0 (API 21) and up, targeted at API 35. arm64-v8a only — other ABIs a
 not-required, so it installs on Android TV. One permission, `VIBRATE`, inherited from SDL. No network
 access.
 
+### Verified on hardware
+
+Both phase-2 items were run on the same phone and tablet used for phase 1, from this APK:
+
+- **Rotation** re-lays out in both directions on both devices — cards side by side in landscape,
+  stacked with the date below in portrait. The aspect-ratio lock of the phase-1 runs is gone.
+- **The localized long date** really prints in a non-Latin locale: the `java.text` + `Paint` JNI path
+  and the system-font fallback work on a real screen.
+- **Back** exits through the native cleanup path, with no black frame and no zombie activity.
+- **The launcher icon** shows in the launcher.
+
+What a two-device run does not cover: a locale whose system font lacks the script's glyphs (the
+numeric fallback), API 21–22 devices, Android TV, and ABIs other than arm64-v8a.
+
 ### Caveats
 
-- **Not verified on hardware.** This build has not been run on a device. The localized-date JNI path,
-  the system-font fallback for any particular locale, rotation and back-exit are all reasoned from the
-  SDL and Android sources and checked statically in the built APK, but they need a real screen. The
-  phase-1 APK did run on a phone and a tablet, so the rendering path itself is proven.
+- **Endurance is unmeasured.** Both device runs were short. Screen sleep, heat after ten minutes of
+  the 100 ms redraw loop, and battery drain have not been timed; nothing pauses the loop when the
+  activity is backgrounded beyond SDL's own suspend, and there is no doze handling.
 - **Debug-signed.** Signed with the universal Android debug key: sideload-only via `adb install -r`.
   There is no release keystore, so this cannot go to the Play Store and cannot be upgraded by a signed
   release that does.

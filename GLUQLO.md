@@ -1508,6 +1508,13 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-16
 
+- **v0.0.1 verified on hardware.** The released phase-2 APK (SHA-256 `a6013ca7…`, the same artifact
+  attached to the release) was run on the phase-1 phone and tablet. Rotation re-lays out in both
+  directions on both devices, a non-Latin locale prints a real localized long date through the
+  `java.text` + `Paint` JNI path, back exits via the native cleanup path, and the generated launcher
+  icon shows. That closes every item that had been reasoned from the SDL source rather than observed.
+  Remaining unknowns are the ones two short runs cannot answer: a locale whose system font lacks the
+  script, API 21–22, Android TV, other ABIs, and endurance (sleep, heat, battery).
 - **Release v0.0.1-android-preview.** The Android line restarts at 0.0.1 rather than continuing the desktop
   sequence, and the tag now matches the APK's own `versionName`. It supersedes the `v1.1.5-android` prerelease,
   whose tag and release were deleted. Phase 1 plus phase 2: the whole scene runs fullscreen through SDL3 and
@@ -1518,7 +1525,9 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   unsupported scripts fall back to the numeric date. Orientation now follows the device (SDL had been locking
   the activity to the requested window's aspect ratio — see `dev/android/README.md` for the source citations),
   and the back button exits. A generated launcher icon replaces the stock SDL one. arm64-v8a only, debug-signed,
-  sideload-only, **not yet run on hardware**. No desktop source changed. Notes in
+  sideload-only, and **device-verified on a phone and a tablet the day it was cut**: rotation re-lays out in both
+  directions, a non-Latin locale prints a real localized date, back exits cleanly, and the launcher icon shows.
+  Endurance (sleep, heat, battery) is still unmeasured. No desktop source changed. Notes in
   `dev/notes/notes_v0.0.1-android.md`.
 - **Android branch purge.** Every desktop-only file was removed from `android`: the Makefile, the XScreenSaver
   assets (`gluqlo.desktop`, `gluqlo.xml`), `downloads/` (all release packages), `dev/build/`, `dev/kindtest/`,
@@ -1646,7 +1655,8 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   An Intel package would need MacPorts, which Homebrew's message suggests.
 - The macOS arm64 build passed on v1.1.5 (2026-12-16).
 - The macOS job runs only when the release workflow is started by hand.
-- Everything has been checked on a virtual display (Xvfb) and offscreen only, not on a real screen.
+- Desktop has been checked on a virtual display (Xvfb) and offscreen only, not on a real screen. The Android
+  line is the exception: its phase-2 APK was run on two real devices (2026-12-16).
 - Rule-kind starts: only 11 of the 30 rule kinds (0, 1, 3, 6, 10, 13, 14, 15, 17, 30, 31) got a curated start that
   survives under its rule. Kinds 86–96 are tiled copies of those 11. The other 19 still start from random soup. Each curated start is stretched to fill the whole grid, so
   it covers the screen edge to edge. The stretch changes the pattern's scale, so the rule no longer runs on the exact
@@ -1657,5 +1667,6 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   sanitizer error. This is a check that they run and draw, not a judgement of how each one looks. Kinds 49 and 53 are
   still known to be sparse.
 - The four `assets/preview*.png` captures are 1920×1080 frames from the virtual display, not a real screen. The
-  Japanese and Tibetan dates were checked under generated locales on this machine only; other locales and other
-  platforms' font fallback are untested.
+  Japanese and Tibetan dates were checked under generated locales on this machine only; other locales are untested
+  on desktop. On Android the system-font fallback was confirmed on a phone and tablet in a non-Latin locale
+  (2026-12-16), but not for every script.

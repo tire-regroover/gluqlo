@@ -16,8 +16,11 @@ a JNI failure, not the default. Orientation follows the device and the back butt
 **The first APK build succeeded** (2026-12-16, arm64-v8a) and **ran on two real devices the same day** —
 a phone and a tablet. The scene draws, so the APK-asset font path, `SDL_GetPathInfo()` probing and GLES
 surface creation all work as reasoned. Those runs were portrait-on-phone and landscape-on-tablet, which
-turned out to be SDL locking the activity to the requested window's aspect ratio; that is now fixed and
-needs re-verifying on hardware. See "Device runs" below.
+turned out to be SDL locking the activity to the requested window's aspect ratio.
+
+**The phase-2 APK is device-verified** (2026-12-16, same phone and tablet): rotation re-lays out in both
+directions, a non-Latin locale prints a real localized date, back exits cleanly, and the launcher icon
+shows. See "Device runs" below. Still unmeasured: screen sleep, heat and battery drain.
 
 **Prerelease `v1.1.5-android` is superseded.** It carried the phase-1 APK with the stock SDL icon and the
 numeric-only date. The tag and its release are being removed and replaced by **`v0.0.1`**, which is the
@@ -304,7 +307,25 @@ fix and is listed under "Not yet done".
 
 Still unmeasured after both runs: whether the screen stays awake (`SDL_DisableScreenSaver()`
 is called but its effect was not timed), heat after ten minutes of the 100 ms redraw loop,
-battery drain, and how the numeric date reads on a device in a non-Latin locale.
+and battery drain. The non-Latin date was covered by the phase-2 run below.
+
+### Phase 2 run (2026-12-16, same two devices)
+
+The device-verified build: `app-debug.apk` 3.70 MB, SHA-256
+`a6013ca7581b014ab4bc7fd7171a35ab0d86867ddc378a9849a838148d06231d` — the artifact attached
+to the `v0.0.1` release, so the released APK is the tested one.
+
+| Behaviour | Result |
+| --- | --- |
+| Rotation | Re-lays out in both directions on both devices: cards side by side in landscape, stacked with the date below in portrait. The aspect-ratio lock seen in the phase-1 runs is gone. |
+| Localized date | A non-Latin locale really prints the translated long date; the `java.text` + `Paint` JNI path and the system-font fallback work on hardware. |
+| Back button | Exits through the native cleanup path — no black frame, no zombie activity. |
+| Launcher icon | The generated icon displays in the launcher. |
+
+That closes the "reasoned from the SDL source" gap for every phase-2 item. What a two-device
+run still does not prove: locales whose system font has no glyphs for the script (the numeric
+fallback path), API 21–22 devices (`Paint.hasGlyph()` is skipped there), Android TV, and any
+ABI other than arm64-v8a.
 
 ## Installing on a device
 
@@ -323,9 +344,8 @@ codespace itself `python3 -m http.server` and download it. It is a build product
 gitignored, so never commit it. The one exception is a release: the tested APK is
 uploaded as an asset of the `v0.0.1` GitHub release, which is still not a commit.
 
-Orientation is now unlocked deliberately (see "Orientation and back"), so the two-device
-observation above describes the *old* build and must be re-checked on hardware. Screen sleep,
-heat and battery remain to be measured.
+Orientation is now unlocked deliberately (see "Orientation and back"), and the phase-2 run above
+confirms it on both devices. Screen sleep, heat and battery remain to be measured.
 
 ## Launcher icon
 
@@ -357,14 +377,12 @@ improvement, not a requirement.
 
 ## Not yet done
 
-- **Re-verify on hardware.** The phase-2 APK has not been run on a device. What to check: that
-  rotation actually re-lays-out in both directions on both a phone and a tablet, that back exits
-  cleanly (no black frame, no zombie activity), and that a non-Latin locale really prints a
-  localized date — `logcat -s gluqlo:I` logs the formatted string, and logs why it fell back if
-  it did.
-- Screen sleep, heat after ten minutes, and battery drain are still unmeasured. The redraw loop
-  runs every 100 ms forever; nothing pauses it when the activity is backgrounded beyond SDL's own
-  suspend, and there is no doze handling.
+- **Screen sleep, heat and battery are still unmeasured.** The redraw loop runs every 100 ms forever
+  (`AMBIENT_FRAME_INTERVAL` in `src/gluqlo.c`); nothing pauses it when the activity is backgrounded
+  beyond SDL's own suspend, and there is no doze handling. `SDL_DisableScreenSaver()` is called but
+  its effect was never timed. The phase-2 devices run covered behaviour, not endurance.
+- **No long-run device soak.** Both device runs were short. Ten-plus minutes of the 100 ms loop on a
+  phone is the measurement that would tell whether the port is fit to be left on as a wall clock.
 - `Paint.hasGlyph()` is skipped below API 23, so a very old device can in principle draw tofu for
   a script the bundled face lacks. Unlikely to matter in practice; worth knowing.
 - An Android job is not in `.github/workflows/release.yml`. Every Android APK is built in the
