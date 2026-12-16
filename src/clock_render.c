@@ -1389,12 +1389,14 @@ static const char *resolve_date_font_path(void) {
     snprintf(local_asset_date_font, sizeof(local_asset_date_font),
              "%sassets/ChakraPetch-Bold.ttf", base_path);
   }
+  // Prefer the Chakra Petch shipped beside the binary or in assets/, so the build
+  // uses the bundled font. The installed copy (DATE_FONT_PATH) is the last resort.
   const char *bundled_fonts[] = {
-      DATE_FONT_PATH,
-      local_date_font[0] ? local_date_font : NULL,
       local_asset_date_font[0] ? local_asset_date_font : NULL,
-      "./ChakraPetch-Bold.ttf",
+      local_date_font[0] ? local_date_font : NULL,
       "./assets/ChakraPetch-Bold.ttf",
+      "./ChakraPetch-Bold.ttf",
+      DATE_FONT_PATH,
   };
   for (size_t i = 0; i < sizeof(bundled_fonts) / sizeof(bundled_fonts[0]); i++) {
     if (is_readable_file(bundled_fonts[i]) && font_supports_date_text(bundled_fonts[i])) {
