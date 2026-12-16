@@ -19,7 +19,7 @@ Run from anywhere:
 | linux-x86_64               | `build_linux.sh` or CI  | Local build uses this machine's glibc   |
 | steamdeck-x86_64           | CI only                 | CI builds on Ubuntu 22.04 (older glibc) |
 | windows-x86_64             | CI only                 | MSYS2 UCRT64 toolchain                  |
-| macos-x86_64, macos-arm64  | CI only                 | Needs macOS and Homebrew                |
+| macos-arm64                | CI only                 | Needs macOS and Homebrew                |
 
 ## Dependencies
 
@@ -30,8 +30,8 @@ not exactly, the CI build. Install the rest with the list in
 
 ## Caveats
 
-- Pushing to `l-space` runs the CI workflow, which rebuilds all five packages and
-  commits them to `downloads/l-space/`. A local build and a CI build will
+- The CI workflow (`.github/workflows/release.yml`, started by hand) builds the four packages and
+  commits them to `downloads/<ref>/` on `l-space`. A local build and a CI build will
   therefore both end up in `downloads/`.
 - Only the Linux package can be rebuilt here. The Windows and macOS archives in
   `downloads/l-space/` are the last CI builds and are not affected by these scripts.

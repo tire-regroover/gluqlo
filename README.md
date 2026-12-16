@@ -114,7 +114,7 @@ original three-by-three Gosper gun bank (`life:21`).
 Prebuilt packages are listed below and kept in the repository:
 
 - Windows: portable `.zip` for 64-bit Windows
-- macOS: `.tar.gz` for Apple Silicon and Intel Macs
+- macOS: `.tar.gz` for Apple Silicon Macs (Intel Macs are no longer built)
 - Linux: `.tar.gz` for glibc-based distributions
 - Steam Deck: x86_64 `.tar.gz`, built against the Ubuntu 22.04 glibc baseline
 

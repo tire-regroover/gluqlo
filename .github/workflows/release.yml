@@ -127,7 +127,10 @@ jobs:
           name: gluqlo-windows-x86_64
           path: gluqlo-windows-x86_64.zip
 
-  # macOS runs last and never blocks the release. The Intel job waits for the arm64 job.
+  # macOS runs last and never blocks the release.
+  # The Intel (macos-x86_64) job was removed: Homebrew no longer supports
+  # macOS x86_64 (no bottles; gobject-introspection build fails), and GitHub
+  # drops macOS Intel runners in 2027.
   macos-arm64:
     needs: [linux, windows]
     if: always() && needs.linux.result == 'success' && needs.windows.result == 'success'
@@ -167,47 +170,8 @@ jobs:
           name: gluqlo-macos-arm64
           path: gluqlo-macos-arm64.tar.gz
 
-  macos-x86_64:
-    needs: [linux, windows, macos-arm64]
-    if: always() && needs.linux.result == 'success' && needs.windows.result == 'success'
-    continue-on-error: true
-    runs-on: macos-15-intel
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install build dependencies
-        run: |
-          brew install pkg-config cmake ninja fontconfig pango glib cairo freetype harfbuzz
-      - name: Build SDL dependencies
-        run: |
-          prefix="$(brew --prefix)"
-          git clone --depth 1 --branch release-3.4.22 https://github.com/libsdl-org/SDL.git "$RUNNER_TEMP/SDL"
-          cmake -S "$RUNNER_TEMP/SDL" -B "$RUNNER_TEMP/SDL-build" -G Ninja \
-            -DCMAKE_INSTALL_PREFIX="$prefix" -DSDL_SHARED=ON -DSDL_STATIC=OFF
-          cmake --build "$RUNNER_TEMP/SDL-build" --parallel
-          cmake --install "$RUNNER_TEMP/SDL-build"
-          git clone --depth 1 --branch release-3.2.2 https://github.com/libsdl-org/SDL_ttf.git "$RUNNER_TEMP/SDL_ttf"
-          cmake -S "$RUNNER_TEMP/SDL_ttf" -B "$RUNNER_TEMP/SDL_ttf-build" -G Ninja \
-            -DCMAKE_INSTALL_PREFIX="$prefix" -DCMAKE_PREFIX_PATH="$prefix" \
-            -DSDLTTF_VENDORED=OFF -DSDLTTF_STRICT=ON -DSDLTTF_PLUTOSVG=OFF
-          cmake --build "$RUNNER_TEMP/SDL_ttf-build" --parallel
-          cmake --install "$RUNNER_TEMP/SDL_ttf-build"
-      - name: Build
-        run: make clean && make
-      - name: Package
-        run: |
-          mkdir -p dist/gluqlo-macos-x86_64/assets
-          cp gluqlo dist/gluqlo-macos-x86_64/
-          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf assets/Audiowide-Regular.ttf \
-             assets/ChakraPetch-OFL.txt assets/Audiowide-OFL.txt dist/gluqlo-macos-x86_64/assets/
-          cp README.md LICENSE dist/gluqlo-macos-x86_64/
-          tar -C dist -czf gluqlo-macos-x86_64.tar.gz gluqlo-macos-x86_64
-      - uses: actions/upload-artifact@v4
-        with:
-          name: gluqlo-macos-x86_64
-          path: gluqlo-macos-x86_64.tar.gz
-
   release:
-    needs: [linux, windows, macos-arm64, macos-x86_64]
+    needs: [linux, windows, macos-arm64]
     runs-on: ubuntu-24.04
     # Runs even if a macOS job fails, as long as linux and windows succeeded.
     if: >-
@@ -229,8 +193,8 @@ jobs:
           cp artifacts/gluqlo-linux-x86_64.tar.gz "downloads/${GITHUB_REF_NAME}/"
           cp artifacts/gluqlo-steamdeck-x86_64.tar.gz "downloads/${GITHUB_REF_NAME}/"
           cp artifacts/gluqlo-windows-x86_64.zip "downloads/${GITHUB_REF_NAME}/"
-          # macOS archives are copied only if their job produced them.
-          for f in artifacts/gluqlo-macos-x86_64.tar.gz artifacts/gluqlo-macos-arm64.tar.gz; do
+          # The macOS archive is copied only if its job produced it.
+          for f in artifacts/gluqlo-macos-arm64.tar.gz; do
             if [ -f "$f" ]; then cp "$f" "downloads/${GITHUB_REF_NAME}/"; else echo "skipped missing $f"; fi
           done
       - name: Commit binaries to l-space
@@ -251,5 +215,4 @@ jobs:
             artifacts/**/gluqlo-linux-x86_64.tar.gz
             artifacts/**/gluqlo-steamdeck-x86_64.tar.gz
             artifacts/**/gluqlo-windows-x86_64.zip
-            artifacts/**/gluqlo-macos-x86_64.tar.gz
             artifacts/**/gluqlo-macos-arm64.tar.gz

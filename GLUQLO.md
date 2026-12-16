@@ -1462,16 +1462,19 @@ Check that a binary is fresh before judging a change. A stale binary once made a
 
 ### The release workflow
 
-`.github/workflows/release.yml` builds five packages, in two stages: Linux and Windows first, then the macOS jobs.
-The macOS jobs run last and cannot block a release.
+`.github/workflows/release.yml` builds four packages, in two stages: Linux and Windows first, then the macOS job.
+The macOS job runs last and cannot block a release.
 
 | Package | Runner | Status |
 | --- | --- | --- |
 | `linux-x86_64` | ubuntu-24.04 | Builds |
 | `steamdeck-x86_64` | ubuntu-22.04 | Builds (older glibc baseline) |
 | `windows-x86_64` | windows-latest, MSYS2 UCRT64 | Builds |
-| `macos-arm64` | macos-15 | Not confirmed: the runs so far were cancelled before finishing. Starts after Linux and Windows. |
-| `macos-x86_64` | macos-15-intel | Fails. Starts after `macos-arm64`. See [section 16](#16-known-issues-and-open-items). |
+| `macos-arm64` | macos-15 | Builds (v1.1.5). Starts after Linux and Windows. |
+
+The `macos-x86_64` (Intel) job was removed after v1.1.5: Homebrew no longer supports macOS Intel — it builds
+from source and fails on `gobject-introspection` — and GitHub drops the Intel runners in 2027.
+See [section 16](#16-known-issues-and-open-items).
 
 - **Triggers:** manual start only (`workflow_dispatch`). Pushes and tags do not start a build.
 - **Release job:** runs when Linux and Windows succeed, even if a macOS job fails. It copies the archives that exist
@@ -1510,6 +1513,10 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   so no existing kind number moves.
 - **Packaging.** The release workflow and `dev/build/build_linux.sh` copy Audiowide and both font licences into every
   package.
+- **Release workflow: Intel macOS dropped.** The `macos-x86_64` job was removed after v1.1.5. Homebrew no longer
+  supports macOS Intel (no bottles; the source build of `glib` fails on `gobject-introspection`), and GitHub drops
+  the Intel runners in 2027. The workflow now builds four packages, and `macos-arm64` is the only macOS job.
+  v1.1.5 shipped Linux x86_64, Steam Deck x86_64, Windows x86_64 and macOS arm64; the arm64 job passed.
 - **Non-Latin date fallback restored.** Routing on glyph coverage rather than `TTF_GetGlyphScript()`, which
   reported Latin and CJK alike and sent every date down the SDL_ttf path, drawing blanks for Japanese, Tibetan and
   other scripts. Verified with `ja_JP.UTF-8` and `bo_CN.UTF-8`.
@@ -1606,12 +1613,12 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   drawing code rather than from source comments. New events should carry a comment above their function instead,
   so the generator can read it.
 - The fleet battle, world jump and alien weather entries were written from the code, not watched in motion.
-- The macOS Intel build fails. Homebrew has no prebuilt bottles for this configuration, so it builds `glib` and its
-  dependencies from source, and the build stops with `RuntimeError: ... gobject-introspection not present or broken`.
-  Options are a fix for that dependency, or MacPorts, which Homebrew's message suggests.
-- The macOS arm64 build has not been confirmed. Its runs so far were cancelled, not finished.
-- The macOS jobs run only when the release workflow is started by hand. Until one of them builds, the release has no
-  macOS package.
+- The macOS Intel (x86_64) build was dropped after v1.1.5. Homebrew no longer supports macOS Intel: it has no
+  bottles for the configuration, builds `glib` from source, and fails with
+  `RuntimeError: ... gobject-introspection not present or broken`. GitHub drops the Intel runners in 2027.
+  An Intel package would need MacPorts, which Homebrew's message suggests.
+- The macOS arm64 build passed on v1.1.5 (2026-12-16).
+- The macOS job runs only when the release workflow is started by hand.
 - Everything has been checked on a virtual display (Xvfb) and offscreen only, not on a real screen.
 - Rule-kind starts: only 11 of the 30 rule kinds (0, 1, 3, 6, 10, 13, 14, 15, 17, 30, 31) got a curated start that
   survives under its rule. Kinds 86–96 are tiled copies of those 11. The other 19 still start from random soup. Each curated start is stretched to fill the whole grid, so
