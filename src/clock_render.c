@@ -22,6 +22,9 @@
 #ifndef FONT
 #define FONT "gluqlo.ttf"
 #endif
+#ifndef DATE_FONT_PRIMARY_PATH
+#define DATE_FONT_PRIMARY_PATH "/usr/share/gluqlo/Audiowide-Regular.ttf"
+#endif
 #ifndef DATE_FONT_PATH
 #define DATE_FONT_PATH "ChakraPetch-Bold.ttf"
 #endif
@@ -1207,16 +1210,24 @@ static const char *resolve_date_font_path(void) {
   const char *base_path = SDL_GetBasePath();
   char local_date_font[1024] = "";
   char local_asset_date_font[1024] = "";
+  char local_petch[1024] = "";
+  char local_asset_petch[1024] = "";
   if (base_path) {
-    snprintf(local_date_font, sizeof(local_date_font), "%sChakraPetch-Bold.ttf", base_path);
+    snprintf(local_date_font, sizeof(local_date_font), "%sAudiowide-Regular.ttf", base_path);
     snprintf(local_asset_date_font, sizeof(local_asset_date_font),
-             "%sassets/ChakraPetch-Bold.ttf", base_path);
+             "%sassets/Audiowide-Regular.ttf", base_path);
+    snprintf(local_petch, sizeof(local_petch), "%sChakraPetch-Bold.ttf", base_path);
+    snprintf(local_asset_petch, sizeof(local_asset_petch), "%sassets/ChakraPetch-Bold.ttf", base_path);
   }
-  // Bundled Chakra Petch first, so the app uses it whenever it is present. The installed
-  // copy (DATE_FONT_PATH) is only a last resort.
+  // Audiowide is the date font. Chakra Petch is the fallback if Audiowide cannot be found.
   const char *bundled_fonts[] = {
       local_asset_date_font[0] ? local_asset_date_font : NULL,
       local_date_font[0] ? local_date_font : NULL,
+      "./assets/Audiowide-Regular.ttf",
+      "./Audiowide-Regular.ttf",
+      DATE_FONT_PRIMARY_PATH,
+      local_asset_petch[0] ? local_asset_petch : NULL,
+      local_petch[0] ? local_petch : NULL,
       "./assets/ChakraPetch-Bold.ttf",
       "./ChakraPetch-Bold.ttf",
       DATE_FONT_PATH,

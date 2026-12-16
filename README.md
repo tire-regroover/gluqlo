@@ -77,7 +77,7 @@ Options: `-root` (fullscreen), `-noflip`, `-ampm`, `-leadingzero`, `-w`, `-h`, `
 Run `gluqlo -help` for the full list.
 
 The date follows your system's `LC_TIME` locale. Text is converted to UTF-8 and drawn with PangoCairo and
-Fontconfig fallback, so most scripts render. Chakra Petch Bold is the primary face, and regional fonts fill in
+Fontconfig fallback, so most scripts render. Audiowide is the primary date face, and regional fonts fill in
 missing scripts. Install the Noto core and CJK font packages for broad coverage.
 
 - With a `C` or `POSIX` locale, the date uses the long English weekday-and-month format.
@@ -120,8 +120,9 @@ The current release is v1.1.1: see the [release page](https://github.com/tire-re
 ## Credits and licence
 
 - Gluqlo © 2014 Alexander Kovalenko; noflipqlo © 2010–2012 Jacek Kuźniarski.
-- Chakra Petch is by The Chakra Petch Project Authors and is licensed under the SIL Open Font License 1.1;
-  see [assets/ChakraPetch-OFL.txt](./assets/ChakraPetch-OFL.txt).
+- Audiowide is by Brian J. Bonislawsky and is licensed under the SIL Open Font License 1.1;
+  see [assets/Audiowide-OFL.txt](./assets/Audiowide-OFL.txt). Chakra Petch is by The Chakra Petch Project
+  Authors and is licensed under the same licence; see [assets/ChakraPetch-OFL.txt](./assets/ChakraPetch-OFL.txt).
 - L-Space © 2026 tire-regroover, developed with AI assistance (GitHub Copilot: Claude, Gemini, GPT, DeepSeek,
   Qwen and Brave). Directed and reviewed by tire-regroover.
 

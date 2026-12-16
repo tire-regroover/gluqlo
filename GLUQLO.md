@@ -1370,7 +1370,7 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
   alpha-weighted centre of mass, average sidebearings and a 64-bin vertical edge profile. Single digits are
   optically centred, and pairs are kerned against `"00"`.
 - **Date** (`render_date_surface_with_spacing()`, `resolve_date_font_path()`): uses the system `LC_TIME` locale for
-  weekday and month names where supported. The bundled Chakra Petch Bold is the primary face for Latin text, with
+  weekday and month names where supported. The bundled Audiowide is the primary face for Latin text, with
   PangoCairo and Fontconfig fallback for other scripts. If the locale cannot be rendered, the clock shows
   `YYYY · MM · DD`. `GLUQLO_DATE_FONT` overrides the font.
 - Previews are in `dev/captures/`: `date_font_choices.png`, `date_font_more_options.png`,

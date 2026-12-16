@@ -2,10 +2,12 @@ CXX?=g++
 FONTDIR=$(DESTDIR)/usr/share/gluqlo
 DATE_FONT_PATH=/usr/share/gluqlo/ChakraPetch-Bold.ttf
 DATE_FONT_INSTALL_PATH=$(FONTDIR)/ChakraPetch-Bold.ttf
+DATE_FONT_PRIMARY_PATH=/usr/share/gluqlo/Audiowide-Regular.ttf
+DATE_FONT_PRIMARY_INSTALL_PATH=$(FONTDIR)/Audiowide-Regular.ttf
 # Source files use C++ features (bool, mixed declarations), so compile with -x c++.
 CXXFLAGS?=-O2
 CXXFLAGS+=-Wall -MMD -MP $(shell pkg-config --cflags sdl3 sdl3-ttf fontconfig pangocairo) \
-	-DFONT='"$(FONTDIR)/gluqlo.ttf"' -DDATE_FONT_PATH='"$(DATE_FONT_PATH)"'
+	-DFONT='"$(FONTDIR)/gluqlo.ttf"' -DDATE_FONT_PATH='"$(DATE_FONT_PATH)"' -DDATE_FONT_PRIMARY_PATH='"$(DATE_FONT_PRIMARY_PATH)"'
 LDFLAGS=$(shell pkg-config --libs sdl3 sdl3-ttf fontconfig pangocairo) -lm
 
 SRCS=src/gluqlo.c src/gfx_primitives.c src/scene_core.c src/ships_battles.c \
@@ -30,6 +32,8 @@ install:
 	install -o root -m 0644 -D assets/gluqlo.ttf $(FONTDIR)/gluqlo.ttf
 	install -o root -m 0644 -D assets/ChakraPetch-Bold.ttf $(DATE_FONT_INSTALL_PATH)
 	install -o root -m 0644 -D assets/ChakraPetch-OFL.txt $(FONTDIR)/ChakraPetch-OFL.txt
+	install -o root -m 0644 -D assets/Audiowide-Regular.ttf $(DATE_FONT_PRIMARY_INSTALL_PATH)
+	install -o root -m 0644 -D assets/Audiowide-OFL.txt $(FONTDIR)/Audiowide-OFL.txt
 	install -o root -m 0644 -D assets/gluqlo.png $(DESTDIR)/usr/share/pixmaps/gluqlo.png
 	install -o root -m 0644 -D assets/gluqlo.xml $(DESTDIR)/usr/share/xscreensaver/config/gluqlo.xml
 	install -o root -m 0644 -D assets/gluqlo.desktop $(DESTDIR)/usr/share/applications/screensavers/gluqlo.desktop
@@ -37,7 +41,7 @@ install:
 uninstall:
 	rm -f $(DESTDIR)/usr/share/xscreensaver/config/gluqlo.xml $(DESTDIR)/usr/share/applications/screensavers/gluqlo.desktop \
 		$(DESTDIR)/usr/libexec/xscreensaver/gluqlo $(FONTDIR)/gluqlo.ttf $(DATE_FONT_INSTALL_PATH) \
-		$(FONTDIR)/ChakraPetch-OFL.txt $(DESTDIR)/usr/share/pixmaps/gluqlo.png
+		$(FONTDIR)/ChakraPetch-OFL.txt $(DATE_FONT_PRIMARY_INSTALL_PATH) $(FONTDIR)/Audiowide-OFL.txt $(DESTDIR)/usr/share/pixmaps/gluqlo.png
 
 clean:
 	rm -f gluqlo $(OBJS) $(DEPS)
