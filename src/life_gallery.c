@@ -287,9 +287,11 @@ static void life_color(double hue, Uint8 *red, Uint8 *green, Uint8 *blue) {
 
 void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                          Uint32 seed) {
-  enum { MAX_SIDE = 144, MAX_CELLS = MAX_SIDE * MAX_SIDE, GENERATION_MS = 170 };
+  enum { MAX_SIDE = 256, MAX_CELLS = MAX_SIDE * MAX_SIDE, RULE_GENERATION_MS = 280, TRAIL_STEP = 90 };
   // Preserve generations between paint frames; catch up in fixed time steps.
   static Uint8 boards[2][MAX_CELLS];
+  // Brightness of a cell that has just died, counting down to zero (rule kinds only).
+  static Uint8 trails[MAX_CELLS];
   static int cached_kind = -1, cached_cols = 0, cached_rows = 0, cached_board = 0;
   static Uint32 cached_seed = 0, cached_generation = 0;
   if (kind < 0 || kind >= LIFE_GALLERY_KIND_COUNT || surface->w <= 0 || surface->h <= 0) return;
@@ -306,8 +308,10 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
   } else if (kind >= LIFE_LIB_FIRST) {
     life_seed = &LIFE_LIB_SEEDS[kind - LIFE_LIB_FIRST];
   }
-  int cell_size = scale / 96;
-  if (cell_size < 4) cell_size = 4;
+  // Rule kinds use finer cells than seeds, which are drawn large.
+  int cell_size = scale / (life_seed ? 96 : 160);
+  int min_cell = life_seed ? 4 : 3;
+  if (cell_size < min_cell) cell_size = min_cell;
   if (life_seed) {
     // Seeds are drawn large: the pattern spans about a third of the screen height, capped so
     // the grid stays within MAX_SIDE cells.
@@ -341,6 +345,7 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     cached_board = 0;
     Uint8 *board = boards[cached_board];
     memset(board, 0, (size_t)columns * rows);
+    memset(trails, 0, (size_t)columns * rows);
     if (life_seed) {
       life_seed_rle(board, columns, rows, (columns - life_seed->width) / 2,
                     (rows - life_seed->height) / 2, life_seed->rle);
@@ -366,7 +371,7 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     }
   }
 
-  int generation_ms = life_seed ? life_seed->generation_ms : GENERATION_MS;
+  int generation_ms = life_seed ? life_seed->generation_ms : RULE_GENERATION_MS;
   Uint32 target_generation = phase / generation_ms;
   while (cached_generation < target_generation) {
     int next_board = 1 - cached_board;
@@ -394,7 +399,18 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
         bool survives = alive && (rule.survive & (1u << neighbors));
         bool born = !alive && (rule.birth & (1u << neighbors));
         Uint8 age = current[y * columns + x];
-        next[y * columns + x] = survives ? (age == 255 ? age : age + 1) : born ? 1 : 0;
+        Uint8 next_age = survives ? (age == 255 ? age : age + 1) : born ? 1 : 0;
+        next[y * columns + x] = next_age;
+        Uint8 *trail = &trails[y * columns + x];
+        if (next_age) {
+          *trail = 0;
+        } else if (alive) {
+          *trail = 255;  // just died: start the fade-out
+        } else if (*trail > TRAIL_STEP) {
+          *trail -= TRAIL_STEP;
+        } else {
+          *trail = 0;
+        }
       }
     }
     cached_board = next_board;
@@ -405,11 +421,26 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
           (Uint8)(32.0 * fade));
   int cell_w = (surface->w + columns - 1) / columns;
   int cell_h = (surface->h + rows - 1) / rows;
+  // Rule kinds leave a one-pixel gap between cells so the grid reads as cells. Seeds stay solid.
+  int gap = (!life_seed && cell_w >= 4 && cell_h >= 4) ? 1 : 0;
   const Uint8 *board = boards[cached_board];
   for (int y = 0; y < rows; y++) {
     for (int x = 0; x < columns; x++) {
       Uint8 age = board[y * columns + x];
-      if (!age) continue;
+      Uint8 trail = trails[y * columns + x];
+      if (!age && (life_seed || !trail)) continue;
+      int left = x * cell_w, top = y * cell_h;
+      int right = left + cell_w - 1 - gap, bottom = top + cell_h - 1 - gap;
+      if (right >= surface->w) right = surface->w - 1;
+      if (bottom >= surface->h) bottom = surface->h - 1;
+      if (!age) {
+        // A cell that has just died fades out over a few generations instead of vanishing.
+        Uint8 red, green, blue;
+        life_color(kind * 0.071 + phase / 36000.0, &red, &green, &blue);
+        boxRGBA(surface, left, top, right, bottom, red, green, blue,
+                (Uint8)(trail * 0.6 * fade));
+        continue;
+      }
       // Seeds stay in a narrow gold-to-red band that shifts gently with age and time.
       // Seeds each get their own hue: the golden-ratio step spreads neighbouring kinds apart on the
       // colour wheel, with the same slow drift as before.
@@ -417,10 +448,6 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
                              : kind * 0.071 + age * 0.009 + phase / 36000.0;
       Uint8 red, green, blue;
       life_color(hue, &red, &green, &blue);
-      int left = x * cell_w, top = y * cell_h;
-      int right = left + cell_w - 1, bottom = top + cell_h - 1;
-      if (right >= surface->w) right = surface->w - 1;
-      if (bottom >= surface->h) bottom = surface->h - 1;
       Uint8 alpha = (Uint8)((122.0 + fmin(age, 110) * 1.15) * fade);
       if (life_seed) {
         // Seeds are lifted toward white and drawn opaque so the patterns stand out.

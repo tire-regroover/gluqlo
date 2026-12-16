@@ -366,7 +366,7 @@ _Life: 86 kinds (0–85)._
 
 *Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 5](#5-demoscene) · [section 13](#13-development)
 
-Life kinds are numbered in seven bands. Kinds 0–19 are rule variations: a seeded grid evolves every 170 ms under a
+Life kinds are numbered in seven bands. Kinds 0–19 are rule variations: a seeded grid evolves every 280 ms under a
 Birth/Survive rule. Kinds 20–26 are seed patterns that run under Conway's rules with their own generation
 interval. Kinds 27–36 are further rule variations, appended so earlier kind numbers stay stable. Kinds 37–38 are famous seeds, kinds 39–44 are seeds of the B2/S (Seeds) rule, kinds 45–60 are famous patterns from other rules, and kinds 61–85 are famous Conway-rule patterns from the `all.zip` collection, all under B3/S23.
 
@@ -1532,6 +1532,9 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - The bodies of the moved `sky_event_NN()`, `render_world_jump()` and `render_long_scene()` keep the extra
   indentation they had when they were branches of one large function.
 - Performance: every 100 ms frame redraws all dynamic layers with SDL_gfx. `GLUQLO_PROFILE=1` logs slow frames.
+  Life rule kinds now use finer cells and a grid of up to 256 cells a side, so they draw many more boxes per frame.
+  The Xvfb run of kinds 0–36 logged frames of 50–61 ms, with the backdrop itself at 9–12 ms. No before-and-after
+  comparison has been made, and the figures were not measured on real hardware.
 - `long_scene` can still run alongside rare sky events and battles, because they are in different groups.
 - The stair walker's real run rate is unmeasured. No estimate yet accounts for blocking by higher-priority effects.
 - Rare-sky kinds 23-42 have their descriptions in `dev/tools/gen_catalogue.py` (`OVERRIDES`), written from the
