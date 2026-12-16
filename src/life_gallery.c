@@ -99,6 +99,10 @@ static const LifeStart LIFE_RULE_STARTS[] = {
 };
 /* LIFE_RULE_STARTS:END */
 
+/* Tiled copies of curated rule kinds, appended after kind 85. Entry i is kind LIFE_TILED_FIRST + i; it
+   runs the rule and curated start of the source kind, tiled across the grid instead of stretched. */
+static const int LIFE_TILED_SOURCES[LIFE_TILED_KIND_COUNT] = {0, 1, 3, 6, 10, 13, 14, 15, 17, 30, 31};
+
 static const LifeStart *life_rule_start(int kind) {
   for (const LifeStart *s = LIFE_RULE_STARTS; s->kind >= 0; s++) {
     if (s->kind == kind) return s;
@@ -328,6 +332,8 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
   static int cached_kind = -1, cached_cols = 0, cached_rows = 0, cached_board = 0;
   static Uint32 cached_seed = 0, cached_generation = 0;
   if (kind < 0 || kind >= LIFE_GALLERY_KIND_COUNT || surface->w <= 0 || surface->h <= 0) return;
+  const bool tiled = kind >= LIFE_TILED_FIRST;
+  const int base = tiled ? LIFE_TILED_SOURCES[kind - LIFE_TILED_FIRST] : kind;
 
   const LifeSeed *life_seed = NULL;
   if (kind >= LIFE_RULE_KIND_COUNT && kind < LIFE_EXTRA_FIRST) {
@@ -338,7 +344,7 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     life_seed = &LIFE_B2S_SEEDS[kind - LIFE_B2S_FIRST];
   } else if (kind >= LIFE_MIRROR_FIRST && kind < LIFE_LIB_FIRST) {
     life_seed = &LIFE_MIRROR_SEEDS[kind - LIFE_MIRROR_FIRST];
-  } else if (kind >= LIFE_LIB_FIRST) {
+  } else if (kind >= LIFE_LIB_FIRST && !tiled) {
     life_seed = &LIFE_LIB_SEEDS[kind - LIFE_LIB_FIRST];
   }
   // Rule kinds use finer cells than seeds, which are drawn large.
@@ -379,10 +385,19 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     Uint8 *board = boards[cached_board];
     memset(board, 0, (size_t)columns * rows);
     memset(trails, 0, (size_t)columns * rows);
-    const LifeStart *start = life_seed ? NULL : life_rule_start(kind);
+    const LifeStart *start = life_seed ? NULL : life_rule_start(base);
     if (life_seed) {
       life_seed_rle(board, columns, rows, (columns - life_seed->width) / 2,
                     (rows - life_seed->height) / 2, life_seed->rle);
+    } else if (start && tiled) {
+      // Tile copies of the pattern across the grid, with a gap between copies.
+      enum { TILE_GAP = 4 };
+      int step_x = start->width + TILE_GAP, step_y = start->height + TILE_GAP;
+      for (int ty = 0; ty < rows; ty += step_y) {
+        for (int tx = 0; tx < columns; tx += step_x) {
+          life_seed_rle(board, columns, rows, tx, ty, start->rle);
+        }
+      }
     } else if (start && start->width <= 64 && start->height <= 64) {
       // Stretch the pattern to fill the whole grid. Decode it once into a small buffer, then
       // sample that buffer for every cell, so the start covers the screen edge to edge.
@@ -427,7 +442,7 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     const LifeRule rule = life_seed ? (kind >= LIFE_LIB_FIRST ? LIFE_LIB_RULES[kind - LIFE_LIB_FIRST]
                                        : kind >= LIFE_MIRROR_FIRST ? LIFE_MIRROR_RULES[kind - LIFE_MIRROR_FIRST]
                                        : kind >= LIFE_B2S_FIRST ? B2S_LIFE_RULE : CONWAY_LIFE_RULE)
-                                    : life_rule_for(kind);
+                                    : life_rule_for(base);
     for (int y = 0; y < rows; y++) {
       int above = y == 0 ? rows - 1 : y - 1;
       int below = y + 1 == rows ? 0 : y + 1;

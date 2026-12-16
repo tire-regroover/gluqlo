@@ -20,7 +20,7 @@ generated and always reflects the built program.
 4. [Effect catalogue and scheduling](#4-effect-catalogue-and-scheduling)
 <!-- COUNTS:START -->
 5. [Demoscene (56 kinds) and fractals (56 kinds)](#5-demoscene)
-6. [Conway's Game of Life (86 kinds)](#6-conways-game-of-life)
+6. [Conway's Game of Life (97 kinds)](#6-conways-game-of-life)
 <!-- COUNTS:END -->
 7. [Hill events and the stair walker](#7-hill-events-and-the-stair-walker)
 8. [Rare sky events](#8-rare-sky-events)
@@ -191,7 +191,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `atmosphere` | 4 |
 | `demoscene` | 56 |
 | `fractal` | 56 |
-| `life` | 86 |
+| `life` | 97 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
@@ -359,14 +359,14 @@ Escape-time fractals drawn as a block grid with palette cycling. The fractal eff
 
 ## 6. Conway's Game of Life
 <!-- SEC6:START -->
-_Life: 86 kinds (0–85)._
+_Life: 97 kinds (0–96)._
 <!-- SEC6:END -->
 
 [Back to contents](#contents)
 
 *Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 5](#5-demoscene) · [section 13](#13-development)
 
-Life kinds are numbered in seven bands. Kinds 0–19 are rule variations: a seeded grid evolves every 280 ms under a
+Life kinds are numbered in eight bands. Kinds 0–19 are rule variations: a seeded grid evolves every 280 ms under a
 Birth/Survive rule. Eleven of them start from a curated pattern, chosen by `dev/tools/life_rule_starts.py` because it
 stays alive under that rule on a torus; the rest start from random soup, with a glider added. The table is in
 `src/life_gallery.c` (`LIFE_RULE_STARTS`). Kinds 20–26 are seed patterns that run under Conway's rules with their own generation
@@ -545,6 +545,26 @@ under B3/S23 for 240 generations. Duplicate `.cells` files and patterns that gro
 | 83 | Merzenich's p31 | B3/S23 | 38 × 24 | Period 217 pattern built on Merzenich's p31. |
 | 84 | Herschel pair climber | B3/S23 | 61 × 58 | A reaction in which Herschels climb parallel chains of blocks. Not periodic within 240 generations. |
 | 85 | Kills a beehive | B3/S23 | 23 × 16 | A 37P4H1V0 that destroys a beehive. Not periodic within 240 generations. |
+
+### Tiled copies of curated rule kinds (kinds 86–96)
+
+Eleven rule kinds with a curated start also appear as tiled copies, appended after kind 85 so no existing kind number
+changes. A tiled copy runs the same rule and the same start as its source kind. The start is copied across the grid
+with a gap between copies, where the source kind stretches one copy to fill the screen.
+
+| Kind | Source kind | Layout |
+| ---: | ---: | --- |
+| 86 | 0 | Tiled |
+| 87 | 1 | Tiled |
+| 88 | 3 | Tiled |
+| 89 | 6 | Tiled |
+| 90 | 10 | Tiled |
+| 91 | 13 | Tiled |
+| 92 | 14 | Tiled |
+| 93 | 15 | Tiled |
+| 94 | 17 | Tiled |
+| 95 | 30 | Tiled |
+| 96 | 31 | Tiled |
 
 ---
 
@@ -1550,12 +1570,12 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - The macOS jobs run only when the release workflow is started by hand. Until one of them builds, the release has no
   macOS package.
 - Everything has been checked on a virtual display (Xvfb) and offscreen only, not on a real screen.
-- Rule-kind starts: only 11 of the 30 rule kinds (0, 1, 3, 6, 10, 12–15, 17, 30) got a curated start that survives
-  under its rule. The other 19 still start from random soup. Each curated start is stretched to fill the whole grid, so
+- Rule-kind starts: only 11 of the 30 rule kinds (0, 1, 3, 6, 10, 13, 14, 15, 17, 30, 31) got a curated start that
+  survives under its rule. Kinds 86–96 are tiled copies of those 11. The other 19 still start from random soup. Each curated start is stretched to fill the whole grid, so
   it covers the screen edge to edge. The stretch changes the pattern's scale, so the rule no longer runs on the exact
   cells that were checked on the 96-cell torus, and its long-run behaviour is not verified. The stretched starts were
   checked on the virtual display only.
-- Life (kinds 0–85) and fractal (kinds 0–55) were each run through the real binary on the virtual display, one kind
+- Life (kinds 0–96) and fractal (kinds 0–55) were each run through the real binary on the virtual display, one kind
   at a time with a frame captured. All 86 Life kinds and all 56 fractal kinds passed with no crash, rejection or
   sanitizer error. This is a check that they run and draw, not a judgement of how each one looks. Kinds 49 and 53 are
   still known to be sparse.
