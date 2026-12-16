@@ -384,8 +384,14 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
       life_seed_rle(board, columns, rows, (columns - life_seed->width) / 2,
                     (rows - life_seed->height) / 2, life_seed->rle);
     } else if (start) {
-      life_seed_rle(board, columns, rows, (columns - start->width) / 2,
-                    (rows - start->height) / 2, start->rle);
+      // Tile the pattern over the whole grid, so the start fills the screen edge to edge.
+      enum { TILE_GAP = 4 };
+      int step_x = start->width + TILE_GAP, step_y = start->height + TILE_GAP;
+      for (int ty = 0; ty < rows; ty += step_y) {
+        for (int tx = 0; tx < columns; tx += step_x) {
+          life_seed_rle(board, columns, rows, tx, ty, start->rle);
+        }
+      }
     } else {
       int density = 110 + (kind * 47) % 190;
       for (int y = 0; y < rows; y++) {

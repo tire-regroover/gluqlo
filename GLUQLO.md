@@ -1551,9 +1551,9 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   macOS package.
 - Everything has been checked on a virtual display (Xvfb) and offscreen only, not on a real screen.
 - Rule-kind starts: only 11 of the 30 rule kinds (0, 1, 3, 6, 10, 12–15, 17, 30) got a curated start that survives
-  under its rule. The other 19 still start from random soup. The curated starts are checked on a 96-cell torus, not the
-  real grid, and on the virtual display they look sparse and mostly hidden behind the clock. Their visible effect is
-  small so far.
+  under its rule. The other 19 still start from random soup. Each curated start is tiled across the whole grid, so it
+  fills the screen edge to edge. The tiled starts were checked on the virtual display only, and the test on a 96-cell
+  torus used a single copy, not the tiled layout, so the long-run behaviour of the tiles is not verified.
 - Life (kinds 0–85) and fractal (kinds 0–55) were each run through the real binary on the virtual display, one kind
   at a time with a frame captured. All 86 Life kinds and all 56 fractal kinds passed with no crash, rejection or
   sanitizer error. This is a check that they run and draw, not a judgement of how each one looks. Kinds 49 and 53 are
