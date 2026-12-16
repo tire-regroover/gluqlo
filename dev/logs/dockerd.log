@@ -1,0 +1,21 @@
+time="2026-12-15T22:57:41.350444551Z" level=info msg="Starting up"
+time="2026-12-15T22:57:41.352948389Z" level=info msg="OTEL tracing is not configured, using no-op tracer provider"
+time="2026-12-15T22:57:41.353544893Z" level=info msg="CDI directory does not exist, skipping" dir=/etc/cdi
+time="2026-12-15T22:57:41.353566634Z" level=info msg="CDI directory does not exist, skipping" dir=/var/run/cdi
+time="2026-12-15T22:57:41.369315920Z" level=info msg="loaded extension" extension=org.mobyproject.namesgenerator.legacy.v1 origin=builtin providers="[org.mobyproject.extension.containernamegenerator.v0 org.mobyproject.extension.servicenamegenerator.v0]"
+time="2026-12-15T22:57:41.369390580Z" level=info msg="loaded extension" extension=org.mobyproject.storage.bbolt.v0 origin=builtin providers="[org.mobyproject.extension.storage.kv.v0]"
+time="2026-12-15T22:57:41.369403944Z" level=info msg="loaded extension" extension=org.mobyproject.daemon.config.v0 origin=builtin providers="[org.mobyproject.extension.daemon.config.v0]"
+time="2026-12-15T22:57:41.371884609Z" level=info msg="Creating a containerd client" address=/run/containerd/containerd.sock timeout=1m0s
+time="2026-12-15T22:57:41.377333277Z" level=warning msg="failed check for fsverity support" error="enable fsverity failed: operation not supported" path=/var/lib/docker/plugins/storage
+time="2026-12-15T22:57:41.393726043Z" level=info msg="Loading containers: start."
+time="2026-12-15T22:57:41.394690714Z" level=info msg="NRI is disabled"
+time="2026-12-15T22:57:41.394711162Z" level=info msg="Starting daemon with containerd snapshotter integration enabled"
+time="2026-12-15T22:57:41.401848724Z" level=info msg="Restoring containers: start."
+time="2026-12-15T22:57:41.506714724Z" level=info msg="Deleting nftables IPv4 rules" error="running nft: /dev/stdin:1:17-30: Error: Could not process rule: No such file or directory\ndelete table ip docker-bridges\n                ^^^^^^^^^^^^^^\n exit status 1"
+time="2026-12-15T22:57:41.516184820Z" level=info msg="Deleting nftables IPv6 rules" error="running nft: /dev/stdin:1:18-31: Error: Could not process rule: No such file or directory\ndelete table ip6 docker-bridges\n                 ^^^^^^^^^^^^^^\n exit status 1"
+time="2026-12-15T22:57:42.025250308Z" level=info msg="Loading containers: done."
+time="2026-12-15T22:57:42.047809223Z" level=info msg="Docker daemon" commit=0367cbeb49b9d98cb0b4f51e95f7b54b4803e76c containerd-snapshotter=true storage-driver=overlayfs version=29.9.2-2
+time="2026-12-15T22:57:42.048339022Z" level=info msg="Initializing buildkit"
+time="2026-12-15T22:57:42.701132703Z" level=info msg="Completed buildkit initialization"
+time="2026-12-15T22:57:42.709003043Z" level=info msg="Daemon has completed initialization"
+time="2026-12-15T22:57:42.709046504Z" level=info msg="API listen on /var/run/docker.sock"
