@@ -170,6 +170,24 @@
   {120,26,96,44,34}, {150,40,-70,48,38}. villager x uses road_cx+houses[0].x+.. (was +20).
 - Harness renders 640x480 = 2x the 320x200 buffer; crop at 2x logical coords to zoom a sprite.
 
+## Kind 2 instant pop-in / no overlaps / more scenery (2026-12-17)
+
+- "Pop in over the horizon" = the prop must appear FULLY FORMED in one frame, body straddling
+  the horizon, not grow out of it. Gate: hide while `feet - height < CINE_SKY_H`; clip at
+  CINE_SKY_H (not ground_y0) so canopies overlap the horizon + water band but never the sky.
+- Overlaps must be STRUCTURAL, not hash-random luck. Depth maps 1:1 to screen rows, so:
+  cottages same-side need depth spacing > height (used >=46); trees depth spacing > tree height
+  (used 40). Buildings in inner bands (gap 40-52 from road centre), trees in OUTER screen lanes
+  (x=6/26 left, mirrored right) so the two never collide. Draw trees first, cottages after.
+  (An earlier "clash skip" loop starved the verges of trees — fixed by separating lanes/bands.)
+- Door cottage depth must put its feet on the hero's row (feet = ground_y0 + scroll - d; with the
+  hold scroll=252 and hero_feet=ground_y0+96 -> d=156). Otherwise a cottage slid under the hero
+  and he + the villager stood ON A ROOF during dialogue. Track door_feet/door_x from the table.
+- Steady pace: scroll = time*9 (no slow lingering at the start), hold 252 for 28-60, then +9.
+- 15 cottages spread over the whole route + ~18 trees/verge. Narration rewritten to match the
+  on-screen scenery and the game's own opening line.
+- Reusable check: capture at each beat END (typewriter) and zoom the door area at 5x.
+
 ## Kind 1: Twilight Approach to Tambry (added 2026-12-17, commit adbed31)
 
 - User wanted the game's ACTUAL presentation, not an abstracted island: dual-resolution split
