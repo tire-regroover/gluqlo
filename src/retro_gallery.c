@@ -633,9 +633,8 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
  *            reads "Somewhere to the north, past the dark water, the goblins
  *            wait."
  *
- * Props appear the instant their whole silhouette fits on the ground, already
- * straddling the horizon, and dissolve in over their first rows of travel
- * rather than flashing on. Buildings clip at the top of the water band
+ * Props appear the instant their whole silhouette fits on the ground, fully
+ * formed right on the horizon. Buildings clip at the top of the water band
  * (CINE_POP_Y) so they appear high on the horizon; trees clip a few rows lower
  * (CINE_POP_Y_T) so their crowns clear the water. Nothing intrudes into the
  * sky, and props are not culled
@@ -655,8 +654,8 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
  * horizon is softened by a dithered haze band and a pale shore strip.
  *
  * The bottom bar is laid out like the reference screens: a parchment text panel,
- * a green ACTION header over two large buttons and a strip of small icon
- * buttons, and a stone compass rose. The compass needle is live: it turns with the
+ * a two-column grid of blue and green verb buttons, and a stone compass rose.
+ * The compass needle is live: it turns with the
  * heading the hero faces (north along the road, east at the door, sweeping back
  * as he leaves). Text lives only in the parchment panel, drawn from a hardcoded
  * 5x7 bitmap font. Lighting is a palette swap, not per-pixel interpolation.
@@ -664,11 +663,11 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
 
 // The 320x200 logical screen, plus the bottom text bar and the top sky band in
 // logical pixels. The bar is tall enough to hold the parchment panel, the
-// action-button panel and the stone compass rose, like the reference
+// action-button grid and the stone compass rose, like the reference
 // screens. CINE_POP_Y is the line buildings pop in at and clip against, and
 // CINE_POP_Y_T the line trees use: both sit at the top of the water band, just
-// below the sky, so props appear high on the horizon without their tops (or
-// their dissolve scatter) intruding into the sky. Trees pop a few rows lower so
+// below the sky, so props appear fully formed high on the horizon without their
+// tops intruding into the sky. Trees pop a few rows lower so
 // their crowns clear the water. One enum so the derived play-area height can
 // subtract from these.
 enum {
@@ -738,17 +737,8 @@ static Uint32 cine_framebuffer[CINE_W * CINE_H];
 // their tops never intrude into the sky. 0 means no clip.
 static int cine_clip_y0 = 0;
 
-// A dissolve level for the prop currently being drawn: 1.0 is solid, lower
-// values punch out a hash-scatter of pixels so a prop fades in over its first
-// few rows of travel instead of flashing on at full strength.
-static float cine_alpha = 1.0f;
-
 static inline void cine_put(int x, int y, int index) {
   if (x < 0 || x >= CINE_W || y < cine_clip_y0 || y >= CINE_H) return;
-  if (cine_alpha < 1.0f) {
-    unsigned int h = (unsigned int)(x * 73856093 + y * 19349663);
-    if ((int)((h >> 12) & 15) >= (int)(cine_alpha * 16.0f)) return;
-  }
   cine_framebuffer[y * CINE_W + x] = cine_palette[index];
 }
 
@@ -1459,62 +1449,35 @@ static void cine_draw_path(int cam_x, int cam_y) {
 }
 
 // The UI bar, laid out like the reference screens: a parchment text panel on
-// the left with a chunky dark border, an ACTION header over two large buttons
-// and a strip of small icon buttons in the middle, and a stone compass rose at
-// the right edge. `heading` is which way the hero faces (0 = north up the road,
+// the left with a chunky dark border, a two-column grid of blue and green
+// verb buttons in the middle, and a stone compass rose at the right edge. `heading` is which way the hero faces (0 = north up the road,
 // 90 = east at the door), and the compass needle turns to point the way he goes.
 static void cine_draw_text_bar(double beat_time, const char *message, double heading) {
   int y0 = CINE_H - CINE_BAR_H;
   // A solid stone frame behind the whole bar, so roadside props that have slid
   // down this far are hidden behind it instead of peeking through the gaps.
   cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_STONE_DARK);
-  // --- action panel, laid out like the reference ---------------------------
-  // A green "ACTION" header, two large buttons below it (the selected one lit
-  // gold with a satchel, the other grey with a pause pair), a strip of four
-  // small grey icon buttons (hand, pointing finger, music note, horn), and a
-  // blue status bar at the bottom with a coin and a number.
-  int px0 = 192, pw2 = 64;
-  cine_fill(px0, y0 + 1, pw2, 9, CP_MENU_GREEN);
-  cine_fill(px0, y0 + 1, pw2, 1, CP_WHITE);
-  for (int i = 0; i < 6; i++) cine_glyph(px0 + 6 + i * 9, y0 + 2, "ACTION"[i], CP_BLACK);
-  cine_fill(px0, y0 + 12, 31, 11, CP_BEE_GOLD);
-  cine_fill(px0, y0 + 12, 31, 1, CP_WHITE);
-  cine_fill(px0, y0 + 22, 31, 1, CP_BLACK);
-  cine_fill(px0 + 9, y0 + 15, 12, 6, CP_PATH);  // satchel
-  cine_fill(px0 + 9, y0 + 14, 12, 1, CP_PATH_DARK);
-  cine_fill(px0 + 13, y0 + 16, 4, 1, CP_PATH_DARK);
-  cine_fill(px0 + 33, y0 + 12, 31, 11, CP_STONE);
-  cine_fill(px0 + 33, y0 + 12, 31, 1, CP_WHITE);
-  cine_fill(px0 + 33, y0 + 22, 31, 1, CP_BLACK);
-  cine_fill(px0 + 45, y0 + 15, 3, 6, CP_WHITE);  // pause pair
-  cine_fill(px0 + 51, y0 + 15, 3, 6, CP_WHITE);
-  for (int i = 0; i < 4; i++) {
-    int bxx = px0 + i * 16;
-    cine_fill(bxx, y0 + 25, 15, 9, CP_STONE);
-    cine_fill(bxx, y0 + 25, 15, 1, CP_STONE_LIT);
-    cine_fill(bxx, y0 + 33, 15, 1, CP_STONE_DARK);
-    int ix = bxx + 5, iy = y0 + 27;
-    if (i == 0) {  // hand
-      cine_fill(ix, iy, 5, 4, CP_SKIN);
-      cine_put(ix, iy - 1, CP_SKIN);
-      cine_put(ix + 2, iy - 1, CP_SKIN);
-      cine_put(ix + 4, iy - 1, CP_SKIN);
-    } else if (i == 1) {  // pointing finger
-      cine_fill(ix, iy + 1, 5, 3, CP_SKIN);
-      cine_fill(ix + 5, iy + 1, 2, 2, CP_SKIN);
-    } else if (i == 2) {  // music note
-      cine_fill(ix + 3, iy - 1, 1, 5, CP_BLACK);
-      cine_fill(ix + 2, iy + 3, 3, 2, CP_BLACK);
-      cine_fill(ix + 3, iy - 1, 3, 1, CP_BLACK);
-    } else {  // horn
-      cine_fill(ix + 1, iy + 1, 2, 3, CP_BEE_GOLD);
-      cine_fill(ix + 3, iy + 1, 1, 2, CP_BEE_GOLD);
-      cine_fill(ix + 4, iy, 2, 4, CP_BEE_GOLD);
+  // --- action-button grid -------------------------------------------------
+  // Five rows of two, the upper pairs blue and the lower pairs green, exactly
+  // as the game arranges Objet/Magie, Parle/Achat, Jeu/Liste, Prend/Voir,
+  // Util/Donne. English labels for the same verbs.
+  static const char *labels[5][2] = {
+      {"Item", "Magic"}, {"Talk", "Buy"}, {"Use", "Cast"}, {"Take", "Look"}, {"Give", "Help"},
+  };
+  int bx0 = 194, bw = 30, bh = 7, bgap = 1, vgap = 1;
+  for (int row = 0; row < 5; row++) {
+    for (int col = 0; col < 2; col++) {
+      int bxx = bx0 + col * (bw + bgap);
+      int byy = y0 + 2 + row * (bh + vgap);
+      int fill = row < 3 ? CP_MENU_BLUE : CP_MENU_GREEN;
+      cine_fill(bxx, byy, bw, bh, fill);
+      // A one-pixel lighter top edge and darker bottom edge, the bevelled look.
+      cine_fill(bxx, byy, bw, 1, CP_WHITE);
+      cine_fill(bxx, byy + bh - 1, bw, 1, CP_BLACK);
+      const char *lab = labels[row][col];
+      for (int i = 0; lab[i] && i < 5; i++) cine_glyph(bxx + 2 + i * 6, byy + 1, lab[i], CP_WHITE);
     }
   }
-  cine_fill(px0, y0 + 36, pw2, 7, CP_MENU_BLUE);
-  cine_fill(px0 + 2, y0 + 38, 3, 3, CP_BEE_GOLD);
-  for (int i = 0; i < 2; i++) cine_glyph(px0 + 44 + i * 9, y0 + 37, "20"[i], CP_WHITE);
   // --- stone compass rose -------------------------------------------------
   int cx = CINE_W - 26, cy = y0 + CINE_BAR_H / 2, r = 17;
   // The stone slab: a rounded square rather than a disc, as in the reference.
@@ -1708,8 +1671,8 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   // Roadside props stream by. A prop stays hidden until its whole silhouette
   // fits on the ground, then it pops in fully formed, its body straddling the
   // horizon (overlapping it), and slides down toward the viewer. Nothing is
-  // ever partially revealed, so nothing "grows" out of the horizon; each prop
-  // dissolves in over its first rows of travel. Buildings clip at the sky line
+  // ever partially revealed, so nothing "grows" out of the horizon: a prop
+  // appears fully formed the instant it fits. Buildings clip at the sky line
   // (CINE_POP_Y) and appear high on the horizon; trees clip a few rows lower
   // (CINE_POP_Y_T) so their crowns do not crowd the sky. Props are not culled
   // until they have slid entirely behind the bottom bar, so they move off the
@@ -1718,8 +1681,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   // canopy never reads on a roof. Three silhouettes alternate (broadleaf, fir,
   // elm) so the roadside does not repeat. The depth spacing (46) is greater than
   // the tallest tree, so trees never touch each other, and the lanes sit in the
-  // outer margins clear of the cottage bands. A new tree dissolves in over its
-  // first 14 rows of travel instead of flashing on.
+  // outer margins clear of the cottage bands.
   cine_clip_y0 = CINE_POP_Y_T;
   for (int side = -1; side <= 1; side += 2) {
     double tree_d = side < 0 ? -34.0 : -12.0;  // stagger the two verges
@@ -1732,14 +1694,11 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       int top = feet - th;
       if (top < CINE_POP_Y_T) continue;       // not fully in yet
       if (top >= CINE_PLAY_H) continue;       // slid behind the bar
-      cine_alpha = (float)((top - CINE_POP_Y_T) / 14.0);
-      if (cine_alpha > 1.0f) cine_alpha = 1.0f;
       int lane = (k % 2) ? 26 : 6;
       int tx = side < 0 ? lane : CINE_W - 1 - lane - size;
       cine_tree(tx + size / 2, feet, size, kind);
     }
   }
-  cine_alpha = 1.0f;
   cine_clip_y0 = CINE_POP_Y;  // buildings rise higher, to the sky line
 
   // Buildings: {depth, side, gap from road centre to the near edge, w, h, style}.
@@ -1773,8 +1732,6 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     int hy = feet - blds[b].h;
     if (hy < CINE_POP_Y) continue;  // not fully in yet
     if (hy >= CINE_PLAY_H) continue;  // slid behind the bar
-    cine_alpha = (float)((hy - CINE_POP_Y) / 14.0);
-    if (cine_alpha > 1.0f) cine_alpha = 1.0f;
     int hx = blds[b].side > 0 ? road_cx + blds[b].gap : road_cx - blds[b].gap - blds[b].w;
     int is_door = blds[b].d == 156;
     if (is_door) {
@@ -1785,7 +1742,6 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     int window_glow = beat >= 4 || (beat >= 2 && time >= 36.0);
     cine_cottage(hx, hy, blds[b].w, blds[b].h, door_open, window_glow, 1, blds[b].style);
   }
-  cine_alpha = 1.0f;
 
   // The village lane: a cobbled side road branching off to the left between the
   // crowded houses, so the place reads as a settlement with streets, not a row

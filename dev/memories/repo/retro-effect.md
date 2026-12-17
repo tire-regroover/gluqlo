@@ -215,6 +215,11 @@
 
 ### Player narration, village density, no black fade (2026-12-17)
 
+- LATER REVERTS (same day): the dissolve-in (`cine_alpha`) was removed at user request — props appear fully
+  formed the instant they fit, no fade. The ACTION-header/gold-satchel icon panel was reverted to the
+  two-column TEXT verb buttons (labels[] grid from e5f48fb). Keep both stable unless asked again.
+  Text-button block lives between markers "// --- action-button grid" and "// --- stone compass rose".
+
 - Narration is second person now ("You start your journey in your home village..."). Keep it that way.
 - Stats: "Brv:8 Lck:6 Knd:5 Vit:4 Wlth:12" at 5px tracking (6px truncated Wlth).
 - g glyph = {0E,11,11,1F,01,0E} (bowl+stem+hook). The 0F/01/1E variant rendered as "3". q = {00,0F,11,11,0F,01,01}.
