@@ -608,7 +608,7 @@ galleries these are long scenes with their own pacing — a day/night cycle, a w
 | Kind | Scene | What it shows |
 | ---: | --- | --- |
 | 0 | The Faery Tale Adventure | A top-down island in the Amiga's 32-colour palette: grass, forest, mountains and water from value noise, a village of red-roofed houses, and the hero walking a loop between village, forest and mountains. A day/night cycle shifts the palette, clouds drift over the world, and a compass rose sits in the corner. |
-| 1 | The Twilight Approach to Tambry | The game's actual presentation: the screen splits into a low-res world over a high-res interface bar. The top two thirds show an oblique diamond-tile field walking toward the coastal town of Tambry — thatched cottages with top-down roofs and side-on walls, trees casting semi-transparent shadows, and the deep blue coast with animated ripples and bubbles. The sun sets over the scene: the sky turns orange, the greens darken, and night starts to fall. The bottom third is the interface bar: a scrolling status line ("THE HERO APPROACHES THE TOWN OF TAMBRY") in a 5×7 bitmap font, an inventory with a sword, a key and bread, a compass rose with a swinging needle, Talk/Look/Magic buttons, and the mouse cursor hovering over Talk. |
+| 1 | The Twilight Approach to Tambry | An oblique diamond-tile field filling the whole screen, walking toward the coastal town of Tambry — thatched cottages with top-down roofs and side-on walls, trees casting semi-transparent shadows, and the deep blue coast with animated ripples and bubbles. The sun sets over the scene: the sky turns orange, the greens darken, and night starts to fall. |
 
 ---
 
@@ -1561,11 +1561,12 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   the other takeover effects: 90–120 s runs on a 5-minute cycle, through `RETRO_VISUAL_DURATION` in
   `effect_base_duration()`. Kind 0 is The Faery Tale Adventure (MicroIllusions, 1987): a top-down island drawn in
   the Amiga's 32-colour palette with a day/night cycle, drifting clouds, a village, forests and mountains, and the
-  hero walking a loop between them. Kind 1 is the Twilight Approach to Tambry: the game's dual-resolution
-  presentation, a low-res oblique diamond-tile world over a high-res interface bar, with the hero walking toward
-  the coastal town as the sun sets, and the bar carrying the scrolling status line, inventory, compass rose and
-  Talk/Look/Magic buttons. The scenes live in `src/retro_gallery.c`, wired as `EFFECT_RETRO` in `scene_core.c`
-  with a `retro_accept` predicate, and are judged offscreen with `dev/tools/draw_retro.sh`.
+  hero walking a loop between them. Kind 1 is the Twilight Approach to Tambry: an oblique diamond-tile world
+  filling the whole screen, with the hero walking toward the coastal town as the sun sets. (It first drew the
+  game's dual-resolution split with a high-res interface bar — status line, inventory, compass, Talk/Look/Magic
+  buttons — but the bar was removed the same day, leaving the world alone.) The scenes live in
+  `src/retro_gallery.c`, wired as `EFFECT_RETRO` in `scene_core.c` with a `retro_accept` predicate, and are
+  judged offscreen with `dev/tools/draw_retro.sh`.
 
 ### 2026-12-16
 

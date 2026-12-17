@@ -453,191 +453,14 @@ static void tambry_hero(RenderTarget *surface, double cx, double cy, double size
                 (Uint8)(40 * shade), a);
 }
 
-// The high-resolution interface bar: status window with scrolling text, the
-// inventory, a compass rose, Talk/Look/Magic buttons and the cursor on Talk.
-static void tambry_interface(RenderTarget *surface, int bar_y, int bar_h, double time,
-                             double fade) {
-  int w = surface->w;
-  Uint8 a = (Uint8)(255.0 * fade);
-  // Bar background: warm wood panelling, brighter than the low-res world (the
-  // high-res half of the palette).
-  boxRGBA(surface, 0, bar_y, w - 1, bar_y + bar_h - 1, 96, 72, 48, a);
-  boxRGBA(surface, 0, bar_y, w - 1, bar_y + 2, 140, 108, 72, a);
-  boxRGBA(surface, 0, bar_y + bar_h - 3, w - 1, bar_y + bar_h - 1, 52, 38, 26, a);
-  for (int grain = 0; grain < 12; grain++) {
-    unsigned int hash = fx_hash(77u, grain);
-    int gy = bar_y + 4 + (int)(hash % (unsigned)(bar_h - 8 > 1 ? bar_h - 8 : 1));
-    lineRGBA(surface, 0, gy, w - 1, gy, 108, 82, 56, (Uint8)(110.0 * fade));
-  }
-
-  int pad = bar_h / 10;
-  if (pad < 3) pad = 3;
-  int panel_top = bar_y + pad, panel_bottom = bar_y + bar_h - pad;
-  int panel_h = panel_bottom - panel_top;
-
-  // Status window: a sunken panel with the scrolling status line.
-  int status_l = pad, status_r = (int)(w * 0.46);
-  boxRGBA(surface, status_l, panel_top, status_r, panel_bottom, 34, 26, 20, a);
-  rectangleRGBA(surface, status_l, panel_top, status_r, panel_bottom, 150, 118, 78, a);
-  rectangleRGBA(surface, status_l + 1, panel_top + 1, status_r - 1, panel_bottom - 1, 60, 46, 32,
-                a);
-  // The status text scrolls right to left through the window, wrapping. Each
-  // glyph is a 5x7 cell of pixels, the way a bitmap font reads at high-res.
-  static const char *status_text = "THE HERO APPROACHES THE TOWN OF TAMBRY   ";
-  static const char *glyphs[26] = {
-      "01110100011000111111100011000110001",  // A
-      "11110100011000111110100011000111110",  // B
-      "01110100011000010000100001000101110",  // C
-      "11110100011000110001100011000111110",  // D
-      "11111100001111011100100001000011111",  // E
-      "11111100001111011100100001000010000",  // F
-      "01110100011000010111100011000101111",  // G
-      "10001100011000111111100011000110001",  // H
-      "00100001000010000100001000010000100",  // I
-      "00111000100001000010000100100100110",  // J
-      "10001100101010011000101001001010001",  // K
-      "10000100001000010000100001000011111",  // L
-      "10001110111010110101100011000110001",  // M
-      "10001110011010110011100011000110001",  // N
-      "01110100011000110001100011000101110",  // O
-      "11110100011000111110100001000010000",  // P
-      "01110100011000110001101011001001101",  // Q
-      "11110100011000111110101001001010001",  // R
-      "01111100001000001110000010000111110",  // S
-      "11111001000010000100001000010000100",  // T
-      "10001100011000110001100011000101110",  // U
-      "10001100011000110001100010101000100",  // V
-      "10001100011000110101101011010101010",  // W
-      "1000110001010100010000101000110001",   // X
-      "10001100010101000100001000010000100",  // Y
-      "11111000010001000100010001000011111",  // Z
-  };
-  int cell = panel_h / 24;
-  if (cell < 2) cell = 2;
-  int glyph_w = cell * 6;
-  int text_len = (int)strlen(status_text);
-  int text_w = text_len * glyph_w;
-  int offset = (int)fmod(time * 24.0, (double)text_w);
-  for (int i = 0; i < text_len; i++) {
-    char ch = status_text[i];
-    if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 32);
-    if (ch < 'A' || ch > 'Z') continue;
-    int gx = status_l - offset + i * glyph_w;
-    if (gx + glyph_w <= status_l + 1 || gx >= status_r - 1) continue;
-    const char *bits = glyphs[ch - 'A'];
-    for (int row = 0; row < 7; row++) {
-      for (int col = 0; col < 5; col++) {
-        if (bits[row * 5 + col] != '1') continue;
-        int px = gx + col * cell, py = panel_top + 3 + row * cell;
-        if (px < status_l + 2 || px + cell > status_r - 1) continue;
-        if (py + cell > panel_bottom - 2) continue;
-        boxRGBA(surface, px, py, px + cell - 1, py + cell - 1, 226, 208, 168, a);
-      }
-    }
-  }
-
-  // Inventory: a panel with three item slots.
-  int inv_l = (int)(w * 0.48), inv_r = (int)(w * 0.62);
-  boxRGBA(surface, inv_l, panel_top, inv_r, panel_bottom, 34, 26, 20, a);
-  rectangleRGBA(surface, inv_l, panel_top, inv_r, panel_bottom, 150, 118, 78, a);
-  int slot_gap = pad / 2;
-  int slot_w = (inv_r - inv_l - 4 * slot_gap) / 3;
-  for (int slot = 0; slot < 3; slot++) {
-    int sx = inv_l + slot_gap + slot * (slot_w + slot_gap);
-    int st = panel_top + slot_gap, sb = panel_bottom - slot_gap;
-    boxRGBA(surface, sx, st, sx + slot_w, sb, 58, 44, 30, a);
-    rectangleRGBA(surface, sx, st, sx + slot_w, sb, 110, 86, 58, a);
-    int scx = sx + slot_w / 2, scy = (st + sb) / 2;
-    if (slot == 0) {
-      // A sword in the first slot.
-      thickLineRGBA(surface, scx, st + 3, scx, sb - 3, 2, 210, 214, 224, a);
-      thickLineRGBA(surface, scx - slot_w / 4, scy, scx + slot_w / 4, scy, 2, 120, 84, 40, a);
-    } else if (slot == 1) {
-      // A key in the second.
-      circleRGBA(surface, scx - slot_w / 5, scy, slot_w / 5, 220, 190, 90, a);
-      thickLineRGBA(surface, scx, scy, sx + slot_w - 3, scy, 2, 220, 190, 90, a);
-      thickLineRGBA(surface, sx + slot_w - 4, scy, sx + slot_w - 4, scy + 3, 2, 220, 190, 90, a);
-    } else {
-      // A bread roll in the third.
-      tambry_outlined_ellipse(surface, scx, scy, slot_w / 3, panel_h / 5, 196, 150, 90, fade);
-    }
-  }
-
-  // Compass rose: a dial with a slowly swinging needle.
-  int comp_cx = (int)(w * 0.675), comp_cy = (panel_top + panel_bottom) / 2;
-  int comp_r = panel_h * 38 / 100;
-  if (comp_r < 6) comp_r = 6;
-  filledCircleRGBA(surface, comp_cx, comp_cy, comp_r, 34, 26, 20, a);
-  circleRGBA(surface, comp_cx, comp_cy, comp_r, 150, 118, 78, a);
-  circleRGBA(surface, comp_cx, comp_cy, comp_r - 2, 90, 70, 48, a);
-  double needle = sin(time * 0.4) * 0.6;
-  filledTrigonRGBA(surface, (int)(comp_cx - sin(needle) * comp_r * 0.8),
-                   (int)(comp_cy - cos(needle) * comp_r * 0.8),
-                   (int)(comp_cx - cos(needle) * comp_r * 0.18),
-                   (int)(comp_cy + sin(needle) * comp_r * 0.18),
-                   (int)(comp_cx + cos(needle) * comp_r * 0.18),
-                   (int)(comp_cy - sin(needle) * comp_r * 0.18), 226, 60, 50, a);
-  filledCircleRGBA(surface, comp_cx, comp_cy, 2, 226, 208, 168, a);
-  boxRGBA(surface, comp_cx - cell, comp_cy - comp_r + 2, comp_cx + cell - 1,
-          comp_cy - comp_r + 2 + cell, 226, 208, 168, a);
-
-  // Talk / Look / Magic buttons on the right, each an icon panel.
-  static const Uint8 btn_cols[3][3] = {{226, 190, 120}, {140, 200, 140}, {150, 160, 230}};
-  int btn_l = (int)(w * 0.74), btn_r = w - pad;
-  int btn_w = (btn_r - btn_l - 2 * slot_gap) / 3;
-  for (int btn = 0; btn < 3; btn++) {
-    int bx = btn_l + btn * (btn_w + slot_gap);
-    boxRGBA(surface, bx, panel_top, bx + btn_w, panel_bottom, 58, 44, 30, a);
-    rectangleRGBA(surface, bx, panel_top, bx + btn_w, panel_bottom, 150, 118, 78, a);
-    int bcx = bx + btn_w / 2, bcy = (panel_top + panel_bottom) / 2;
-    int br = panel_h / 5;
-    const Uint8 *bc = btn_cols[btn];
-    if (btn == 0) {
-      // Talk: a speech bubble.
-      filledEllipseRGBA(surface, bcx, bcy - br / 5, br, br * 2 / 3, bc[0], bc[1], bc[2], a);
-      filledTrigonRGBA(surface, bcx - br / 3, bcy + br / 4, bcx + br / 6, bcy + br / 4,
-                       bcx - br / 4, bcy + br / 2, bc[0], bc[1], bc[2], a);
-      lineRGBA(surface, bcx - br / 2, bcy - br / 3, bcx + br / 2, bcy - br / 3, 58, 44, 30, a);
-      lineRGBA(surface, bcx - br / 2, bcy, bcx + br / 2, bcy, 58, 44, 30, a);
-    } else if (btn == 1) {
-      // Look: an eye.
-      filledEllipseRGBA(surface, bcx, bcy, br, br * 2 / 3, bc[0], bc[1], bc[2], a);
-      filledCircleRGBA(surface, bcx, bcy, br / 3, 40, 34, 60, a);
-      filledCircleRGBA(surface, bcx + br / 6, bcy - br / 6, br / 8, 240, 240, 240, a);
-    } else {
-      // Magic: a starburst.
-      for (int ray = 0; ray < 8; ray++) {
-        double ang = ray * SCENE_TAU / 8.0 + time * 0.5;
-        thickLineRGBA(surface, bcx, bcy, (int)(bcx + cos(ang) * br), (int)(bcy + sin(ang) * br), 2,
-                      bc[0], bc[1], bc[2], a);
-      }
-      filledCircleRGBA(surface, bcx, bcy, br / 3, 250, 240, 180, a);
-    }
-  }
-
-  // The mouse cursor hovers over the Talk button: a classic pointer arrow.
-  int cursor_x = btn_l + btn_w / 2 + btn_w / 6;
-  int cursor_y = panel_bottom;
-  int cursor_h = bar_h * 28 / 100;
-  filledTrigonRGBA(surface, cursor_x, cursor_y, cursor_x, cursor_y - cursor_h,
-                   cursor_x + cursor_h / 2, cursor_y - cursor_h / 2, 250, 250, 250, a);
-  lineRGBA(surface, cursor_x, cursor_y, cursor_x, cursor_y - cursor_h, 20, 16, 12, a);
-  lineRGBA(surface, cursor_x, cursor_y, cursor_x + cursor_h / 2, cursor_y - cursor_h / 2, 20, 16,
-           12, a);
-  lineRGBA(surface, cursor_x, cursor_y - cursor_h, cursor_x + cursor_h / 2, cursor_y - cursor_h / 2,
-           20, 16, 12, a);
-}
-
-// The Twilight Approach to Tambry: the game's dual-resolution presentation.
+// The Twilight Approach to Tambry: the oblique world fills the whole screen.
 static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, double fade,
                               Uint32 seed) {
   int w = surface->w, h = surface->h;
   double time = phase / 1000.0;
 
-  // Split: the top two thirds are the low-res world, the bottom third the
-  // high-res interface bar.
-  int bar_h = h / 3;
-  int world_h = h - bar_h;
+  // The whole screen is the gameplay view.
+  int world_h = h;
 
   // Sunset: the scene starts in daylight and settles into dusk over its run.
   // The greens shift to darker, murkier variations of the same hues.
@@ -774,10 +597,6 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
   // then a dimming blue as night kicks in.
   boxRGBA(surface, 0, 0, w - 1, world_h - 1, 200, 120, 60, (Uint8)(38.0 * sunset * fade));
   boxRGBA(surface, 0, 0, w - 1, world_h - 1, 20, 24, 70, (Uint8)(70.0 * night * fade));
-
-  // The interface bar across the bottom third, drawn last so it sits over
-  // anything that strays into it.
-  tambry_interface(surface, world_h, bar_h, time, fade);
 }
 
 void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
