@@ -115,6 +115,8 @@ original three-by-three Gosper gun bank (`life:21`).
 
 ## Downloads
 
+See the [releases page](https://github.com/tire-regroover/gluqlo/releases/).
+
 Prebuilt packages are listed below and kept in the repository:
 
 - Windows: portable `.zip` for 64-bit Windows
@@ -123,8 +125,6 @@ Prebuilt packages are listed below and kept in the repository:
 - Steam Deck: x86_64 `.tar.gz`, built against the Ubuntu 22.04 glibc baseline
 
 There is an Android fork with downloadable APKs here:  [Android version](https://github.com/tire-regroover/gluqlo/tree/android)
-
-See the [releases page](https://github.com/tire-regroover/gluqlo/releases/5).
 
 The macOS Intel packages still in [`downloads/l-space/`](https://github.com/tire-regroover/gluqlo/tree/l-space/downloads/l-space) are from an earlier build; Intel Macs are no longer built.
 
