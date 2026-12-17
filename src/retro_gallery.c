@@ -2050,9 +2050,10 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   // arm up waving/pointing for both his line (beat 2) and the beat where he
   // steps back and points the way north (beat 3).
   if (villager_on) {
-    cine_villager(vill_x, hero_feet - 22, (beat == 2 || beat == 3) ? time : 0.0);
-    // A shadow under the villager too, kept at his feet as he steps back.
-    for (int dx = -2; dx <= 5; dx++) cine_put(vill_x + dx, hero_feet - 2, CP_OUTLINE);
+    int vill_top = hero_feet - 22;  // sprite top; boots end at row 16 -> feet at vill_top+16
+    cine_villager(vill_x, vill_top, (beat == 2 || beat == 3) ? time : 0.0);
+    // A shadow right under the villager's boots, tracking him as he steps back.
+    for (int dx = -2; dx <= 5; dx++) cine_put(vill_x + dx, vill_top + 17, CP_OUTLINE);
   }
 
   // Props nearer than the hero (their ground row is below his) are drawn after
