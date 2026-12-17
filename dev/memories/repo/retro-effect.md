@@ -188,6 +188,16 @@
   on-screen scenery and the game's own opening line.
 - Reusable check: capture at each beat END (typewriter) and zoom the door area at 5x.
 
+### Pop-in height and slide-off-bottom (later, same day)
+
+- User: pop in "a bit higher" AND "move off the bottom, don't disappear partway down".
+- Added `CINE_POP_Y = 8` (above the sky band) used for BOTH the visibility gate and the clip
+  (`cine_clip_y0 = CINE_POP_Y`). Props now materialise higher on the horizon.
+- Bottom cull changed from `feet > CINE_PLAY_H + N` (a hard pop-out mid-screen) to
+  `feet - height >= CINE_PLAY_H` so a prop travels fully down and off. It needs a SOLID bar
+  backdrop or it peeks through the compass/panel gaps: `cine_draw_text_bar` now fills the whole
+  bar rect with CP_STONE_DARK before drawing the panel/buttons/compass.
+
 ## Kind 1: Twilight Approach to Tambry (added 2026-12-17, commit adbed31)
 
 - User wanted the game's ACTUAL presentation, not an abstracted island: dual-resolution split

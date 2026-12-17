@@ -629,10 +629,13 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
  *            reads "Somewhere to the north, past the dark water, the goblins
  *            wait."
  *
- * Props appear the instant their whole silhouette fits between the sky line and
- * the bottom of the play area, so they pop in already overlapping the horizon
- * line, never growing out of it. They are clipped at the sky line so nothing
- * intrudes into the sky. Trees stand in fixed outer lanes at a spacing greater
+ * Props appear the instant their whole silhouette fits between the pop-in line
+ * (a little above the horizon) and the bottom of the screen, so they pop in
+ * already overlapping the horizon, never growing out of it. They are clipped at
+ * the pop-in line so nothing intrudes into the sky, and are not culled until
+ * they have slid entirely behind the bottom bar, so they move off the bottom of
+ * the screen rather than vanishing partway down it. Trees stand in fixed outer
+ * lanes at a spacing greater
  * than a tree's height, and cottages in inner bands at a depth spacing greater
  * than their height, so trees never touch trees and cottages never touch
  * cottages; cottages draw after trees so a building hides foliage behind it.
@@ -647,8 +650,10 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
 enum { CINE_W = 320, CINE_H = 200 };
 // The bottom text bar and the top sky band, in logical pixels. The bar is tall
 // enough to hold the parchment panel, the two-column action-button grid and
-// the stone compass rose, like the reference screens.
-enum { CINE_BAR_H = 44, CINE_SKY_H = 20 };
+// the stone compass rose, like the reference screens. CINE_POP_Y is the line
+// props pop in at and clip against: a little above the sky band, so trees and
+// cottages materialise higher up on the horizon.
+enum { CINE_BAR_H = 44, CINE_SKY_H = 20, CINE_POP_Y = 8 };
 // The play area between them.
 enum { CINE_PLAY_H = CINE_H - CINE_BAR_H };
 
@@ -703,9 +708,9 @@ static void cine_build_palette(void) {
 // The framebuffer: one uint32_t RGBA8888 pixel per logical screen pixel.
 static Uint32 cine_framebuffer[CINE_W * CINE_H];
 
-// A horizontal clip line: while drawing world props this is set to the horizon,
-// so trees and cottages emerge from behind it and "pop in over the horizon"
-// instead of floating down out of the sky. 0 means no clip.
+// A horizontal clip line: while drawing world props this is set to the pop-in
+// line, so trees and cottages appear fully formed just above the horizon and
+// their tops never intrude into the sky. 0 means no clip.
 static int cine_clip_y0 = 0;
 
 static inline void cine_put(int x, int y, int index) {
@@ -1169,6 +1174,9 @@ static void cine_draw_path(int cam_x, int cam_y) {
 // action buttons in the middle, and a stone compass rose at the right edge.
 static void cine_draw_text_bar(double beat_time, const char *message) {
   int y0 = CINE_H - CINE_BAR_H;
+  // A solid stone frame behind the whole bar, so roadside props that have slid
+  // down this far are hidden behind it instead of peeking through the gaps.
+  cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_STONE_DARK);
   // --- action-button grid -------------------------------------------------
   // Five rows of two, the upper pairs blue and the lower pairs green, exactly
   // as the game arranges Objet/Magie, Parle/Achat, Jeu/Liste, Prend/Voir,
@@ -1369,9 +1377,11 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   // fits between the sky line and the bottom of the play area, then it pops in
   // fully formed, its body straddling the horizon (overlapping it), and slides
   // down toward the viewer. Nothing is ever partially revealed, so nothing
-  // "grows" out of the horizon. Clipping at the sky line lets a canopy overlap
-  // the horizon and water band without intruding into the sky.
-  cine_clip_y0 = CINE_SKY_H;
+  // "grows" out of the horizon. Clipping at the pop-in line lets a canopy rise
+  // above the horizon without intruding into the sky. Props are not culled until
+  // they have slid entirely behind the bottom bar, so they move off the bottom of
+  // the screen rather than vanishing partway down it.
+  cine_clip_y0 = CINE_POP_Y;
 
   // Trees line both verges first, so a cottage in front of a tree hides it and a
   // canopy never reads on a roof. The depth spacing (40) is greater than a
@@ -1383,8 +1393,8 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       int size = 12 + (int)(fx_hash(seed, (unsigned)(k * 2 + (side > 0))) % 5);
       int th = size + size;  // canopy top above the feet, an over-safe bound
       int feet = ground_y0 + (int)(scroll - tree_d);
-      if (feet - th < CINE_SKY_H) continue;
-      if (feet > CINE_PLAY_H + 4) continue;
+      if (feet - th < CINE_POP_Y) continue;      // not fully in yet
+      if (feet - th >= CINE_PLAY_H) continue;    // slid behind the bar
       int lane = (k % 2) ? 26 : 6;
       int tx = side < 0 ? lane : CINE_W - 1 - lane - size;
       cine_tree(tx + size / 2, feet, size);
@@ -1413,8 +1423,8 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   int door_feet = 0, door_x = 0;
   for (int b = 0; b < nb; b++) {
     int feet = ground_y0 + (int)(scroll - blds[b].d);
-    if (feet - blds[b].h < CINE_SKY_H) continue;  // not fully in yet
-    if (feet > CINE_PLAY_H + 6) continue;         // already past the viewer
+    if (feet - blds[b].h < CINE_POP_Y) continue;      // not fully in yet
+    if (feet - blds[b].h >= CINE_PLAY_H) continue;    // slid behind the bar
     int hx = blds[b].side > 0 ? road_cx + blds[b].gap : road_cx - blds[b].gap - blds[b].w;
     int hy = feet - blds[b].h;
     int is_door = blds[b].d == 156;

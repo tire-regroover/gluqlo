@@ -1599,7 +1599,10 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   door only for the two dialogue beats, then moves on. The narration was rewritten to match what is on screen
   and the game's own opening — "Julian started the journey in his home village of Tambry. It was morning." —
   and the door cottage's depth was set so its front lands exactly on the hero's row, which fixes him and the
-  villager standing on a roof during the dialogue.
+  villager standing on a roof during the dialogue. A follow-up raised the pop-in line above the sky band
+  (`CINE_POP_Y = 8`, used for both the visibility gate and the clip) so props appear a little higher on the
+  horizon, and stopped culling them at the play-area bottom: they now keep scrolling down behind a solid stone
+  bar backdrop until they slide fully off the bottom of the screen, rather than vanishing partway down it.
 - **Retro kind 2: horizon pop-in, Julian with a sword, matching scenery.** A further refinement pass on the
   cinematic. Trees and cottages were floating down from the sky; they are now clipped to the horizon line
   (`cine_clip_y0`), so they emerge from behind it and slide down as the hero advances, and cottages are drawn
