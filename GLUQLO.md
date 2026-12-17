@@ -1566,6 +1566,11 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-17
 
+- **Hills: a touch less brown.** After the revert, the ridges still read a little warm, so red was dropped a
+  small amount on each layer — far 20→18, middle 20→15, near 9→6 (with the noise term trimmed to match) — while
+  the green and blue channels stayed exactly as the bluer-sky pass set them. Green now leads red enough that the
+  hills read dark forest green rather than brown, without the olive or grey-teal casts the larger changes
+  produced.
 - **Hills: greener experiment, reverted.** Tried raising the ridge layers to a forest green (first
   44/47/52-green tones, then 48/56/52) to get away from the brownish ridges. Both reads came out wrong —
   olive when blue trailed green, grey-teal when blue matched it — and the user preferred the previous shade,

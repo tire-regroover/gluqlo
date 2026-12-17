@@ -19,8 +19,11 @@ The default (no-event) sky must read as night-sky blue, not violet. User complai
   palette (intentional, untouched).
 - 2026-12-17 (forest hills): REVERTED same day. Every greener ridge read olive (blue trailing
   green) or grey-teal (blue ~= green); user said the old shade was better. Restored the
-  bluer-sky-pass values: far 20/37/80, middle 20/31/39, near 9/17/25. LEARNED: ridge tones are
-  tuned as a set with the sky — don't re-green them again unless asked with a reference image.
+  bluer-sky-pass values: far 20/37/80, middle 20/31/39, near 9/17/25.
+- 2026-12-17 (accepted): the fix that worked was NOT re-greening — just drop RED a hair per
+  ridge: far 18/37/80, middle 15/31/39, near 6/17/25 (noise coefficients trimmed to match).
+  Green leads red enough to lose the brown, green/blue untouched so no olive/teal. LEARNED:
+  for ridge hue complaints nudge the offending channel a little, don't retune the whole set.
 - The purple came from the nebula: red 62-151 with blue 145-226. Now red 24-62,
   green 58-104, blue 150-214 (blue/teal).
 - Weather tints are layered on top in `src/backdrop.c` (`season_tint`, `weather.palette`
