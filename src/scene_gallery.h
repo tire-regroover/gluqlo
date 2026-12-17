@@ -19,7 +19,7 @@ enum {
   LIFE_TILED_FIRST = LIFE_LIB_FIRST + LIFE_LIB_SEED_KIND_COUNT, /* 86 */
   LIFE_TILED_KIND_COUNT = 11, /* kinds 86-96: tiled copies of the curated rule kinds, appended */
   LIFE_GALLERY_KIND_COUNT = LIFE_TILED_FIRST + LIFE_TILED_KIND_COUNT,
-  DEMOSCENE_GALLERY_KIND_COUNT = 24, /* line-art gallery, shown as demoscene kinds 32-55 */
+  DEMOSCENE_GALLERY_KIND_COUNT = 26, /* line-art gallery, shown as demoscene kinds 32-57 */
   FRACTAL_KIND_COUNT = 56, /* fractal effect kinds 0-55 */
   RETRO_GALLERY_KIND_COUNT = 3 /* retro effect kinds: classic game scenes, appended */
 };

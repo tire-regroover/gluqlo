@@ -19,7 +19,7 @@ generated and always reflects the built program.
 3. [How it works](#3-how-it-works)
 4. [Effect catalogue and scheduling](#4-effect-catalogue-and-scheduling)
 <!-- COUNTS:START -->
-5. [Demoscene (56 kinds) and fractals (56 kinds)](#5-demoscene)
+5. [Demoscene (58 kinds) and fractals (56 kinds)](#5-demoscene)
 6. [Conway's Game of Life (97 kinds)](#6-conways-game-of-life)
 <!-- COUNTS:END -->
 7. [Hill events and the stair walker](#7-hill-events-and-the-stair-walker)
@@ -213,7 +213,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `long_scene` | 7 |
 | `rare_sky` | 311 |
 | `atmosphere` | 4 |
-| `demoscene` | 56 |
+| `demoscene` | 58 |
 | `fractal` | 56 |
 | `life` | 97 |
 | `retro` | 3 |
@@ -231,7 +231,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 
 ## 5. Demoscene
 <!-- SEC5:START -->
-_Demoscene: 56 kinds (0–55). Fractal effect: 56 kinds (0–55).
+_Demoscene: 58 kinds (0–57). Fractal effect: 56 kinds (0–55).
 <!-- SEC5:END -->
 
 [Back to contents](#contents)
@@ -282,7 +282,7 @@ _Kinds 0–31._
 
 ### Line-art gallery
 <!-- BAND_LINEART:START -->
-_Kinds 32–55._
+_Kinds 32–57._
 <!-- BAND_LINEART:END -->
 
 | Kind | Scene | What it shows |
@@ -311,6 +311,8 @@ _Kinds 32–55._
 | 53 | Concentric wobble rings | Nine rings that breathe and turn in alternate directions. |
 | 54 | Constellation web | Twenty-four drifting stars joined by lines when they come close. |
 | 55 | Hexagon tunnel | Nested hexagons that rush inwards like a tunnel. |
+| 56 | Toast aloft | A golden slice of toast with a spotted mushroom resting on it, drifting a figure-eight and shedding sparkles. |
+| 57 | The herbalist's hour | A seven-pointed leaf turns lazily while pale rings of smoke rise, widen and dissipate. |
 
 ---
 

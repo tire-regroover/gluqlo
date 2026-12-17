@@ -664,5 +664,81 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
         previous_y = y;
       }
     }
+  } else if (kind == 24) {
+    // Toast aloft: a golden slice of toast with a spotted mushroom resting on it,
+    // drifting a lazy figure-eight, banking into the turns and shedding sparkles.
+    double px = cx + sin(time * 0.7) * scale * 0.30;
+    double py = cy + sin(time * 1.4 + 0.6) * scale * 0.10;
+    double tilt = cos(time * 0.7) * 0.30;
+    double hw = scale * 0.085, hh = hw * 0.75;
+    double ca = cos(tilt), sa = sin(tilt);
+    double cor[4][2] = {{-hw, -hh}, {hw, -hh}, {hw, hh}, {-hw, hh}};
+    int tx[4], ty[4];
+    for (int i = 0; i < 4; i++) {
+      tx[i] = (int)(px + cor[i][0] * ca - cor[i][1] * sa);
+      ty[i] = (int)(py + cor[i][0] * sa + cor[i][1] * ca);
+    }
+    Uint8 solid = (Uint8)(235 * fade);
+    filledTrigonRGBA(surface, tx[0], ty[0], tx[1], ty[1], tx[2], ty[2], 188, 124, 58, solid);
+    filledTrigonRGBA(surface, tx[0], ty[0], tx[2], ty[2], tx[3], ty[3], 188, 124, 58, solid);
+    // Buttered face, inset and lighter.
+    double iw = hw * 0.78, ih = hh * 0.72;
+    double ic[4][2] = {{-iw, -ih}, {iw, -ih}, {iw, ih}, {-iw, ih}};
+    int ix[4], iy[4];
+    for (int i = 0; i < 4; i++) {
+      ix[i] = (int)(px + ic[i][0] * ca - ic[i][1] * sa);
+      iy[i] = (int)(py + ic[i][0] * sa + ic[i][1] * ca);
+    }
+    filledTrigonRGBA(surface, ix[0], iy[0], ix[1], iy[1], ix[2], iy[2], 246, 208, 128, solid);
+    filledTrigonRGBA(surface, ix[0], iy[0], ix[2], iy[2], ix[3], iy[3], 246, 208, 128, solid);
+    // The mushroom, perched on the top edge: cream stem, red cap, white spots.
+    double mx = (tx[0] + tx[1]) / 2.0, my = (ty[0] + ty[1]) / 2.0;
+    thickLineRGBA(surface, (int)mx, (int)my, (int)(mx - sa * hh * 0.4), (int)(my - hh * 0.7), 3,
+                  238, 226, 200, solid);
+    double capx = mx - sa * hh * 0.7, capy = my - hh * 1.05;
+    filledEllipseRGBA(surface, (int)capx, (int)capy, (int)(hw * 0.62), (int)(hh * 0.55), 214, 66,
+                      54, solid);
+    filledCircleRGBA(surface, (int)(capx - hw * 0.22), (int)(capy - hh * 0.14), 2, 244, 238, 222,
+                     solid);
+    filledCircleRGBA(surface, (int)(capx + hw * 0.2), (int)(capy + hh * 0.06), 2, 244, 238, 222,
+                     solid);
+    // Sparkles strung along the path just travelled.
+    for (int sp = 1; sp <= 3; sp++) {
+      double st = time - sp * 0.2;
+      double sx = cx + sin(st * 0.7) * scale * 0.30;
+      double sy = cy + sin(st * 1.4 + 0.6) * scale * 0.10;
+      filledCircleRGBA(surface, (int)sx, (int)(sy + hh * 1.3), sp == 1 ? 2 : 1, 255, 250, 210,
+                       (Uint8)((150 - sp * 38) * fade));
+    }
+  } else if (kind == 25) {
+    // The herbalist's hour: a seven-pointed leaf turns lazily at the centre while
+    // pale rings of smoke rise from below, wobble, widen and dissipate.
+    double lx = cx, ly = cy - scale * 0.08;
+    double turn = time * 0.3;
+    for (int leaf = 0; leaf < 7; leaf++) {
+      double a = turn + leaf * SCENE_TAU / 7.0;
+      double len = scale * (0.12 + 0.015 * sin(time * 0.9 + leaf * 1.3));
+      double wa = a + SCENE_PI / 2;
+      double wid = len * 0.17;
+      double mxp = lx + cos(a) * len * 0.55, myp = ly + sin(a) * len * 0.55;
+      double tipx = lx + cos(a) * len, tipy = ly + sin(a) * len;
+      double hue = 0.32 + 0.04 * sin(time + leaf);
+      gallery_line(surface, lx, ly, mxp + cos(wa) * wid, myp + sin(wa) * wid, hue, fade * 0.95,
+                   stroke);
+      gallery_line(surface, mxp + cos(wa) * wid, myp + sin(wa) * wid, tipx, tipy, hue,
+                   fade * 0.95, stroke);
+      gallery_line(surface, tipx, tipy, mxp - cos(wa) * wid, myp - sin(wa) * wid, hue,
+                   fade * 0.95, stroke);
+      gallery_line(surface, mxp - cos(wa) * wid, myp - sin(wa) * wid, lx, ly, hue, fade * 0.95,
+                   stroke);
+    }
+    for (int ring = 0; ring < 5; ring++) {
+      double ph = fmod(time * 0.20 + ring * 0.2, 1.0);
+      double rr = scale * (0.04 + ph * 0.15) * (1.0 + 0.12 * sin(time * 2.2 + ring * 1.7));
+      double rx = cx + sin(ph * 7.0 + ring * 2.1) * scale * 0.06;
+      double ry2 = cy + scale * 0.40 - ph * scale * 0.70;
+      ellipseRGBA(surface, (int)rx, (int)ry2, (int)rr, (int)(rr * 0.42), 208, 224, 202,
+                  (Uint8)(140.0 * (1.0 - ph) * fade));
+    }
   }
 }
