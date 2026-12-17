@@ -1106,32 +1106,33 @@ static void cine_duck(int x, int y, int frame) {
 // lighter rim so its silhouette reads, in the reference outlined style.
 static void cine_cat(int x, int y) {
   int fur = CP_CAT, rim = CP_STONE_DARK, dark = CP_BLACK;
-  // Body: a taller rounded sitting haunch on the ground (base row y).
-  for (int dy = -8; dy <= 0; dy++) {
-    int span = dy < -6 ? 3 : dy < 3 ? 4 : 5;
+  // Body: a small rounded sitting haunch on the ground (base row y).
+  for (int dy = -5; dy <= 0; dy++) {
+    int span = dy < -3 ? 2 : 3;
     cine_fill(x - span, y + dy, span * 2 + 1, 1, fur);
-    cine_put(x - span, y + dy, dy <= -6 ? rim : fur);  // left rim light
-    cine_put(x + span, y + dy, dy <= -6 ? rim : fur);
+    if (dy <= -3) {
+      cine_put(x - span, y + dy, rim);  // rim light on the shoulders
+      cine_put(x + span, y + dy, rim);
+    }
   }
-  // Head above the body, wider, with two ears.
-  cine_fill(x - 3, y - 14, 7, 5, fur);
-  cine_fill(x - 3, y - 14, 7, 1, rim);  // crown highlight
-  cine_put(x - 3, y - 15, fur);  // left ear
-  cine_put(x + 3, y - 15, fur);  // right ear
-  cine_put(x - 4, y - 16, fur);
-  cine_put(x + 4, y - 16, fur);
+  // Head above the body, with two ears.
+  cine_fill(x - 2, y - 9, 5, 4, fur);
+  cine_fill(x - 2, y - 9, 5, 1, rim);  // crown highlight
+  cine_put(x - 2, y - 10, fur);  // left ear
+  cine_put(x + 2, y - 10, fur);  // right ear
+  cine_put(x - 3, y - 11, fur);
+  cine_put(x + 3, y - 11, fur);
   // Eyes and a hint of a nose.
-  cine_put(x - 2, y - 12, CP_WINDOW_GLOW);
-  cine_put(x + 2, y - 12, CP_WINDOW_GLOW);
-  cine_put(x, y - 11, dark);
+  cine_put(x - 1, y - 8, CP_WINDOW_GLOW);
+  cine_put(x + 1, y - 8, CP_WINDOW_GLOW);
+  cine_put(x, y - 7, dark);
   // Tail curling up along the back.
-  cine_put(x - 6, y - 1, dark);
-  cine_put(x - 6, y - 3, fur);
-  cine_put(x - 7, y - 5, fur);
-  cine_put(x - 7, y - 7, fur);
-  cine_put(x - 6, y - 8, rim);
+  cine_put(x - 4, y - 1, dark);
+  cine_put(x - 4, y - 2, fur);
+  cine_put(x - 5, y - 3, fur);
+  cine_put(x - 5, y - 4, rim);
   // A thin dark line under it so it sits on the ground.
-  for (int dx = -5; dx <= 5; dx++) cine_put(x + dx, y + 1, CP_OUTLINE);
+  for (int dx = -3; dx <= 3; dx++) cine_put(x + dx, y + 1, CP_OUTLINE);
 }
 
 // The scenic creek: a water band the road crosses on a plank bridge, at a fixed
@@ -2107,7 +2108,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       int door_open = is_door && beat >= 2 && time >= 30.0;
       int window_glow = beat >= 4 || (beat >= 2 && time >= 36.0);
       cine_cottage(pr->x, pr->y, pr->w, pr->h, door_open, window_glow, 1, pr->style);
-      if (is_door) cine_cat(pr->x + pr->w / 2 + pr->w / 4 + 3, pr->feet);
+      if (pr->d == -78.0) cine_cat(pr->x + pr->w / 2 + 4, pr->feet);
     }
   }
   cine_clip_y0 = CINE_POP_Y;
@@ -2188,7 +2189,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       int door_open = is_door && beat >= 2 && time >= 30.0;
       int window_glow = beat >= 4 || (beat >= 2 && time >= 36.0);
       cine_cottage(pr->x, pr->y, pr->w, pr->h, door_open, window_glow, 1, pr->style);
-      if (is_door) cine_cat(pr->x + pr->w / 2 + pr->w / 4 + 3, pr->feet);
+      if (pr->d == -78.0) cine_cat(pr->x + pr->w / 2 + 4, pr->feet);
     }
   }
   cine_clip_y0 = 0;
