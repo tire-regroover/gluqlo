@@ -2446,9 +2446,20 @@ void render_life_event(RenderTarget *surface, Uint32 ticks, int scale) {
 }
 
 
-bool retro_event_active(Uint32 ticks) {
+// The kind number of the retro scene on screen right now, or -1 when no retro
+// event is showing. The cinematic (kind 2) is framed as a pixel-exact game
+// screen, so it suppresses the date line and the bird flocks; the older
+// reference kinds (0 and 1) are open-world scenes that keep both.
+int retro_event_kind(Uint32 ticks) {
   EffectWindow window;
-  return effect_window(&EFFECT_RETRO, ticks, &window);
+  if (!effect_window(&EFFECT_RETRO, ticks, &window)) return -1;
+  int kind = scheduled_visual_kind(window.seed) - RETRO_START;
+  if (forced_effect == &EFFECT_RETRO && forced_kind < 0) {
+    kind = (window.seed >> 16) % RETRO_GALLERY_KIND_COUNT;
+  }
+  kind = effect_kind(&EFFECT_RETRO, kind);
+  if (kind < 0 || kind >= RETRO_GALLERY_KIND_COUNT) return -1;
+  return kind;
 }
 
 void render_retro_event(RenderTarget *surface, Uint32 ticks, int scale) {
@@ -2460,7 +2471,11 @@ void render_retro_event(RenderTarget *surface, Uint32 ticks, int scale) {
   }
   kind = effect_kind(&EFFECT_RETRO, kind);
   if (kind < 0 || kind >= RETRO_GALLERY_KIND_COUNT) return;
-  render_retro_gallery(surface, kind, window.phase, scale, window.fade, window.seed);
+  /* The cinematic (kind 2) is a framed game screen: it cuts in and out like a
+     game booting, never fading through black. The reference kinds keep the
+     usual fade. */
+  double fade = kind == 2 ? 1.0 : window.fade;
+  render_retro_gallery(surface, kind, window.phase, scale, fade, window.seed);
 }
 
 

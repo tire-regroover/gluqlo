@@ -213,6 +213,27 @@
 - Building table now 13 entries alternating the three styles, depth spacing >=46 same-side.
 - CINE_POP_Y lowered to 2 (top of sky band) so props pop in higher.
 
+### Player narration, village density, no black fade (2026-12-17)
+
+- Narration is second person now ("You start your journey in your home village..."). Keep it that way.
+- Stats: "Brv:8 Lck:6 Knd:5 Vit:4 Wlth:12" at 5px tracking (6px truncated Wlth).
+- g glyph = {0E,11,11,1F,01,0E} (bowl+stem+hook). The 0F/01/1E variant rendered as "3". q = {00,0F,11,11,0F,01,01}.
+  Verify glyphs by capturing at beat END and zooming the panel 3x, not by reasoning about bits.
+- cine_put dissolve: static float cine_alpha; hash-scatter skip when <1. Props set
+  cine_alpha=(top-CINE_POP_Y_T)/14 before drawing, reset 1.0 after. Buildings clip CINE_POP_Y=2,
+  trees CINE_POP_Y_T=7 (user: trees were slightly too high).
+- kind 2 never fades to black: render_retro_event forces fade=1.0 for kind 2 only.
+- retro_event_kind(ticks) (returns kind or -1) replaced retro_event_active: date line (clock_render.c)
+  and birds (backdrop.c) suppressed only for kind 2.
+- Village: 19 buildings, first 12 crowd the route (paired depths like {-120L,-120R}); side lane at
+  depth -60 branches left; barricade (logs + X-sign) at depth 300 drawn when beat>=4; hero has a
+  black belt (rows 14-15 + gold buckle). Oak replaced by "elm": superellipse profile crown
+  (0.55+0.45*sin(u*2.83)), light windward side, dark skirt.
+- Action panel = reference layout: green ACTION header, gold satchel + grey pause big buttons,
+  4 small icon buttons (hand/finger/note/horn), blue status bar with coin + "20".
+- Big old code blocks that won't match replace_string_in_file: swap by index anchors with a
+  python heredoc (src.index markers) — worked where repeated edits failed.
+
 ### Chat scene, creek, clutter, icons, live compass, birds/date suppressed (2026-12-17)
 
 - Stop-and-chat: hero walks off the road to the door over 3 s (28-31), stands planted idle

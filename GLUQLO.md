@@ -613,20 +613,24 @@ screenshots — vivid speckled green, cream thatch, red tile and grey slate roof
 uploaded each frame and stretched to the window with nearest-neighbour scaling. Shading is 2×2 dithering between
 two palette entries — no gradients, no anti-aliasing — and sprites are small front-view pixel maps with thick dark
 outlines. The road is a straight vertical band of grey cobbles lined with stone curbs that the camera tracks in
-depth, so the world streams toward the viewer. Props come in three varieties each — round, fir and oak trees;
+depth, so the world streams toward the viewer. Props come in three varieties each — round, fir and elm trees;
 thatch cottages, red-roofed townhouses and grey stone buildings — and the verges are dressed with rocks, shrubs,
-stumps, mud patches, wildflowers, grass tufts and a bee, with a creek crossed on a plank bridge mid-route; the
-horizon is softened by a dithered haze band and a pale shore strip. The bottom bar is laid out like the reference
-screens: a parchment text panel, a two-column grid of blue and green action buttons carrying tiny painted icons,
-and a stone compass rose whose needle turns with the heading the hero faces. Text lives only in the parchment
-panel, drawn from a hardcoded 5×7 bitmap font. While a retro scene is on screen the clock cards stay but the date
-line hides, and the bird flocks stay off screen — the scene is a framed game screen.
+stumps, mud patches, wildflowers, grass tufts and a bee, with a creek crossed on a plank bridge, a cobbled lane
+branching through the village, and a felled-log barricade blocking the north road after the goblins take the
+bridge. Props pop in fully formed straddling the horizon and dissolve in over their first rows of travel;
+buildings reach a row or two higher than trees. The horizon is softened by a dithered haze band and a pale shore
+strip. The bottom bar is laid out like the reference screens: a parchment text panel (with the stat line
+Brv/Lck/Knd/Vit/Wlth), a green ACTION header over two large buttons and a strip of small icon buttons, and a
+stone compass rose whose needle turns with the heading the hero faces. The narration speaks to the player as
+"you". Text lives only in the parchment panel, drawn from a hardcoded 5×7 bitmap font. While the cinematic
+(kind 2) is on screen the clock cards stay but the date line hides and the bird flocks stay off screen — the
+scene is a framed game screen; the open-world reference kinds keep both.
 
 | Kind | Scene | Length | What it shows |
 | ---: | --- | ---: | --- |
 | 0 | The Faery Tale Adventure | 40 s | A top-down island in the Amiga's 32-colour palette: grass, forest, mountains and water from value noise, a village of red-roofed houses, and the hero walking a loop between village, forest and mountains. A day/night cycle shifts the palette, clouds drift over the world, and a compass rose sits in the corner. |
 | 1 | The Twilight Approach to Tambry | 40 s | An oblique diamond-tile field filling the whole screen, walking toward the coastal town of Tambry — thatched cottages with top-down roofs and side-on walls, trees casting semi-transparent shadows, and the deep blue coast with animated ripples and bubbles. The sun sets over the scene: the sky turns orange, the greens darken, and night starts to fall. |
-| 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, one continuous shot down a straight grey-cobble road in six beats: Julian walks out of his home village of Tambry at a steady morning pace, follows the old stone road north over a plank bridge across a scenic creek, past smoking cottages, firs, oaks, rocks, stumps, mud and wildflowers with a bee buzzing by, then walks the last few steps off the road and stops to chat — he stands planted at a cottage door facing a waving villager ("The road to the castle is closed. The goblins have taken the bridge."), answers ("Then I must find another way north."), returns to the road and walks on as the sky deepens to indigo, the windows glow and a castle rises on the horizon, out into a starry night ("Somewhere to the north, past the dark water, the goblins wait."). Buildings and trees pop in fully formed high on the horizon, never overlap, and slide off behind the bar; the horizon is softened by a dithered haze and shore strip. The hero carries a sword; the bar's verb buttons carry painted icons and the compass needle turns with the way he faces. While this event shows, the clock cards stay but the date line hides. Lighting is a palette swap, not per-pixel interpolation. |
+| 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, narrated to the player as "you", one continuous shot down a straight grey-cobble road in six beats: you start in your crowded home village of Tambry, follow the old stone road north over a plank bridge across a scenic creek and a cobbled village lane, past smoking cottages, firs, elms, rocks, stumps, mud and wildflowers with a bee buzzing by, then walk the last few steps off the road and stop to chat — you stand planted at a cottage door facing a waving villager ("The road to the castle is closed. The goblins have taken the bridge."), hear the reply ("Then you must find another way north."), return to the road and walk on past a felled-log barricade blocking the north road as the sky deepens to indigo, the windows glow and a castle rises on the horizon, out into a starry night ("Somewhere to the north, past the dark water, the goblins wait."). Buildings and trees pop in fully formed high on the horizon, dissolve in over their first rows, never overlap, and slide off behind the bar; the horizon is softened by a dithered haze and shore strip. The hero wears a black belt and carries a sword; the bar's ACTION panel carries painted icons and the compass needle turns with the way you face. The scene cuts in and out without fading to black, and while it shows the clock cards stay but the date line and bird flocks hide. Lighting is a palette swap, not per-pixel interpolation. |
 
 ---
 
@@ -1617,6 +1621,20 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   slate stone building with two rows of windows. Three new palette entries carry the red roof tones. The pop-in
   line moved to the very top of the sky band (`CINE_POP_Y = 2`) so props appear higher up, and the building
   table was re-spaced to thirteen entries alternating the three styles.
+- **Retro kind 2: player-narrated, denser village, no black fade.** The narration now addresses the player as
+  "you" ("You start your journey in your home village of Tambry. It is morning."), and the hero wears a black
+  belt with a brass buckle. Tambry reads as a village: nineteen buildings crowd the road shoulder through the
+  opening beats, a cobbled lane branches off to the left, and a felled-log barricade with a leaning crossed-planks
+  sign blocks the north road after the goblins take the bridge. The three-crown oak was replaced by a stately elm
+  (a broad-shouldered superellipse crown), and the fir's base rectangle was removed. Props now dissolve in over
+  their first fourteen rows of travel rather than flashing on, and buildings pop in a few rows higher than trees
+  (`CINE_POP_Y` for buildings at the sky line, `CINE_POP_Y_T` for trees). The event no longer fades through black
+  — `render_retro_event` forces fade 1.0 for kind 2 so it cuts in like a game booting. The date line and bird
+  flocks are now suppressed only for kind 2 (`retro_event_kind()` replaces `retro_event_active()`), so the
+  open-world reference kinds keep them. The text box descenders were fixed (proper 5×7 g and q, roomier leading)
+  and the stat line reads Brv/Lck/Knd/Vit/Wlth and now fits. The action panel was rebuilt to the reference: a
+  green ACTION header over a gold satchel button and a grey pause button, a strip of four small icon buttons
+  (hand, finger, note, horn), and a blue status bar with a coin and a number.
 - **Retro kind 2: he stops to chat, and the world gets lived-in.** The dialogue beats now act out: the hero
   walks the last few steps off the road, plants himself at the cottage door facing the villager (idle frame, no
   drifting), and walks back to the road when the conversation ends. The compass rose got a purpose — a magnetic
