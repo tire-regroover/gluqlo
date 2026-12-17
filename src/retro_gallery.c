@@ -633,43 +633,46 @@ enum { CINE_BAR_H = 20, CINE_SKY_H = 20 };
 // The play area between them.
 enum { CINE_PLAY_H = CINE_H - CINE_BAR_H };
 
-// The 64-colour palette: warm earth tones — ochre, muted green, amber, indigo,
-// straw, stone grey. Every pixel on screen indexes into this table.
+// The 64-colour palette, matched to the reference screenshots: vivid grass
+// green with light speckle, straw roofs, grey stone, parchment UI. Every
+// pixel on screen indexes into this table.
 static Uint32 cine_palette[64];
 enum {
   CP_BLACK, CP_WHITE, CP_OUTLINE, CP_OUTLINE_SOFT,
   CP_SKY_DAY, CP_SKY_DAY_LOW, CP_SKY_AMBER, CP_SKY_AMBER_LOW,
   CP_SKY_INDIGO, CP_SKY_INDIGO_LOW,
-  CP_GRASS_LIT, CP_GRASS_MID, CP_GRASS_DARK, CP_GRASS_SHADOW,
+  CP_GRASS, CP_GRASS_SPECK, CP_GRASS_DARK, CP_GRASS_SHADOW,
   CP_PATH, CP_PATH_DARK, CP_PATH_EDGE,
   CP_WATER, CP_WATER_LIT, CP_WATER_DARK,
-  CP_THATCH, CP_THATCH_LIT, CP_THATCH_DARK,
+  CP_ROOF, CP_ROOF_LIT, CP_ROOF_DARK, CP_ROOF_LINE,
   CP_WALL, CP_WALL_LIT, CP_WALL_DARK,
   CP_WOOD, CP_WOOD_DARK, CP_DOOR,
   CP_WINDOW_DAY, CP_WINDOW_GLOW, CP_WINDOW_GLOW_DIM,
-  CP_MAIL, CP_MAIL_LIT, CP_TABARD, CP_PLUME,
+  CP_SHIRT, CP_SHIRT_DARK, CP_PANTS, CP_BOOTS,
   CP_SKIN, CP_SKIN_DARK, CP_HAIR,
-  CP_STONE, CP_STONE_DARK,
-  CP_TEXT, CP_TEXT_DIM, CP_BAR_BG, CP_BAR_EDGE, CP_BAR_EDGE_DARK,
+  CP_STONE, CP_STONE_LIT, CP_STONE_DARK,
+  CP_TEXT, CP_TEXT_DIM, CP_PARCH, CP_PARCH_EDGE, CP_PARCH_SHADOW,
+  CP_MENU_BLUE, CP_MENU_GREEN, CP_MENU_TEXT,
   CP_COUNT
 };
 
 static void cine_build_palette(void) {
   static const Uint8 rgb[CP_COUNT][3] = {
-      {16, 12, 10},    {238, 230, 210}, {42, 30, 24},    {66, 50, 40},
+      {16, 12, 10},    {238, 230, 210}, {40, 28, 22},    {70, 52, 42},
       {126, 168, 208}, {168, 190, 186}, {216, 138, 62},  {238, 172, 88},
       {52, 44, 88},    {84, 66, 104},
-      {124, 156, 78},  {104, 134, 66},  {82, 108, 54},   {58, 80, 42},
-      {188, 158, 110}, {152, 124, 86},  {118, 94, 66},
-      {86, 128, 152},  {172, 206, 216}, {58, 88, 108},
-      {196, 158, 88},  {222, 186, 110}, {148, 112, 60},
-      {214, 186, 140}, {234, 210, 164}, {168, 140, 100},
+      {36, 168, 44},   {88, 208, 96},   {24, 120, 32},   {16, 84, 24},
+      {168, 120, 72},  {128, 88, 52},   {96, 64, 38},
+      {70, 120, 160},  {150, 200, 220}, {44, 76, 100},
+      {188, 120, 56},  {222, 152, 76},  {140, 84, 40},   {104, 60, 28},
+      {226, 196, 148}, {244, 220, 176}, {176, 144, 104},
       {116, 78, 46},   {88, 58, 34},    {96, 64, 38},
-      {188, 168, 120}, {255, 220, 120}, {196, 164, 92},
-      {150, 152, 158}, {186, 188, 192}, {172, 120, 70},  {142, 62, 52},
-      {226, 186, 148}, {196, 152, 116}, {110, 78, 48},
-      {148, 146, 140}, {112, 110, 106},
-      {238, 230, 210}, {168, 158, 140}, {58, 42, 32},    {140, 112, 76}, {84, 64, 44},
+      {188, 168, 120}, {255, 224, 120}, {196, 164, 92},
+      {208, 56, 40},   {160, 40, 30},   {88, 88, 96},    {224, 128, 40},
+      {226, 186, 148}, {196, 152, 116}, {40, 28, 24},
+      {148, 146, 140}, {188, 186, 180}, {104, 102, 98},
+      {40, 28, 22},    {120, 108, 92},  {232, 214, 178}, {188, 148, 96}, {148, 108, 64},
+      {40, 72, 200},   {40, 152, 72},   {255, 255, 255},
   };
   for (int i = 0; i < CP_COUNT; i++) {
     /* SDL_PIXELFORMAT_RGBA8888 reads the uint32 as (R<<24)|(G<<16)|(B<<8)|A. */
@@ -816,174 +819,161 @@ static void cine_glyph(int x, int y, char ch, int colour) {
   }
 }
 
-// The knight: a 16x32 sprite drawn pixel-by-pixel from a small index map.
-// `frame` picks the walk pose, `dir` mirrors it, `palette` remaps the colours
-// for the dusk light.
-static void cine_knight(int x, int y, int dir, int frame, const int *palette) {
-  // Sprite map: 16 wide, 32 tall. 0 = transparent, otherwise a palette slot.
-  // M = mail, T = tabard, S = skin, H = helmet/plume, O = outline, W = weapon.
-  enum { _ = 0, O = 1, M = 2, L = 3, T = 4, S = 5, H = 6, W = 7 };
-  static const Uint8 map[2][32][16] = {
-      {  // frame 0: legs together
-          {0, 0, 0, 0, 0, 0, 0, H, H, H, 0, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, 0, H, H, H, H, H, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, 0, H, O, O, O, H, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, 0, H, O, S, O, H, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, O, O, O, O, O, 0, 0, 0, 0},
-          {0, 0, 0, 0, O, M, M, M, M, M, M, M, O, 0, 0, 0},
-          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
-          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
-          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
-          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
-          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
-          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
-          {0, 0, 0, 0, O, M, M, M, M, M, M, M, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, O, O, O, O, O, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, O, O, O, O, 0, O, O, O, O, 0, 0, 0},
-          {0, 0, 0, 0, O, O, O, O, 0, O, O, O, O, 0, 0, 0},
-          {0, 0, 0, 0, O, O, O, O, 0, O, O, O, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+// The hero: a small front-view figure like the reference sprite — red shirt,
+// dark hair, grey pants, orange boots. 12x24, two walk frames.
+static void cine_hero(int x, int y, int frame, const int *palette) {
+  // O = outline, H = hair, S = skin, R = shirt, P = pants, B = boots.
+  enum { _ = 0, O = 1, H = 2, S = 3, R = 4, P = 5, B = 6 };
+  static const Uint8 frames[2][24][12] = {
+      {
+          {0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0},
+          {0, 0, 0, 0, O, H, H, H, O, 0, 0, 0},
+          {0, 0, 0, 0, O, H, H, H, O, 0, 0, 0},
+          {0, 0, 0, 0, O, H, S, S, O, 0, 0, 0},
+          {0, 0, 0, 0, O, S, S, S, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, S, S, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0},
+          {0, 0, 0, O, O, R, R, R, O, O, 0, 0},
+          {0, 0, O, R, R, R, R, R, R, R, O, 0},
+          {0, 0, O, R, R, R, R, R, R, R, O, 0},
+          {0, 0, O, S, R, R, R, R, R, S, O, 0},
+          {0, 0, 0, O, S, R, R, R, S, O, 0, 0},
+          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
+          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
+          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, R, R, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, O, P, O, 0, 0},
+          {0, 0, 0, 0, 0, O, P, O, P, O, 0, 0},
+          {0, 0, 0, 0, 0, O, P, O, P, O, 0, 0},
+          {0, 0, 0, 0, 0, O, P, O, P, O, 0, 0},
+          {0, 0, 0, 0, 0, O, B, O, B, O, 0, 0},
+          {0, 0, 0, 0, 0, O, O, O, O, O, 0, 0},
       },
-      {  // frame 1: mid-stride
-          {0, 0, 0, 0, 0, 0, 0, H, H, H, 0, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, 0, H, H, H, H, H, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, 0, H, O, O, O, H, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, 0, H, O, S, O, H, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, O, O, O, O, O, 0, 0, 0, 0},
-          {0, 0, 0, 0, O, M, M, M, M, M, M, M, O, 0, 0, 0},
-          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
-          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
-          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
-          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
-          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
-          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
-          {0, 0, 0, 0, O, M, M, M, M, M, M, M, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, O, O, O, O, O, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, 0, O, O, 0, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, 0, 0, O, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, 0, 0, O, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, 0, 0, O, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, 0, 0, 0, O, O, 0, 0},
-          {0, 0, 0, 0, 0, O, O, 0, 0, 0, 0, 0, O, O, 0, 0},
-          {0, 0, 0, 0, O, O, O, O, 0, 0, 0, 0, O, O, O, 0},
-          {0, 0, 0, 0, O, O, O, O, 0, 0, 0, 0, O, O, O, 0},
-          {0, 0, 0, 0, O, O, O, O, 0, 0, 0, 0, O, O, O, 0},
-          {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+      {
+          {0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0},
+          {0, 0, 0, 0, O, H, H, H, O, 0, 0, 0},
+          {0, 0, 0, 0, O, H, H, H, O, 0, 0, 0},
+          {0, 0, 0, 0, O, H, S, S, O, 0, 0, 0},
+          {0, 0, 0, 0, O, S, S, S, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, S, S, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0},
+          {0, 0, 0, O, O, R, R, R, O, O, 0, 0},
+          {0, 0, O, R, R, R, R, R, R, R, O, 0},
+          {0, 0, O, R, R, R, R, R, R, R, O, 0},
+          {0, 0, O, S, R, R, R, R, R, S, O, 0},
+          {0, 0, 0, O, S, R, R, R, S, O, 0, 0},
+          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
+          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
+          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, R, R, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, B, B, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, O, O, 0, 0, 0},
       },
   };
-  for (int row = 0; row < 32; row++) {
-    for (int col = 0; col < 16; col++) {
-      int slot = map[frame][row][dir > 0 ? col : 15 - col];
+  static const int slots[] = {0, CP_OUTLINE, CP_HAIR, CP_SKIN, CP_SHIRT, CP_PANTS, CP_BOOTS};
+  for (int row = 0; row < 24; row++) {
+    for (int col = 0; col < 12; col++) {
+      int slot = frames[frame][row][col];
       if (!slot) continue;
-      static const int slots[] = {0, CP_OUTLINE, CP_MAIL, CP_MAIL_LIT, CP_TABARD,
-                                  CP_SKIN, CP_PLUME, CP_MAIL};
       cine_put(x + col, y + row, palette ? palette[slots[slot]] : slots[slot]);
     }
   }
 }
 
-// The villager: a 12x24 sprite, tunic and hair, one arm raised in greeting.
-static void cine_villager(int x, int y, int dir, double t) {
-  enum { _ = 0, O = 1, U = 2, S = 3, H = 4 };
-  static const Uint8 map[24][12] = {
-      {0, 0, 0, 0, 0, H, H, H, 0, 0, 0, 0},
-      {0, 0, 0, 0, H, H, H, H, H, 0, 0, 0},
-      {0, 0, 0, 0, H, O, O, O, H, 0, 0, 0},
-      {0, 0, 0, 0, H, O, S, O, H, 0, 0, 0},
-      {0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0},
-      {0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0},
-      {0, 0, 0, O, O, O, O, O, O, O, 0, 0},
-      {0, 0, O, U, U, U, U, U, U, O, 0, 0},
-      {0, 0, O, U, U, U, U, U, U, O, 0, 0},
-      {0, 0, O, U, U, U, U, U, U, O, 0, 0},
-      {0, 0, O, U, U, U, U, U, U, O, 0, 0},
-      {0, 0, O, U, U, U, U, U, U, O, 0, 0},
-      {0, 0, 0, O, U, U, U, U, O, 0, 0, 0},
-      {0, 0, 0, O, O, O, O, O, O, 0, 0, 0},
-      {0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0},
-      {0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0},
-      {0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0},
-      {0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0},
-      {0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0},
-      {0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0},
-      {0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0},
-      {0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0},
-      {0, 0, O, O, O, O, 0, O, O, O, O, 0},
-      {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+// The villager: a smaller figure in a tan tunic, one arm raised in greeting.
+static void cine_villager(int x, int y, double t) {
+  // O = outline, H = hair, S = skin, U = tunic, P = pants, B = boots.
+  enum { _ = 0, O = 1, H = 2, S = 3, U = 4, P = 5, B = 6 };
+  static const Uint8 map[20][10] = {
+      {0, 0, 0, 0, O, O, O, 0, 0, 0},
+      {0, 0, 0, O, H, H, H, O, 0, 0},
+      {0, 0, 0, O, H, S, S, O, 0, 0},
+      {0, 0, 0, 0, O, S, S, O, 0, 0},
+      {0, 0, 0, 0, O, O, O, 0, 0, 0},
+      {0, 0, O, O, U, U, U, O, O, 0},
+      {0, O, U, U, U, U, U, U, O, 0},
+      {0, O, U, U, U, U, U, U, O, 0},
+      {0, 0, O, U, U, U, U, O, 0, 0},
+      {0, 0, 0, O, U, U, U, O, 0, 0},
+      {0, 0, 0, 0, O, U, U, O, 0, 0},
+      {0, 0, 0, 0, O, P, P, O, 0, 0},
+      {0, 0, 0, 0, O, P, P, O, 0, 0},
+      {0, 0, 0, 0, O, P, O, P, O, 0},
+      {0, 0, 0, 0, O, P, O, P, O, 0},
+      {0, 0, 0, 0, O, B, O, B, O, 0},
+      {0, 0, 0, 0, O, O, O, O, O, 0},
+      {0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+      {0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+      {0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
   };
-  static const int slots[] = {0, CP_OUTLINE, CP_PATH, CP_SKIN, CP_HAIR};
+  static const int slots[] = {0, CP_OUTLINE, CP_HAIR, CP_SKIN, CP_PATH, CP_PANTS, CP_BOOTS};
   int wave = (int)(t * 2.0) & 1;  // the greeting arm bobs
-  for (int row = 0; row < 24; row++) {
-    for (int col = 0; col < 12; col++) {
-      int c = dir > 0 ? col : 11 - col;
-      int slot = map[row][c];
+  for (int row = 0; row < 20; row++) {
+    for (int col = 0; col < 10; col++) {
+      int slot = map[row][col];
       if (!slot) continue;
-      if (wave && row >= 6 && row <= 9 && c >= 9) continue;  // arm up: skip low pose
+      // The raised arm: skip the low arm pixels on wave frames and draw it up.
+      if (wave && row >= 5 && row <= 7 && col <= 1) continue;
       cine_put(x + col, y + row, slots[slot]);
     }
   }
+  if (wave) {
+    // The arm up: a short diagonal of skin from the shoulder.
+    cine_put(x - 1, y + 4, CP_SKIN);
+    cine_put(x - 1, y + 3, CP_SKIN);
+    cine_put(x - 2, y + 2, CP_SKIN);
+  }
 }
 
-// A thatched cottage: flat top-down roof, angled walls, a door that opens and
-// windows that glow. All indices, all dithered shading.
+// A cottage in the reference style: the roof is a big flat rectangle seen
+// from above, filled with a grid of straw panels and a dark shingled border;
+// the walls show only as a thin front strip with the door.
 static void cine_cottage(int x, int y, int w, int h, int door_open, int window_glow) {
-  // Walls: lit face with a dithered shadow toward the base.
-  cine_fill(x, y, w, h, CP_WALL);
-  cine_dither(x, y + h * 2 / 3, w, h / 3, CP_WALL, CP_WALL_DARK, 0.5);
-  // Wall outline.
+  // The roof occupies most of the footprint, drawn top-down.
+  int roof_h = h * 3 / 4;
+  int wall_h = h - roof_h;
+  // Roof: straw panels in a grid, with a dark shingled border on the lower
+  // edge (the eaves facing the camera).
+  cine_fill(x, y, w, roof_h, CP_ROOF);
+  for (int py = 0; py < roof_h; py += 6) {
+    cine_fill(x, y + py, w, 1, CP_ROOF_LINE);
+    for (int px = 0; px < w; px += 8) cine_fill(x + px, y + py, 1, 6, CP_ROOF_LINE);
+  }
+  // Panel highlights: the top-left pixel of each panel is lighter.
+  for (int py = 1; py < roof_h; py += 6) {
+    for (int px = 1; px < w; px += 8) cine_put(x + px, y + py, CP_ROOF_LIT);
+  }
+  // The shingled eaves: three rows of dark scallops along the bottom edge.
+  for (int row = 0; row < 3; row++) {
+    for (int px = 0; px < w; px += 4) {
+      cine_fill(x + px, y + roof_h - 3 + row, 2, 1, CP_ROOF_DARK);
+      cine_fill(x + px + 2, y + roof_h - 3 + row, 2, 1, CP_ROOF);
+    }
+  }
+  // Roof outline.
   for (int dx = 0; dx < w; dx++) {
     cine_put(x + dx, y, CP_OUTLINE);
-    cine_put(x + dx, y + h - 1, CP_OUTLINE);
+    cine_put(x + dx, y + roof_h - 1, CP_OUTLINE);
   }
-  for (int dy = 0; dy < h; dy++) {
+  for (int dy = 0; dy < roof_h; dy++) {
     cine_put(x, y + dy, CP_OUTLINE);
     cine_put(x + w - 1, y + dy, CP_OUTLINE);
   }
-  // Timber beams.
-  cine_fill(x, y + h / 2, w, 1, CP_WOOD);
-  cine_fill(x + w * 3 / 10, y, 1, h, CP_WOOD);
-  // Roof: a flat straw rhombus overhanging the walls, drawn top-down.
-  int roof_h = h * 3 / 5;
-  int overhang = 3;
-  for (int row = 0; row < roof_h; row++) {
-    int inset = row * (w / 2 + overhang) / roof_h;
-    int rx0 = x - overhang + inset, rx1 = x + w + overhang - inset;
-    cine_fill(rx0, y - roof_h + row, rx1 - rx0, 1, row < roof_h / 2 ? CP_THATCH_LIT : CP_THATCH);
-    // Thatch texture: darker strokes every few columns.
-    for (int dx = rx0; dx < rx1; dx += 4) cine_put(dx, y - roof_h + row, CP_THATCH_DARK);
-  }
-  // Roof outline.
-  for (int row = 0; row < roof_h; row++) {
-    int inset = row * (w / 2 + overhang) / roof_h;
-    cine_put(x - overhang + inset, y - roof_h + row, CP_OUTLINE);
-    cine_put(x + w + overhang - inset, y - roof_h + row, CP_OUTLINE);
-  }
-  cine_fill(x - overhang, y - 1, w + overhang * 2, 1, CP_OUTLINE);
+  // Front wall strip: plaster with a timber beam.
+  int wy = y + roof_h;
+  cine_fill(x, wy, w, wall_h, CP_WALL);
+  cine_fill(x, wy, w, 1, CP_WOOD);
   // Door: closed is planks; open shows a dark interior with the door swung out.
-  int dw = w / 4, dh = h * 3 / 5;
-  int dx0 = x + w / 2 - dw / 2, dy0 = y + h - dh;
+  int dw = w / 4, dh = wall_h;
+  int dx0 = x + w / 2 - dw / 2, dy0 = wy;
   if (door_open) {
     cine_fill(dx0, dy0, dw, dh, CP_OUTLINE_SOFT);
     cine_fill(dx0 + dw, dy0, dw / 2, dh, CP_WOOD);
@@ -997,24 +987,21 @@ static void cine_cottage(int x, int y, int w, int h, int door_open, int window_g
     cine_put(dx0 + dw - 1, dy0 + dy, CP_OUTLINE);
   }
   // Windows: dark by day, warm glow with a 2-frame flicker at night.
-  int ww = w / 6, wh = h / 4;
+  int ww = w / 6, wh = wall_h * 2 / 3;
   for (int side = 0; side < 2; side++) {
     int wx = side ? x + w - ww - 2 : x + 2;
-    int wy = y + h / 5;
-    cine_fill(wx, wy, ww, wh, window_glow ? CP_WINDOW_GLOW : CP_WINDOW_DAY);
-    if (window_glow) {
-      // Flicker: dim a corner of the glow on alternate frames.
-      if ((int)(SDL_GetTicks() / 250.0) & 1) {
-        cine_fill(wx + ww / 2, wy + wh / 2, ww / 2, wh / 2, CP_WINDOW_GLOW_DIM);
-      }
+    int wyy = wy + (wall_h - wh) / 2;
+    cine_fill(wx, wyy, ww, wh, window_glow ? CP_WINDOW_GLOW : CP_WINDOW_DAY);
+    if (window_glow && ((int)(SDL_GetTicks() / 250.0) & 1)) {
+      cine_fill(wx + ww / 2, wyy + wh / 2, ww / 2, wh / 2, CP_WINDOW_GLOW_DIM);
     }
     for (int dy = 0; dy < wh; dy++) {
-      cine_put(wx, wy + dy, CP_OUTLINE);
-      cine_put(wx + ww - 1, wy + dy, CP_OUTLINE);
+      cine_put(wx, wyy + dy, CP_OUTLINE);
+      cine_put(wx + ww - 1, wyy + dy, CP_OUTLINE);
     }
     for (int dx = 0; dx < ww; dx++) {
-      cine_put(wx + dx, wy, CP_OUTLINE);
-      cine_put(wx + dx, wy + wh - 1, CP_OUTLINE);
+      cine_put(wx + dx, wyy, CP_OUTLINE);
+      cine_put(wx + dx, wyy + wh - 1, CP_OUTLINE);
     }
   }
 }
@@ -1036,7 +1023,7 @@ static void cine_tree(int x, int y, int size) {
       if (edge) {
         cine_put(x + dx, cy + dy, CP_OUTLINE);
       } else {
-        cine_put(x + dx, cy + dy, ((x + dx) & 1) == ((cy + dy) & 1) ? CP_GRASS_LIT : CP_GRASS_MID);
+        cine_put(x + dx, cy + dy, ((x + dx) & 1) == ((cy + dy) & 1) ? CP_GRASS_SPECK : CP_GRASS);
       }
     }
   }
@@ -1058,53 +1045,49 @@ static void cine_draw_sky(int light) {
   }
 }
 
-// The ground: a diamond grid of 16x16 tiles in oblique projection, scrolling
-// with the camera. Lit top faces, dithered bottom faces.
+// The ground: vivid green with the reference's dense light-speckle dither,
+// scrolling with the camera. The speckle is fixed in the world so it moves
+// with the ground, not with the screen.
 static void cine_draw_ground(int cam_x, int cam_y, int light) {
   (void)light;
   int ground_y0 = CINE_SKY_H + 10;  // below the water band
-  // Base fill so tile gaps never show the sky.
-  cine_fill(0, ground_y0, CINE_W, CINE_PLAY_H - ground_y0, CP_GRASS_MID);
-  int tile = 16;
-  int rows = (CINE_PLAY_H - ground_y0) / (tile / 2) + 3;
-  int cols = CINE_W / tile + 2;
-  for (int row = 0; row < rows; row++) {
-    int wy = ground_y0 + row * (tile / 2) - (cam_y % (tile / 2));
-    int wrow = cam_y / (tile / 2) + row;
-    int offset = (wrow & 1) ? tile / 2 : 0;
-    for (int col = -1; col < cols; col++) {
-      int wx = col * tile - (cam_x % (tile * 2)) + offset;
-      int midx = wx + tile / 2;
-      int top = wy - tile / 4, midy = wy;
-      // Lit top half.
-      for (int dy = 0; dy < tile / 4; dy++) {
-        int span = (dy + 1) * tile / 2 / (tile / 4);
-        cine_fill(midx - span / 2, top + dy, span, 1, CP_GRASS_LIT);
-      }
-      // Bottom half: a 2x2 dither of lit and dark, so the lattice reads as
-      // texture rather than a harlequin zigzag.
-      for (int dy = 0; dy < tile / 4; dy++) {
-        int span = tile - (dy + 1) * tile / 2 / (tile / 4);
-        cine_dither(midx - span / 2, midy + dy, span, 1, CP_GRASS_LIT, CP_GRASS_DARK, 0.5);
-      }
+  cine_fill(0, ground_y0, CINE_W, CINE_PLAY_H - ground_y0, CP_GRASS);
+  // Speckle: single lighter pixels scattered on a world-fixed lattice.
+  for (int py = ground_y0; py < CINE_PLAY_H; py++) {
+    int wy = py + cam_y;
+    for (int px = 0; px < CINE_W; px++) {
+      int wx = px + cam_x;
+      // A cheap hash of the world position picks the speckle.
+      unsigned int h = (unsigned int)(wx * 7 + wy * 13) * 2654435761u;
+      if ((h >> 24) % 11 == 0) cine_put(px, py, CP_GRASS_SPECK);
+      else if ((h >> 24) % 23 == 0) cine_put(px, py, CP_GRASS_DARK);
     }
   }
 }
 
-// The dirt path: a winding band of path-coloured diamonds across the field.
+// The cobblestone road: packed rounded brown stones winding diagonally, the
+// signature element of the reference shot. The road is a fixed world curve;
+// stones are drawn as small blobs with a darker underside.
 static void cine_draw_path(int cam_x, int cam_y) {
   int ground_y0 = CINE_SKY_H + 10;
-  for (int step = 0; step < 80; step++) {
-    double u = step / 80.0;
-    int px = (int)(u * CINE_W * 2.2 - cam_x * 0.8);
-    int py = ground_y0 + (int)((CINE_PLAY_H - ground_y0) * (0.42 + 0.26 * sin(u * 5.0 + 1.1)));
-    if (px < -24 || px > CINE_W + 24) continue;
-    int half = 7;
-    for (int dy = -half / 2; dy <= half / 2; dy++) {
-      int span = half - abs(dy);
-      cine_fill(px - span / 2, py + dy, span, 1, CP_PATH);
+  int gate_x = (int)(CINE_W * 1.35);  // the village gate the road leads to
+  for (int py = ground_y0; py < CINE_PLAY_H; py += 2) {
+    double t = (double)(py - ground_y0) / (CINE_PLAY_H - ground_y0);
+    int wx = gate_x + (int)(t * CINE_W * 0.55 + sin(t * 2.0) * 14.0);
+    int sx = wx - cam_x;
+    if (sx < -24 || sx > CINE_W + 24) continue;
+    int half = 8 + (int)(t * 8);
+    // The road bed: dark brown, then stones on top.
+    cine_fill(sx - half, py, half * 2, 2, CP_PATH_DARK);
+    // Stones: rounded blobs at staggered offsets, lighter on top.
+    for (int k = 0; k < half * 2 / 3; k++) {
+      unsigned int h = fx_hash((unsigned)(py * 31 + k), 91);
+      int bx = sx - half + k * 3 + (int)(h % 3);
+      int by = py + (int)((h >> 8) % 2);
+      int bw = 3 + (int)((h >> 12) % 2);
+      cine_fill(bx, by, bw, 2, CP_PATH);
+      cine_put(bx, by, CP_PATH_EDGE);
     }
-    cine_fill(px - 1, py + 1, 3, 2, CP_PATH_DARK);
   }
 }
 
@@ -1136,42 +1119,60 @@ static void cine_draw_pond(int cam_x, int cam_y, int frame) {
   }
 }
 
-// The text bar: a dark strip with a white monospace message, typed out. Long
-// messages wrap onto a second line at the last space that fits.
+// The UI bar: a parchment panel with a decorative border and dark chunky
+// text, like the reference. A stone compass rose sits at the right edge.
 static void cine_draw_text_bar(double beat_time, const char *message) {
   int y0 = CINE_H - CINE_BAR_H;
-  cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_BAR_BG);
-  cine_fill(0, y0, CINE_W, 1, CP_BAR_EDGE);
-  cine_fill(0, CINE_H - 1, CINE_W, 1, CP_BAR_EDGE_DARK);
+  // Parchment panel with a torn-paper border: a tan fill with darker notches.
+  cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_PARCH);
+  cine_fill(0, y0, CINE_W, 1, CP_PARCH_EDGE);
+  cine_fill(0, CINE_H - 1, CINE_W, 1, CP_PARCH_SHADOW);
+  for (int px = 0; px < CINE_W; px += 7) {
+    cine_put(px, y0 + 1, CP_PARCH_SHADOW);
+    cine_put(px + 3, CINE_H - 2, CP_PARCH_EDGE);
+  }
+  // The compass rose: a stone disc with a four-point star, top right.
+  int cx = CINE_W - 14, cy = y0 + CINE_BAR_H / 2, r = 8;
+  for (int dy = -r; dy <= r; dy++) {
+    for (int dx = -r; dx <= r; dx++) {
+      int d2 = dx * dx + dy * dy;
+      if (d2 > r * r) continue;
+      cine_put(cx + dx, cy + dy, d2 > (r - 1) * (r - 1) ? CP_STONE_DARK : CP_STONE);
+    }
+  }
+  // The star: four points in red with a green centre.
+  for (int arm = 0; arm < 4; arm++) {
+    int dx = arm == 0 ? 1 : arm == 1 ? 0 : arm == 2 ? -1 : 0;
+    int dy = arm == 0 ? 0 : arm == 1 ? 1 : arm == 2 ? 0 : -1;
+    for (int k = 1; k <= r - 2; k++) {
+      cine_put(cx + dx * k, cy + dy * k, CP_SHIRT);
+    }
+  }
+  cine_put(cx, cy, CP_MENU_GREEN);
+  // The message: dark chunky text on the parchment, typed out, wrapped.
   int len = (int)strlen(message);
   int shown = (int)(beat_time * 20.0);
   if (shown > len) shown = len;
-  // Find the wrap point: the last space before the line fills.
-  int max_chars = (CINE_W - 8) / 6;
+  int max_chars = (CINE_W - 40) / 6;
   int wrap = len;
   if (len > max_chars) {
     wrap = max_chars;
-    while (wrap > 0 && message[wrap] != ' ') wrap--;
+    while (wrap > 0 && message[wrap - 1] != ' ') wrap--;
     if (wrap == 0) wrap = max_chars;
   }
-  int line1 = shown < wrap ? shown : wrap;
-  int x = 4, y = y0 + 3;
-  for (int i = 0; i < line1; i++) {
-    cine_glyph(x, y, message[i], CP_TEXT);
-    x += 6;
-  }
-  if (shown > wrap && wrap < len) {
-    x = 4;
-    int y2 = y + 9;
-    for (int i = wrap + 1; i < shown; i++) {
-      cine_glyph(x, y2, message[i], CP_TEXT);
-      x += 6;
+  int y1 = y0 + 3, y2 = y1 + 9;
+  int tx = 4, ty = y1;
+  for (int i = 0; i < shown; i++) {
+    if (i == wrap) {
+      tx = 4;
+      ty = y2;
+      if (i < len && message[i] == ' ') continue;
     }
-    y = y2;
+    cine_glyph(tx, ty, message[i], CP_TEXT);
+    tx += 6;
   }
-  // A blinking block cursor at the type point.
   if (shown < len && ((int)(beat_time * 3.0) & 1)) {
-    cine_fill(x, y, 5, 7, CP_TEXT);
+    cine_fill(tx, ty, 5, 7, CP_TEXT);
   }
 }
 
@@ -1194,13 +1195,14 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   // A dusk remap for the sprites: darker versions of the day colours.
   int dusk_map[CP_COUNT];
   for (int i = 0; i < CP_COUNT; i++) dusk_map[i] = i;
-  dusk_map[CP_MAIL] = CP_STONE;
-  dusk_map[CP_MAIL_LIT] = CP_STONE_DARK;
-  dusk_map[CP_TABARD] = CP_THATCH_DARK;
+  dusk_map[CP_SHIRT] = CP_SHIRT_DARK;
   dusk_map[CP_SKIN] = CP_SKIN_DARK;
-  dusk_map[CP_GRASS_LIT] = CP_GRASS_MID;
-  dusk_map[CP_GRASS_MID] = CP_GRASS_DARK;
+  dusk_map[CP_GRASS] = CP_GRASS_DARK;
+  dusk_map[CP_GRASS_SPECK] = CP_GRASS;
   dusk_map[CP_GRASS_DARK] = CP_GRASS_SHADOW;
+  dusk_map[CP_PATH] = CP_PATH_DARK;
+  dusk_map[CP_ROOF] = CP_ROOF_DARK;
+  dusk_map[CP_WALL] = CP_WALL_DARK;
   const int *sprite_map = light == 2 ? dusk_map : NULL;
 
   // The camera scrolls southeast the whole shot.
@@ -1224,60 +1226,72 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   cine_draw_path(cam_x, cam_y);
   cine_draw_pond(cam_x, cam_y, ripple_frame);
 
-  // The village sits ahead along the path; it enters the frame during beat 2.
-  int village_x = (int)(CINE_W * 1.25);
+  // The village sits at the end of the path, ahead of the camera; it enters
+  // the frame during beat 2. The cottages stand on the path line so the road
+  // visibly leads to them.
+  int village_x = (int)(CINE_W * 1.05);
   for (int house = 0; house < 3; house++) {
-    int hx = village_x + house * 44 - cam_x;
-    int hy = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * (52 + house * 10) / 100;
-    if (hx < -60 || hx > CINE_W + 60) continue;
+    int hx = village_x + house * 46 - cam_x;
+    int hy = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * (50 + house * 12) / 100;
+    if (hx < -70 || hx > CINE_W + 70) continue;
     int door_open = beat >= 2 && house == 0 && time >= 9.0;
     int window_glow = beat >= 3 || (beat == 2 && time >= 10.0);
     cine_cottage(hx, hy, 40, 26, door_open, window_glow);
   }
-  // Scattered trees, fixed in the world.
+  // Scattered trees, fixed in the world, kept off the path line.
   for (int tree = 0; tree < 10; tree++) {
     unsigned int hash = fx_hash(seed, 3000 + tree);
-    int tx = (int)((hash % 2000) / 1000.0 * CINE_W * 2.0 - cam_x * 0.9);
-    int ty = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * (40 + (hash >> 10) % 40) / 100;
+    int tx = (int)((hash % 2000) / 1000.0 * CINE_W * 2.0 - cam_x);
+    int ty = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * (30 + (hash >> 10) % 25) / 100;
     if (tx < -24 || tx > CINE_W + 24) continue;
     cine_tree(tx, ty, 14);
   }
 
-  // The knight walks the path. During beats 2-3 he stands at the cottage door;
-  // in beat 4 he turns north (up the screen).
+  // The knight walks the path: his feet stay on the road line, which drifts
+  // up the screen as the camera advances. During beats 2-3 he stands at the
+  // cottage door; in beat 4 he turns north (up the screen).
   int knight_x, knight_y, knight_dir = 1, knight_frame;
   if (beat == 0) {
-    knight_x = (int)(CINE_W * 0.30 + time * 10.0);
-    knight_y = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * 62 / 100;
+    // On the road, walking left with the camera.
+    knight_x = (int)(CINE_W * 0.62 - time * 6.0);
+    knight_y = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * 58 / 100;
+    knight_dir = -1;
     knight_frame = (int)(time * 4.0) & 1;
   } else if (beat == 1) {
-    knight_x = CINE_W * 52 / 100;
-    knight_y = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * 66 / 100;
+    // He stops at the village edge, facing the cottages ahead.
+    knight_x = CINE_W * 46 / 100;
+    knight_y = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * 58 / 100;
+    knight_dir = 1;
     knight_frame = 0;
   } else if (beat == 2) {
-    knight_x = village_x - cam_x - 26;
-    knight_y = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * 60 / 100;
-    knight_dir = -1;
+    // At the nearest cottage door, facing it.
+    knight_x = village_x - cam_x - 30;
+    knight_y = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * 62 / 100;
+    knight_dir = 1;
     knight_frame = 0;
   } else {
-    knight_x = village_x - cam_x - 26;
-    knight_y = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * (60 - (int)((time - 12.0) * 3)) / 100;
+    // Turned north, walking up the screen as the camera follows.
+    knight_x = village_x - cam_x - 30;
+    knight_y = CINE_SKY_H + 10 +
+               (CINE_PLAY_H - CINE_SKY_H - 10) * (62 - (int)((time - 12.0) * 4)) / 100;
     knight_frame = (int)(time * 4.0) & 1;
   }
   // A tinted shadow under the knight: a darker grass tone, offset southeast,
-  // longer as the light falls.
-  int shadow_len = 10 + (light == 2 ? 6 : light == 1 ? 3 : 0);
-  for (int dx = -6; dx < shadow_len; dx++) {
-    for (int dy = 0; dy < 3; dy++) {
-      if (abs(dy) * 2 + abs(dx) / 2 > 4) continue;
-      cine_put(knight_x + 8 + dx, knight_y + 30 + dy, CP_GRASS_SHADOW);
+  // longer as the light falls. It hugs the hero's feet.
+  int shadow_len = 8 + (light == 2 ? 5 : light == 1 ? 3 : 0);
+  for (int dx = -5; dx < shadow_len; dx++) {
+    for (int dy = 0; dy < 2; dy++) {
+      if (abs(dy) * 3 + abs(dx) / 2 > 4) continue;
+      cine_put(knight_x + 5 + dx, knight_y + dy, CP_GRASS_SHADOW);
     }
   }
-  cine_knight(knight_x, knight_y - 32, knight_dir, knight_frame, sprite_map);
+  (void)knight_dir;
+  cine_hero(knight_x, knight_y - 24, knight_frame, sprite_map);
 
   // The villager steps out of the open door during beat 3.
   if (beat == 2 && time >= 9.5) {
-    cine_villager(village_x - cam_x + 6, CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * 56 / 100 - 24, -1, time);
+    cine_villager(village_x - cam_x + 8,
+                  CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * 56 / 100 - 20, time);
   }
 
   // The text bar message per beat.
