@@ -665,14 +665,13 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
 // logical pixels. The bar is tall enough to hold the parchment panel, the
 // action-button grid and the stone compass rose, like the reference
 // screens. CINE_POP_Y is the line buildings pop in at and clip against, and
-// CINE_POP_Y_T the line trees use: both sit at the top of the water band, just
-// below the sky, so props appear fully formed high on the horizon without their
-// tops intruding into the sky. Trees pop a few rows lower so
-// their crowns clear the water. One enum so the derived play-area height can
+// CINE_POP_Y_T the line trees use. Buildings reach the very top of the sky band
+// so they straddle the horizon; trees pop a little lower so their crowns clear
+// the top of the sky. One enum so the derived play-area height can
 // subtract from these.
 enum {
-  CINE_W = 320, CINE_H = 200, CINE_BAR_H = 44, CINE_SKY_H = 20, CINE_POP_Y = 20,
-  CINE_POP_Y_T = 25
+  CINE_W = 320, CINE_H = 200, CINE_BAR_H = 44, CINE_SKY_H = 20, CINE_POP_Y = 2,
+  CINE_POP_Y_T = 12
 };
 // The play area between them.
 enum { CINE_PLAY_H = CINE_H - CINE_BAR_H };
