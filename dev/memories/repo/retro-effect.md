@@ -16,6 +16,21 @@
   harnesses run fine without it only when a display exists; dummy is the safe default.
 - test_kinds.sh needs Xvfb :90 running first (pgrep -f "Xvfb :90" || start it), else every kind reports
   CRASHED with "Unable to init SDL".
+
+## -sweep semantics change (2026-12-17, commit 17a1582)
+
+- User request: with `-sweep SECONDS`, each kind should run for its DEFAULT duration and SECONDS is the
+  PAUSE between kinds (was: SECONDS was the per-kind display time).
+- Implementation in scene_core.c: `sweep_window()` walks a per-kind schedule — each kind's slot is
+  `sweep_kind_duration()` (effect_base_duration + seeded jitter, hashed like effect_run does) + pause.
+  During the pause it returns false so the plain landscape shows. `effect_kind()` returns the static
+  `sweep_kind` set by sweep_window(). Hooked at the top of effect_window() when forced && sweep && no
+  forced_kind. `effect_cycle()`'s forced branch is now only used for plain `-effect NAME` (no sweep).
+- `-sweep 0` now accepted (seconds < 0 check changed from < 1); gluqlo.c tracks `sweep_given` so the
+  validation runs even for 0.
+- Verified by frame captures on Xvfb: life kind ran ~18s (default), 2s pause (cells=0 frames), next kind;
+  retro kind still on screen at 53s (90s default honoured). Analysis trick: count saturated pixels
+  (s>0.5, v>0.45) — the sky dominates mean colour, so hue-bin the saturated cells instead.
 - gen_catalogue.py: retro is NOT in its generated blocks (only CATALOGUE counts pick it up automatically
   from -effect list). Section 6a and the schedule-table row are hand-written.
 - Committed as d342201 "retro effect: Faery Tale Adventure scene [skip ci]" on l-space.
