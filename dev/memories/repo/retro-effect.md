@@ -87,6 +87,31 @@
   mid-tone seam line. Text bar font: cell = panel_h/18 (was /12, messages overflowed).
 - The cinematic loops via fmod(time, 15) so -effect retro:2 shows it repeatedly.
 
+## Kind 2 rebuilt on a framebuffer (2026-12-17, commit 1a6ea01)
+
+- User rejected the SDL-primitives version entirely ("i don't like anything about it") and
+  supplied a detailed framebuffer spec as a BASIS (not to follow exactly, ignore the gcc/
+  standalone-main parts). Rebuilt kind 2 from scratch:
+  - CPU-side `cine_framebuffer[320*200]` uint32 RGBA8888, `cine_put/cine_fill` helpers.
+  - 64-entry indexed palette `cine_palette[64]` built from an rgb table; every pixel is an
+    index. Roles: sky day/amber/indigo, grass 4 tones, path, water, thatch, wall, wood,
+    window, mail/tabard/skin/plume, bar colours.
+  - 2x2 checkerboard `cine_dither(a, b, amount)` for all shading; no gradients.
+  - Sprites as pixel maps: knight 16x32 (2-frame walk), villager 12x24 (greeting arm).
+  - Hardcoded 5x7 bitmap font `cine_font[96][7]` (ASCII 32-127), text only in the bottom
+    20-px bar, typewriter reveal + blinking block cursor, wraps to a second line.
+  - Sky band = 5 dithered stripes; palette INDICES swap day->amber->indigo (no lerp).
+  - Ground: 16x16 diamond tiles scrolling with cam; lit top half + dithered bottom half
+    (hard two-tone halves read as harlequin; dither the bottom half).
+  - Upload: SDL_CreateTexture(STREAMING, 320x200) + SDL_UpdateTexture + RenderTexture with
+    NEAREST scale mode; fade via SDL_SetTextureColorMod. Texture created per frame (cheap
+    enough; could cache if profiling complains).
+- CRITICAL packing lesson: SDL_PIXELFORMAT_RGBA8888 reads a uint32 as (R<<24)|(G<<16)|(B<<8)|A.
+  Packing as 0xAABBGGRR (the intuitive "RGBA in a uint32" order) renders PINK. First render
+  came out all magenta; fixed by ((r<<24)|(g<<16)|(b<<8)|0xff).
+- The old SDL-primitives kind-2 block (book_* functions) was deleted with sed lines 604-1288;
+  it's in git history at 94d5153 if the palette/beat structure is ever needed.
+
 ## Kind 1: Twilight Approach to Tambry (added 2026-12-17, commit adbed31)
 
 - User wanted the game's ACTUAL presentation, not an abstracted island: dual-resolution split
