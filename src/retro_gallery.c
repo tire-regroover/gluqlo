@@ -469,10 +469,8 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
   double night = smooth_step(0.75, 1.0, day_t);
   double shade = 1.0 - 0.45 * sunset;
 
-  // The world scrolls smoothly as the hero walks toward Tambry: the camera
-  // drifts east and slightly south, in the game's eight-direction manner.
-  double scroll_x = fmod(time * 9.0, 4096.0);
-  double scroll_y = time * 2.2;
+  // The world stands still: the ground is a fixed field and the hero walks
+  // across it. Nothing scrolls.
 
   // Horizon bands: a sunset sky strip, then the deep blue of the coastal
   // water, then a sand shore, then the grass the hero walks on.
@@ -539,19 +537,16 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
     tile_h = 5;
   }
   double row_h = tile_h / 2.0;  // rows every half tile height, alternating offset
-  double row_phase = fmod(scroll_y, row_h);
-  int world_row0 = (int)floor(scroll_y / row_h);
-  double col_phase = fmod(scroll_x, tile_w * 2.0);
   int rows_needed = (world_h - sand_bottom) / (int)row_h + 4;
   int cols_needed = w / (int)tile_w + 3;
   for (int row = 0; row < rows_needed; row++) {
-    double wy = sand_bottom + row * row_h - row_phase + row_h / 2;
-    int wrow = world_row0 + row;
+    double wy = sand_bottom + row * row_h + row_h / 2;
+    int wrow = row;
     double offset = (wrow & 1) ? tile_w / 2.0 : 0.0;
     double wy_world = wrow * row_h;
     for (int col = -1; col < cols_needed; col++) {
-      double wx = col * tile_w - col_phase + offset;
-      double wx_world = col * tile_w + scroll_x + offset;
+      double wx = col * tile_w + offset;
+      double wx_world = col * tile_w + offset;
       double n = smooth_noise(wx_world / (tile_w * 7.0), wy_world / (tile_w * 7.0),
                               555 + seed % 700);
       // A gentle two-tone: alternate world rows read as the game's tile
@@ -586,8 +581,7 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
   }
 
   // The hero walks toward the town: from the right of the screen toward the
-  // centre-left, with a gentle bob. The camera scroll makes the ground move
-  // under him.
+  // centre-left, with a gentle bob, over the still ground.
   double walk = smooth_step(0.0, 0.85, fmod(time / 90.0, 1.0));
   double hero_x = w * (0.78 - 0.4 * walk);
   double hero_y = world_h * (0.72 - 0.06 * walk);
