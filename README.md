@@ -136,10 +136,8 @@ The current release is v1.1.5: see the [release page](https://github.com/tire-re
 - Audiowide is by Brian J. Bonislawsky and is licensed under the SIL Open Font License 1.1;
   see [assets/Audiowide-OFL.txt](./assets/Audiowide-OFL.txt). Chakra Petch is by The Chakra Petch Project
   Authors and is licensed under the same licence; see [assets/ChakraPetch-OFL.txt](./assets/ChakraPetch-OFL.txt).
-- L-Space © 2026 tire-regroover, developed with AI coding agents — GitHub Copilot driving Claude, Gemini, GPT,
-  DeepSeek, Qwen and Brave — each taking its turn at the keyboard. Directed and reviewed by tire-regroover,
-  who designs the scenes, judges every capture and decides what ships. The same note lives in
-  [GLUQLO.md](GLUQLO.md#1-overview).
+- L-Space © 2026 tire-regroover, developed with AI assistance (GitHub Copilot: Claude, Gemini, GPT, DeepSeek,
+  Qwen, Z.ai GLM, Brave). Directed and reviewed by tire-regroover.
 
 Released under the ISC licence, the same as upstream. See `LICENSE`.
 
