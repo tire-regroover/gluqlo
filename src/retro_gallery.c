@@ -817,23 +817,23 @@ static void cine_hero(int x, int y, int frame, const int *palette) {
           {0, 0, 0, 0, O, S, S, S, O, 0, 0, 0},
           {0, 0, 0, 0, 0, O, S, S, O, 0, 0, 0},
           {0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0},
-          {0, 0, 0, O, O, R, R, R, O, O, 0, 0},
-          {0, 0, O, R, R, R, R, R, R, R, O, 0},
-          {0, 0, O, R, R, R, R, R, R, R, O, 0},
-          {0, 0, O, S, R, R, R, R, R, S, O, 0},
-          {0, 0, 0, O, S, R, R, R, S, O, 0, 0},
-          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
-          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
-          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, R, R, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, P, O, P, O, 0, 0},
-          {0, 0, 0, 0, 0, O, P, O, P, O, 0, 0},
-          {0, 0, 0, 0, 0, O, P, O, P, O, 0, 0},
-          {0, 0, 0, 0, 0, O, P, O, P, O, 0, 0},
-          {0, 0, 0, 0, 0, O, B, O, B, O, 0, 0},
-          {0, 0, 0, 0, 0, O, O, O, O, O, 0, 0},
+          {0, 0, O, O, R, R, R, R, O, O, 0, 0},
+          {0, O, R, R, R, R, R, R, R, R, O, 0},
+          {0, O, R, R, R, R, R, R, R, R, O, 0},
+          {0, O, R, R, R, R, R, R, R, R, O, 0},
+          {0, O, R, R, R, R, R, R, R, R, O, 0},
+          {0, O, S, O, R, R, R, R, O, S, O, 0},
+          {0, 0, O, O, O, R, R, O, O, O, 0, 0},
+          {0, 0, 0, O, P, P, P, P, O, 0, 0, 0},
+          {0, 0, O, P, P, O, O, P, P, O, 0, 0},
+          {0, 0, O, P, P, O, O, P, P, O, 0, 0},
+          {0, 0, O, P, P, O, O, P, P, O, 0, 0},
+          {0, 0, O, P, P, O, O, P, P, O, 0, 0},
+          {0, 0, O, P, P, O, O, P, P, O, 0, 0},
+          {0, 0, O, P, P, O, O, P, P, O, 0, 0},
+          {0, 0, O, P, P, O, O, P, P, O, 0, 0},
+          {0, B, B, B, O, O, O, O, B, B, B, 0},
+          {0, O, O, O, O, O, O, O, O, O, O, 0},
       },
       {
           {0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0},
@@ -843,23 +843,23 @@ static void cine_hero(int x, int y, int frame, const int *palette) {
           {0, 0, 0, 0, O, S, S, S, O, 0, 0, 0},
           {0, 0, 0, 0, 0, O, S, S, O, 0, 0, 0},
           {0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0},
-          {0, 0, 0, O, O, R, R, R, O, O, 0, 0},
-          {0, 0, O, R, R, R, R, R, R, R, O, 0},
-          {0, 0, O, R, R, R, R, R, R, R, O, 0},
-          {0, 0, O, S, R, R, R, R, R, S, O, 0},
-          {0, 0, 0, O, S, R, R, R, S, O, 0, 0},
-          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
-          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
-          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, R, R, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, B, B, O, 0, 0, 0},
-          {0, 0, 0, 0, 0, O, O, O, O, 0, 0, 0},
+          {0, 0, O, O, R, R, R, R, O, O, 0, 0},
+          {0, O, R, R, R, R, R, R, R, R, O, 0},
+          {0, O, R, R, R, R, R, R, R, R, O, 0},
+          {0, O, R, R, R, R, R, R, R, R, O, 0},
+          {0, O, R, R, R, R, R, R, R, R, O, 0},
+          {0, O, S, O, R, R, R, R, O, S, O, 0},
+          {0, 0, O, O, O, R, R, O, O, O, 0, 0},
+          {0, 0, 0, O, P, P, P, P, O, 0, 0, 0},
+          {0, 0, 0, O, P, P, O, P, P, O, 0, 0},
+          {0, 0, 0, O, P, P, O, P, P, O, 0, 0},
+          {0, 0, 0, O, P, P, O, P, P, O, 0, 0},
+          {0, 0, 0, O, P, P, O, P, P, O, 0, 0},
+          {0, 0, 0, O, P, P, O, P, P, O, 0, 0},
+          {0, 0, 0, O, P, P, O, P, P, O, 0, 0},
+          {0, 0, 0, O, P, P, O, P, P, O, 0, 0},
+          {0, 0, B, B, B, O, B, B, B, O, 0, 0},
+          {0, 0, O, O, O, O, O, O, O, O, 0, 0},
       },
   };
   static const int slots[] = {0, CP_OUTLINE, CP_HAIR, CP_SKIN, CP_SHIRT, CP_PANTS, CP_BOOTS};
@@ -919,16 +919,16 @@ static void cine_villager(int x, int y, double t) {
       {0, 0, O, O, U, U, U, O, O, 0},
       {0, O, U, U, U, U, U, U, O, 0},
       {0, O, U, U, U, U, U, U, O, 0},
-      {0, 0, O, U, U, U, U, O, 0, 0},
-      {0, 0, 0, O, U, U, U, O, 0, 0},
-      {0, 0, 0, 0, O, U, U, O, 0, 0},
-      {0, 0, 0, 0, O, P, P, O, 0, 0},
-      {0, 0, 0, 0, O, P, P, O, 0, 0},
-      {0, 0, 0, 0, O, P, O, P, O, 0},
-      {0, 0, 0, 0, O, P, O, P, O, 0},
-      {0, 0, 0, 0, O, B, O, B, O, 0},
-      {0, 0, 0, 0, O, O, O, O, O, 0},
-      {0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+      {0, O, U, O, U, U, U, O, O, 0},
+      {0, O, S, O, U, U, U, O, S, 0},
+      {0, 0, O, O, O, U, U, O, O, 0},
+      {0, 0, 0, O, P, P, P, P, O, 0},
+      {0, 0, 0, O, P, P, P, P, O, 0},
+      {0, 0, 0, O, P, O, O, P, O, 0},
+      {0, 0, 0, O, P, O, O, P, O, 0},
+      {0, 0, 0, O, P, O, O, P, O, 0},
+      {0, 0, O, B, B, O, B, B, O, 0},
+      {0, 0, O, O, O, O, O, O, O, 0},
       {0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
       {0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
   };
@@ -938,16 +938,18 @@ static void cine_villager(int x, int y, double t) {
     for (int col = 0; col < 10; col++) {
       int slot = map[row][col];
       if (!slot) continue;
-      // The raised arm: skip the low arm pixels on wave frames and draw it up.
-      if (wave && row >= 5 && row <= 7 && col <= 1) continue;
+      // The raised arm: skip the low left-arm pixels on wave frames and raise it.
+      if (wave && row >= 6 && row <= 9 && col <= 2) continue;
       cine_put(x + col, y + row, slots[slot]);
     }
   }
   if (wave) {
-    // The arm up: a short diagonal of skin from the shoulder.
-    cine_put(x - 1, y + 4, CP_SKIN);
-    cine_put(x - 1, y + 3, CP_SKIN);
-    cine_put(x - 2, y + 2, CP_SKIN);
+    // The arm up: a sleeve of tunic with a skin hand at the top, waving.
+    cine_put(x + 1, y + 6, CP_PATH);
+    cine_put(x + 1, y + 5, CP_PATH);
+    cine_put(x + 1, y + 4, CP_SKIN);  // hand
+    cine_put(x, y + 4, CP_SKIN);
+    cine_put(x, y + 3, CP_SKIN);
   }
 }
 
@@ -1575,8 +1577,7 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
   // two lines at the right of the bar, drawn straight on the dark stone in a
   // light parchment ink (no plate behind it).
   (void)heading;
-  int dx0 = 258, dwr = CINE_W - dx0;  // the right region the date is centred in
-  int ipy = y0 + 8;
+  int dx0 = 262, dwr = CINE_W - dx0;  // the right region the date is centred in
   static char dline[2][24];
   static int cached_yday = -1;
   time_t raw = time(NULL);
@@ -1586,6 +1587,8 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
     strftime(dline[0], sizeof dline[0], "%A,", &tmn);
     strftime(dline[1], sizeof dline[1], "%d %B", &tmn);
   }
+  int blk_h = 12 + 7;  // two lines: 12px leading plus the 7px glyph height
+  int ipy = y0 + (CINE_BAR_H - blk_h) / 2;
   for (int ln = 0; ln < 2; ln++) {
     int len = 0;
     while (dline[ln][len]) len++;
@@ -2050,10 +2053,10 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   // arm up waving/pointing for both his line (beat 2) and the beat where he
   // steps back and points the way north (beat 3).
   if (villager_on) {
-    int vill_top = hero_feet - 22;  // sprite top; boots end at row 16 -> feet at vill_top+16
+    int vill_top = hero_feet - 22;  // sprite top; boots end at row 17 -> feet at vill_top+17
     cine_villager(vill_x, vill_top, (beat == 2 || beat == 3) ? time : 0.0);
     // A shadow right under the villager's boots, tracking him as he steps back.
-    for (int dx = -2; dx <= 5; dx++) cine_put(vill_x + dx, vill_top + 17, CP_OUTLINE);
+    for (int dx = -2; dx <= 5; dx++) cine_put(vill_x + dx, vill_top + 18, CP_OUTLINE);
   }
 
   // Props nearer than the hero (their ground row is below his) are drawn after
