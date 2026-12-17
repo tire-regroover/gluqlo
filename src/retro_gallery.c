@@ -1282,10 +1282,10 @@ static void cine_draw_clutter(int cam_y, int light, double time, Uint32 seed) {
 static void cine_draw_bees(int ground_y0, double time, int light) {
   if (light == 2) return;  // bees sleep at night
   for (int b = 0; b < 3; b++) {
-    double bt = fmod(time * (0.30 + b * 0.07) + b * 0.37, 1.0);
+    double bt = fmod(time * (0.16 + b * 0.04) + b * 0.37, 1.0);
     int bx = (int)(20 + bt * (CINE_W - 40));
     int by = ground_y0 + 34 + b * 12 +
-             (int)(sin(bt * 20.0 + b) * 13.0 + sin(bt * 53.0 + b * 2) * 5.0);
+             (int)(sin(bt * 14.0 + b) * 13.0 + sin(bt * 38.0 + b * 2) * 5.0);
     // A faint trail of fading dots behind the bee.
     for (int t = 1; t <= 3; t++) {
       int tx = bx - t * 3;
