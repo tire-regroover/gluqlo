@@ -1586,7 +1586,7 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
     // wrapped lines don't keep a stale second cursor.
     if (shown < len && shown <= end && ((int)(beat_time * 3.0) & 1))
       cine_fill(tx, ty, 5, 7, CP_TEXT);
-    ty += 8;
+    ty += 10;
   }
   // The status line along the bottom of the panel, like the game's stat row.
   const char *stats = "Brv:8 Lck:6 Knd:5 Vit:4 Wlth:12";
