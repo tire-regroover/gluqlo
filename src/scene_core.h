@@ -64,6 +64,7 @@ extern const EffectSpec EFFECT_STAIR_WALK;
 extern const EffectSpec EFFECT_FOREGROUND;
 extern const EffectSpec EFFECT_SCREEN_FADE;
 extern const EffectSpec EFFECT_LONG_SCENE;
+extern const EffectSpec EFFECT_RETRO;
 
 Uint32 scene_time(void);
 Uint32 scene_offset_from_seed(Uint32 seed);
@@ -83,6 +84,7 @@ void render_atmosphere_event(RenderTarget *surface, Uint32 ticks, int scale,
 void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale);
 void render_fractal_event(RenderTarget *surface, Uint32 ticks, int scale);
 void render_life_event(RenderTarget *surface, Uint32 ticks, int scale);
+void render_retro_event(RenderTarget *surface, Uint32 ticks, int scale);
 
 void draw_bird(RenderTarget *surface, int x, int y, int size, int wing_lift);
 void draw_sleek_bird(RenderTarget *surface, double cx, double cy, double span, int dir, double flap,

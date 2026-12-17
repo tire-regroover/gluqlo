@@ -98,14 +98,16 @@ enum {
   CLASSIC_DEMOSCENE_KINDS = 32, /* demoscene kinds 0-31: classic effects */
   DEMOSCENE_KINDS = CLASSIC_DEMOSCENE_KINDS + DEMOSCENE_GALLERY_KIND_COUNT,
   FRACTAL_TORUS_SKY_KIND = 143,
-  LONG_VISUAL_DURATION = 28000
+  LONG_VISUAL_DURATION = 28000,
+  RETRO_VISUAL_DURATION = 90000
 };
 
 enum {
   DEMOSCENE_START = ATMOSPHERE_KINDS,
   FRACTAL_START = ATMOSPHERE_KINDS + DEMOSCENE_KINDS,
   LIFE_START = FRACTAL_START + FRACTAL_KIND_COUNT,
-  SCHEDULED_VISUAL_KINDS = LIFE_START + LIFE_GALLERY_KIND_COUNT
+  RETRO_START = LIFE_START + LIFE_GALLERY_KIND_COUNT,
+  SCHEDULED_VISUAL_KINDS = RETRO_START + RETRO_GALLERY_KIND_COUNT
 };
 
 static int scheduled_visual_kind(Uint32 seed) {
@@ -143,6 +145,12 @@ static bool life_accept(Uint32 slot, Uint32 seed) {
   return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= LIFE_START;
 }
 
+
+static bool retro_accept(Uint32 slot, Uint32 seed) {
+  (void)slot;
+  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= RETRO_START;
+}
+
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
     false,           5000,   7000, 5, GROUP_TAKEOVER, 1,           NULL};
@@ -165,6 +173,14 @@ static const EffectSpec EFFECT_LIFE = {
     "life", 90000, 1, 0, false, 0, 18000, 6000, 9, true, 1800, 2200,
     LIFE_GALLERY_KIND_COUNT,
     GROUP_TAKEOVER, 3, life_accept};
+/* Retro game scenes: whole-screen homages to classic games. They are longer
+   scenes, so they run on a slower cycle with a longer duration than the other
+   takeover effects, and their kinds are drawn from the tail of the visual
+   kind space like the life kinds. */
+const EffectSpec EFFECT_RETRO = {
+    "retro", 300000, 1, 0, false, 0, 90000, 30000, 9, true, 4000, 5000,
+    RETRO_GALLERY_KIND_COUNT,
+    GROUP_TAKEOVER, 3, retro_accept};
 const EffectSpec EFFECT_FLEET_BATTLE = {"fleet_battle", 240000, 1,    6, false,     0, 60000, 0, 0,
                                         false,          1400,   2200, 6, GROUP_SKY, 0, NULL};
 const EffectSpec EFFECT_BACKGROUND_BATTLE = {
@@ -194,7 +210,8 @@ const EffectSpec EFFECT_SCREEN_FADE = {"screen_fade", 300000, 1,    4, false,   
 
 const EffectSpec *const effect_table[] = {
     &EFFECT_ALIEN_WEATHER,     &EFFECT_WORLD_JUMP,   &EFFECT_LONG_SCENE,  &EFFECT_RARE_SKY,
-    &EFFECT_ATMOSPHERE,        &EFFECT_DEMOSCENE,    &EFFECT_FRACTAL,     &EFFECT_LIFE,        &EFFECT_FOREGROUND,
+    &EFFECT_ATMOSPHERE,        &EFFECT_DEMOSCENE,    &EFFECT_FRACTAL,     &EFFECT_LIFE,
+    &EFFECT_RETRO,             &EFFECT_FOREGROUND,
     &EFFECT_SCREEN_FADE,
     &EFFECT_BATTLE_FLYBY,      &EFFECT_BACKGROUND_BATTLE, &EFFECT_FLEET_BATTLE,
     &EFFECT_DOGFIGHT,          &EFFECT_HILL_EVENT,        &EFFECT_STAIR_WALK};
@@ -262,6 +279,7 @@ int effect_kind(const EffectSpec *spec, int kind) {
 
 static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool forced) {
   if (spec == &EFFECT_DEMOSCENE || spec == &EFFECT_FRACTAL) return LONG_VISUAL_DURATION;
+  if (spec == &EFFECT_RETRO) return RETRO_VISUAL_DURATION;
   if (spec == &EFFECT_RARE_SKY) {
     int kind = forced && forced_kind >= 0 ? forced_kind : (seed >> 24) % RARE_SKY_KINDS;
     if (kind == FRACTAL_TORUS_SKY_KIND) return LONG_VISUAL_DURATION;
@@ -2353,6 +2371,19 @@ void render_life_event(RenderTarget *surface, Uint32 ticks, int scale) {
   kind = effect_kind(&EFFECT_LIFE, kind);
   if (kind < 0 || kind >= LIFE_GALLERY_KIND_COUNT) return;
   render_life_gallery(surface, kind, window.phase, scale, window.fade, window.seed);
+}
+
+
+void render_retro_event(RenderTarget *surface, Uint32 ticks, int scale) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_RETRO, ticks, &window)) return;
+  int kind = scheduled_visual_kind(window.seed) - RETRO_START;
+  if (forced_effect == &EFFECT_RETRO && forced_kind < 0) {
+    kind = (window.seed >> 16) % RETRO_GALLERY_KIND_COUNT;
+  }
+  kind = effect_kind(&EFFECT_RETRO, kind);
+  if (kind < 0 || kind >= RETRO_GALLERY_KIND_COUNT) return;
+  render_retro_gallery(surface, kind, window.phase, scale, window.fade, window.seed);
 }
 
 

@@ -161,6 +161,7 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
   render_demoscene_event(surface, ticks, scale);
   render_fractal_event(surface, ticks, scale);
   render_life_event(surface, ticks, scale);
+  render_retro_event(surface, ticks, scale);
   render_weather_effects(surface, ticks, &weather, scale);
   render_alien_weather(surface, ticks, scale);
   render_world_jump(surface, ticks, scale);

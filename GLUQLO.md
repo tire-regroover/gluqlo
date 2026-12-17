@@ -150,11 +150,11 @@ There is no state. Each launch starts at a different point in the season, weathe
 slot if a higher-priority effect of the same group runs during it.
 
 - `GROUP_TAKEOVER`: world jump and stair walk (priority 0), then alien weather (1), then long scene (2), then
-  atmosphere, demoscene and life (3), then hill event (4). A lower number wins.
+  atmosphere, demoscene, life and retro (3), then hill event (4). A lower number wins.
 - `GROUP_SKY`: fleet battle, then background battle, then rare sky, then dogfight, then battle flyby.
 
-**Accept predicates.** `rare_sky_accept`, `atmosphere_accept`, `demoscene_accept` and `life_accept` make quiet
-slots genuinely empty, so they do not block other effects.
+**Accept predicates.** `rare_sky_accept`, `atmosphere_accept`, `demoscene_accept`, `life_accept` and
+`retro_accept` make quiet slots genuinely empty, so they do not block other effects.
 
 ---
 
@@ -178,6 +178,7 @@ Times are in seconds. The duration is the base length; some effects add a random
 | `demoscene` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene) |
 | `fractal` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene) |
 | `life` | 90 | every slot | 18 | takeover | 3 | Runs about 18–24 s, see [section 6](#6-conways-game-of-life) |
+| `retro` | 300 | every slot | 90 | takeover | 3 | Long retro game scenes, see [section 6a](#6a-retro-game-scenes) |
 | `stair_walk` | 1650 (27.5 min) | every slot | 50 | takeover | 0 | Timed walker, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `hill_event` | 120 | 1 in 2 | 36 | takeover | 4 | Runs 30 s or more, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `fleet_battle` | 240 | 1 in 6 | 60 | sky | 0 | Six scenarios, see [section 9](#9-battles-and-ships) |
@@ -189,7 +190,8 @@ Times are in seconds. The duration is the base length; some effects add a random
 | `screen_fade` | 300 | 1 in 4 | 12 | none | 0 | Fades the whole screen |
 
 The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds run 28–32 s, through
-`effect_base_duration()`.
+`effect_base_duration()`. Retro kinds run 90–120 s: they are whole scenes with their own pacing, so they get
+`RETRO_VISUAL_DURATION` plus jitter.
 
 ### Effect counts (generated)
 
@@ -204,6 +206,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `demoscene` | 56 |
 | `fractal` | 56 |
 | `life` | 97 |
+| `retro` | 1 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
@@ -577,6 +580,24 @@ with a gap between copies, where the source kind stretches one copy to fill the 
 | 94 | 17 | Tiled |
 | 95 | 30 | Tiled |
 | 96 | 31 | Tiled |
+
+---
+
+## 6a. Retro game scenes
+
+_Retro: 1 kind (0)._
+
+[Back to contents](#contents)
+
+*Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 5](#5-demoscene) · [section 13](#13-development)
+
+Whole-screen homages to classic games, one scene per kind, drawn in `src/retro_gallery.c`. Unlike the other
+galleries these are long scenes with their own pacing — a day/night cycle, a walking route — so the effect runs
+90–120 s on a 5-minute cycle. New scenes are appended at the end so existing kind numbers never move.
+
+| Kind | Scene | What it shows |
+| ---: | --- | --- |
+| 0 | The Faery Tale Adventure | A top-down island in the Amiga's 32-colour palette: grass, forest, mountains and water from value noise, a village of red-roofed houses, and the hero walking a loop between village, forest and mountains. A day/night cycle shifts the palette, clouds drift over the world, and a compass rose sits in the corner. |
 
 ---
 
@@ -1413,7 +1434,8 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
 - **Scheduled effect:** write `render_xxx()` starting with `effect_window()`, add an `EffectSpec` in
   `scene_core.c`, add it to `effect_table[]`, and call the renderer from `backdrop.c`.
 - **Gallery kind:** append it at the end of its band so existing kinds keep their numbers, then update the count
-  constant and the `static_assert`.
+  constant and the `static_assert`. Retro scenes live in `src/retro_gallery.c`; add the drawing function, extend
+  `RETRO_KIND_COUNT` in that file, and dispatch the new kind in `render_retro_gallery()`.
 - **Kind counts:** counts are named constants, never repeated as literals. Demoscene is `CLASSIC_DEMOSCENE_KINDS`
   (32, classic 0–31) plus `DEMOSCENE_GALLERY_KIND_COUNT` (24, line-art, in `scene_gallery.h`); its total
   `DEMOSCENE_KINDS` is derived from them. Fractal uses `FRACTAL_KIND_COUNT`, Life uses `LIFE_GALLERY_KIND_COUNT`
@@ -1435,6 +1457,8 @@ virtual display (`DISPLAY=:90`).
 - `dev/tools/draw_life.sh FIRST LAST`: Life kinds, with a contact sheet.
 - `dev/tools/draw_fractal.sh FIRST LAST`: fractal-gallery kinds, with a contact sheet.
 - `dev/tools/draw_lineart.sh FIRST LAST`: line-art gallery kinds, with a contact sheet.
+- `dev/tools/draw_retro.sh FIRST LAST [PHASE_MS]`: retro-gallery kinds, with a contact sheet. Like
+  `draw_backdrop.sh` it needs no display: it renders through a software renderer with `SDL_VIDEODRIVER=dummy`.
 - `dev/tools/test_kinds.sh EFFECT [FIRST] [LAST] [SECONDS]`: tests every kind of any effect (the names in `./gluqlo -effect list`) through the real binary, one frame each, and writes a labelled contact sheet. It reports any kind the build rejects, any crash or early exit, and any sanitizer error (run it with `BIN=` pointing at a sanitizer build). Examples: `dev/tools/test_kinds.sh life`, `dev/tools/test_kinds.sh fractal 30 55 6`, and `BIN=/tmp/gluqlo_asan/gluqlo dev/tools/test_kinds.sh life`. The exit status is 1 if any kind failed.
 - `dev/tools/life_check.py`: simulates a Life pattern and reports its period and population.
 - `dev/tools/gen_catalogue.py`: regenerates the generated blocks in this document (`CATALOGUE`, `COUNTS`, `SEC5`, `SEC6`, the seven `BAND_*` blocks, `SKY` and `HILL`), all from the build's `-effect list` output and the sources. `--check` fails when any of them is out of date, so a count changed in the code cannot drift from the docs.
@@ -1504,6 +1528,15 @@ See [section 16](#16-known-issues-and-open-items).
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-17
+
+- **Retro effect.** A new effect type, `retro`, for whole-screen homages to classic games, with longer scenes than
+  the other takeover effects: 90–120 s runs on a 5-minute cycle, through `RETRO_VISUAL_DURATION` in
+  `effect_base_duration()`. Kind 0 is The Faery Tale Adventure (MicroIllusions, 1987): a top-down island drawn in
+  the Amiga's 32-colour palette with a day/night cycle, drifting clouds, a village, forests and mountains, and the
+  hero walking a loop between them. The scene lives in `src/retro_gallery.c`, wired as `EFFECT_RETRO` in
+  `scene_core.c` with a `retro_accept` predicate, and is judged offscreen with `dev/tools/draw_retro.sh`.
 
 ### 2026-12-16
 

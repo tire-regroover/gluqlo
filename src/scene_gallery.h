@@ -20,7 +20,8 @@ enum {
   LIFE_TILED_KIND_COUNT = 11, /* kinds 86-96: tiled copies of the curated rule kinds, appended */
   LIFE_GALLERY_KIND_COUNT = LIFE_TILED_FIRST + LIFE_TILED_KIND_COUNT,
   DEMOSCENE_GALLERY_KIND_COUNT = 24, /* line-art gallery, shown as demoscene kinds 32-55 */
-  FRACTAL_KIND_COUNT = 56 /* fractal effect kinds 0-55 */
+  FRACTAL_KIND_COUNT = 56, /* fractal effect kinds 0-55 */
+  RETRO_GALLERY_KIND_COUNT = 1 /* retro effect kinds: classic game scenes, appended */
 };
 
 void render_fractal_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
@@ -29,5 +30,7 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
                               double fade, Uint32 seed);
 void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                          Uint32 seed);
+void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
+                          Uint32 seed);
 
 #endif
