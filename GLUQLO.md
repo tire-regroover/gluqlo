@@ -255,7 +255,7 @@ _Kinds 0–31._
 | 5 | Amber oscilloscope | An amber scope trace |
 | 6 | Wireframe terrain | Rolling wireframe landscape |
 | 7 | Cube tunnel | Cubes receding down a tunnel |
-| 8 | Rain | Plain white droplets falling at varied speeds |
+| 8 | Boing ball | The Amiga's red-and-white spiral ball, rotating as it bounces |
 | 9 | Copper bars | Classic copper bars |
 | 10 | Vectorball | A vector-shaded ball |
 | 11 | Checkerboard floor | A moving checkerboard |
@@ -1747,7 +1747,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   the binary. Life, fractal and demoscene were each swept under the sanitizer build, one second per kind, with no
   errors. (Since 2026-12-17 each kind runs for its default duration and SECONDS is the pause between kinds.)
 - **Effect split.** Fractals are now their own effect, `fractal`, with 56 kinds (0–55). Demoscene has 56
-  kinds (classic 0–31, line-art 32–55). Demoscene kind 8 is plain white rain, replacing the green digit rain.
+  kinds (classic 0–31, line-art 32–55). Demoscene kind 8 is the Boing ball, replacing the plain white rain.
 - **Fractal kinds 30–55** added: Julia sets with fixed c, higher-power Multibrots, Burning Ship and Tricorn
   variants, Newton basins, and magnet-family sets. Kinds 49 and 53 are still sparse.
 - **Documentation.** The earlier two-file documentation was replaced by this single guide. The guide was then

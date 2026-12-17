@@ -1103,25 +1103,66 @@ static void draw_demoscene_cube_tunnel(RenderTarget *surface, Uint32 phase, int 
 }
 
 
-static void draw_demoscene_rain(RenderTarget *surface, Uint32 phase, int scale, double fade,
-                                     Uint32 seed) {
-  // Plain rain: short white droplets falling at varied speeds in soft columns.
-  int columns = 36;
-  double travel = surface->h + scale * 0.12;
-  int stroke = scale / 420;
-  if (stroke < 1) stroke = 1;
-  for (int drop = 0; drop < 120; drop++) {
-    Uint32 drop_seed = seed + (Uint32)drop * 2654435761u;
-    int column = (int)(drop_seed % (Uint32)columns);
-    double x = (column + 0.5) * surface->w / columns + ((drop_seed >> 9) % 7) - 3.0;
-    double speed = 0.18 + ((drop_seed >> 16) % 9) * 0.03;
-    double y = fmod((drop_seed >> 4) % 10000 / 10000.0 * travel + phase * speed, travel) -
-               scale * 0.06;
-    if (y < 0.0 || y >= surface->h) continue;
-    double length = scale * (0.025 + ((drop_seed >> 20) % 5) * 0.006);
-    Uint8 alpha = (Uint8)((90.0 + ((drop_seed >> 24) % 120)) * fade);
-    thickLineRGBA(surface, (int)x, (int)y, (int)(x - length * 0.12), (int)(y - length), stroke,
-                  214, 228, 240, alpha);
+static void draw_demoscene_boing(RenderTarget *surface, Uint32 phase, int scale, double fade,
+                                 Uint32 seed) {
+  // The Boing ball: the Amiga's signature bouncing sphere, a red-and-white
+  // spiral of wedges that rotates as the ball bounces, with a soft drop shadow
+  // that shrinks as it climbs. Per-pixel sphere shading, no textures.
+  (void)seed;
+  double t = phase / 1000.0;
+  int R = (int)(scale * 0.17);
+  if (R < 8) R = 8;
+  double cx = surface->w * 0.5;
+  double bounce = fabs(sin(t * 1.7));
+  double floor_y = surface->h * 0.80;
+  double cy = floor_y - bounce * surface->h * 0.42 - R;
+  double spin = t * 1.9;
+  int wedges = 12;
+  Uint8 af = (Uint8)(255 * fade);
+  // Ground shadow: a dark ellipse that tightens and pales as the ball rises.
+  double sh_scale = 1.0 - bounce * 0.45;
+  int sh_rx = (int)(R * 1.1 * sh_scale), sh_ry = (int)(R * 0.28 * sh_scale);
+  for (int sy = -sh_ry; sy <= sh_ry; sy++) {
+    for (int sx = -sh_rx; sx <= sh_rx; sx++) {
+      if ((double)sx * sx / ((double)sh_rx * sh_rx) + (double)sy * sy / ((double)sh_ry * sh_ry) >
+          1.0)
+        continue;
+      double fall = 1.0 - hypot((double)sx / sh_rx, (double)sy / sh_ry);
+      pixelRGBA(surface, (int)cx + sx, (int)(floor_y + R * 0.15) + sy, 6, 10, 20,
+                (Uint8)(110 * fall * fade));
+    }
+  }
+  for (int py = -R; py <= R; py++) {
+    for (int px = -R; px <= R; px++) {
+      double d2 = (double)px * px + (double)py * py;
+      if (d2 > (double)R * R) continue;
+      double z = sqrt((double)R * R - d2);  // front hemisphere
+      double nx = (double)px / R, ny = (double)py / R, nz = z / R;
+      // Longitude drives the wedge pattern; foreshortening at the rim is free.
+      double phi = atan2(nx, nz);
+      int wedge = (int)floor((phi / SCENE_TAU + spin / SCENE_TAU) * wedges);
+      double light = 0.35 + 0.65 * (nx * -0.5 + ny * -0.55 + nz * 0.66);  // lit from upper-left
+      if (light < 0.0) light = 0.0;
+      if (light > 1.0) light = 1.0;
+      int red, green, blue;
+      if (wedge & 1) {  // red band
+        red = (int)(210 * light);
+        green = (int)(40 * light);
+        blue = (int)(44 * light);
+      } else {  // white band
+        red = (int)(238 * light);
+        green = (int)(238 * light);
+        blue = (int)(232 * light);
+      }
+      // Specular sheen near the light.
+      double spec = pow(nz * 0.6 - nx * 0.4 - ny * 0.5, 18.0);
+      if (spec > 0.0) {
+        red = red + (int)(120 * spec) > 255 ? 255 : red + (int)(120 * spec);
+        green = green + (int)(120 * spec) > 255 ? 255 : green + (int)(120 * spec);
+        blue = blue + (int)(120 * spec) > 255 ? 255 : blue + (int)(120 * spec);
+      }
+      pixelRGBA(surface, (int)cx + px, (int)cy + py, (Uint8)red, (Uint8)green, (Uint8)blue, af);
+    }
   }
 }
 
@@ -2366,7 +2407,7 @@ void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale) {
   } else if (kind == 7) {
     draw_demoscene_cube_tunnel(surface, phase, scale, fade);
   } else if (kind == 8) {
-    draw_demoscene_rain(surface, phase, scale, fade, seed);
+    draw_demoscene_boing(surface, phase, scale, fade, seed);
   } else if (kind == 9) {
     draw_demoscene_copper_bars(surface, phase, scale, fade);
   } else if (kind == 10) {
