@@ -691,11 +691,11 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
     }
     filledTrigonRGBA(surface, ix[0], iy[0], ix[1], iy[1], ix[2], iy[2], 246, 208, 128, solid);
     filledTrigonRGBA(surface, ix[0], iy[0], ix[2], iy[2], ix[3], iy[3], 246, 208, 128, solid);
-    // The mushroom, perched on the top edge: cream stem, red cap, white spots.
+    // The mushroom, resting on the top edge: cream stem, red cap, white spots.
     double mx = (tx[0] + tx[1]) / 2.0, my = (ty[0] + ty[1]) / 2.0;
-    thickLineRGBA(surface, (int)mx, (int)my, (int)(mx - sa * hh * 0.4), (int)(my - hh * 0.7), 3,
+    thickLineRGBA(surface, (int)mx, (int)my, (int)(mx - sa * hh * 0.2), (int)(my - hh * 0.45), 3,
                   238, 226, 200, solid);
-    double capx = mx - sa * hh * 0.7, capy = my - hh * 1.05;
+    double capx = mx - sa * hh * 0.3, capy = my - hh * 0.72;
     filledEllipseRGBA(surface, (int)capx, (int)capy, (int)(hw * 0.62), (int)(hh * 0.55), 214, 66,
                       54, solid);
     filledCircleRGBA(surface, (int)(capx - hw * 0.22), (int)(capy - hh * 0.14), 2, 244, 238, 222,

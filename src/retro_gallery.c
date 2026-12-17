@@ -131,6 +131,17 @@ static void retro_house(RenderTarget *surface, double cx, double base_y, double 
           (int)base_y, 90, 58, 30, a);
 }
 
+// Island elevation at a normalised world position: the same masked value-noise
+// the terrain uses, so anything that must stay on dry land can consult it.
+// Below 0.46 is water or beach.
+static double faery_elevation(double nx, double ny, Uint32 seed) {
+  double edge = fmin(fmin(nx, 1.0 - nx), fmin(ny, 1.0 - ny)) * 5.0;
+  if (edge > 1.0) edge = 1.0;
+  return smooth_noise(nx * 5.0 + (seed % 97) * 0.37, ny * 5.0 + (seed % 89) * 0.41,
+                      4242 + seed % 1000) *
+         edge;
+}
+
 // The Faery Tale Adventure: a top-down island world. The hero walks a route
 // between a village, a forest and the mountains while the day/night cycle
 // shifts the palette and clouds drift over the world.
@@ -157,12 +168,9 @@ static void draw_retro_faery_tale(RenderTarget *surface, Uint32 phase, int scale
   for (int row = 0; row < rows; row++) {
     for (int col = 0; col < cols; col++) {
       double nx = col / (double)cols, ny = row / (double)rows;
-      // Island mask: land fills most of the view, with water at the edges.
       double edge = fmin(fmin(nx, 1.0 - nx), fmin(ny, 1.0 - ny)) * 5.0;
       if (edge > 1.0) edge = 1.0;
-      double e = smooth_noise(nx * 5.0 + (seed % 97) * 0.37, ny * 5.0 + (seed % 89) * 0.41,
-                              4242 + seed % 1000) *
-                 edge;
+      double e = faery_elevation(nx, ny, seed);
       double m = smooth_noise(nx * 3.1 + 11.0, ny * 3.1 + 7.0, 991 + seed % 500) * edge;
       int colour;
       double shade = light;
@@ -193,9 +201,7 @@ static void draw_retro_faery_tale(RenderTarget *surface, Uint32 phase, int scale
     double ny = ((hash >> 10) % 1000) / 1000.0;
     double edge = fmin(fmin(nx, 1.0 - nx), fmin(ny, 1.0 - ny)) * 5.0;
     if (edge > 1.0) edge = 1.0;
-    double e = smooth_noise(nx * 5.0 + (seed % 97) * 0.37, ny * 5.0 + (seed % 89) * 0.41,
-                            4242 + seed % 1000) *
-               edge;
+    double e = faery_elevation(nx, ny, seed);
     double m = smooth_noise(nx * 3.1 + 11.0, ny * 3.1 + 7.0, 991 + seed % 500) * edge;
     double x = nx * w, y = ny * h;
     if (e < 0.46) continue;  // only on land
@@ -223,8 +229,26 @@ static void draw_retro_faery_tale(RenderTarget *surface, Uint32 phase, int scale
   int seg = (int)(route_t * 4.0) % 4;
   double seg_t = route_t * 4.0 - (int)(route_t * 4.0);
   int next = (seg + 1) % 4;
-  double hx = (wx[seg] + (wx[next] - wx[seg]) * seg_t) * w;
-  double hy = (wy[seg] + (wy[next] - wy[seg]) * seg_t) * h;
+  double hnx = wx[seg] + (wx[next] - wx[seg]) * seg_t;
+  double hny = wy[seg] + (wy[next] - wy[seg]) * seg_t;
+  // The hero stays on land: if the straight chord dips into a lake or the sea,
+  // hill-climb along the elevation gradient until he is back on the island, so
+  // he walks around the water rather than across it.
+  for (int iter = 0; iter < 24 && faery_elevation(hnx, hny, seed) < 0.47; iter++) {
+    double d = 0.012;
+    double ex = faery_elevation(hnx + d, hny, seed) - faery_elevation(hnx - d, hny, seed);
+    double ey = faery_elevation(hnx, hny + d, seed) - faery_elevation(hnx, hny - d, seed);
+    double elen = sqrt(ex * ex + ey * ey);
+    if (elen < 1e-6) {
+      hnx += d;  // flat spot, nudge sideways
+      continue;
+    }
+    hnx += 0.02 * ex / elen;
+    hny += 0.02 * ey / elen;
+    hnx = fmin(fmax(hnx, 0.04), 0.96);
+    hny = fmin(fmax(hny, 0.04), 0.96);
+  }
+  double hx = hnx * w, hy = hny * h;
   int dir = wx[next] > wx[seg] ? 1 : -1;
   retro_hero(surface, hx, hy, scale * 0.055, dir, time * 6.0, fade);
 
