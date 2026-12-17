@@ -198,6 +198,21 @@
   backdrop or it peeks through the compass/panel gaps: `cine_draw_text_bar` now fills the whole
   bar rect with CP_STONE_DARK before drawing the panel/buttons/compass.
 
+### Sword + variety (same day)
+
+- 1-px blade read as a "cane". Sword now: gold pommel+guard (CP_WINDOW_GLOW), wood grip,
+  crossguard bar sx-2..sx+2 with outline tips, 2-px blade (CP_WHITE edge + CP_STONE back +
+  CP_OUTLINE outer), tapering point. Zoom at 7x to confirm.
+- cine_tree(x,y,size,kind): 0 round broadleaf (short trunk size/2), 1 fir = ONE solid triangle
+  (stacked tier triangles rendered as thin spikes — don't), 2 oak = 3 overlapping blobs via
+  CINE_LEAF macro. Kind cycles k%3, spacing 46 > tallest tree.
+- cine_cottage(...,style): 0 cream waffle thatch, 1 red townhouse (vertical ribs every 4px +
+  2 course lines), 2 stone (grey slate grid, wall_h = h/2, TWO window rows, no timber beam).
+  New palette: CP_ROOF_RED/RED_LIT/RED_DARK inserted after CP_ROOF_LINE — keep the rgb table
+  rows aligned with the enum or every colour after them shifts!
+- Building table now 13 entries alternating the three styles, depth spacing >=46 same-side.
+- CINE_POP_Y lowered to 2 (top of sky band) so props pop in higher.
+
 ## Kind 1: Twilight Approach to Tambry (added 2026-12-17, commit adbed31)
 
 - User wanted the game's ACTUAL presentation, not an abstracted island: dual-resolution split

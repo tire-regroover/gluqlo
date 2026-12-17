@@ -608,8 +608,8 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
  * screen: a CPU-side 320x200 framebuffer of indexed palette colours, uploaded
  * each frame and stretched to the window with nearest-neighbour scaling. The
  * palette is matched to the real game's screenshots: vivid speckled grass,
- * straw roofs, stone grey and parchment tan, with 2x2 dithered shading, no
- * gradients, no anti-aliasing, no 3D.
+ * thatch, red-tile and slate roofs, stone grey and parchment tan, with 2x2
+ * dithered shading, no gradients, no anti-aliasing, no 3D.
  *
  * One continuous shot down a straight cobbled road of about 90 s, six beats:
  *
@@ -630,12 +630,15 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
  *            wait."
  *
  * Props appear the instant their whole silhouette fits between the pop-in line
- * (a little above the horizon) and the bottom of the screen, so they pop in
- * already overlapping the horizon, never growing out of it. They are clipped at
- * the pop-in line so nothing intrudes into the sky, and are not culled until
+ * (the top of the sky band) and the bottom of the screen, so they pop in high on
+ * the horizon, already overlapping it, never growing out of it. They are clipped
+ * at the pop-in line so nothing intrudes into the sky, and are not culled until
  * they have slid entirely behind the bottom bar, so they move off the bottom of
- * the screen rather than vanishing partway down it. Trees stand in fixed outer
- * lanes at a spacing greater
+ * the screen rather than vanishing partway down it. There is deliberate variety:
+ * three tree silhouettes (round broadleaf, notched fir, bushy oak) and three
+ * building styles (cream thatch cottage, red-tiled townhouse, grey slate stone
+ * building), cycled along the route. Trees stand in fixed outer lanes at a
+ * spacing greater
  * than a tree's height, and cottages in inner bands at a depth spacing greater
  * than their height, so trees never touch trees and cottages never touch
  * cottages; cottages draw after trees so a building hides foliage behind it.
@@ -649,10 +652,10 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
 // The 320x200 logical screen, plus the bottom text bar and the top sky band in
 // logical pixels. The bar is tall enough to hold the parchment panel, the
 // two-column action-button grid and the stone compass rose, like the reference
-// screens. CINE_POP_Y is the line props pop in at and clip against: a little
-// above the sky band, so trees and cottages materialise higher up on the
-// horizon. One enum so the derived play-area height can subtract from these.
-enum { CINE_W = 320, CINE_H = 200, CINE_BAR_H = 44, CINE_SKY_H = 20, CINE_POP_Y = 8 };
+// screens. CINE_POP_Y is the line props pop in at and clip against: at the very
+// top of the sky band, so trees and cottages materialise high on the horizon.
+// One enum so the derived play-area height can subtract from these.
+enum { CINE_W = 320, CINE_H = 200, CINE_BAR_H = 44, CINE_SKY_H = 20, CINE_POP_Y = 2 };
 // The play area between them.
 enum { CINE_PLAY_H = CINE_H - CINE_BAR_H };
 
@@ -668,6 +671,7 @@ enum {
   CP_PATH, CP_PATH_DARK, CP_PATH_EDGE,
   CP_WATER, CP_WATER_LIT, CP_WATER_DARK,
   CP_ROOF, CP_ROOF_LIT, CP_ROOF_DARK, CP_ROOF_LINE,
+  CP_ROOF_RED, CP_ROOF_RED_LIT, CP_ROOF_RED_DARK,
   CP_WALL, CP_WALL_LIT, CP_WALL_DARK,
   CP_WOOD, CP_WOOD_DARK, CP_DOOR,
   CP_WINDOW_DAY, CP_WINDOW_GLOW, CP_WINDOW_GLOW_DIM,
@@ -688,6 +692,7 @@ static void cine_build_palette(void) {
       {168, 120, 72},  {128, 88, 52},   {96, 64, 38},
       {70, 120, 160},  {150, 200, 220}, {44, 76, 100},
       {224, 188, 132}, {240, 212, 160}, {140, 84, 44},  {176, 124, 68},
+      {176, 74, 56},   {212, 104, 78},  {120, 46, 36},
       {226, 196, 148}, {244, 220, 176}, {176, 144, 104},
       {116, 78, 46},   {88, 58, 34},    {96, 64, 38},
       {188, 168, 120}, {255, 224, 120}, {196, 164, 92},
@@ -915,16 +920,35 @@ static void cine_hero(int x, int y, int frame, const int *palette) {
       cine_put(x + col, y + row, palette ? palette[slots[slot]] : slots[slot]);
     }
   }
-  // The short sword at his left side, point down: a brown grip and crossguard
-  // at the hip and a light steel blade running to just above the boot, like the
-  // reference sprite. Drawn after the body so it reads as held out from it.
-  int blade = palette ? palette[CP_STONE_LIT] : CP_STONE_LIT;
-  int hiltc = palette ? palette[CP_WOOD] : CP_WOOD;
-  int sx = x + 12;  // hangs off his left shoulder line
-  for (int r = 11; r <= 13; r++) cine_put(sx - 1, y + r, hiltc);  // crossguard
-  cine_put(sx, y + 10, hiltc);                                    // grip
-  for (int r = 14; r <= 21; r++) cine_put(sx, y + r, blade);      // blade
-  cine_put(sx, y + 22, CP_OUTLINE);                              // tip
+  // The sword he carries point-down at his left side. A wide brass crossguard,
+  // a pommel and a two-pixel steel blade with a bright edge and a dark back are
+  // what make it read as a weapon rather than a walking stick. Drawn after the
+  // body so it sits out from him, and outlined so it separates from the grass.
+  int gold = palette ? palette[CP_WINDOW_GLOW] : CP_WINDOW_GLOW;
+  int steel = palette ? palette[CP_WHITE] : CP_WHITE;
+  int back = palette ? palette[CP_STONE] : CP_STONE;
+  int gripc = palette ? palette[CP_WOOD] : CP_WOOD;
+  int sx = x + 12;  // hangs just off his left side
+  // Pommel, grip and the guard plate under the grip.
+  cine_put(sx, y + 6, gold);
+  cine_put(sx, y + 7, gripc);
+  cine_put(sx, y + 8, gripc);
+  // Crossguard: a broad brass bar with dark tips, the clearest sword signal.
+  for (int c = sx - 2; c <= sx + 2; c++) cine_put(c, y + 9, gold);
+  cine_put(sx - 2, y + 9, CP_OUTLINE);
+  cine_put(sx + 2, y + 9, CP_OUTLINE);
+  // Blade: two pixels wide, a bright steel edge and a shaded back, tapering to
+  // a point, with a dark outline on the outer side.
+  for (int i = 0; i < 9; i++) {
+    int by = y + 10 + i;
+    cine_put(sx, by, steel);
+    cine_put(sx + 1, by, back);
+    cine_put(sx + 2, by, CP_OUTLINE);
+  }
+  // The point: the blade narrows to one bright pixel, then an outline tip.
+  cine_put(sx, y + 19, steel);
+  cine_put(sx + 1, y + 19, CP_OUTLINE);
+  cine_put(sx, y + 20, CP_OUTLINE);
 }
 
 // The villager: a smaller figure in a tan tunic, one arm raised in greeting.
@@ -972,36 +996,54 @@ static void cine_villager(int x, int y, double t) {
   }
 }
 
-// A cottage in the reference style: the roof is a big flat rectangle seen from
-// above, a cream/tan waffle grid of square panels separated by brown lines with
-// a dark ridge along the back edge. Below it, the front slope is a stack of
-// horizontal brown shingle rows; the wall shows only as a thin strip with the
-// door. This is exactly how the cottages read in maxresdefault.jpg. When smoke
-// is set, a chimney puffs a thin column of grey that drifts up and fades.
-static void cine_cottage(int x, int y, int w, int h, int door_open, int window_glow, int smoke) {
+// A cottage in the reference style. The roof is a big flat rectangle seen from
+// above; below it the front slope is a stack of horizontal rows, and the wall
+// shows only as a thin strip with the door. `style` picks the look: 0 is the
+// cream thatched waffle cottage of the road scenes, 1 a red-tiled townhouse
+// with vertical tile ribs (like the city of Marhe), and 2 a taller stone
+// building with a flat grey slate roof and two rows of windows. When smoke is
+// set, a chimney puffs a thin column of grey that drifts up and fades.
+static void cine_cottage(int x, int y, int w, int h, int door_open, int window_glow, int smoke,
+                         int style) {
   // The waffle roof takes most of the footprint; a short shingle slope and a
   // thin wall fill the rest.
-  int roof_h = h * 5 / 8;
-  int shingle_h = h * 2 / 8;
+  int roof_h = style == 2 ? h * 3 / 8 : h * 5 / 8;
+  int shingle_h = style == 2 ? h * 1 / 8 : h * 2 / 8;
   int wall_h = h - roof_h - shingle_h;
-  // Back ridge: a dark brown bar along the top edge of the roof.
-  cine_fill(x, y, w, 2, CP_ROOF_DARK);
-  // Roof field: cream panels.
-  cine_fill(x, y + 2, w, roof_h - 2, CP_ROOF);
-  // Waffle grid: brown lines every 7 px across and 6 px down.
-  for (int py = 2; py < roof_h; py += 6) cine_fill(x, y + py, w, 1, CP_ROOF_LINE);
-  for (int px = 0; px < w; px += 7) cine_fill(x + px, y + 2, 1, roof_h - 2, CP_ROOF_LINE);
-  // Panel highlights: the top-left pixel of each cell is a touch lighter.
-  for (int py = 3; py < roof_h; py += 6) {
-    for (int px = 1; px < w; px += 7) cine_put(x + px, y + py, CP_ROOF_LIT);
+  // Roof colours per style.
+  int rbase = style == 1 ? CP_ROOF_RED : style == 2 ? CP_STONE : CP_ROOF;
+  int rline = style == 1 ? CP_ROOF_RED_DARK : style == 2 ? CP_STONE_DARK : CP_ROOF_LINE;
+  int rlit = style == 1 ? CP_ROOF_RED_LIT : style == 2 ? CP_STONE_LIT : CP_ROOF_LIT;
+  int rdark = style == 1 ? CP_ROOF_RED_DARK : style == 2 ? CP_STONE_DARK : CP_ROOF_DARK;
+  // Back ridge: a dark bar along the top edge of the roof.
+  cine_fill(x, y, 2 + w - 2, 2, rdark);
+  // Roof field.
+  cine_fill(x, y + 2, w, roof_h - 2, rbase);
+  if (style == 1) {
+    // Red tiles: vertical ribs every 4 px and two horizontal course lines.
+    for (int px = 0; px < w; px += 4) cine_fill(x + px, y + 2, 1, roof_h - 2, rline);
+    for (int py = 4; py < roof_h; py += 7) cine_fill(x, y + py, w, 1, rline);
+    for (int px = 2; px < w; px += 4) cine_put(x + px, y + 3, rlit);
+  } else if (style == 2) {
+    // Slate: a sparse grid of large grey flags.
+    for (int py = 2; py < roof_h; py += 9) cine_fill(x, y + py, w, 1, rline);
+    for (int px = 0; px < w; px += 11) cine_fill(x + px, y + 2, 1, roof_h - 2, rline);
+    for (int py = 3; py < roof_h; py += 9)
+      for (int px = 1; px < w; px += 11) cine_put(x + px, y + py, rlit);
+  } else {
+    // Thatch waffle: brown lines every 7 px across and 6 px down.
+    for (int py = 2; py < roof_h; py += 6) cine_fill(x, y + py, w, 1, rline);
+    for (int px = 0; px < w; px += 7) cine_fill(x + px, y + 2, 1, roof_h - 2, rline);
+    for (int py = 3; py < roof_h; py += 6)
+      for (int px = 1; px < w; px += 7) cine_put(x + px, y + py, rlit);
   }
-  // Front shingle slope: stacked rows of dark brown, each row offset so the
-  // shingles read as overlapping tiles.
+  // Front slope: stacked rows of dark tiles/shingles, each row offset so they
+  // read as overlapping.
   int sy = y + roof_h;
   for (int row = 0; row < shingle_h; row++) {
-    cine_fill(x, sy + row, w, 1, CP_ROOF_DARK);
+    cine_fill(x, sy + row, w, 1, rdark);
     int off = (row & 1) ? 2 : 0;
-    for (int px = off; px < w; px += 4) cine_fill(x + px, sy + row, 2, 1, CP_ROOF_LINE);
+    for (int px = off; px < w; px += 4) cine_fill(x + px, sy + row, 2, 1, rline);
   }
   // Roof outline.
   for (int dx = 0; dx < w; dx++) {
@@ -1012,10 +1054,11 @@ static void cine_cottage(int x, int y, int w, int h, int door_open, int window_g
     cine_put(x, y + dy, CP_OUTLINE);
     cine_put(x + w - 1, y + dy, CP_OUTLINE);
   }
-  // Front wall strip: plaster with a timber beam along its top.
+  // Front wall strip: plaster with a timber beam along its top. The stone
+  // building uses a grey wall and no beam.
   int wy = sy + shingle_h;
-  cine_fill(x, wy, w, wall_h, CP_WALL);
-  cine_fill(x, wy, w, 1, CP_WOOD);
+  cine_fill(x, wy, w, wall_h, style == 2 ? CP_STONE : CP_WALL);
+  if (style != 2) cine_fill(x, wy, w, 1, CP_WOOD);
   // Door: closed is planks; open shows a dark interior with the door swung out.
   int dw = w / 4, dh = wall_h;
   int dx0 = x + w / 2 - dw / 2, dy0 = wy;
@@ -1031,22 +1074,26 @@ static void cine_cottage(int x, int y, int w, int h, int door_open, int window_g
     cine_put(dx0, dy0 + dy, CP_OUTLINE);
     cine_put(dx0 + dw - 1, dy0 + dy, CP_OUTLINE);
   }
-  // Windows: dark by day, warm glow with a 2-frame flicker at night.
-  int ww = w / 6, wh = wall_h * 2 / 3;
-  for (int side = 0; side < 2; side++) {
-    int wx = side ? x + w - ww - 2 : x + 2;
-    int wyy = wy + (wall_h - wh) / 2;
-    cine_fill(wx, wyy, ww, wh, window_glow ? CP_WINDOW_GLOW : CP_WINDOW_DAY);
-    if (window_glow && ((int)(SDL_GetTicks() / 250.0) & 1)) {
-      cine_fill(wx + ww / 2, wyy + wh / 2, ww / 2, wh / 2, CP_WINDOW_GLOW_DIM);
-    }
-    for (int dy = 0; dy < wh; dy++) {
-      cine_put(wx, wyy + dy, CP_OUTLINE);
-      cine_put(wx + ww - 1, wyy + dy, CP_OUTLINE);
-    }
-    for (int dx = 0; dx < ww; dx++) {
-      cine_put(wx + dx, wyy, CP_OUTLINE);
-      cine_put(wx + dx, wyy + wh - 1, CP_OUTLINE);
+  // Windows: dark by day, warm glow with a 2-frame flicker at night. The stone
+  // building carries two rows of them, the cottages one.
+  int ww = w / 6, wh = style == 2 ? wall_h / 4 : wall_h * 2 / 3;
+  int rows = style == 2 ? 2 : 1;
+  for (int row = 0; row < rows; row++) {
+    for (int side = 0; side < 2; side++) {
+      int wx = side ? x + w - ww - 2 : x + 2;
+      int wyy = style == 2 ? wy + 2 + row * (wh + 2) : wy + (wall_h - wh) / 2;
+      cine_fill(wx, wyy, ww, wh, window_glow ? CP_WINDOW_GLOW : CP_WINDOW_DAY);
+      if (window_glow && ((int)(SDL_GetTicks() / 250.0) & 1)) {
+        cine_fill(wx + ww / 2, wyy + wh / 2, ww / 2, wh / 2, CP_WINDOW_GLOW_DIM);
+      }
+      for (int dy = 0; dy < wh; dy++) {
+        cine_put(wx, wyy + dy, CP_OUTLINE);
+        cine_put(wx + ww - 1, wyy + dy, CP_OUTLINE);
+      }
+      for (int dx = 0; dx < ww; dx++) {
+        cine_put(wx + dx, wyy, CP_OUTLINE);
+        cine_put(wx + dx, wyy + wh - 1, CP_OUTLINE);
+      }
     }
   }
   // Chimney on the back-left of the roof, puffing a thin column of smoke that
@@ -1067,27 +1114,66 @@ static void cine_cottage(int x, int y, int w, int h, int door_open, int window_g
   }
 }
 
-// A tree: outlined trunk, a dithered round canopy.
-static void cine_tree(int x, int y, int size) {
+// A tree. `kind` picks the silhouette: 0 a round broadleaf, 1 a tall conifer
+// built from stacked triangles, 2 a bushy oak of three overlapping blobs. All
+// are an outlined trunk with dithered green foliage, the reference look.
+static void cine_tree(int x, int y, int size, int kind) {
   int r = size / 2;
-  int cy = y - size - r / 2;
-  // Trunk.
-  cine_fill(x - 1, y - size, 3, size, CP_WOOD);
+  // Trunk: short for the leafy trees so the crown sits near the ground, longer
+  // for the fir.
+  int trunk = kind == 1 ? size : size / 2;
+  cine_fill(x - 1, y - trunk, 3, trunk, CP_WOOD);
   cine_put(x - 2, y - 1, CP_OUTLINE);
   cine_put(x + 2, y - 1, CP_OUTLINE);
-  // Canopy: a filled circle of dithered green with an outline ring.
-  for (int dy = -r; dy <= r; dy++) {
-    for (int dx = -r; dx <= r; dx++) {
-      int d2 = dx * dx + dy * dy;
-      if (d2 > r * r) continue;
-      int edge = d2 > (r - 1) * (r - 1);
-      if (edge) {
-        cine_put(x + dx, cy + dy, CP_OUTLINE);
-      } else {
-        cine_put(x + dx, cy + dy, ((x + dx) & 1) == ((cy + dy) & 1) ? CP_GRASS_SPECK : CP_GRASS);
+  // Foliage fill helper: dithered green, dark outline ring.
+#define CINE_LEAF(cx, cy, rr)                                                        \
+  for (int dy = -(rr); dy <= (rr); dy++) {                                           \
+    for (int dx = -(rr); dx <= (rr); dx++) {                                         \
+      int d2 = dx * dx + dy * dy;                                                    \
+      if (d2 > (rr) * (rr)) continue;                                                \
+      int ex = (x) + (dx), ey = (cy) + (dy);                                         \
+      if (d2 > ((rr) - 1) * ((rr) - 1)) {                                            \
+        cine_put(ex, ey, CP_OUTLINE);                                                \
+      } else {                                                                       \
+        cine_put(ex, ey, (ex & 1) == (ey & 1) ? CP_GRASS_SPECK : CP_GRASS);          \
+      }                                                                              \
+    }                                                                                \
+  }
+  if (kind == 1) {
+    // Conifer: one tall solid triangle of dithered green with an outline,
+    // notched twice on each side so it reads as a fir rather than a spike.
+    int top = y - size - size + 2;
+    int hgt = size + size - 2;
+    int base = size - 2;
+    for (int dy = 0; dy < hgt; dy++) {
+      int span = base * (dy + 1) / hgt;
+      if (dy > hgt * 2 / 3) span = base;  // skirt the lowest tier out a little
+      for (int dx = -span; dx <= span; dx++) {
+        int ex = x + dx, ey = top + dy;
+        int edge = dx == -span || dx == span || dy == hgt - 1;
+        if (edge) {
+          cine_put(ex, ey, CP_OUTLINE);
+        } else {
+          cine_put(ex, ey, ((ex + ey) & 1) ? CP_GRASS : CP_GRASS_DARK);
+        }
+      }
+      // Two notches carve the classic fir silhouette.
+      if (dy == hgt / 3 || dy == 2 * hgt / 3) {
+        for (int dx = -span; dx <= span; dx++) cine_put(x + dx, top + dy, CP_GRASS_DARK);
       }
     }
+    for (int dy = 0; dy < 3; dy++) cine_put(x, top - 2 + dy, CP_OUTLINE);  // spire
+  } else if (kind == 2) {
+    // Oak: three overlapping blobs forming a wide crown.
+    int cy = y - trunk - r + 2;
+    CINE_LEAF(x, cy, r);
+    CINE_LEAF(x - r + 1, cy + 2, r - 1);
+    CINE_LEAF(x + r - 1, cy + 2, r - 1);
+  } else {
+    // Round broadleaf.
+    CINE_LEAF(x, y - trunk - r + 1, r);
   }
+#undef CINE_LEAF
 }
 
 // The sky band: horizontal stripes of two adjacent palette entries, dithered
@@ -1383,47 +1469,52 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   cine_clip_y0 = CINE_POP_Y;
 
   // Trees line both verges first, so a cottage in front of a tree hides it and a
-  // canopy never reads on a roof. The depth spacing (40) is greater than a
-  // tree's height, so trees never touch each other, and the lanes sit in the
-  // outer margins clear of the cottage bands, so trees never touch buildings.
+  // canopy never reads on a roof. Three silhouettes alternate (broadleaf,
+  // conifer, oak) so the roadside does not repeat. The depth spacing (46) is
+  // greater than the tallest tree, so trees never touch each other, and the lanes
+  // sit in the outer margins clear of the cottage bands.
   for (int side = -1; side <= 1; side += 2) {
     double tree_d = side < 0 ? -34.0 : -12.0;  // stagger the two verges
-    for (int k = 0; k < 18; k++, tree_d += 40.0) {
-      int size = 12 + (int)(fx_hash(seed, (unsigned)(k * 2 + (side > 0))) % 5);
-      int th = size + size;  // canopy top above the feet, an over-safe bound
+    for (int k = 0; k < 16; k++, tree_d += 46.0) {
+      unsigned int th1 = fx_hash(seed, (unsigned)(k * 2 + (side > 0)));
+      int kind = (int)(th1 % 3u);
+      int size = kind == 1 ? 10 + (int)((th1 >> 8) % 5) : 12 + (int)((th1 >> 8) % 5);
+      int th = size + size + 4;  // tallest canopy top above the feet
       int feet = ground_y0 + (int)(scroll - tree_d);
       if (feet - th < CINE_POP_Y) continue;      // not fully in yet
       if (feet - th >= CINE_PLAY_H) continue;    // slid behind the bar
       int lane = (k % 2) ? 26 : 6;
       int tx = side < 0 ? lane : CINE_W - 1 - lane - size;
-      cine_tree(tx + size / 2, feet, size);
+      cine_tree(tx + size / 2, feet, size, kind);
     }
   }
 
-  // Cottages: {depth, side, gap from road centre to the near edge, w, h}. Depth
-  // maps one-to-one to screen rows, so same-side cottages are spaced by more
-  // than their height (>=46) to guarantee no two buildings ever overlap; the two
-  // sides never share the road, and every gap keeps buildings clear of the outer
-  // tree lanes. The home village of Tambry sits at negative depth so it already
-  // frames the road at the first frame. The door cottage (depth 156) reaches the
-  // hero's row exactly as the camera holds, so he stands at its door.
+  // Buildings: {depth, side, gap from road centre to the near edge, w, h, style}.
+  // Depth maps one-to-one to screen rows, so same-side buildings are spaced by
+  // more than their height (>=46) to guarantee no two ever overlap; the two sides
+  // never share the road, and every gap keeps buildings clear of the tree lanes.
+  // Style 0 is a thatch cottage, 1 a red-roofed townhouse, 2 a stone building.
+  // The home village of Tambry sits at negative depth so it already frames the
+  // road at the first frame. The door cottage (depth 156) reaches the hero's row
+  // exactly as the camera holds, so he stands at its door.
   struct {
     double d;
-    int side, gap, w, h;
+    int side, gap, w, h, style;
   } blds[] = {
-      {-90, -1, 44, 46, 38}, {-46, -1, 48, 44, 36},   // home village, left
-      {-70, 1, 44, 44, 36},  {-20, 1, 48, 42, 34},    // home village, right
-      {40, -1, 48, 44, 36},  {100, 1, 48, 42, 34},    // roadside
-      {156, 1, 44, 50, 40},  {210, -1, 48, 44, 36},   // door cottage (156)
-      {240, 1, 48, 44, 36},  {300, -1, 44, 44, 36},   //
-      {330, 1, 48, 42, 34},  {400, -1, 44, 46, 38}, {420, 1, 44, 42, 34},  // into the night
+      {-96, -1, 44, 46, 38, 0}, {-50, -1, 50, 40, 34, 2},  // home village, left
+      {-78, 1, 44, 44, 36, 0},  {-26, 1, 50, 38, 32, 1},   // home village, right
+      {40, -1, 48, 44, 36, 1},  {94, 1, 48, 42, 34, 0},    // first farmstead
+      {156, 1, 44, 50, 40, 0},  {206, -1, 48, 40, 44, 2},  // the door cottage (156)
+      {252, 1, 48, 44, 36, 1},  {300, -1, 44, 44, 36, 0},  //
+      {348, 1, 48, 38, 32, 2},  {396, -1, 44, 46, 38, 1},  // out into the night
+      {444, 1, 44, 42, 34, 0},
   };
   int nb = (int)(sizeof(blds) / sizeof(blds[0]));
   int door_feet = 0, door_x = 0;
   for (int b = 0; b < nb; b++) {
     int feet = ground_y0 + (int)(scroll - blds[b].d);
-    if (feet - blds[b].h < CINE_POP_Y) continue;      // not fully in yet
-    if (feet - blds[b].h >= CINE_PLAY_H) continue;    // slid behind the bar
+    if (feet - blds[b].h < CINE_POP_Y) continue;    // not fully in yet
+    if (feet - blds[b].h >= CINE_PLAY_H) continue;  // slid behind the bar
     int hx = blds[b].side > 0 ? road_cx + blds[b].gap : road_cx - blds[b].gap - blds[b].w;
     int hy = feet - blds[b].h;
     int is_door = blds[b].d == 156;
@@ -1433,7 +1524,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     }
     int door_open = is_door && beat >= 2 && time >= 30.0;
     int window_glow = beat >= 4 || (beat >= 2 && time >= 36.0);
-    cine_cottage(hx, hy, blds[b].w, blds[b].h, door_open, window_glow, 1);
+    cine_cottage(hx, hy, blds[b].w, blds[b].h, door_open, window_glow, 1, blds[b].style);
   }
   cine_clip_y0 = 0;
 

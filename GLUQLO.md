@@ -609,19 +609,20 @@ never move.
 Kinds 0 and 1 are reference scenes in the older Amiga EHB-palette style, kept as a base to build from and likely
 to be removed eventually. Kind 2 begins the going-forward style, drawn the way an Amiga game actually drew its
 screen: a CPU-side 320×200 framebuffer of indexed palette colours (a 64-entry palette matched to the real game's
-screenshots — vivid speckled green, cream waffle-panel roofs over stacked shingle slopes, stone grey, parchment
-tan), uploaded each frame and stretched to the window with nearest-neighbour scaling. Shading is 2×2 dithering
-between two palette entries — no gradients, no anti-aliasing — and sprites are small front-view pixel maps with
-thick dark outlines. The road is a straight vertical band of cobblestones that the camera tracks in depth, so the
-world streams toward the viewer. The bottom bar is laid out like the reference screens: a parchment text panel, a
-two-column grid of blue and green action buttons, and a stone compass rose. Text lives only in the parchment
-panel, drawn from a hardcoded 5×7 bitmap font.
+screenshots — vivid speckled green, cream thatch, red tile and grey slate roofs, stone grey, parchment tan),
+uploaded each frame and stretched to the window with nearest-neighbour scaling. Shading is 2×2 dithering between
+two palette entries — no gradients, no anti-aliasing — and sprites are small front-view pixel maps with thick dark
+outlines. The road is a straight vertical band of grey cobbles lined with stone curbs that the camera tracks in
+depth, so the world streams toward the viewer. Props come in three varieties each — round, fir and oak trees;
+thatch cottages, red-roofed townhouses and grey stone buildings. The bottom bar is laid out like the reference
+screens: a parchment text panel, a two-column grid of blue and green action buttons, and a stone compass rose.
+Text lives only in the parchment panel, drawn from a hardcoded 5×7 bitmap font.
 
 | Kind | Scene | Length | What it shows |
 | ---: | --- | ---: | --- |
 | 0 | The Faery Tale Adventure | 40 s | A top-down island in the Amiga's 32-colour palette: grass, forest, mountains and water from value noise, a village of red-roofed houses, and the hero walking a loop between village, forest and mountains. A day/night cycle shifts the palette, clouds drift over the world, and a compass rose sits in the corner. |
 | 1 | The Twilight Approach to Tambry | 40 s | An oblique diamond-tile field filling the whole screen, walking toward the coastal town of Tambry — thatched cottages with top-down roofs and side-on walls, trees casting semi-transparent shadows, and the deep blue coast with animated ripples and bubbles. The sun sets over the scene: the sky turns orange, the greens darken, and night starts to fall. |
-| 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, one continuous shot down a straight grey-cobble road in six beats: Julian walks out of his home village of Tambry at a steady morning pace, then follows the old stone road north past smoking cottages and orchard trees, stops at a cottage where a villager stands at the open door ("The road to the castle is closed. The goblins have taken the bridge."), hears the reply ("Then I must find another way north."), turns north as the windows glow and a castle rises on the horizon, and walks out into a starry night ("Somewhere to the north, past the dark water, the goblins wait."). Cottages and trees pop in fully formed, straddling the horizon, and never overlap one another. The hero carries a short sword. The bar carries the parchment panel, a blue/green action-button grid and a stone compass rose. Lighting is a palette swap, not per-pixel interpolation. |
+| 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, one continuous shot down a straight grey-cobble road in six beats: Julian walks out of his home village of Tambry at a steady morning pace, then follows the old stone road north past smoking cottages and orchard trees, stops at a cottage where a villager stands at the open door ("The road to the castle is closed. The goblins have taken the bridge."), hears the reply ("Then I must find another way north."), turns north as the windows glow and a castle rises on the horizon, and walks out into a starry night ("Somewhere to the north, past the dark water, the goblins wait."). Buildings and trees pop in fully formed high on the horizon, never overlap, and slide off behind the bar; there are three tree silhouettes and three building styles. The hero carries a short sword. The bar carries the parchment panel, a blue/green action-button grid and a stone compass rose. Lighting is a palette swap, not per-pixel interpolation. |
 
 ---
 
@@ -1603,6 +1604,15 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   (`CINE_POP_Y = 8`, used for both the visibility gate and the clip) so props appear a little higher on the
   horizon, and stopped culling them at the play-area bottom: they now keep scrolling down behind a solid stone
   bar backdrop until they slide fully off the bottom of the screen, rather than vanishing partway down it.
+- **Retro kind 2: a proper sword, and variety.** The hero's blade had been a single pixel wide and read as a
+  walking stick; it is now a brass pommel and grip over a broad crossguard with outlined tips, and a two-pixel
+  blade with a bright steel edge, a shaded back and a tapered point. The roadside gained variety: `cine_tree`
+  takes a kind and draws three silhouettes — a round broadleaf with a short trunk, a notched fir, and a bushy
+  oak of three overlapping blobs — while `cine_cottage` takes a style and draws three buildings, the cream
+  thatch cottage, a red-tiled townhouse with vertical tile ribs (as in the city of Marhe), and a taller grey
+  slate stone building with two rows of windows. Three new palette entries carry the red roof tones. The pop-in
+  line moved to the very top of the sky band (`CINE_POP_Y = 2`) so props appear higher up, and the building
+  table was re-spaced to thirteen entries alternating the three styles.
 - **Retro kind 2: horizon pop-in, Julian with a sword, matching scenery.** A further refinement pass on the
   cinematic. Trees and cottages were floating down from the sky; they are now clipped to the horizon line
   (`cine_clip_y0`), so they emerge from behind it and slide down as the hero advances, and cottages are drawn
