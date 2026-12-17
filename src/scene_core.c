@@ -1981,9 +1981,12 @@ static void draw_demoscene_glyph_scroller(RenderTarget *surface, Uint32 phase, i
   double time = phase / 2200.0;
   double scroll = fmod(time * scale * 0.34, message_width);
   double center_y = surface->h * 0.5;
+  // Enough copies to tile the whole width edge to edge, so the greeting
+  // crosses the entire screen rather than sitting on one side of it.
+  int repeats = surface->w / message_width + 2;
 
-  for (int repeat = -1; repeat <= 2; repeat++) {
-    double start_x = surface->w - scroll + repeat * message_width;
+  for (int repeat = 0; repeat < repeats; repeat++) {
+    double start_x = -scroll + repeat * message_width;
     for (int character = 0; character < 6; character++) {
       for (int column = 0; column < 5; column++) {
         double x = start_x + (character * 6 + column) * cell;
@@ -2512,11 +2515,10 @@ void render_retro_event(RenderTarget *surface, Uint32 ticks, int scale) {
   }
   kind = effect_kind(&EFFECT_RETRO, kind);
   if (kind < 0 || kind >= RETRO_GALLERY_KIND_COUNT) return;
-  /* The cinematic (kind 2) is a framed game screen: it cuts in and out like a
-     game booting, never fading through black. The reference kinds keep the
-     usual fade. */
-  double fade = kind == 2 ? 1.0 : window.fade;
-  render_retro_gallery(surface, kind, window.phase, scale, fade, window.seed);
+  /* The cinematic (kind 2) is a framed game screen: it takes the scheduler's
+     fade and blends the whole frame over the backdrop with it, so it eases in
+     and out across the landscape rather than through black. */
+  render_retro_gallery(surface, kind, window.phase, scale, window.fade, window.seed);
 }
 
 

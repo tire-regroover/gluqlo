@@ -163,6 +163,11 @@ static void draw_retro_faery_tale(RenderTarget *surface, Uint32 phase, int scale
       double e = smooth_noise(nx * 5.0 + (seed % 97) * 0.37, ny * 5.0 + (seed % 89) * 0.41,
                               4242 + seed % 1000) *
                  edge;
+      // Keep the interior dry: land is floored toward the centre so noise dips
+      // there can no longer open an inland lake. Water is confined to the rim,
+      // where the mask falls away.
+      double floor = (edge - 0.55) * 1.4;
+      if (floor > 0.0 && e < floor) e = floor;
       double m = smooth_noise(nx * 3.1 + 11.0, ny * 3.1 + 7.0, 991 + seed % 500) * edge;
       int colour;
       double shade = light;
@@ -765,113 +770,20 @@ static void cine_dither(int x, int y, int w, int h, int a, int b, double amount)
   }
 }
 
-// The 5x7 bitmap font, ASCII 32-127. Each glyph is 7 bytes, one per row, the
-// low 5 bits being the pixel columns.
-static const Uint8 cine_font[96][7] = {
-    {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},  // space
-    {0x04, 0x04, 0x04, 0x04, 0x00, 0x04, 0x00},  // !
-    {0x0A, 0x0A, 0x0A, 0x00, 0x00, 0x00, 0x00},  // "
-    {0x0A, 0x0A, 0x1F, 0x0A, 0x1F, 0x0A, 0x0A},  // #
-    {0x04, 0x0F, 0x14, 0x0E, 0x05, 0x1E, 0x04},  // $
-    {0x19, 0x19, 0x02, 0x04, 0x08, 0x13, 0x13},  // %
-    {0x06, 0x09, 0x09, 0x06, 0x15, 0x12, 0x0D},  // &
-    {0x04, 0x04, 0x08, 0x00, 0x00, 0x00, 0x00},  // '
-    {0x02, 0x04, 0x08, 0x08, 0x08, 0x04, 0x02},  // (
-    {0x08, 0x04, 0x02, 0x02, 0x02, 0x04, 0x08},  // )
-    {0x00, 0x04, 0x15, 0x0E, 0x15, 0x04, 0x00},  // *
-    {0x00, 0x04, 0x04, 0x1F, 0x04, 0x04, 0x00},  // +
-    {0x00, 0x00, 0x00, 0x00, 0x04, 0x04, 0x08},  // ,
-    {0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00},  // -
-    {0x00, 0x00, 0x00, 0x00, 0x00, 0x0C, 0x0C},  // .
-    {0x01, 0x02, 0x04, 0x04, 0x08, 0x10, 0x10},  // /
-    {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E},  // 0
-    {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E},  // 1
-    {0x0E, 0x11, 0x01, 0x06, 0x08, 0x10, 0x1F},  // 2
-    {0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E},  // 3
-    {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02},  // 4
-    {0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E},  // 5
-    {0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E},  // 6
-    {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08},  // 7
-    {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E},  // 8
-    {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C},  // 9
-    {0x00, 0x0C, 0x0C, 0x00, 0x0C, 0x0C, 0x00},  // :
-    {0x00, 0x0C, 0x0C, 0x00, 0x0C, 0x04, 0x08},  // ;
-    {0x02, 0x04, 0x08, 0x10, 0x08, 0x04, 0x02},  // <
-    {0x00, 0x00, 0x1F, 0x00, 0x1F, 0x00, 0x00},  // =
-    {0x08, 0x04, 0x02, 0x01, 0x02, 0x04, 0x08},  // >
-    {0x0E, 0x11, 0x01, 0x02, 0x04, 0x00, 0x04},  // ?
-    {0x0E, 0x11, 0x17, 0x15, 0x17, 0x10, 0x0F},  // @
-    {0x04, 0x0A, 0x11, 0x11, 0x1F, 0x11, 0x11},  // A
-    {0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E},  // B
-    {0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E},  // C
-    {0x1C, 0x12, 0x11, 0x11, 0x11, 0x12, 0x1C},  // D
-    {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F},  // E
-    {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10},  // F
-    {0x0E, 0x11, 0x10, 0x17, 0x11, 0x13, 0x0F},  // G
-    {0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11},  // H
-    {0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E},  // I
-    {0x07, 0x02, 0x02, 0x02, 0x02, 0x12, 0x0C},  // J
-    {0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11},  // K
-    {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F},  // L
-    {0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11},  // M
-    {0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11},  // N
-    {0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E},  // O
-    {0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10},  // P
-    {0x0E, 0x11, 0x11, 0x11, 0x15, 0x12, 0x0D},  // Q
-    {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11},  // R
-    {0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E},  // S
-    {0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04},  // T
-    {0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E},  // U
-    {0x11, 0x11, 0x11, 0x0A, 0x0A, 0x04, 0x04},  // V
-    {0x11, 0x11, 0x11, 0x15, 0x15, 0x1B, 0x11},  // W
-    {0x11, 0x0A, 0x04, 0x04, 0x04, 0x0A, 0x11},  // X
-    {0x11, 0x0A, 0x04, 0x04, 0x04, 0x04, 0x04},  // Y
-    {0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F},  // Z
-    {0x0E, 0x08, 0x08, 0x08, 0x08, 0x08, 0x0E},  // [
-    {0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11},  // backslash
-    {0x0E, 0x02, 0x02, 0x02, 0x02, 0x02, 0x0E},  // ]
-    {0x04, 0x0A, 0x00, 0x00, 0x00, 0x00, 0x00},  // ^
-    {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1F},  // _
-    {0x0C, 0x04, 0x08, 0x00, 0x00, 0x00, 0x00},  // `
-    {0x00, 0x00, 0x0E, 0x01, 0x0F, 0x11, 0x0F},  // a
-    {0x10, 0x10, 0x1E, 0x11, 0x11, 0x11, 0x1E},  // b
-    {0x00, 0x00, 0x0F, 0x10, 0x10, 0x10, 0x0F},  // c
-    {0x01, 0x01, 0x07, 0x09, 0x09, 0x09, 0x07},  // d
-    {0x00, 0x00, 0x0E, 0x11, 0x1F, 0x10, 0x0E},  // e
-    {0x02, 0x04, 0x1E, 0x04, 0x04, 0x04, 0x0E},  // f
-    {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x01, 0x1E},  // g
-    {0x10, 0x10, 0x1E, 0x11, 0x11, 0x11, 0x11},  // h
-    {0x04, 0x00, 0x0C, 0x04, 0x04, 0x04, 0x0E},  // i
-    {0x02, 0x00, 0x06, 0x02, 0x02, 0x12, 0x0C},  // j
-    {0x10, 0x10, 0x12, 0x14, 0x18, 0x14, 0x12},  // k
-    {0x0C, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E},  // l
-    {0x00, 0x00, 0x1B, 0x15, 0x15, 0x15, 0x15},  // m
-    {0x00, 0x00, 0x1E, 0x11, 0x11, 0x11, 0x11},  // n
-    {0x00, 0x00, 0x0E, 0x11, 0x11, 0x11, 0x0E},  // o
-    {0x10, 0x10, 0x1E, 0x11, 0x11, 0x1E, 0x10},  // p
-    {0x01, 0x01, 0x0F, 0x11, 0x11, 0x1F, 0x01},  // q
-    {0x00, 0x00, 0x16, 0x19, 0x10, 0x10, 0x10},  // r
-    {0x00, 0x00, 0x0F, 0x10, 0x0E, 0x01, 0x1E},  // s
-    {0x08, 0x08, 0x1F, 0x08, 0x08, 0x08, 0x06},  // t
-    {0x00, 0x00, 0x11, 0x11, 0x11, 0x13, 0x0D},  // u
-    {0x00, 0x00, 0x11, 0x11, 0x11, 0x0A, 0x04},  // v
-    {0x00, 0x00, 0x11, 0x15, 0x15, 0x1B, 0x11},  // w
-    {0x00, 0x00, 0x11, 0x0A, 0x04, 0x0A, 0x11},  // x
-    {0x11, 0x11, 0x11, 0x0A, 0x04, 0x04, 0x08},  // y
-    {0x00, 0x00, 0x1F, 0x02, 0x04, 0x08, 0x1F},  // z
-    {0x06, 0x04, 0x04, 0x08, 0x04, 0x04, 0x06},  // {
-    {0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04},  // |
-    {0x0C, 0x04, 0x04, 0x02, 0x04, 0x04, 0x0C},  // }
-    {0x00, 0x00, 0x08, 0x15, 0x02, 0x00, 0x00},  // ~
-};
+// The cinematic UI font: a 6x7 bitmap in the style of the Amiga ROM face
+// Topaz I (chunky 1px strokes, flat terminals, squared bowls), authored in
+// dev/tools/gen_cine_font.py. ASCII 32-126; each glyph is 7 bytes, the low 6
+// bits being the pixel columns, bit 5 (0x20) the leftmost.
+#include "../dev/tools/cine_font_topaz.inc"
 
-// Draw one glyph of the bitmap font at logical pixel (x, y).
+// Draw one glyph of the bitmap font at logical pixel (x, y). The cell is 6
+// wide x 7 tall; the sixth column is the inter-letter gap, so text advances 6.
 static void cine_glyph(int x, int y, char ch, int colour) {
   if (ch < 32 || ch > 126) ch = '?';
   const Uint8 *rows = cine_font[ch - 32];
   for (int row = 0; row < 7; row++) {
-    for (int col = 0; col < 5; col++) {
-      if (rows[row] & (0x10 >> col)) cine_put(x + col, y + row, colour);
+    for (int col = 0; col < 6; col++) {
+      if (rows[row] & (0x20 >> col)) cine_put(x + col, y + row, colour);
     }
   }
 }
@@ -1151,6 +1063,26 @@ static void cine_cottage(int x, int y, int w, int h, int door_open, int window_g
   }
 }
 
+// A duck: a little white-bodied waterfowl with an orange bill that paddles
+// along the creek, leaving a short wake. ~10 px wide, bobbing as it swims.
+static void cine_duck(int x, int y, int frame) {
+  int body = CP_WHITE, shade = CP_STONE, bill = CP_BOOTS;
+  // Body: a rounded blob sitting low in the water.
+  for (int dx = 0; dx < 8; dx++) {
+    int bh = dx < 2 ? 2 : dx < 6 ? 3 : 2;
+    cine_fill(x + dx, y - bh + 1, 1, bh, body);
+  }
+  cine_fill(x + 1, y, 6, 1, shade);  // shadowed belly at the waterline
+  // Raised tail at the back, head and bill at the front.
+  cine_fill(x, y - 3, 2, 2, body);
+  cine_fill(x + 8, y - 4, 2, 3, body);      // head
+  cine_put(x + 8, y - 3, CP_OUTLINE);      // eye
+  cine_fill(x + 10, y - 3, 2, 1, bill);    // bill
+  // A little wake trailing behind.
+  cine_put(x - 2, y, frame ? CP_WATER_LIT : shade);
+  cine_put(x - 3, y + 1, shade);
+}
+
 // The scenic creek: a water band the road crosses on a plank bridge, at a fixed
 // world depth. The water shimmers with a 2-frame dash pattern and its banks are
 // mud. Drawn before the road so the bridge (cine_draw_bridge) can lie on top.
@@ -1160,6 +1092,10 @@ static void cine_draw_creek(int cam_y, int light, int frame) {
   if (wy < CINE_SKY_H + 4 || wy > CINE_H + 10) return;
   int water = light == 2 ? CP_WATER_DARK : CP_WATER;
   int lit = light == 2 ? CP_STONE : CP_WATER_LIT;
+  // A still outer shore first: a steady mud band that does not ride the wobble,
+  // framing the moving water inside it.
+  cine_fill(0, wy - 8, CINE_W, 3, CP_PATH_DARK);
+  cine_fill(0, wy + 6, CINE_W, 3, CP_PATH_DARK);
   // Mud banks above and below, then the water band with a wavy edge.
   for (int dx = 0; dx < CINE_W; dx++) {
     int wob = (int)(sin(dx * 0.11 + frame) * 1.6);
@@ -1171,6 +1107,14 @@ static void cine_draw_creek(int cam_y, int light, int frame) {
     cine_put(dx, bot - 1, CP_OUTLINE);
     if (dx % 9 == frame) cine_fill(dx, wy - 1, 4, 1, lit);  // shimmer dashes
     if (dx % 13 == 1 - frame) cine_fill(dx, wy + 2, 3, 1, lit);
+  }
+  // A duck paddles across the creek, bobbing on the surface. It loops the width
+  // every ~11 s, riding just above the lower bank.
+  {
+    int dt = (int)(SDL_GetTicks() / 100u);
+    int duck_x = 40 + (dt * 2) % (CINE_W - 80);
+    int duck_bob = (dt & 1) ? 0 : -1;
+    cine_duck(duck_x, wy + 3 + duck_bob, frame);
   }
 }
 
@@ -1505,6 +1449,9 @@ static void cine_draw_path(int cam_x, int cam_y) {
   }
 }
 
+// The message bar is drawn entirely with the 6x7 bitmap font above; no external
+// typeface is loaded, so the offscreen harnesses and the app render identically.
+
 // The UI bar, laid out like the reference screens: a parchment text panel on
 // the left with a chunky dark border, a two-column grid of blue and green
 // verb buttons in the middle, and a stone compass rose at the right edge. `heading` is which way the hero faces (0 = north up the road,
@@ -1523,7 +1470,7 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
   static const char *labels[5][2] = {
       {"Item", "Magic"}, {"Talk", "Buy"}, {"Use", "Cast"}, {"Take", "Look"}, {"Give", "Help"},
   };
-  int bx0 = 194, bw = 30, bh = 8, bgap = 2, vgap = 0;
+  int bx0 = 178, bw = 34, bh = 8, bgap = 2, vgap = 0;
   for (int row = 0; row < 5; row++) {
     for (int col = 0; col < 2; col++) {
       int bxx = bx0 + col * (bw + bgap);
@@ -1536,67 +1483,39 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
       const char *lab = labels[row][col];
       int lw = 0;
       while (lab[lw]) lw++;
-      int tx0 = bxx + (bw - (lw * 5)) / 2;  // centred, tight 5 px advance
+      int tx0 = bxx + (bw - (lw * 6)) / 2;  // centred, 6 px advance
       int ty0 = byy + (bh - 7) / 2;
       for (int i = 0; lab[i]; i++) {
-        cine_glyph(tx0 + i * 5 + 1, ty0 + 1, lab[i], CP_BLACK);  // drop shadow
-        cine_glyph(tx0 + i * 5, ty0, lab[i], CP_WHITE);
+        cine_glyph(tx0 + i * 6 + 1, ty0 + 1, lab[i], CP_BLACK);  // drop shadow
+        cine_glyph(tx0 + i * 6, ty0, lab[i], CP_WHITE);
       }
     }
   }
-  // --- stone compass rose -------------------------------------------------
-  int cx = CINE_W - 26, cy = y0 + CINE_BAR_H / 2, r = 17;
-  // The stone slab: a rounded square rather than a disc, as in the reference.
-  for (int dy = -r; dy <= r; dy++) {
-    for (int dx = -r; dx <= r; dx++) {
-      int edge = abs(dx) + abs(dy);
-      if (edge > r + r / 2) continue;
-      int face = edge > r + r / 2 - 2;
-      cine_put(cx + dx, cy + dy, face ? CP_STONE_DARK : CP_STONE);
-    }
+  // --- date readout (replaces the compass rose) ---------------------------
+  // The same format the main date line uses, minus the year: "%A, %d %B", set
+  // on two lines in a small stone-and-parchment plate at the right of the bar.
+  (void)heading;
+  int dx0 = 250, dw = CINE_W - dx0;
+  cine_fill(dx0, y0 + 2, dw, CINE_BAR_H - 4, CP_STONE);
+  cine_fill(dx0, y0 + 2, dw, 1, CP_STONE_LIT);
+  cine_fill(dx0, y0 + CINE_BAR_H - 3, dw, 1, CP_STONE_DARK);
+  cine_fill(dx0, y0 + 2, 1, CINE_BAR_H - 4, CP_STONE_DARK);
+  int ipx = dx0 + 2, ipy = y0 + 6;
+  cine_fill(ipx, ipy, dw - 4, CINE_BAR_H - 12, CP_PARCH);
+  cine_fill(ipx, ipy, dw - 4, 1, CP_PARCH_EDGE);
+  static char dline[2][24];
+  static int cached_yday = -1;
+  time_t raw = time(NULL);
+  struct tm tmn;
+  if (localtime_safe(&raw, &tmn) && tmn.tm_yday != cached_yday) {
+    cached_yday = tmn.tm_yday;
+    strftime(dline[0], sizeof dline[0], "%A,", &tmn);
+    strftime(dline[1], sizeof dline[1], "%d %B", &tmn);
   }
-  // Speckled granite so the slab is not a flat grey.
-  for (int k = 0; k < 40; k++) {
-    unsigned int h = fx_hash((unsigned)k, 77);
-    int dx = (int)(h % (unsigned)(r * 2)) - r;
-    int dy = (int)((h >> 10) % (unsigned)(r * 2)) - r;
-    if (abs(dx) + abs(dy) <= r + r / 2 - 2) cine_put(cx + dx, cy + dy, CP_STONE_LIT);
-  }
-  // The fixed rose: four short red cardinal points under the needle.
-  for (int arm = 0; arm < 4; arm++) {
-    int dx = arm == 0 ? 1 : arm == 1 ? 0 : arm == 2 ? -1 : 0;
-    int dy = arm == 0 ? 0 : arm == 1 ? 1 : arm == 2 ? 0 : -1;
-    for (int k = 1; k <= r / 2; k++) {
-      cine_put(cx + dx * k, cy + dy * k, CP_SHIRT);
-      cine_put(cx + dx * k + dy, cy + dy * k + dx, CP_SHIRT);
-    }
-  }
-  // The needle: a magnetic arrow that actually turns to the hero's heading.
-  // One half bright steel (the north-seeking tip), the other dark, swinging
-  // smoothly as he faces the door and back again.
-  double a = heading * SCENE_PI / 180.0;
-  for (int k = 1; k <= r - 4; k++) {
-    int nx = cx + (int)(sin(a) * k);
-    int ny = cy - (int)(cos(a) * k);
-    cine_put(nx, ny, k > r - 7 ? CP_WHITE : CP_STONE_LIT);
-    cine_put(nx + 1, ny, CP_OUTLINE);
-    int sx2 = cx - (int)(sin(a) * (k * 2 / 3));
-    int sy2 = cy + (int)(cos(a) * (k * 2 / 3));
-    cine_put(sx2, sy2, CP_OUTLINE_SOFT);
-  }
-  cine_put(cx, cy, CP_BLACK);
-  for (int arm = 0; arm < 4; arm++) {
-    int dx = arm == 0 ? 1 : arm == 1 ? 1 : arm == 2 ? -1 : -1;
-    int dy = arm == 0 ? 1 : arm == 1 ? -1 : arm == 2 ? -1 : 1;
-    for (int k = 1; k <= r / 2; k++) cine_put(cx + dx * k, cy + dy * k, CP_OUTLINE);
-  }
-  cine_put(cx, cy, CP_OUTLINE);
-  cine_glyph(cx - 2, cy - r + 1, 'N', CP_TEXT);
-  cine_glyph(cx - 2, cy + r - 8, 'S', CP_TEXT);
-  cine_glyph(cx - r + 2, cy - 3, 'W', CP_TEXT);
-  cine_glyph(cx + r - 7, cy - 3, 'E', CP_TEXT);
+  for (int i = 0; dline[0][i]; i++) cine_glyph(ipx + 2 + i * 6, ipy + 3, dline[0][i], CP_TEXT);
+  for (int i = 0; dline[1][i]; i++) cine_glyph(ipx + 2 + i * 6, ipy + 13, dline[1][i], CP_TEXT);
   // --- parchment text panel ----------------------------------------------
-  int pw = 188;
+  int pw = 176;
   cine_fill(0, y0, pw, CINE_BAR_H, CP_PARCH);
   // Chunky dark border with notched corners.
   cine_fill(0, y0, pw, 2, CP_PARCH_EDGE);
@@ -1606,43 +1525,57 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
     cine_put(0, py, CP_PARCH_EDGE);
     cine_put(pw - 3, py, CP_PARCH_EDGE);
   }
-  // The message: dark chunky text, typed out, wrapped over three lines.
-  int len = (int)strlen(message);
+  // The message: typed out, wrapped over three lines, drawn in the 6x7 Amiga
+  // face. The advance is 6 px (a 5-px glyph plus a 1-px gap), so a line holds
+  // (pw - 14) / 6 characters and the wrap breaks on whole words.
+  const char *msg = message;
+  int len = (int)strlen(msg);
   int shown = (int)(beat_time * 20.0);
   if (shown > len) shown = len;
-  int per_line = (pw - 16) / 5;
+  int per_line = (pw - 14) / 6;
   int wrap_at[3];
   int lines = 1, at = 0;
   while (at < len && lines < 3) {
     int end = at + per_line;
     if (end >= len) {
       end = len;
-    } else {
-      while (end > at && message[end - 1] != ' ') end--;
-      if (end == at) end = at + per_line;
+    } else {  // back off to a whole word
+      int sp = end;
+      while (sp > at && msg[sp - 1] != ' ') sp--;
+      if (sp > at + 1) {
+        end = sp;
+      } else {
+        end = at + per_line;  // a word longer than the line: break it
+      }
     }
     wrap_at[lines - 1] = end;
     at = end;
+    while (at < len && msg[at] == ' ') at++;  // leading spaces start the next line
     lines++;
   }
   wrap_at[lines - 1] = len;
-  int tx = 6, ty = y0 + 3;
-  int line = 0;
-  for (int i = 0; i < shown; i++) {
-    if (line < lines && i == wrap_at[line]) {
-      line++;
-      tx = 6;
-      ty += 9;  // leading clears the restored descenders (rows 0-6)
-      if (i < len && message[i] == ' ') continue;
+  int ty = y0 + 2;
+  for (int ln = 0; ln < lines; ln++) {
+    int start = ln ? wrap_at[ln - 1] : 0;
+    while (msg[start] == ' ') start++;
+    int end = wrap_at[ln];
+    int n = shown - start;
+    if (n <= 0) break;
+    if (n > end - start) n = end - start;
+    int tx = 7;
+    for (int i = 0; i < n; i++) {
+      cine_glyph(tx, ty, msg[start + i], CP_TEXT);
+      tx += 6;
     }
-    cine_glyph(tx, ty, message[i], CP_TEXT);
-    tx += 5;  // a touch tighter tracking, smaller denser text
+    // The typing cursor: a block after the last revealed character.
+    if (shown < len && ((int)(beat_time * 3.0) & 1)) cine_fill(tx, ty, 5, 7, CP_TEXT);
+    ty += 8;
   }
-  if (shown < len && ((int)(beat_time * 3.0) & 1)) cine_fill(tx, ty, 5, 7, CP_TEXT);
   // The status line along the bottom of the panel, like the game's stat row.
+  // A touch tighter (5 px) so the whole row fits the narrower panel.
   const char *stats = "Brv:8 Lck:6 Knd:5 Vit:4 Wlth:12";
   for (int i = 0; stats[i]; i++) {
-    cine_glyph(6 + i * 5, y0 + CINE_BAR_H - 10, stats[i], CP_PARCH_EDGE);
+    cine_glyph(7 + i * 5, y0 + CINE_BAR_H - 9, stats[i], CP_PARCH_EDGE);
   }
 }
 
@@ -1727,8 +1660,11 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     int chh = (int)(22 + near * 42);   // keep height
     int base = water_y0 + 3;           // sits on the horizon
     int ccx = road_cx + 34;
-    int body = night ? CP_SKY_INDIGO : CP_STONE_DARK;
-    int trim = night ? CP_SKY_INDIGO_LOW : CP_STONE;
+    // The castle is stone and stays stone: it does not flip to the night-sky
+    // colour as he approaches. Only its windows light up after dusk.
+    (void)night;
+    int body = CP_STONE_DARK;
+    int trim = CP_STONE;
     // Keep.
     cine_fill(ccx - cwx / 2, base - chh, cwx, chh, body);
     for (int b = 0; b < cwx; b += 4) cine_put(ccx - cwx / 2 + b, base - chh - 1, trim);
@@ -1790,6 +1726,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     for (int k = 0; k < 16; k++, tree_d += 46.0) {
       unsigned int th1 = fx_hash(seed, (unsigned)(k * 2 + (side > 0)));
       int kind = (int)(th1 % 3u);
+      if (side < 0 && k == 6) kind = 0;  // the orchard tree is always a broadleaf
       int size = kind == 1 ? 10 + (int)((th1 >> 8) % 5) : 12 + (int)((th1 >> 8) % 5);
       int th = size + size + 4;  // tallest canopy top above the feet
       int feet = ground_y0 + (int)(scroll - tree_d);
@@ -1799,8 +1736,8 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       int lane = (k % 2) ? 26 : 6;
       int tx = side < 0 ? lane : CINE_W - 1 - lane - size;
       cine_tree(tx + size / 2, feet, size, kind);
-      // A single apple ripens in one roadside broadleaf.
-      if (side < 0 && k == 6 && kind == 0) {
+      // A single apple ripens in the one roadside broadleaf, every run.
+      if (side < 0 && k == 6) {
         int ax = tx + size / 2 + 2, ay = feet - size - 2;
         cine_put(ax, ay - 1, CP_WOOD_DARK);  // stem
         cine_put(ax, ay, CP_FLOWER_RED);
@@ -1829,13 +1766,13 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       {8, 1, 42, 44, 36, 0},     {12, -1, 52, 40, 34, 2},
       {56, -1, 42, 44, 36, 0},   {60, 1, 52, 42, 34, 1},    // village street
       {104, -1, 46, 44, 36, 1},  {108, 1, 44, 42, 34, 0},
-      {156, 1, 44, 50, 40, 0},   {200, -1, 48, 40, 44, 2},  // the door cottage (156)
+      {150, -1, 44, 46, 38, 2},  {156, 1, 44, 50, 40, 0},   // the chat row: stone house + door cottage
+      {200, -1, 48, 40, 44, 2},  {202, 1, 46, 42, 34, 1},   // houses side by side where you stop
       {250, 1, 48, 44, 36, 1},  {300, -1, 44, 44, 36, 0},   // outlying farms
       {348, 1, 48, 38, 32, 2},  {396, -1, 44, 46, 38, 1},
       {444, 1, 44, 42, 34, 0},
   };
   int nb = (int)(sizeof(blds) / sizeof(blds[0]));
-  int door_feet = 0, door_x = 0;
   for (int b = 0; b < nb; b++) {
     int feet = ground_y0 + (int)(scroll - blds[b].d);
     int hy = feet - blds[b].h;
@@ -1843,10 +1780,6 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     if (hy >= CINE_H) continue;     // fully off the bottom
     int hx = blds[b].side > 0 ? road_cx + blds[b].gap : road_cx - blds[b].gap - blds[b].w;
     int is_door = blds[b].d == 156;
-    if (is_door) {
-      door_feet = feet;
-      door_x = hx + blds[b].w / 2;
-    }
     int door_open = is_door && beat >= 2 && time >= 30.0;
     int window_glow = beat >= 4 || (beat >= 2 && time >= 36.0);
     cine_cottage(hx, hy, blds[b].w, blds[b].h, door_open, window_glow, 1, blds[b].style);
@@ -1931,8 +1864,13 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     int by = ground_y0 + (int)(scroll - brg_d);
     if (beat >= 4 && by > CINE_SKY_H + 6 && by < CINE_H) {
       int bx = road_cx;
-      // The moat: dark water across the whole width, rippling.
-      for (int mx = 0; mx < CINE_W; mx++) {
+      // The moat: dark water across the road only (never the whole width, so it
+      // cannot slash over the roadside houses and trees), rippling, framed by a
+      // still outer shore that does not move with the water.
+      int m0 = bx - 40, m1 = bx + 40;
+      cine_fill(m0 - 3, by - 4, (m1 - m0) + 6, 2, CP_PATH_DARK);
+      cine_fill(m0 - 3, by + 8, (m1 - m0) + 6, 2, CP_PATH_DARK);
+      for (int mx = m0; mx < m1; mx++) {
         int wob = (int)(sin(mx * 0.2 + time * 2.0) * 1.2);
         cine_fill(mx, by + wob, 1, 8, night ? CP_WATER_DARK : CP_WATER);
         if (mx % 11 == ((int)(time * 2.0) & 1)) cine_put(mx, by + 3 + wob, CP_WATER_LIT);
@@ -1971,32 +1909,18 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   }
   cine_clip_y0 = 0;
 
-  // Stop and chat: he walks the last few steps off the road to the cottage
-  // door, plants himself while the dialogue runs, and walks back to the road
-  // when he is done. The compass heading follows which way he faces: north
-  // along the road, east at the door, sweeping back as he sets off again.
+  // Stop and chat: he plants himself on the stone road in the middle of the
+  // screen and a villager comes out to meet him there, facing him across the
+  // cobbles. He never leaves the road; he only turns to face his visitor while
+  // the two exchange lines, then faces north again and walks on.
   int hero_feet = ground_y0 + 96;
   int road_x = road_cx - 6;
-  int door_stop = door_x - 30;
   int hero_x = road_x;
   int hero_frame = (int)(time * 4.0) & 1;
   double heading = 0.0;
   if (time >= 28.0 && time < 60.0) {
-    double ct = time - 28.0;
-    if (ct < 3.0) {  // the last few steps to the door
-      hero_x = road_x + (int)(ct * (door_stop - road_x) / 3.0);
-      heading = ct > 1.5 ? (ct - 1.5) * 60.0 : 0.0;  // turning to face the door
-    } else {
-      hero_x = door_stop;
-      hero_frame = 0;  // planted, listening and talking
-      heading = 90.0;
-    }
-  } else if (time >= 60.0) {
-    double ct = time - 60.0;
-    if (ct < 2.5) {  // turning back and walking to the road
-      hero_x = door_stop + (int)(ct * (road_x - door_stop) / 2.5);
-      heading = 90.0 * (1.0 - ct / 2.5);
-    }
+    hero_frame = 0;  // planted on the road, listening and talking
+    heading = 90.0;  // turned to face the villager across the road
   }
   // A tinted shadow hugging his feet.
   int shadow_len = 8 + (light == 2 ? 5 : light == 1 ? 3 : 0);
@@ -2008,14 +1932,15 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   }
   cine_hero(hero_x, hero_feet - 24, hero_frame, sprite_map);
 
-  // The villager stands at the open door during the chat. He waves while it is
-  // his line (beat 2) and rests while the hero answers (beat 3).
+  // The villager stands on the road before him during the chat, on the cobbles
+  // to his right at the same row. He waves while it is his line (beat 2) and
+  // rests while the hero answers (beat 3).
   int chatting = beat == 2 || beat == 3;
-  int vill_x = door_x - 5, vill_top = door_feet - 22;
+  int vill_x = road_cx + 14, vill_top = hero_feet - 22;
   if (chatting) {
     cine_villager(vill_x, vill_top, beat == 2 ? time : 0.0);
     // A shadow under the villager too, so he is standing on something.
-    for (int dx = -3; dx <= 6; dx++) cine_put(vill_x + dx, door_feet - 2, CP_GRASS_SHADOW);
+    for (int dx = -3; dx <= 6; dx++) cine_put(vill_x + dx, hero_feet - 2, CP_GRASS_SHADOW);
   }
 
   // The text bar message per beat.
@@ -2056,18 +1981,12 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
                                        SDL_TEXTUREACCESS_STREAMING, CINE_W, CINE_H);
   if (!tex) return;
   SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_NEAREST);
-  SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_NONE);
+  SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
   SDL_UpdateTexture(tex, NULL, cine_framebuffer, CINE_W * 4);
-  // A fade-in over the first 1.5 s and a fade-out over the last 1.5 s, so the
-  // cinematic eases in and out at its ends even though the scheduler keeps it
-  // fully lit through the middle.
-  double env = 1.0;
-  if (time < 1.5) env = time / 1.5;
-  else if (time > 88.5) env = (90.0 - time) / 1.5;
-  if (env < 0.0) env = 0.0;
-  if (env > 1.0) env = 1.0;
-  double vf = fade * env;
-  SDL_SetTextureColorMod(tex, (Uint8)(255.0 * vf), (Uint8)(255.0 * vf), (Uint8)(255.0 * vf));
+  // Ease in and out by blending the whole frame over the backdrop at the
+  // scheduler's fade, so the cinematic hands back to the landscape at its ends
+  // rather than fading through black.
+  SDL_SetTextureAlphaMod(tex, (Uint8)(255.0 * fade));
   SDL_FRect src_f = {0, 0, (float)CINE_W, (float)CINE_H};
   SDL_FRect dst_f = {0, 0, (float)surface->w, (float)surface->h};
   SDL_RenderTexture(surface->renderer, tex, &src_f, &dst_f);

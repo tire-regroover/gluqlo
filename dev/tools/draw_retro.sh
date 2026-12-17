@@ -15,7 +15,8 @@ g++ -O1 -w $(pkg-config --cflags sdl3 sdl3-ttf fontconfig pangocairo) \
         -o /tmp/draw_retro "$ROOT/dev/tools/draw_retro.cpp" \
         $OBJS $(pkg-config --libs sdl3 sdl3-ttf fontconfig pangocairo) -lm || exit 1
 # Needs no display: renders through a software renderer with the dummy video driver.
-SDL_VIDEODRIVER=dummy /tmp/draw_retro "$1" "$2" "$OUT" "$PHASE" || exit 1cd "$OUT" || exit 1
+SDL_VIDEODRIVER=dummy /tmp/draw_retro "$1" "$2" "$OUT" "$PHASE" || exit 1
+cd "$OUT" || exit 1
 python3 - "$1" "$2" <<'PY'
 import sys
 from PIL import Image, ImageDraw
