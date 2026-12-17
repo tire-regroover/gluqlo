@@ -1575,7 +1575,7 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
   // two lines at the right of the bar, drawn straight on the dark stone in a
   // light parchment ink (no plate behind it).
   (void)heading;
-  int dx0 = 262;
+  int dx0 = 258;
   int ipx = dx0 + 2, ipy = y0 + 8;
   static char dline[2][24];
   static int cached_yday = -1;
