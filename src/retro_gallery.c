@@ -1365,6 +1365,51 @@ static void cine_tree(int x, int y, int size, int kind) {
 #undef CINE_LEAF
 }
 
+// Small village props that make Tambry look lived in: a split-rail fence, a
+// stone well with a bucket, a hay cart and a haystack. All from the framebuffer
+// palette, clipped to the horizon like the buildings.
+static void cine_fence(int x, int y, int len) {
+  for (int i = 0; i <= len; i += 6) {
+    cine_fill(x + i, y - 6, 1, 6, CP_WOOD);
+    cine_put(x + i, y - 7, CP_WOOD_DARK);
+  }
+  cine_fill(x, y - 5, len + 1, 1, CP_WOOD_DARK);
+  cine_fill(x, y - 2, len + 1, 1, CP_WOOD);
+}
+
+static void cine_well(int x, int y) {
+  cine_fill(x, y - 3, 9, 3, CP_STONE);
+  cine_fill(x, y - 3, 9, 1, CP_STONE_LIT);
+  cine_fill(x + 1, y - 4, 7, 1, CP_STONE_DARK);
+  cine_fill(x + 1, y - 12, 1, 9, CP_WOOD);
+  cine_fill(x + 7, y - 12, 1, 9, CP_WOOD);
+  cine_fill(x, y - 13, 9, 1, CP_WOOD_DARK);
+  cine_put(x + 4, y - 12, CP_WOOD_DARK);  // rope
+  cine_fill(x + 3, y - 10, 3, 3, CP_WOOD);  // bucket
+}
+
+static void cine_cart(int x, int y) {
+  cine_fill(x, y - 7, 13, 4, CP_WOOD);
+  cine_fill(x, y - 7, 13, 1, CP_WOOD_DARK);
+  cine_fill(x + 13, y - 8, 3, 1, CP_WOOD);  // shaft
+  for (int s = 0; s < 2; s++) {
+    int wx = x + 2 + s * 7;
+    for (int dy = -2; dy <= 2; dy++)
+      for (int dx = -2; dx <= 2; dx++)
+        if (dx * dx + dy * dy <= 4) cine_put(wx + dx, y + dy, CP_WOOD_DARK);
+    cine_put(wx, y, CP_STONE_LIT);  // hub
+  }
+}
+
+static void cine_hay(int x, int y, int big) {
+  int w = big ? 12 : 8, h = big ? 9 : 6;
+  for (int dy = 0; dy < h; dy++) {
+    int span = (int)(w * (1.0 - (double)dy / h) / 2.0) + 1;
+    cine_fill(x - span, y - dy, span * 2, 1, dy > h - 3 ? CP_PATH : CP_BEE_GOLD);
+  }
+  for (int dx = -w / 2; dx <= w / 2; dx += 2) cine_put(x + dx, y - h, CP_PATH_DARK);
+}
+
 // The sky band: horizontal stripes of two adjacent palette entries, dithered
 // at the boundaries. The palette indices swap with the light, so the whole
 // band shifts at once.
@@ -1824,6 +1869,55 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
           cine_fill(bx, py, 3, 2, CP_STONE);
           cine_put(bx, py, CP_STONE_LIT);
         }
+      }
+    }
+  }
+
+  // Village life: dirt tracks branching off the cobbles, split-rail fences
+  // along the verges, a well, a cart by the door cottage and haystacks at the
+  // farms, so Tambry reads as somewhere people actually live. They sit in the
+  // narrow band between the road curbs and the house fronts, so nothing overlaps.
+  {
+    struct {
+      double d;
+      int side, kind;
+    } props[] = {
+        {20, 1, 0},  {44, -1, 1},  {70, -1, 3},   // track, track, well
+        {92, 1, 2},  {104, -1, 2}, {150, -1, 4},  // fences, cart
+        {250, 1, 5}, {300, -1, 6}, {396, 1, 2},   // haystacks, fence
+    };
+    for (size_t p = 0; p < sizeof(props) / sizeof(props[0]); p++) {
+      int feet = ground_y0 + (int)(scroll - props[p].d);
+      if (feet < CINE_SKY_H + 14 || feet >= CINE_H) continue;
+      int side = props[p].side;
+      int base = side > 0 ? road_cx + 25 : road_cx - 25;
+      switch (props[p].kind) {
+        case 0:
+        case 1: {  // a dirt track angling away from the road
+          for (int step = 0; step < 4; step++) {
+            int py = feet - step * 3;
+            if (py < CINE_SKY_H) break;
+            int x0 = side > 0 ? base + step * 8 : base - step * 8 - 12;
+            if (x0 < 2 || x0 > CINE_W - 14) break;
+            for (int sx = 0; sx < 12; sx++)
+              for (int sy = 0; sy < 3; sy++) {
+                unsigned int hh = fx_hash((unsigned)(py * 17 + x0 + sx), 55);
+                cine_put(x0 + sx, py + sy, ((hh >> 12) & 3) ? CP_PATH : CP_PATH_DARK);
+              }
+          }
+        } break;
+        case 2:
+          cine_fence(side > 0 ? base : base - 16, feet, 16);
+          break;
+        case 3:
+          cine_well(side > 0 ? base + 2 : base - 11, feet);
+          break;
+        case 4:
+          cine_cart(side > 0 ? base + 2 : base - 15, feet);
+          break;
+        default:
+          cine_hay(side > 0 ? base + 6 : base - 6, feet, props[p].kind == 5);
+          break;
       }
     }
   }
