@@ -733,7 +733,7 @@ static void cine_build_palette(void) {
       {226, 84, 96},  {246, 220, 90},   {110, 140, 236}, {240, 150, 190}, {246, 196, 60},
       {40, 72, 200},   {40, 152, 72},   {255, 255, 255},
       {96, 94, 92}, {62, 60, 64},    {32, 30, 38},     {120, 118, 114},
-      {255, 210, 70}, {255, 244, 170}, {226, 232, 240}, {240, 150, 170}, {226, 140, 60},
+      {255, 210, 70}, {255, 244, 170}, {226, 232, 240}, {240, 150, 170}, {46, 44, 54},
   };
   for (int i = 0; i < CP_COUNT; i++) {
     /* SDL_PIXELFORMAT_RGBA8888 reads the uint32 as (R<<24)|(G<<16)|(B<<8)|A. */
@@ -1102,32 +1102,36 @@ static void cine_duck(int x, int y, int frame) {
 }
 
 // A cat, sitting up outside a door: an upright body, a head with two pointed
-// ears, two bright eyes, and a tail curling up behind it. Orange with a darker
-// shade, a small outlined sprite in the reference style.
+// ears, two bright eyes, and a tail curling up behind it. Black with a faint
+// lighter rim so its silhouette reads, in the reference outlined style.
 static void cine_cat(int x, int y) {
-  int fur = CP_CAT, dark = CP_SHIRT_DARK;
-  // Body: a rounded sitting haunch on the ground (base row y).
-  for (int dy = -5; dy <= 0; dy++) {
-    int span = dy < -3 ? 2 : 3;
+  int fur = CP_CAT, rim = CP_STONE_DARK, dark = CP_BLACK;
+  // Body: a taller rounded sitting haunch on the ground (base row y).
+  for (int dy = -8; dy <= 0; dy++) {
+    int span = dy < -6 ? 3 : dy < 3 ? 4 : 5;
     cine_fill(x - span, y + dy, span * 2 + 1, 1, fur);
+    cine_put(x - span, y + dy, dy <= -6 ? rim : fur);  // left rim light
+    cine_put(x + span, y + dy, dy <= -6 ? rim : fur);
   }
-  // Head above the body, with two ears.
-  cine_fill(x - 2, y - 9, 5, 4, fur);
-  cine_put(x - 2, y - 10, fur);  // left ear
-  cine_put(x + 2, y - 10, fur);  // right ear
-  cine_put(x - 3, y - 11, fur);
-  cine_put(x + 3, y - 11, fur);
+  // Head above the body, wider, with two ears.
+  cine_fill(x - 3, y - 14, 7, 5, fur);
+  cine_fill(x - 3, y - 14, 7, 1, rim);  // crown highlight
+  cine_put(x - 3, y - 15, fur);  // left ear
+  cine_put(x + 3, y - 15, fur);  // right ear
+  cine_put(x - 4, y - 16, fur);
+  cine_put(x + 4, y - 16, fur);
   // Eyes and a hint of a nose.
-  cine_put(x - 1, y - 8, CP_WINDOW_GLOW);
-  cine_put(x + 1, y - 8, CP_WINDOW_GLOW);
-  cine_put(x, y - 7, dark);
+  cine_put(x - 2, y - 12, CP_WINDOW_GLOW);
+  cine_put(x + 2, y - 12, CP_WINDOW_GLOW);
+  cine_put(x, y - 11, dark);
   // Tail curling up along the back.
-  cine_put(x - 4, y - 1, dark);
-  cine_put(x - 4, y - 2, fur);
-  cine_put(x - 5, y - 3, fur);
-  cine_put(x - 5, y - 4, fur);
+  cine_put(x - 6, y - 1, dark);
+  cine_put(x - 6, y - 3, fur);
+  cine_put(x - 7, y - 5, fur);
+  cine_put(x - 7, y - 7, fur);
+  cine_put(x - 6, y - 8, rim);
   // A thin dark line under it so it sits on the ground.
-  for (int dx = -3; dx <= 3; dx++) cine_put(x + dx, y + 1, CP_OUTLINE);
+  for (int dx = -5; dx <= 5; dx++) cine_put(x + dx, y + 1, CP_OUTLINE);
 }
 
 // The scenic creek: a water band the road crosses on a plank bridge, at a fixed
