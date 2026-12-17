@@ -1276,27 +1276,24 @@ static void cine_draw_clutter(int cam_y, int light, double time, Uint32 seed) {
   }
 }
 
-// Bees: a few gold, black-headed bumbles buzz looping paths over the meadow by
-// day, each leaving a short dashed trail so they stay easy to spot. Drawn after
-// the props so a tree or cottage never hides them.
+// A bee: one gold, black-headed bumble buzzes a looping path over the meadow by
+// day, leaving a short dashed trail so it stays easy to spot. Drawn after the
+// props so a tree or cottage never hides it.
 static void cine_draw_bees(int ground_y0, double time, int light) {
-  if (light == 2) return;  // bees sleep at night
-  for (int b = 0; b < 3; b++) {
-    double bt = fmod(time * (0.16 + b * 0.04) + b * 0.37, 1.0);
-    int bx = (int)(20 + bt * (CINE_W - 40));
-    int by = ground_y0 + 34 + b * 12 +
-             (int)(sin(bt * 14.0 + b) * 13.0 + sin(bt * 38.0 + b * 2) * 5.0);
-    // A faint trail of fading dots behind the bee.
-    for (int t = 1; t <= 3; t++) {
-      int tx = bx - t * 3;
-      if (tx > 0 && ((tx + t) & 1)) cine_put(tx, by, CP_BEE_GOLD);
-    }
-    // Body: a 2x2 gold blob with a dark head and a flapping white wing.
-    cine_fill(bx, by, 2, 2, CP_BEE_GOLD);
-    cine_put(bx + 2, by, CP_BLACK);
-    cine_put(bx + 2, by + 1, CP_BLACK);
-    if (((int)(time * 16.0) + b) & 1) cine_put(bx, by - 1, CP_WHITE);  // wing flash
+  if (light == 2) return;  // the bee sleeps at night
+  double bt = fmod(time * 0.16, 1.0);
+  int bx = (int)(20 + bt * (CINE_W - 40));
+  int by = ground_y0 + 40 + (int)(sin(bt * 14.0) * 13.0 + sin(bt * 38.0) * 5.0);
+  // A faint trail of fading dots behind the bee.
+  for (int t = 1; t <= 3; t++) {
+    int tx = bx - t * 3;
+    if (tx > 0 && ((tx + t) & 1)) cine_put(tx, by, CP_BEE_GOLD);
   }
+  // Body: a 2x2 gold blob with a dark head and a flapping white wing.
+  cine_fill(bx, by, 2, 2, CP_BEE_GOLD);
+  cine_put(bx + 2, by, CP_BLACK);
+  cine_put(bx + 2, by + 1, CP_BLACK);
+  if (((int)(time * 16.0)) & 1) cine_put(bx, by - 1, CP_WHITE);  // wing flash
 }
 
 // A tree. `kind` picks the silhouette: 0 a round broadleaf, 1 a tiered fir,
