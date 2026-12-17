@@ -219,6 +219,9 @@
   formed the instant they fit, no fade. The ACTION-header/gold-satchel icon panel was reverted to the
   two-column TEXT verb buttons (labels[] grid from e5f48fb). Keep both stable unless asked again.
   Text-button block lives between markers "// --- action-button grid" and "// --- stone compass rose".
+- Pop-line saga settled: the "too high" complaint was the DISSOLVE scatter bleeding into the sky, not the
+  position. With the dissolve gone, buildings CINE_POP_Y=2 (top of sky band, they straddle the horizon) and
+  trees CINE_POP_Y_T=12 read right. Don't lower them to the water band again.
 
 - Narration is second person now ("You start your journey in your home village..."). Keep it that way.
 - Stats: "Brv:8 Lck:6 Knd:5 Vit:4 Wlth:12" at 5px tracking (6px truncated Wlth).
