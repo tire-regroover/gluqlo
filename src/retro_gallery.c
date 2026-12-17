@@ -1286,7 +1286,7 @@ static void cine_draw_bees(int ground_y0, double time, int light) {
   // right edge to just off the left edge so the bee enters and leaves cleanly.
   double bt = (time - 6.0) / 18.0;
   if (bt < 0.0 || bt > 1.0) return;
-  int bx = (int)(CINE_W + 6 - bt * (CINE_W + 20.0));
+  int bx = (int)((double)CINE_W + 6 - bt * ((double)CINE_W + 20.0));
   int by = ground_y0 + 40 + (int)(sin(bt * 14.0) * 13.0 + sin(bt * 38.0) * 5.0);
   // Body: a 2x2 gold blob with a dark head (leading on the left) and a flapping
   // white wing.
