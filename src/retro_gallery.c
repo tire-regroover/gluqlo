@@ -1274,16 +1274,28 @@ static void cine_draw_clutter(int cam_y, int light, double time, Uint32 seed) {
       } break;
     }
   }
-  // A bee buzzes a looping figure past a flower patch, visible by day.
-  if (light != 2) {
-    double bt = fmod(time * 0.35, 1.0);
-    int bx = (int)(30 + bt * 260.0);
-    int by = ground_y0 + 40 + (int)(sin(bt * 18.0) * 14.0 + sin(bt * 47.0) * 5.0);
-    if (bx < CINE_W - 2) {
-      cine_put(bx, by, CP_BEE_GOLD);
-      cine_put(bx + 1, by, CP_BLACK);
-      if (((int)(time * 14.0)) & 1) cine_put(bx, by - 1, CP_WHITE);  // wing flash
+}
+
+// Bees: a few gold, black-headed bumbles buzz looping paths over the meadow by
+// day, each leaving a short dashed trail so they stay easy to spot. Drawn after
+// the props so a tree or cottage never hides them.
+static void cine_draw_bees(int ground_y0, double time, int light) {
+  if (light == 2) return;  // bees sleep at night
+  for (int b = 0; b < 3; b++) {
+    double bt = fmod(time * (0.30 + b * 0.07) + b * 0.37, 1.0);
+    int bx = (int)(20 + bt * (CINE_W - 40));
+    int by = ground_y0 + 34 + b * 12 +
+             (int)(sin(bt * 20.0 + b) * 13.0 + sin(bt * 53.0 + b * 2) * 5.0);
+    // A faint trail of fading dots behind the bee.
+    for (int t = 1; t <= 3; t++) {
+      int tx = bx - t * 3;
+      if (tx > 0 && ((tx + t) & 1)) cine_put(tx, by, CP_BEE_GOLD);
     }
+    // Body: a 2x2 gold blob with a dark head and a flapping white wing.
+    cine_fill(bx, by, 2, 2, CP_BEE_GOLD);
+    cine_put(bx + 2, by, CP_BLACK);
+    cine_put(bx + 2, by + 1, CP_BLACK);
+    if (((int)(time * 16.0) + b) & 1) cine_put(bx, by - 1, CP_WHITE);  // wing flash
   }
 }
 
@@ -2002,6 +2014,12 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     heading = 90.0 * ct;
   } else if (time >= 31.0 && time < 60.0) {
     hero_x = hero_meet; hero_frame = 0; heading = 90.0; vill_x = vill_meet;
+    // When he points the way north (beat 3), the villager steps back a pace.
+    if (beat == 3) {
+      double pt = time - 44.0;
+      double back = pt < 1.0 ? pt : 1.0;
+      vill_x = vill_meet + (int)(back * 8.0);
+    }
   } else if (time >= 60.0 && time < 63.0) {  // villager heads home, hero faces north
     double ct = (time - 60.0) / 3.0;
     hero_x = hero_meet + (int)(ct * (road_x - hero_meet));
@@ -2057,6 +2075,9 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     }
   }
   cine_clip_y0 = 0;
+
+  // Bees buzz over the meadow, drawn last so a tree or cottage never hides them.
+  cine_draw_bees(ground_y0, time, light);
 
   // The text bar message per beat.
   const char *message;
