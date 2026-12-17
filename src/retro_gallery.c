@@ -613,12 +613,17 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
     tambry_tree(surface, tx, ty, scale * 0.05, shade, fade, hash);
   }
 
-  // The hero walks toward the town: from the right of the screen toward the
-  // centre-left, with a gentle bob, over the still ground.
-  double walk = smooth_step(0.0, 0.85, fmod(time / 90.0, 1.0));
-  double hero_x = w * (0.78 - 0.4 * walk);
-  double hero_y = world_h * (0.72 - 0.06 * walk);
-  tambry_hero(surface, hero_x, hero_y, scale * 0.065, -1, time * 7.0, shade, fade);
+  // The hero wanders the whole field on a slow figure-eight rather than trudging
+  // once across the bottom: he roams wide and up into the visible grass on either
+  // side of the clock cards, dipping behind them now and then. The walk cycle
+  // follows his actual motion, so he faces where he is going.
+  double roam = time * 0.05;  // one big loop every ~125 s
+  double ax = sin(roam * SCENE_TAU);
+  double ay = sin(roam * SCENE_TAU * 2.0 + 0.7);
+  double hero_x = w * (0.5 + 0.34 * ax);
+  double hero_y = world_h * (0.62 + 0.18 * ay);  // grass spans 0.27..1.0
+  double hero_dir = cos(roam * SCENE_TAU) >= 0 ? 1 : -1;
+  tambry_hero(surface, hero_x, hero_y, scale * 0.065, hero_dir, time * 7.0, shade, fade);
 
   // Sunset light: a warm wash over the world that strengthens as the sun sets,
   // then a dimming blue as night kicks in.
