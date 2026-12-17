@@ -35,6 +35,16 @@
   from -effect list). Section 6a and the schedule-table row are hand-written.
 - Committed as d342201 "retro effect: Faery Tale Adventure scene [skip ci]" on l-space.
 
+## Kind 1 UI removal (2026-12-17, commit 74772ca)
+
+- User asked to remove the whole bottom UI from retro:1. The `tambry_interface()` function
+  (~175 lines: status window, bitmap font, inventory, compass, Talk/Look/Magic buttons, cursor)
+  was deleted, and `draw_retro_tambry` now sets `world_h = h` (no split) and no longer calls
+  the bar. The world fills the screen; sky/water/sand band fractions are unchanged relative to
+  world_h, so they just stretch taller.
+- The 5x7 bitmap font glyphs table went with it — if a future scene needs bitmap text, the
+  glyph patterns are in git history (commit 74772ca^).
+
 ## Kind 1: Twilight Approach to Tambry (added 2026-12-17, commit adbed31)
 
 - User wanted the game's ACTUAL presentation, not an abstracted island: dual-resolution split
