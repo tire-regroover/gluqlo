@@ -1276,21 +1276,24 @@ static void cine_draw_clutter(int cam_y, int light, double time, Uint32 seed) {
   }
 }
 
-// A bee: one gold, black-headed bumble enters the scene, buzzes once across the
-// meadow by day, and is gone - it does not loop back. Drawn after the props so a
-// tree or cottage never hides it.
+// A bee: one gold, black-headed bumble flies in from the right, buzzes once
+// across the meadow by day heading left, and exits off the left edge - it
+// travels fully off screen rather than vanishing, and does not loop back. Drawn
+// after the props so a tree or cottage never hides it.
 static void cine_draw_bees(int ground_y0, double time, int light) {
   if (light == 2) return;  // the bee sleeps at night
-  // A single pass from t=6 s to t=22 s; outside that window there is no bee.
-  double bt = (time - 6.0) / 16.0;
+  // A single right-to-left pass from t=6 s to t=24 s. bx runs from just off the
+  // right edge to just off the left edge so the bee enters and leaves cleanly.
+  double bt = (time - 6.0) / 18.0;
   if (bt < 0.0 || bt > 1.0) return;
-  int bx = (int)(20 + bt * (CINE_W - 40));
+  int bx = (int)(CINE_W + 6 - bt * (CINE_W + 20.0));
   int by = ground_y0 + 40 + (int)(sin(bt * 14.0) * 13.0 + sin(bt * 38.0) * 5.0);
-  // Body: a 2x2 gold blob with a dark head and a flapping white wing.
+  // Body: a 2x2 gold blob with a dark head (leading on the left) and a flapping
+  // white wing.
   cine_fill(bx, by, 2, 2, CP_BEE_GOLD);
-  cine_put(bx + 2, by, CP_BLACK);
-  cine_put(bx + 2, by + 1, CP_BLACK);
-  if (((int)(time * 16.0)) & 1) cine_put(bx, by - 1, CP_WHITE);  // wing flash
+  cine_put(bx - 1, by, CP_BLACK);
+  cine_put(bx - 1, by + 1, CP_BLACK);
+  if (((int)(time * 16.0)) & 1) cine_put(bx + 2, by - 1, CP_WHITE);  // wing flash
 }
 
 // A tree. `kind` picks the silhouette: 0 a round broadleaf, 1 a tiered fir,
@@ -1742,8 +1745,8 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     // very dark far off on the horizon, then dark grey, then pale grey when he
     // is close to it. No dithering, no palette flip - just the tone switching.
     (void)night;
-    int body = near > 0.85 ? CP_CASTLE_NEAR : near > 0.5 ? CP_CASTLE_MID : CP_CASTLE_FAR;
-    int trim = near > 0.85 ? CP_CASTLE_TRIM : near > 0.5 ? CP_CASTLE_NEAR : CP_CASTLE_MID;
+    int body = near > 0.85 ? CP_CASTLE_NEAR : near > 0.65 ? CP_CASTLE_MID : CP_CASTLE_FAR;
+    int trim = near > 0.85 ? CP_CASTLE_TRIM : near > 0.65 ? CP_CASTLE_NEAR : CP_CASTLE_MID;
     // Keep.
     cine_fill(ccx - cwx / 2, base - chh, cwx, chh, body);
     for (int b = 0; b < cwx; b += 4) cine_put(ccx - cwx / 2 + b, base - chh - 1, trim);
@@ -1958,17 +1961,23 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     props_list[j + 1] = key;
   }
 
-  // Draw the far half (feet at or above the hero's row) before the hero.
+  // Draw the far half (feet at or above the hero's row) before the hero. The
+  // creek/bridge and moat are ground the hero walks over, so they always draw
+  // here (before him) and never cover his legs.
   for (int i = 0; i < nprops; i++) {
     struct Prop *pr = &props_list[i];
-    if (pr->feet > hero_feet_row) break;  // the rest is nearer, drawn after him
-    cine_clip_y0 = pr->is_tree ? CINE_POP_Y_T : CINE_POP_Y;
     if (pr->is_creek) {
       cine_draw_creek(cam_y, light, ripple_frame);
       cine_draw_bridge(cam_y, light);
-    } else if (pr->is_moat) {
+      continue;
+    }
+    if (pr->is_moat) {
       cine_draw_moat(scroll, light, time, beat, night);
-    } else if (pr->is_tree) {
+      continue;
+    }
+    if (pr->feet > hero_feet_row) continue;  // nearer ones drawn after him
+    cine_clip_y0 = pr->is_tree ? CINE_POP_Y_T : CINE_POP_Y;
+    if (pr->is_tree) {
       cine_tree(pr->x + pr->w / 2, pr->feet, pr->w, pr->kind);
       if (pr->is_orchard) {
         int ax = pr->x + pr->w / 2 + 1, ay = pr->feet - pr->w - 4;
@@ -2012,7 +2021,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     if (beat == 3) {
       double pt = time - 44.0;
       double back = pt < 1.0 ? pt : 1.0;
-      vill_x = vill_meet + (int)(back * 4.0);
+      vill_x = vill_meet + (int)(back * 3.0);
     }
   } else if (time >= 60.0 && time < 63.0) {  // villager heads home, hero faces north
     double ct = (time - 60.0) / 3.0;
@@ -2025,17 +2034,18 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   for (int dx = -5; dx < shadow_len; dx++) {
     for (int dy = 0; dy < 2; dy++) {
       if (abs(dy) * 3 + abs(dx) / 2 > 4) continue;
-      cine_put(hero_x + 5 + dx, hero_feet + dy, CP_GRASS_SHADOW);
+      cine_put(hero_x + 5 + dx, hero_feet + dy, CP_OUTLINE);
     }
   }
   cine_hero(hero_x, hero_feet - 24, hero_frame, sprite_map);
 
-  // The villager walks in from his door and back out of the scene. He waves
-  // while it is his line (beat 2) and rests while the hero answers (beat 3).
+  // The villager walks in from his door and back out of the scene. He keeps his
+  // arm up waving/pointing for both his line (beat 2) and the beat where he
+  // steps back and points the way north (beat 3).
   if (villager_on) {
-    cine_villager(vill_x, hero_feet - 22, beat == 2 ? time : 0.0);
-    // A shadow under the villager too, so he is standing on something.
-    for (int dx = -3; dx <= 6; dx++) cine_put(vill_x + dx, hero_feet - 2, CP_GRASS_SHADOW);
+    cine_villager(vill_x, hero_feet - 22, (beat == 2 || beat == 3) ? time : 0.0);
+    // A shadow under the villager too, kept at his feet as he steps back.
+    for (int dx = -2; dx <= 5; dx++) cine_put(vill_x + dx, hero_feet - 2, CP_OUTLINE);
   }
 
   // Props nearer than the hero (their ground row is below his) are drawn after
@@ -2043,14 +2053,10 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   // way round - he never appears to walk on top of a building.
   for (int i = 0; i < nprops; i++) {
     struct Prop *pr = &props_list[i];
+    if (pr->is_creek || pr->is_moat) continue;  // ground bands already drawn
     if (pr->feet <= hero_feet_row) continue;  // the far half was drawn behind him
     cine_clip_y0 = pr->is_tree ? CINE_POP_Y_T : CINE_POP_Y;
-    if (pr->is_creek) {
-      cine_draw_creek(cam_y, light, ripple_frame);
-      cine_draw_bridge(cam_y, light);
-    } else if (pr->is_moat) {
-      cine_draw_moat(scroll, light, time, beat, night);
-    } else if (pr->is_tree) {
+    if (pr->is_tree) {
       cine_tree(pr->x + pr->w / 2, pr->feet, pr->w, pr->kind);
       if (pr->is_orchard) {
         int ax = pr->x + pr->w / 2 + 1, ay = pr->feet - pr->w - 4;
