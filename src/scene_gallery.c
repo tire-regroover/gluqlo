@@ -665,9 +665,10 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
       }
     }
   } else if (kind == 24) {
-    // Toast carpet: a cartoon slice of toast rippling like a flying carpet, a
-    // plain white mushroom resting on top. Bold outlines, warm bread tones, a
-    // buttered top face and a darker crust edge, banking through a lazy
+    // Noodle carpet: a bundle of cartoon noodles rippling like a flying carpet,
+    // a plain white mushroom resting on top. Each noodle is a thick outlined
+    // strand with a pale highlight riding its crest; the strands fan across the
+    // width and ripple out of step, and all bank together through a lazy
     // figure-eight.
     double px = cx + sin(time * 0.6) * scale * 0.26;
     double py = cy + sin(time * 1.2 + 0.5) * scale * 0.09;
@@ -675,52 +676,52 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
     int segs = 18;
     double L = scale * 0.34, th = scale * 0.05;
     double ca = cos(bank), sa = sin(bank);
-    int top_x[18], top_y[18], mid_x[18], mid_y[18], bot_x[18], bot_y[18];
-    for (int i = 0; i < segs; i++) {
-      double u = (double)i / (segs - 1);
-      double lx = (u - 0.5) * L;
-      double edge = sin(u * SCENE_PI);  // ripple damped at the ends
-      double rip = sin(u * 9.0 - time * 3.4) * th * 1.5 * edge;
-      double ys[3] = {rip - th * 0.5, rip, rip + th * 0.5};
-      int *xs[3] = {top_x, mid_x, bot_x}, *yy[3] = {top_y, mid_y, bot_y};
-      for (int band = 0; band < 3; band++) {
-        xs[band][i] = (int)(px + lx * ca - ys[band] * sa);
-        yy[band][i] = (int)(py + lx * sa + ys[band] * ca);
-      }
-    }
     Uint8 solid = (Uint8)(255 * fade);
     int sw = scale / 260;
     if (sw < 2) sw = 2;
-    // Bread body: lower half in deep toast brown, buttered top in pale gold.
-    for (int i = 0; i + 1 < segs; i++) {
-      filledTrigonRGBA(surface, mid_x[i], mid_y[i], mid_x[i + 1], mid_y[i + 1], bot_x[i + 1],
-                       bot_y[i + 1], 178, 108, 52, solid);
-      filledTrigonRGBA(surface, mid_x[i], mid_y[i], bot_x[i + 1], bot_y[i + 1], bot_x[i],
-                       bot_y[i], 178, 108, 52, solid);
-      filledTrigonRGBA(surface, top_x[i], top_y[i], top_x[i + 1], top_y[i + 1], mid_x[i + 1],
-                       mid_y[i + 1], 240, 190, 96, solid);
-      filledTrigonRGBA(surface, top_x[i], top_y[i], mid_x[i + 1], mid_y[i + 1], mid_x[i],
-                       mid_y[i], 240, 190, 96, solid);
+    // The mushroom rides the middle strand, so remember its crest there.
+    int mi = (segs - 1) / 2;
+    double mx = 0, my = 0;
+    enum { NOODLES = 6 };
+    for (int n = 0; n < NOODLES; n++) {
+      double band = ((double)n / (NOODLES - 1) - 0.5) * 2.0;  // -1..1 across the width
+      double off = band * th * 2.4;                          // lateral offset in the ribbon
+      double phase = n * 0.9;                                // strands ripple out of step
+      int nx[18], ny[18];
+      for (int i = 0; i < segs; i++) {
+        double u = (double)i / (segs - 1);
+        double lx = (u - 0.5) * L;
+        double edge = sin(u * SCENE_PI);  // ripple damped at the ends
+        double rip = sin(u * 9.0 - time * 3.4 + phase) * th * 1.5 * edge;
+        double yy = rip + off;
+        nx[i] = (int)(px + lx * ca - yy * sa);
+        ny[i] = (int)(py + lx * sa + yy * ca);
+        if (n == NOODLES / 2 && i == mi) {
+          mx = nx[i];
+          my = ny[i];
+        }
+      }
+      // The strand: a dark outline stroke with a pale noodle stroke riding it.
+      int lw = sw + scale / 150;
+      if (lw < 3) lw = 3;
+      for (int i = 0; i + 1 < segs; i++) {
+        thickLineRGBA(surface, nx[i], ny[i] + lw / 2, nx[i + 1], ny[i + 1] + lw / 2, lw + 2, 40,
+                      22, 14, solid);
+        thickLineRGBA(surface, nx[i], ny[i], nx[i + 1], ny[i + 1], lw, 240, 190, 96, solid);
+        thickLineRGBA(surface, nx[i], ny[i] - lw / 3, nx[i + 1], ny[i + 1] - lw / 3, sw, 255, 226,
+                      150, solid);
+      }
+      // Rounded caps at both ends of the strand.
+      filledCircleRGBA(surface, nx[0], ny[0], lw, 40, 22, 14, solid);
+      filledCircleRGBA(surface, nx[0], ny[0], lw > 1 ? lw - 1 : lw, 240, 190, 96, solid);
+      filledCircleRGBA(surface, nx[segs - 1], ny[segs - 1], lw, 40, 22, 14, solid);
+      filledCircleRGBA(surface, nx[segs - 1], ny[segs - 1], lw > 1 ? lw - 1 : lw, 240, 190, 96,
+                       solid);
     }
-    // Bold cartoon outlines on both long edges and the end caps.
-    for (int i = 0; i + 1 < segs; i++) {
-      thickLineRGBA(surface, top_x[i], top_y[i], top_x[i + 1], top_y[i + 1], sw, 40, 22, 14,
-                    solid);
-      thickLineRGBA(surface, bot_x[i], bot_y[i], bot_x[i + 1], bot_y[i + 1], sw, 40, 22, 14,
-                    solid);
-    }
-    thickLineRGBA(surface, top_x[0], top_y[0], bot_x[0], bot_y[0], sw, 40, 22, 14, solid);
-    thickLineRGBA(surface, top_x[segs - 1], top_y[segs - 1], bot_x[segs - 1], bot_y[segs - 1], sw,
-                  40, 22, 14, solid);
-    // The mushroom: plain white, resting at the centre of the carpet and
-    // nodding gently with its ripple. A black-outlined stem and domed cap with
-    // a cool grey underside.
-    // The mushroom: plain white, resting at the centre of the carpet and
+    // The mushroom: plain white, resting at the centre of the noodle bundle and
     // nodding with its ripple. A solid tapered stem (not a line) with a broad
     // dome cap that overhangs it, both outlined in dark brown, leaning with the
-    // carpet's bank so it reads as a real fungus.
-    int mi = (segs - 1) / 2;
-    double mx = (top_x[mi] + mid_x[mi]) / 2.0, my = (top_y[mi] + mid_y[mi]) / 2.0;
+    // bundle's bank so it reads as a real fungus.
     double bob = sin(time * 2.2) * th * 0.18;
     double base_y = my - th * 0.15 + bob;
     double stem_h = th * 1.2, stem_w = th * 0.5;

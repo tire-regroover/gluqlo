@@ -311,7 +311,7 @@ _Kinds 32–57._
 | 53 | Concentric wobble rings | Nine rings that breathe and turn in alternate directions. |
 | 54 | Constellation web | Twenty-four drifting stars joined by lines when they come close. |
 | 55 | Hexagon tunnel | Nested hexagons that rush inwards like a tunnel. |
-| 56 | Toast carpet | A cartoon slice of toast rippling like a flying carpet with a plain white mushroom resting on it. |
+| 56 | Noodle carpet | A bundle of cartoon noodles rippling like a flying carpet with a plain white mushroom resting on it. |
 | 57 | The herbalist's hour | A seven-pointed leaf turns lazily while pale rings of smoke rise, widen and dissipate. |
 
 ---
