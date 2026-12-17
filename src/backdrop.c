@@ -91,17 +91,17 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
         double near_edge = ridge_height(RIDGE_NEAR, nx);
         double ground_noise = smooth_noise(nx * 28.0, ny * 32.0, 1237);
         double far_cover = smooth_step(far_edge - 0.014, far_edge + 0.014, ny);
-        red = blend_channel(red, (Uint8)(20 + 12 * ground_noise), far_cover);
-        green = blend_channel(green, (Uint8)(37 + 18 * ground_noise), far_cover);
-        blue = blend_channel(blue, (Uint8)(80 + 30 * ground_noise), far_cover);
+        red = blend_channel(red, (Uint8)(18 + 10 * ground_noise), far_cover);
+        green = blend_channel(green, (Uint8)(44 + 20 * ground_noise), far_cover);
+        blue = blend_channel(blue, (Uint8)(62 + 24 * ground_noise), far_cover);
         double middle_cover = smooth_step(middle_edge - 0.012, middle_edge + 0.012, ny);
-        red = blend_channel(red, (Uint8)(20 + 10 * ground_noise), middle_cover);
-        green = blend_channel(green, (Uint8)(31 + 15 * ground_noise), middle_cover);
-        blue = blend_channel(blue, (Uint8)(39 + 17 * ground_noise), middle_cover);
+        red = blend_channel(red, (Uint8)(16 + 8 * ground_noise), middle_cover);
+        green = blend_channel(green, (Uint8)(47 + 20 * ground_noise), middle_cover);
+        blue = blend_channel(blue, (Uint8)(34 + 14 * ground_noise), middle_cover);
         double near_cover = smooth_step(near_edge - 0.010, near_edge + 0.010, ny);
-        red = blend_channel(red, (Uint8)(9 + 8 * ground_noise), near_cover);
-        green = blend_channel(green, (Uint8)(17 + 10 * ground_noise), near_cover);
-        blue = blend_channel(blue, (Uint8)(25 + 12 * ground_noise), near_cover);
+        red = blend_channel(red, (Uint8)(10 + 6 * ground_noise), near_cover);
+        green = blend_channel(green, (Uint8)(38 + 16 * ground_noise), near_cover);
+        blue = blend_channel(blue, (Uint8)(22 + 10 * ground_noise), near_cover);
 
         row[bx] = SDL_MapRGBA(fmt, NULL, red, green, blue, 255);
       }

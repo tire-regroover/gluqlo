@@ -1566,6 +1566,10 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-17
 
+- **Hills: greener, less brown.** The three ridge layers in `render_backdrop()` were leaning brown because green
+  barely cleared red. Now far 18/44/62, middle 16/47/34, near 10/38/22 (base, before the ground-noise term), so
+  the ridges read as a nice dark green while staying low-valued (still night). The red-sunset weather tint is
+  untouched.
 - **Night sky: bluer still, more striking.** A second pass on the night blue for the whole app. In
   `render_backdrop()` the base gradient now runs 2–13 / 8–40 / 44–126 (was 3–16 / 9–42 / 34–96), the nebula
   band 18–48 / 58–106 / 190–255 (was 22–58 / 62–112 / 168–236), the cloud band 60/98/196 (was 70/104/168) and
