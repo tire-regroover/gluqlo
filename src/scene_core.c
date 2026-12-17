@@ -98,14 +98,16 @@ enum {
   CLASSIC_DEMOSCENE_KINDS = 32, /* demoscene kinds 0-31: classic effects */
   DEMOSCENE_KINDS = CLASSIC_DEMOSCENE_KINDS + DEMOSCENE_GALLERY_KIND_COUNT,
   FRACTAL_TORUS_SKY_KIND = 143,
-  LONG_VISUAL_DURATION = 28000
+  LONG_VISUAL_DURATION = 28000,
+  RETRO_VISUAL_DURATION = 90000
 };
 
 enum {
   DEMOSCENE_START = ATMOSPHERE_KINDS,
   FRACTAL_START = ATMOSPHERE_KINDS + DEMOSCENE_KINDS,
   LIFE_START = FRACTAL_START + FRACTAL_KIND_COUNT,
-  SCHEDULED_VISUAL_KINDS = LIFE_START + LIFE_GALLERY_KIND_COUNT
+  RETRO_START = LIFE_START + LIFE_GALLERY_KIND_COUNT,
+  SCHEDULED_VISUAL_KINDS = RETRO_START + RETRO_GALLERY_KIND_COUNT
 };
 
 static int scheduled_visual_kind(Uint32 seed) {
@@ -143,6 +145,12 @@ static bool life_accept(Uint32 slot, Uint32 seed) {
   return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= LIFE_START;
 }
 
+
+static bool retro_accept(Uint32 slot, Uint32 seed) {
+  (void)slot;
+  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= RETRO_START;
+}
+
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
     "alien_weather", 300000, 0,    4, false,          2246822519u, 52000, 18000, 8,
     false,           5000,   7000, 5, GROUP_TAKEOVER, 1,           NULL};
@@ -165,6 +173,14 @@ static const EffectSpec EFFECT_LIFE = {
     "life", 90000, 1, 0, false, 0, 18000, 6000, 9, true, 1800, 2200,
     LIFE_GALLERY_KIND_COUNT,
     GROUP_TAKEOVER, 3, life_accept};
+/* Retro game scenes: whole-screen homages to classic games. They are longer
+   scenes, so they run on a slower cycle with a longer duration than the other
+   takeover effects, and their kinds are drawn from the tail of the visual
+   kind space like the life kinds. */
+const EffectSpec EFFECT_RETRO = {
+    "retro", 300000, 1, 0, false, 0, 90000, 30000, 9, true, 4000, 5000,
+    RETRO_GALLERY_KIND_COUNT,
+    GROUP_TAKEOVER, 3, retro_accept};
 const EffectSpec EFFECT_FLEET_BATTLE = {"fleet_battle", 240000, 1,    6, false,     0, 60000, 0, 0,
                                         false,          1400,   2200, 6, GROUP_SKY, 0, NULL};
 const EffectSpec EFFECT_BACKGROUND_BATTLE = {
@@ -194,7 +210,8 @@ const EffectSpec EFFECT_SCREEN_FADE = {"screen_fade", 300000, 1,    4, false,   
 
 const EffectSpec *const effect_table[] = {
     &EFFECT_ALIEN_WEATHER,     &EFFECT_WORLD_JUMP,   &EFFECT_LONG_SCENE,  &EFFECT_RARE_SKY,
-    &EFFECT_ATMOSPHERE,        &EFFECT_DEMOSCENE,    &EFFECT_FRACTAL,     &EFFECT_LIFE,        &EFFECT_FOREGROUND,
+    &EFFECT_ATMOSPHERE,        &EFFECT_DEMOSCENE,    &EFFECT_FRACTAL,     &EFFECT_LIFE,
+    &EFFECT_RETRO,             &EFFECT_FOREGROUND,
     &EFFECT_SCREEN_FADE,
     &EFFECT_BATTLE_FLYBY,      &EFFECT_BACKGROUND_BATTLE, &EFFECT_FLEET_BATTLE,
     &EFFECT_DOGFIGHT,          &EFFECT_HILL_EVENT,        &EFFECT_STAIR_WALK};
@@ -202,7 +219,8 @@ const size_t effect_count = sizeof(effect_table) / sizeof(effect_table[0]);
 
 const EffectSpec *forced_effect = NULL;
 int forced_kind = -1;
-/* With -sweep, the forced effect steps through its kinds, each for this many milliseconds. */
+/* With -sweep, the forced effect steps through its kinds, each for this many
+   milliseconds. */
 Uint32 forced_sweep_ms = 0;
 
 /*
@@ -262,6 +280,13 @@ int effect_kind(const EffectSpec *spec, int kind) {
 
 static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool forced) {
   if (spec == &EFFECT_DEMOSCENE || spec == &EFFECT_FRACTAL) return LONG_VISUAL_DURATION;
+  if (spec == &EFFECT_RETRO) {
+    /* Each retro kind carries its own scripted length; the seed picks the kind
+       the same way scheduled_visual_kind does. */
+    int kind = forced && forced_kind >= 0 ? forced_kind : (int)(((seed >> 16) % SCHEDULED_VISUAL_KINDS) - RETRO_START);
+    if (kind < 0 || kind >= RETRO_GALLERY_KIND_COUNT) kind = 0;
+    return retro_kind_duration_ms(kind);
+  }
   if (spec == &EFFECT_RARE_SKY) {
     int kind = forced && forced_kind >= 0 ? forced_kind : (seed >> 24) % RARE_SKY_KINDS;
     if (kind == FRACTAL_TORUS_SKY_KIND) return LONG_VISUAL_DURATION;
@@ -270,13 +295,17 @@ static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool for
 }
 
 
-// Slot length used by -effect NAME: back to back with a short pause.
+// Slot length used by -effect NAME[:KIND]: the effect's default duration, then
+// a fixed four-second pause before it repeats. Under -sweep the old back-to-back
+// schedule (duration + jitter + a short pause) is kept, so SECONDS is the time
+// each kind is shown.
 static Uint32 effect_cycle(const EffectSpec *spec, bool forced) {
   if (!forced) return spec->cycle;
   Uint32 duration = (spec == &EFFECT_RARE_SKY && forced_kind < 0)
                         ? LONG_VISUAL_DURATION
                         : effect_base_duration(spec, 0, true);
-  return duration + spec->jitter + 3000;
+  if (forced_sweep_ms > 0) return duration + spec->jitter + 3000;
+  return duration + 4000;
 }
 
 
@@ -295,7 +324,11 @@ static bool effect_run(const EffectSpec *spec, Uint32 slot, bool forced, EffectR
   if (!forced && spec->accept && !spec->accept(slot, seed)) return false;
 
   Uint32 duration = effect_base_duration(spec, seed, forced);
-  if (spec->jitter) duration += (seed >> spec->jitter_shift) % spec->jitter;
+  // Jitter applies to normal scheduling and to -sweep's back-to-back kinds, but
+  // not to a plain forced -effect, whose run must fit exactly in default+4000.
+  if (spec->jitter && !(forced && forced_sweep_ms == 0)) {
+    duration += (seed >> spec->jitter_shift) % spec->jitter;
+  }
   Uint32 start = 0;
   if (!forced && spec->random_start && cycle > duration) {
     start = (seed >> 16) % (cycle - duration);
@@ -1013,25 +1046,66 @@ static void draw_demoscene_cube_tunnel(RenderTarget *surface, Uint32 phase, int 
 }
 
 
-static void draw_demoscene_rain(RenderTarget *surface, Uint32 phase, int scale, double fade,
-                                     Uint32 seed) {
-  // Plain rain: short white droplets falling at varied speeds in soft columns.
-  int columns = 36;
-  double travel = surface->h + scale * 0.12;
-  int stroke = scale / 420;
-  if (stroke < 1) stroke = 1;
-  for (int drop = 0; drop < 120; drop++) {
-    Uint32 drop_seed = seed + (Uint32)drop * 2654435761u;
-    int column = (int)(drop_seed % (Uint32)columns);
-    double x = (column + 0.5) * surface->w / columns + ((drop_seed >> 9) % 7) - 3.0;
-    double speed = 0.18 + ((drop_seed >> 16) % 9) * 0.03;
-    double y = fmod((drop_seed >> 4) % 10000 / 10000.0 * travel + phase * speed, travel) -
-               scale * 0.06;
-    if (y < 0.0 || y >= surface->h) continue;
-    double length = scale * (0.025 + ((drop_seed >> 20) % 5) * 0.006);
-    Uint8 alpha = (Uint8)((90.0 + ((drop_seed >> 24) % 120)) * fade);
-    thickLineRGBA(surface, (int)x, (int)y, (int)(x - length * 0.12), (int)(y - length), stroke,
-                  214, 228, 240, alpha);
+static void draw_demoscene_boing(RenderTarget *surface, Uint32 phase, int scale, double fade,
+                                 Uint32 seed) {
+  // The Boing ball: the Amiga's signature bouncing sphere, a red-and-white
+  // spiral of wedges that rotates as the ball bounces, with a soft drop shadow
+  // that shrinks as it climbs. Per-pixel sphere shading, no textures.
+  (void)seed;
+  double t = phase / 1000.0;
+  int R = (int)(scale * 0.17);
+  if (R < 8) R = 8;
+  double cx = surface->w * 0.5;
+  double bounce = fabs(sin(t * 1.7));
+  double floor_y = surface->h * 0.80;
+  double cy = floor_y - bounce * surface->h * 0.42 - R;
+  double spin = t * 1.9;
+  int wedges = 12;
+  Uint8 af = (Uint8)(255 * fade);
+  // Ground shadow: a dark ellipse that tightens and pales as the ball rises.
+  double sh_scale = 1.0 - bounce * 0.45;
+  int sh_rx = (int)(R * 1.1 * sh_scale), sh_ry = (int)(R * 0.28 * sh_scale);
+  for (int sy = -sh_ry; sy <= sh_ry; sy++) {
+    for (int sx = -sh_rx; sx <= sh_rx; sx++) {
+      if ((double)sx * sx / ((double)sh_rx * sh_rx) + (double)sy * sy / ((double)sh_ry * sh_ry) >
+          1.0)
+        continue;
+      double fall = 1.0 - hypot((double)sx / sh_rx, (double)sy / sh_ry);
+      pixelRGBA(surface, (int)cx + sx, (int)(floor_y + R * 0.15) + sy, 6, 10, 20,
+                (Uint8)(110 * fall * fade));
+    }
+  }
+  for (int py = -R; py <= R; py++) {
+    for (int px = -R; px <= R; px++) {
+      double d2 = (double)px * px + (double)py * py;
+      if (d2 > (double)R * R) continue;
+      double z = sqrt((double)R * R - d2);  // front hemisphere
+      double nx = (double)px / R, ny = (double)py / R, nz = z / R;
+      // Longitude drives the wedge pattern; foreshortening at the rim is free.
+      double phi = atan2(nx, nz);
+      int wedge = (int)floor((phi / SCENE_TAU + spin / SCENE_TAU) * wedges);
+      double light = 0.35 + 0.65 * (nx * -0.5 + ny * -0.55 + nz * 0.66);  // lit from upper-left
+      if (light < 0.0) light = 0.0;
+      if (light > 1.0) light = 1.0;
+      int red, green, blue;
+      if (wedge & 1) {  // red band
+        red = (int)(210 * light);
+        green = (int)(40 * light);
+        blue = (int)(44 * light);
+      } else {  // white band
+        red = (int)(238 * light);
+        green = (int)(238 * light);
+        blue = (int)(232 * light);
+      }
+      // Specular sheen near the light.
+      double spec = pow(nz * 0.6 - nx * 0.4 - ny * 0.5, 18.0);
+      if (spec > 0.0) {
+        red = red + (int)(120 * spec) > 255 ? 255 : red + (int)(120 * spec);
+        green = green + (int)(120 * spec) > 255 ? 255 : green + (int)(120 * spec);
+        blue = blue + (int)(120 * spec) > 255 ? 255 : blue + (int)(120 * spec);
+      }
+      pixelRGBA(surface, (int)cx + px, (int)cy + py, (Uint8)red, (Uint8)green, (Uint8)blue, af);
+    }
   }
 }
 
@@ -1850,9 +1924,12 @@ static void draw_demoscene_glyph_scroller(RenderTarget *surface, Uint32 phase, i
   double time = phase / 2200.0;
   double scroll = fmod(time * scale * 0.34, message_width);
   double center_y = surface->h * 0.5;
+  // Enough copies to tile the whole width edge to edge, so the greeting
+  // crosses the entire screen rather than sitting on one side of it.
+  int repeats = surface->w / message_width + 2;
 
-  for (int repeat = -1; repeat <= 2; repeat++) {
-    double start_x = surface->w - scroll + repeat * message_width;
+  for (int repeat = 0; repeat < repeats; repeat++) {
+    double start_x = -scroll + repeat * message_width;
     for (int character = 0; character < 6; character++) {
       for (int column = 0; column < 5; column++) {
         double x = start_x + (character * 6 + column) * cell;
@@ -2276,7 +2353,7 @@ void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale) {
   } else if (kind == 7) {
     draw_demoscene_cube_tunnel(surface, phase, scale, fade);
   } else if (kind == 8) {
-    draw_demoscene_rain(surface, phase, scale, fade, seed);
+    draw_demoscene_boing(surface, phase, scale, fade, seed);
   } else if (kind == 9) {
     draw_demoscene_copper_bars(surface, phase, scale, fade);
   } else if (kind == 10) {
@@ -2353,6 +2430,38 @@ void render_life_event(RenderTarget *surface, Uint32 ticks, int scale) {
   kind = effect_kind(&EFFECT_LIFE, kind);
   if (kind < 0 || kind >= LIFE_GALLERY_KIND_COUNT) return;
   render_life_gallery(surface, kind, window.phase, scale, window.fade, window.seed);
+}
+
+
+// The kind number of the retro scene on screen right now, or -1 when no retro
+// event is showing. The cinematic (kind 2) is framed as a pixel-exact game
+// screen, so it suppresses the date line and the bird flocks; the older
+// reference kinds (0 and 1) are open-world scenes that keep both.
+int retro_event_kind(Uint32 ticks) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_RETRO, ticks, &window)) return -1;
+  int kind = scheduled_visual_kind(window.seed) - RETRO_START;
+  if (forced_effect == &EFFECT_RETRO && forced_kind < 0) {
+    kind = (window.seed >> 16) % RETRO_GALLERY_KIND_COUNT;
+  }
+  kind = effect_kind(&EFFECT_RETRO, kind);
+  if (kind < 0 || kind >= RETRO_GALLERY_KIND_COUNT) return -1;
+  return kind;
+}
+
+void render_retro_event(RenderTarget *surface, Uint32 ticks, int scale) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_RETRO, ticks, &window)) return;
+  int kind = scheduled_visual_kind(window.seed) - RETRO_START;
+  if (forced_effect == &EFFECT_RETRO && forced_kind < 0) {
+    kind = (window.seed >> 16) % RETRO_GALLERY_KIND_COUNT;
+  }
+  kind = effect_kind(&EFFECT_RETRO, kind);
+  if (kind < 0 || kind >= RETRO_GALLERY_KIND_COUNT) return;
+  /* The cinematic (kind 2) is a framed game screen: it takes the scheduler's
+     fade and blends the whole frame over the backdrop with it, so it eases in
+     and out across the landscape rather than through black. */
+  render_retro_gallery(surface, kind, window.phase, scale, window.fade, window.seed);
 }
 
 

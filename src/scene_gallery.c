@@ -664,5 +664,132 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
         previous_y = y;
       }
     }
+  } else if (kind == 24) {
+    // Noodle carpet: a bundle of cartoon noodles rippling like a flying carpet,
+    // a plain white mushroom resting on top. Each noodle is a thick outlined
+    // strand with a pale highlight riding its crest; the strands fan across the
+    // width and ripple out of step, and all bank together through a lazy
+    // figure-eight.
+    double px = cx + sin(time * 0.6) * scale * 0.26;
+    double py = cy + sin(time * 1.2 + 0.5) * scale * 0.09;
+    double bank = cos(time * 0.6) * 0.16;  // tip into the turns like a carpet
+    int segs = 18;
+    double L = scale * 0.46, th = scale * 0.05;
+    double sa = sin(bank);  // for the mushroom's lean with the bundle
+    Uint8 solid = (Uint8)(255 * fade);
+    int sw = scale / 260;
+    if (sw < 2) sw = 2;
+    // The mushroom rides the middle strand, so remember its crest there.
+    int mi = (segs - 1) / 2;
+    double mx = 0, my = 0;
+    enum { NOODLES = 3 };
+    for (int n = 0; n < NOODLES; n++) {
+      double off = (n - (NOODLES - 1) / 2.0) * th * 2.3;  // stacked across the ribbon
+      double phase = n * 0.7;                             // strands ripple out of step
+      double tilt = (n - 1) * 0.26 + 0.05;                // strands sit well askew
+      double Ln = L * (1.0 + (n - 1) * 0.10);             // strands differ in length
+      double ca2 = cos(bank + tilt), sa2 = sin(bank + tilt);
+      int top_x[18], top_y[18], mid_x[18], mid_y[18], bot_x[18], bot_y[18];
+      for (int i = 0; i < segs; i++) {
+        double u = (double)i / (segs - 1);
+        double lx = (u - 0.5) * Ln;
+        double edge = sin(u * SCENE_PI);  // ripple damped at the ends
+        double rip = sin(u * 9.0 - time * 3.4 + phase) * th * 1.5 * edge;
+        double ys[3] = {rip + off - th * 0.5, rip + off, rip + off + th * 0.5};
+        int *xs[3] = {top_x, mid_x, bot_x}, *yy[3] = {top_y, mid_y, bot_y};
+        for (int band = 0; band < 3; band++) {
+          xs[band][i] = (int)(px + lx * ca2 - ys[band] * sa2);
+          yy[band][i] = (int)(py + lx * sa2 + ys[band] * ca2);
+        }
+        if (n == NOODLES / 2 && i == mi) {
+          mx = (top_x[mi] + mid_x[mi]) / 2.0;
+          my = (top_y[mi] + mid_y[mi]) / 2.0;
+        }
+      }
+      // The strand, toasted: lower half in deep brown crust, buttered top in
+      // pale gold, exactly as the original carpet was shaded.
+      for (int i = 0; i + 1 < segs; i++) {
+        filledTrigonRGBA(surface, mid_x[i], mid_y[i], mid_x[i + 1], mid_y[i + 1], bot_x[i + 1],
+                         bot_y[i + 1], 178, 108, 52, solid);
+        filledTrigonRGBA(surface, mid_x[i], mid_y[i], bot_x[i + 1], bot_y[i + 1], bot_x[i],
+                         bot_y[i], 178, 108, 52, solid);
+        filledTrigonRGBA(surface, top_x[i], top_y[i], top_x[i + 1], top_y[i + 1], mid_x[i + 1],
+                         mid_y[i + 1], 240, 190, 96, solid);
+        filledTrigonRGBA(surface, top_x[i], top_y[i], mid_x[i + 1], mid_y[i + 1], mid_x[i],
+                         mid_y[i], 240, 190, 96, solid);
+      }
+      // Bold cartoon outlines on both long edges and the end caps.
+      for (int i = 0; i + 1 < segs; i++) {
+        thickLineRGBA(surface, top_x[i], top_y[i], top_x[i + 1], top_y[i + 1], sw, 40, 22, 14,
+                      solid);
+        thickLineRGBA(surface, bot_x[i], bot_y[i], bot_x[i + 1], bot_y[i + 1], sw, 40, 22, 14,
+                      solid);
+      }
+      thickLineRGBA(surface, top_x[0], top_y[0], bot_x[0], bot_y[0], sw, 40, 22, 14, solid);
+      thickLineRGBA(surface, top_x[segs - 1], top_y[segs - 1], bot_x[segs - 1], bot_y[segs - 1], sw,
+                    40, 22, 14, solid);
+    }
+    // The mushroom: plain white, resting at the centre of the noodle bundle and
+    // nodding with its ripple. A solid tapered stem (not a line) with a broad
+    // dome cap that overhangs it, both outlined in dark brown, leaning with the
+    // bundle's bank so it reads as a real fungus.
+    double bob = sin(time * 2.2) * th * 0.18;
+    double base_y = my - th * 0.15 + bob;
+    double stem_h = th * 1.2, stem_w = th * 0.5;
+    double cap_w = th * 2.0, cap_h = th * 1.15;
+    double lean = sa * stem_h * 0.8;
+    double stem_top = base_y - stem_h, stem_cx = mx + lean;
+    for (int dy = 0; dy <= (int)stem_h; dy++) {
+      double t2 = (double)dy / stem_h;
+      double w = stem_w * (1.0 - 0.30 * t2);
+      double xc = mx + lean * t2;
+      int yy = (int)(base_y - dy);
+      rectangleRGBA(surface, (int)(xc - w) - 1, yy, (int)(xc + w) + 1, yy, 40, 22, 14, solid);
+      rectangleRGBA(surface, (int)(xc - w), yy, (int)(xc + w), yy, 240, 238, 232, solid);
+    }
+    for (int dy = -(int)cap_h; dy <= 0; dy++) {
+      double u = (double)dy / cap_h;
+      double w = cap_w * sqrt(u > -1.0 ? 1.0 - u * u : 0.0);
+      int yy = (int)(stem_top + dy);
+      rectangleRGBA(surface, (int)(stem_cx - w) - 1, yy, (int)(stem_cx + w) + 1, yy, 40, 22, 14,
+                    solid);
+      rectangleRGBA(surface, (int)(stem_cx - w), yy, (int)(stem_cx + w), yy, 248, 247, 245, solid);
+    }
+    // Gill band along the cap's underside and a soft highlight on the dome.
+    filledEllipseRGBA(surface, (int)stem_cx, (int)(stem_top - 1), (int)(cap_w * 0.70),
+                      (int)(cap_h * 0.16), 206, 202, 194, solid);
+    filledEllipseRGBA(surface, (int)(stem_cx - cap_w * 0.34), (int)(stem_top - cap_h * 0.60),
+                      (int)(cap_w * 0.30), (int)(cap_h * 0.22), 255, 255, 255,
+                      (Uint8)(190 * fade));
+  } else if (kind == 25) {
+    // The herbalist's hour: a seven-pointed leaf turns lazily at the centre while
+    // pale rings of smoke rise from below, wobble, widen and dissipate.
+    double lx = cx, ly = cy - scale * 0.08;
+    double turn = time * 0.3;
+    for (int leaf = 0; leaf < 7; leaf++) {
+      double a = turn + leaf * SCENE_TAU / 7.0;
+      double len = scale * (0.12 + 0.015 * sin(time * 0.9 + leaf * 1.3));
+      double wa = a + SCENE_PI / 2;
+      double wid = len * 0.17;
+      double mxp = lx + cos(a) * len * 0.55, myp = ly + sin(a) * len * 0.55;
+      double tipx = lx + cos(a) * len, tipy = ly + sin(a) * len;
+      double hue = 0.32 + 0.04 * sin(time + leaf);
+      gallery_line(surface, lx, ly, mxp + cos(wa) * wid, myp + sin(wa) * wid, hue, fade * 0.95,
+                   stroke);
+      gallery_line(surface, mxp + cos(wa) * wid, myp + sin(wa) * wid, tipx, tipy, hue,
+                   fade * 0.95, stroke);
+      gallery_line(surface, tipx, tipy, mxp - cos(wa) * wid, myp - sin(wa) * wid, hue,
+                   fade * 0.95, stroke);
+      gallery_line(surface, mxp - cos(wa) * wid, myp - sin(wa) * wid, lx, ly, hue, fade * 0.95,
+                   stroke);
+    }
+    for (int ring = 0; ring < 5; ring++) {
+      double ph = fmod(time * 0.20 + ring * 0.2, 1.0);
+      double rr = scale * (0.04 + ph * 0.15) * (1.0 + 0.12 * sin(time * 2.2 + ring * 1.7));
+      double rx = cx + sin(ph * 7.0 + ring * 2.1) * scale * 0.06;
+      double ry2 = cy + scale * 0.40 - ph * scale * 0.70;
+      ellipseRGBA(surface, (int)rx, (int)ry2, (int)rr, (int)(rr * 0.42), 208, 224, 202,
+                  (Uint8)(140.0 * (1.0 - ph) * fade));
+    }
   }
 }

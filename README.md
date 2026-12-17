@@ -20,6 +20,10 @@ below are desktop captures of the same scene the Android app renders.
 ![Gluqlo L-Space: the date in Tibetan, with the stair walker](assets/preview_tibetan_stairs.png)
 *The date in Tibetan (`LC_TIME=bo_CN.UTF-8`).*
 
+![Gluqlo L-Space: the retro cinematic, the hero talking to a villager](assets/preview_faery.png)
+*The Amiga-RPG cinematic (`retro:2`): you stop on the cobbled road to chat with a villager, framed as a game
+screen with the parchment message box, verb buttons and date.*
+
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of the
 [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is itself based on
 [noflipqlo](https://github.com/bhm/noflipqlo) (Now Open Flipqlo 2.0) by [Jacek Kuźniarski](https://github.com/bhm).
@@ -120,7 +124,9 @@ The windowing and screensaver options — `-root`, `-f`, `-w`, `-h`, `-r`, `-s`,
 fullscreen on the device's own display.
 
 Scene effects scale to both the landscape and portrait layouts. The Conway Life gallery includes a classic
-Gosper glider gun (`life:20`) and an original three-by-three Gosper gun bank (`life:21`).
+Gosper glider gun (`life:20`) and an original three-by-three Gosper gun bank (`life:21`). The `retro` gallery
+holds whole-screen classic-game homages; `retro:2` frames itself as a game screen, so the date line is hidden
+while it runs and the clock cards stay.
 
 To see one effect on the device, add the flags to `GluqloActivity.getArguments()`, rebuild and reinstall:
 
@@ -158,9 +164,10 @@ debug-signed and arm64-v8a only.
   see [assets/Audiowide-OFL.txt](./assets/Audiowide-OFL.txt). Chakra Petch is by The Chakra Petch Project
   Authors and is licensed under the same licence; see [assets/ChakraPetch-OFL.txt](./assets/ChakraPetch-OFL.txt).
 - L-Space © 2026 tire-regroover, developed with AI assistance (GitHub Copilot: Claude, Gemini, GPT, DeepSeek,
-  Qwen and Brave). Directed and reviewed by tire-regroover.
+  Qwen, Z.ai GLM, Brave). Directed and reviewed by tire-regroover.
 
 Released under the ISC licence, the same as upstream. See `LICENSE`.
+
 
 ## Contributing
 

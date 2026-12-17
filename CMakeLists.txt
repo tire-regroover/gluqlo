@@ -25,6 +25,7 @@ set(GLUQLO_SOURCES
   src/clock_render.c
   src/scene_gallery.c
   src/life_gallery.c
+  src/retro_gallery.c
 )
 
 # The .c files use C++ features (bool, mixed declarations), exactly as the Makefile

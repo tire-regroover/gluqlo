@@ -19,7 +19,7 @@ generated and always reflects the built program.
 3. [How it works](#3-how-it-works)
 4. [Effect catalogue and scheduling](#4-effect-catalogue-and-scheduling)
 <!-- COUNTS:START -->
-5. [Demoscene (56 kinds) and fractals (56 kinds)](#5-demoscene)
+5. [Demoscene (58 kinds) and fractals (56 kinds)](#5-demoscene)
 6. [Conway's Game of Life (97 kinds)](#6-conways-game-of-life)
 <!-- COUNTS:END -->
 7. [Hill events and the stair walker](#7-hill-events-and-the-stair-walker)
@@ -57,11 +57,24 @@ fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 ![The date in Tibetan, with the stair walker](assets/preview_tibetan_stairs.png)
 *The date in Tibetan (`LC_TIME=bo_CN.UTF-8`) while the stair walker descends.*
 
+![The retro cinematic: the hero talking to a villager](assets/preview_faery.png)
+*The Amiga-RPG cinematic (`retro:2`): you stop on the cobbled road to chat with a villager, framed as a game
+screen with the parchment message box, verb buttons and date.*
+
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of
 the [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is based on
 [noflipqlo](https://github.com/bhm/noflipqlo) by Jacek Kuźniarski. The flip cards and flip animation come from
 those projects. Everything behind and around the cards is new in this branch. It is not affiliated with, or
 endorsed by, the upstream project.
+
+### How L-Space was built
+
+L-Space is directed and reviewed by tire-regroover, who designs the scenes, judges every capture and decides
+what ships. The code itself is written with AI coding agents working inside the editor: GitHub Copilot driving
+Claude, Gemini, GPT, DeepSeek, Qwen and Brave, each taking its turn at the keyboard. The workflow is the same
+throughout — tire-regroover describes what a scene should look like, the agent writes and renders it offscreen,
+and the captures are reviewed before anything is committed. The AI credits in [README.md](README.md#credits-and-licence)
+carry the same list.
 
 ---
 
@@ -91,8 +104,9 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
     ./gluqlo -w 1024 -h 768 -ampm          windowed, 12-hour clock
     ./gluqlo -root                         fullscreen (for XScreenSaver)
     ./gluqlo -effect list                  list effect names and kind ranges
-    ./gluqlo -effect NAME                  show one effect only, repeating
-    ./gluqlo -effect NAME:KIND             show one kind only
+    ./gluqlo -effect NAME                  show one effect only, each showing for its
+                                           default duration with a 4 s pause
+    ./gluqlo -effect NAME:KIND             show one kind only, same timing
     ./gluqlo -effect NAME -sweep SECONDS   show each kind of NAME in turn, SECONDS each
     ./gluqlo -seed N                       reproducible start point
     ./gluqlo -help                         every option
@@ -150,11 +164,11 @@ There is no state. Each launch starts at a different point in the season, weathe
 slot if a higher-priority effect of the same group runs during it.
 
 - `GROUP_TAKEOVER`: world jump and stair walk (priority 0), then alien weather (1), then long scene (2), then
-  atmosphere, demoscene and life (3), then hill event (4). A lower number wins.
+  atmosphere, demoscene, life and retro (3), then hill event (4). A lower number wins.
 - `GROUP_SKY`: fleet battle, then background battle, then rare sky, then dogfight, then battle flyby.
 
-**Accept predicates.** `rare_sky_accept`, `atmosphere_accept`, `demoscene_accept` and `life_accept` make quiet
-slots genuinely empty, so they do not block other effects.
+**Accept predicates.** `rare_sky_accept`, `atmosphere_accept`, `demoscene_accept`, `life_accept` and
+`retro_accept` make quiet slots genuinely empty, so they do not block other effects.
 
 ---
 
@@ -178,6 +192,7 @@ Times are in seconds. The duration is the base length; some effects add a random
 | `demoscene` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene) |
 | `fractal` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene) |
 | `life` | 90 | every slot | 18 | takeover | 3 | Runs about 18–24 s, see [section 6](#6-conways-game-of-life) |
+| `retro` | 300 | every slot | per kind | takeover | 3 | Scripted scenes with their own lengths, see [section 6a](#6a-retro-game-scenes) |
 | `stair_walk` | 1650 (27.5 min) | every slot | 50 | takeover | 0 | Timed walker, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `hill_event` | 120 | 1 in 2 | 36 | takeover | 4 | Runs 30 s or more, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `fleet_battle` | 240 | 1 in 6 | 60 | sky | 0 | Six scenarios, see [section 9](#9-battles-and-ships) |
@@ -189,7 +204,8 @@ Times are in seconds. The duration is the base length; some effects add a random
 | `screen_fade` | 300 | 1 in 4 | 12 | none | 0 | Fades the whole screen |
 
 The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds run 28–32 s, through
-`effect_base_duration()`.
+`effect_base_duration()`. Retro kinds carry their own scripted lengths through `retro_kind_duration_ms()` —
+40 s for the two reference scenes, 90 s for the cinematic — with no jitter on top.
 
 ### Effect counts (generated)
 
@@ -201,9 +217,10 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `long_scene` | 7 |
 | `rare_sky` | 311 |
 | `atmosphere` | 4 |
-| `demoscene` | 56 |
+| `demoscene` | 58 |
 | `fractal` | 56 |
 | `life` | 97 |
+| `retro` | 3 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
@@ -218,7 +235,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 
 ## 5. Demoscene
 <!-- SEC5:START -->
-_Demoscene: 56 kinds (0–55). Fractal effect: 56 kinds (0–55).
+_Demoscene: 58 kinds (0–57). Fractal effect: 56 kinds (0–55).
 <!-- SEC5:END -->
 
 [Back to contents](#contents)
@@ -242,7 +259,7 @@ _Kinds 0–31._
 | 5 | Amber oscilloscope | An amber scope trace |
 | 6 | Wireframe terrain | Rolling wireframe landscape |
 | 7 | Cube tunnel | Cubes receding down a tunnel |
-| 8 | Rain | Plain white droplets falling at varied speeds |
+| 8 | Boing ball | The Amiga's red-and-white spiral ball, rotating as it bounces |
 | 9 | Copper bars | Classic copper bars |
 | 10 | Vectorball | A vector-shaded ball |
 | 11 | Checkerboard floor | A moving checkerboard |
@@ -258,7 +275,7 @@ _Kinds 0–31._
 | 21 | Dot tunnel | Dots flying down a tunnel |
 | 22 | Particle swarm | A swarm of particles |
 | 23 | Polar rose | A rose curve drawn with rotation |
-| 24 | Glyph scroller | Scrolling glyphs |
+| 24 | Glyph scroller | Waving "gluqlo" tiled across the whole screen |
 | 25 | Lens flare | A lens flare with rings |
 | 26 | Spectral grid | A grid with spectral colour |
 | 27 | Curved-blade pinwheel | A pinwheel with curved blades |
@@ -269,7 +286,7 @@ _Kinds 0–31._
 
 ### Line-art gallery
 <!-- BAND_LINEART:START -->
-_Kinds 32–55._
+_Kinds 32–57._
 <!-- BAND_LINEART:END -->
 
 | Kind | Scene | What it shows |
@@ -298,6 +315,8 @@ _Kinds 32–55._
 | 53 | Concentric wobble rings | Nine rings that breathe and turn in alternate directions. |
 | 54 | Constellation web | Twenty-four drifting stars joined by lines when they come close. |
 | 55 | Hexagon tunnel | Nested hexagons that rush inwards like a tunnel. |
+| 56 | Noodle carpet | A bundle of cartoon noodles rippling like a flying carpet with a plain white mushroom resting on it. |
+| 57 | The herbalist's hour | A seven-pointed leaf turns lazily while pale rings of smoke rise, widen and dissipate. |
 
 ---
 
@@ -577,6 +596,53 @@ with a gap between copies, where the source kind stretches one copy to fill the 
 | 94 | 17 | Tiled |
 | 95 | 30 | Tiled |
 | 96 | 31 | Tiled |
+
+---
+
+## 6a. Retro game scenes
+
+_Retro: 3 kinds (0–2)._
+
+[Back to contents](#contents)
+
+*Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 5](#5-demoscene) · [section 13](#13-development)
+
+Whole-screen homages to classic games, one scene per kind, drawn in `src/retro_gallery.c`. Each kind carries its
+own scripted length (`retro_kind_duration_ms()`), so a kind runs exactly as long as its script needs; kinds
+without an entry get the retro type length of 90 s. New scenes are appended at the end so existing kind numbers
+never move.
+
+Kinds 0 and 1 are reference scenes in the older Amiga EHB-palette style, kept as a base to build from and likely
+to be removed eventually. Kind 2 begins the going-forward style, drawn the way an Amiga game actually drew its
+screen: a CPU-side 320×200 framebuffer of indexed palette colours (a 64-entry palette matched to the real game's
+screenshots — vivid speckled green, cream thatch, red tile and grey slate roofs, stone grey, parchment tan),
+uploaded each frame and stretched to the window with nearest-neighbour scaling. Shading is 2×2 dithering between
+two palette entries — no gradients, no anti-aliasing — and sprites are small front-view pixel maps with thick dark
+outlines. The road is a straight vertical band of grey cobbles lined with stone curbs that the camera tracks in
+depth, so the world streams toward the viewer. Props come in three varieties each — round, fir and elm trees;
+thatch cottages, red-roofed townhouses and grey stone buildings — and the verges are dressed with rocks, shrubs,
+stumps, mud patches, wildflowers, daisies, tall weeds, grass tufts and a bee, with a creek crossed on a plank
+bridge, a cobbled lane
+branching through the village, and a felled-log barricade blocking the north road after the goblins take the
+bridge. The sky carries a sun by day and a crescent moon at night, a black cat sits outside one of the first
+houses, and a worm wiggles up from a hole in the grass. Props appear fully formed right on the horizon, with no fade or dissolve;
+buildings reach a row or two higher than trees. The horizon is softened by a dithered haze band and a pale shore
+strip. The bottom bar is laid out like the reference screens: a parchment text panel (with the stat line
+Brv/Lck/Knd/Vit/Wlth), a two-column grid of blue and green verb buttons, and the current date drawn straight on
+the dark stone at the right, in the same format as the main date line but without the year ("Thursday," /
+"17 December" on two centred lines). The narration speaks to the player as
+"you". Everything in the bar — the message, the verb buttons and the stat and date lines — is set in the
+original hand-placed 5×7 bitmap font (kept verbatim in `dev/tools/cine_font_5x7.inc`, quirks and all, with a
+descender tail drawn below the `g` in the message); no
+typeface is loaded, so the app and the offscreen harnesses render identically. While the cinematic
+(kind 2) is on screen the clock cards stay but the date line hides and the bird flocks stay off screen — the
+scene is a framed game screen; the open-world reference kinds keep both.
+
+| Kind | Scene | Length | What it shows |
+| ---: | --- | ---: | --- |
+| 0 | The Faery Tale Adventure | 40 s | A top-down island in the Amiga's 32-colour palette: grass, forest, mountains and water from value noise, a village of red-roofed houses, and the hero walking a loop between village, forest and mountains. A day/night cycle shifts the palette, clouds drift over the world, and a compass rose sits in the corner. |
+| 1 | The Twilight Approach to Tambry | 40 s | An oblique diamond-tile field filling the whole screen, with the hero wandering a slow figure-eight across the coastal plain toward Tambry — thatched cottages with top-down roofs and side-on walls, trees casting semi-transparent shadows, and the deep blue coast with animated ripples and bubbles. The sun sets over the scene: the sky turns orange, the greens darken, and night starts to fall. |
+| 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, narrated to the player as "you", one continuous shot down a straight grey-cobble road in six beats: you start in your crowded home village of Tambry — split-rail fences, a well, a cart and haystacks among the houses — follow the old stone road north over a plank bridge across a scenic creek (where a duck floats by) and a cobbled village lane, past smoking cottages, firs, elms, rocks, stumps, mud, wildflowers, daisies and weeds with a bee buzzing past (one tree carries a single apple, and a worm wiggles from a hole in the grass), then stop to chat on the road just left of centre, standing close to a waving villager who has come out of his house ("The road to the castle is closed. The goblins have taken the bridge."), hear the reply ("Then you must find another way north."), walk on toward a goblin-held bridge over a dark moat, felled logs and two goblins across the deck, while a big ominous castle with crenellated towers and rippling flags grows nearer on the horizon — a solid stone colour lightening from dark grey in the distance to pale grey as he approaches — and the buildings thin out to none along the final stretch, as the sky deepens to indigo, the windows glow and stars come out ("Somewhere to the north, past the dark water, the goblins wait."). A sun rides the sky by day and a crescent moon by night, and a black cat sits outside one of the first houses. Buildings and trees appear fully formed right on the horizon, never overlap, and slide off behind the bar; the creek and the moat carry a still outer shore that does not move with the water. The hero wears a black belt and carries a sword; the whole bar — message, verb buttons, stat line and the current date without the year drawn centred on the dark stone — is set in the original 5×7 bitmap font (`dev/tools/cine_font_5x7.inc`), with a descender tail drawn below the `g`. The scene eases in and out by blending over the backdrop at the scheduler's fade rather than fading through black, and while it shows the clock cards stay but the date line and bird flocks hide. Lighting is a palette swap, not per-pixel interpolation. |
 
 ---
 
@@ -1392,9 +1458,9 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
   outline (`date_outline_surface()`) is baked around the finished date surface so it stays readable over a
   bright sky; it is applied at one point in `render_clock()` and does not affect font loading or script routing.
 - Previews are in `dev/captures/`: `date_font_choices.png`, `date_font_more_options.png`,
-  `date_font_more_options_chakra_bold.png`, `date_font_languages.png` and `date_style_iso_preview.png`. The four
+  `date_font_more_options_chakra_bold.png`, `date_font_languages.png` and `date_style_iso_preview.png`. The five
   full-screen captures are in `assets/`: `preview.png` (Game of Life), `preview_japanese.png`,
-  `preview_french.png` and `preview_tibetan_stairs.png`.
+  `preview_french.png`, `preview_tibetan_stairs.png` and `preview_faery.png` (the retro cinematic).
 
 ---
 
@@ -1413,7 +1479,8 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
 - **Scheduled effect:** write `render_xxx()` starting with `effect_window()`, add an `EffectSpec` in
   `scene_core.c`, add it to `effect_table[]`, and call the renderer from `backdrop.c`.
 - **Gallery kind:** append it at the end of its band so existing kinds keep their numbers, then update the count
-  constant and the `static_assert`.
+  constant and the `static_assert`. Retro scenes live in `src/retro_gallery.c`; add the drawing function, extend
+  `RETRO_KIND_COUNT` in that file, and dispatch the new kind in `render_retro_gallery()`.
 - **Kind counts:** counts are named constants, never repeated as literals. Demoscene is `CLASSIC_DEMOSCENE_KINDS`
   (32, classic 0–31) plus `DEMOSCENE_GALLERY_KIND_COUNT` (24, line-art, in `scene_gallery.h`); its total
   `DEMOSCENE_KINDS` is derived from them. Fractal uses `FRACTAL_KIND_COUNT`, Life uses `LIFE_GALLERY_KIND_COUNT`
@@ -1435,6 +1502,8 @@ virtual display (`DISPLAY=:90`).
 - `dev/tools/draw_life.sh FIRST LAST`: Life kinds, with a contact sheet.
 - `dev/tools/draw_fractal.sh FIRST LAST`: fractal-gallery kinds, with a contact sheet.
 - `dev/tools/draw_lineart.sh FIRST LAST`: line-art gallery kinds, with a contact sheet.
+- `dev/tools/draw_retro.sh FIRST LAST [PHASE_MS]`: retro-gallery kinds, with a contact sheet. Like
+  `draw_backdrop.sh` it needs no display: it renders through a software renderer with `SDL_VIDEODRIVER=dummy`.
 - `dev/tools/test_kinds.sh EFFECT [FIRST] [LAST] [SECONDS]`: tests every kind of any effect (the names in `./gluqlo -effect list`) through the real binary, one frame each, and writes a labelled contact sheet. It reports any kind the build rejects, any crash or early exit, and any sanitizer error (run it with `BIN=` pointing at a sanitizer build). Examples: `dev/tools/test_kinds.sh life`, `dev/tools/test_kinds.sh fractal 30 55 6`, and `BIN=/tmp/gluqlo_asan/gluqlo dev/tools/test_kinds.sh life`. The exit status is 1 if any kind failed.
 - `dev/tools/life_check.py`: simulates a Life pattern and reports its period and population.
 - `dev/tools/gen_catalogue.py`: regenerates the generated blocks in this document (`CATALOGUE`, `COUNTS`, `SEC5`, `SEC6`, the seven `BAND_*` blocks, `SKY` and `HILL`), all from the build's `-effect list` output and the sources. `--check` fails when any of them is out of date, so a count changed in the code cannot drift from the docs.
@@ -1524,6 +1593,142 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   local headers and summing uncovered spans, not with `unzip -t`. Fix: `rm -rf
   android/app/build/outputs/apk` and rebuild (10 s, everything else up-to-date). Compare the byte
   count against the previous release's asset before uploading.
+- **Hills: a touch less brown.** After the revert, the ridges still read a little warm, so red was dropped a
+  small amount on each layer — far 20→18, middle 20→15, near 9→6 (with the noise term trimmed to match) — while
+  the green and blue channels stayed exactly as the bluer-sky pass set them. Green now leads red enough that the
+  hills read dark forest green rather than brown, without the olive or grey-teal casts the larger changes
+  produced.
+- **Hills: greener experiment, reverted.** Tried raising the ridge layers to a forest green (first
+  44/47/52-green tones, then 48/56/52) to get away from the brownish ridges. Both reads came out wrong —
+  olive when blue trailed green, grey-teal when blue matched it — and the user preferred the previous shade,
+  so `render_backdrop()` is back to the tones from the bluer-sky pass: far 20/37/80, middle 20/31/39,
+  near 9/17/25. The red-sunset weather tint was never touched.
+- **Night sky: bluer still, more striking.** A second pass on the night blue for the whole app. In
+  `render_backdrop()` the base gradient now runs 2–13 / 8–40 / 44–126 (was 3–16 / 9–42 / 34–96), the nebula
+  band 18–48 / 58–106 / 190–255 (was 22–58 / 62–112 / 168–236), the cloud band 60/98/196 (was 70/104/168) and
+  the far ridge 20/37/80 (was 22/38/66). Blue is pushed harder and red pulled down a touch, with green held near
+  40 so the result reads as a vivid sky blue rather than navy or violet. Measured on the `draw_backdrop.sh`
+  sheet, the clear-sky average moved from (14, 34, 69) to about (21, 45, 95). The rare red sunset weather tint is
+  untouched.
+- **Night sky: more blue.** v1.1.5b made the default sky night blue, but it still read a little dull. The base
+  gradient in `render_backdrop()` now carries more blue (34–96, was 24–76) with slightly less red at the top
+  (3–16, was 3–18) and a touch more green (9–42, was 8–38) so the blue stays a sky colour rather than going
+  navy; the nebula band is brighter and bluer (blue 168–236, was 150–214; red 22–58, green 62–112), and the
+  cloud band follows (blue 168–204, was 152–186). Measured on the `draw_backdrop.sh` sheet, the clear-sky
+  average moved from (15, 32, 58) to (14, 34, 69). Weather tints, including the rare red sunset, are untouched.
+- **AI credits.** The overview now records how L-Space is built: directed and reviewed by tire-regroover, with
+  the code written by AI coding agents — GitHub Copilot driving Claude, Gemini, GPT, DeepSeek, Qwen and Brave.
+  The README credits carry the same list.
+  - **Sweep semantics (reverted).** `-effect NAME[:KIND]` now runs the effect for its own default duration and
+    rests a fixed 4 seconds before repeating. `-sweep SECONDS` is back to its earlier meaning: SECONDS is the
+    time each kind is shown, stepping through the kinds in turn (the `sweep_window()` schedule was removed).
+- **Retro effect.** A new effect type, `retro`, for whole-screen homages to classic games, with longer scenes than
+  the other takeover effects. Kind 0 is The Faery Tale Adventure (MicroIllusions, 1987): a top-down island drawn in
+  the Amiga's 32-colour palette with a day/night cycle, drifting clouds, a village, forests and mountains, and the
+  hero walking a loop between them. Kind 1 is the Twilight Approach to Tambry: an oblique diamond-tile world
+  filling the whole screen, with the hero walking toward the coastal town as the sun sets. (It first drew the
+  game's dual-resolution split with a high-res interface bar — status line, inventory, compass, Talk/Look/Magic
+  buttons — but the bar was removed the same day, leaving the world alone.) The scenes live in
+  `src/retro_gallery.c`, wired as `EFFECT_RETRO` in `scene_core.c` with a `retro_accept` predicate, and are
+  judged offscreen with `dev/tools/draw_retro.sh`.
+- **Retro kind 2: instant horizon pop-in, no overlaps, more scenery.** The props no longer grow out of the
+  horizon: each is hidden until its whole silhouette fits between the sky line and the bottom of the play area,
+  then it appears fully formed in one frame, its body straddling the horizon line, and slides down toward the
+  viewer (clip raised from the horizon to the sky line so a canopy can overlap the horizon and water band).
+  Overlaps were eliminated structurally rather than by chance — trees stand in fixed outer screen lanes at a
+  depth spacing greater than a tree's height, cottages in inner bands at a depth spacing greater than their
+  height, and the two sides never share the road, so trees never touch trees, cottages never touch cottages, and
+  buildings never collide with trees. Trees draw before cottages so a building hides the foliage behind it. The
+  village grew from three cottages to fifteen spread along the whole route, with more trees on both verges. The
+  hero no longer creeps at the start: the camera walks at one steady pace from the first frame, holds at the
+  door only for the two dialogue beats, then moves on. The narration was rewritten to match what is on screen
+  and the game's own opening — "Julian started the journey in his home village of Tambry. It was morning." —
+  and the door cottage's depth was set so its front lands exactly on the hero's row, which fixes him and the
+  villager standing on a roof during the dialogue. A follow-up raised the pop-in line above the sky band
+  (`CINE_POP_Y = 8`, used for both the visibility gate and the clip) so props appear a little higher on the
+  horizon, and stopped culling them at the play-area bottom: they now keep scrolling down behind a solid stone
+  bar backdrop until they slide fully off the bottom of the screen, rather than vanishing partway down it.
+- **Retro kind 2: a proper sword, and variety.** The hero's blade had been a single pixel wide and read as a
+  walking stick; it is now a brass pommel and grip over a broad crossguard with outlined tips, and a two-pixel
+  blade with a bright steel edge, a shaded back and a tapered point. The roadside gained variety: `cine_tree`
+  takes a kind and draws three silhouettes — a round broadleaf with a short trunk, a notched fir, and a bushy
+  oak of three overlapping blobs — while `cine_cottage` takes a style and draws three buildings, the cream
+  thatch cottage, a red-tiled townhouse with vertical tile ribs (as in the city of Marhe), and a taller grey
+  slate stone building with two rows of windows. Three new palette entries carry the red roof tones. The pop-in
+  line moved to the very top of the sky band (`CINE_POP_Y = 2`) so props appear higher up, and the building
+  table was re-spaced to thirteen entries alternating the three styles.
+- **Retro kind 2: no dissolve, text verb buttons.** The dissolve-in on pop was taken back out — props now
+  appear fully formed the instant their whole silhouette fits on the ground, with no fade or hash scatter at all
+  (`cine_alpha` and its per-prop ramps were deleted). The action panel was reverted to the earlier two-column
+  grid of blue and green verb buttons with text labels (Item/Magic, Talk/Buy, Use/Cast, Take/Look, Give/Help),
+  which read better at this scale than the reference's painted-icon layout. The live compass needle, the black
+  belt, the denser village, the creek and the barricade all stay.
+- **Retro kind 2: player-narrated, denser village, no black fade.** The narration now addresses the player as
+  "you" ("You start your journey in your home village of Tambry. It is morning."), and the hero wears a black
+  belt with a brass buckle. Tambry reads as a village: nineteen buildings crowd the road shoulder through the
+  opening beats, a cobbled lane branches off to the left, and a felled-log barricade with a leaning crossed-planks
+  sign blocks the north road after the goblins take the bridge. The three-crown oak was replaced by a stately elm
+  (a broad-shouldered superellipse crown), and the fir's base rectangle was removed. Props now dissolve in over
+  their first fourteen rows of travel rather than flashing on, and buildings pop in a few rows higher than trees
+  (`CINE_POP_Y` for buildings at the sky line, `CINE_POP_Y_T` for trees). The event no longer fades through black
+  — `render_retro_event` forces fade 1.0 for kind 2 so it cuts in like a game booting. The date line and bird
+  flocks are now suppressed only for kind 2 (`retro_event_kind()` replaces `retro_event_active()`), so the
+  open-world reference kinds keep them. The text box descenders were fixed (proper 5×7 g and q, roomier leading)
+  and the stat line reads Brv/Lck/Knd/Vit/Wlth and now fits. The action panel was rebuilt to the reference: a
+  green ACTION header over a gold satchel button and a grey pause button, a strip of four small icon buttons
+  (hand, finger, note, horn), and a blue status bar with a coin and a number.
+- **Retro kind 2: he stops to chat, and the world gets lived-in.** The dialogue beats now act out: the hero
+  walks the last few steps off the road, plants himself at the cottage door facing the villager (idle frame, no
+  drifting), and walks back to the road when the conversation ends. The compass rose got a purpose — a magnetic
+  needle turns with the heading he faces, north along the road, east at the door, sweeping back as he leaves.
+  The verb buttons dropped their text labels for tiny painted icons (satchel, wand, coin, mouth, eye, hand,
+  gift, boot, heart, question), as the reference paints them. A scenic creek crosses the road on a plank bridge
+  mid-route, and the verges gained rocks, shrubs, tree stumps, mud patches, wildflower clusters and grass tufts
+  on a fixed lattice, plus a bee that buzzes past by day. The horizon is now softened with a dithered haze band
+  and a pale shore strip; the fir trees were rebuilt as three stacked shaded tiers on a trunk (the old solid
+  triangle left a strange green rectangle at the base); tree spacing widened to 46 px so trees can never touch.
+  During a retro scene the bird flocks are suppressed (a new `retro_event_active()` in `scene_core.c` gates the
+  loop in `backdrop.c`), and the date line hides while the clock cards stay — the scene reads as a framed game
+  screen. Five new palette entries carry the flower and bee colours.
+- **Retro kind 2: horizon pop-in, Julian with a sword, matching scenery.** A further refinement pass on the
+  cinematic. Trees and cottages were floating down from the sky; they are now clipped to the horizon line
+  (`cine_clip_y0`), so they emerge from behind it and slide down as the hero advances, and cottages are drawn
+  after the trees so a building hides the foliage behind it (a tree had been reading on top of a roof). The road
+  was recoloured from brown to the reference's dark-grey cobbles lined with light-grey stone curbs. The hero is
+  now the game's Julian: a red tunic, dark hair, grey trousers, tan boots and a short sword held point-down at his
+  side. The scenery was tied to the narration — the opening beat reads "Julian started the journey in his home
+  village of Tambry. It was morning.", cottages gained smoking chimneys to match "the smoke of the town rises
+  ahead", and the two dialogue cottages were repositioned so they no longer overlap. The day now runs morning →
+  dusk across the six beats.
+- **Retro kind 2: closer to the screenshots, and longer.** Kind 2 was refined against the reference captures and
+  its length raised from 15 s to 90 s. The winding diagonal path became the game's signature straight vertical
+  cobblestone road, with the camera now tracking it in depth (world y) so the cobbles and grass stream toward the
+  viewer and cottages, trees and rocks slide past. The cottages were redrawn to match `maxresdefault.jpg`: a
+  cream/tan waffle grid of square panels with brown lines and a dark back ridge, above a prominent stack of
+  horizontal brown shingle rows and a thin front wall. The bottom bar grew from a 20-px strip to a 44-px panel
+  laid out like the reference: a parchment text panel on the left, a two-column grid of blue and green action
+  buttons (Item/Magic, Talk/Buy, Use/Cast, Take/Look, Give/Help) in the middle, and a larger stone compass rose
+  with a red four-point star and N/E/S/W letters at the right. The cinematic is now six beats over 90 s — walk,
+  town appears, arrival and first dialogue, a second exchange, turn north with glowing windows and a horizon
+  castle, out into a starry night — and the palette swap now darkens the grass and water at dusk and night, which
+  it previously left bright. The hero is named Julian in the narration, after the game's protagonist.
+- **Retro lengths per kind, and the framebuffer style.** The two reference scenes (kinds 0–1) now run 40 s each
+  instead of 90–120 s, and kind 2 begins the going-forward art style, built on a framebuffer architecture: a
+  CPU-side `uint32_t` buffer of 320×200 indexed pixels from a 64-entry palette, uploaded each frame through a
+  streaming texture and stretched to the window with nearest-neighbour scaling. Shading is 2×2 checkerboard
+  dithering between two palette entries — no gradients, no anti-aliasing, no floating-point colour interpolation.
+  The look is matched to the real game's screenshots (kept in `dev/captures/faery/`): vivid speckled green grass,
+  cottages seen from above with a flat thatch-panel roof, shingled eaves and a thin front wall, a winding
+  cobblestone road, and a parchment text bar with a stone compass rose. Sprites (hero 12×24, villager 10×20) are
+  small front-view pixel maps with thick dark outlines and 2-frame walk cycles; shadows are a darker ground tone.
+  Text lives only in the bottom 20-px bar, drawn from a hardcoded 5×7 bitmap font, wrapping to a second line when
+  a message is long. Kind 2, The Hero Arrives at Tambry at Dusk, is a scripted 15 s cinematic in one continuous
+  scrolling shot: the hero walks the road as the sky band swaps pale blue for amber, arrives at three cottages
+  ("The hero approaches the town of Tambry."), meets a villager at the open door while the dialogue types out
+  ("The road to the castle is closed. The goblins have taken the bridge."), then turns north under a deep indigo
+  sky with flickering windows ("The hero sets out to find another way."). Each retro kind carries its own length
+  through `retro_kind_duration_ms()`, honoured by both normal scheduling and `-sweep`. The reference scenes are
+  kept as a base and will likely be removed eventually.
 
 ### 2026-12-16
 
@@ -1583,9 +1788,10 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - **Date outline.** A dark, slightly transparent outline is baked around the date glyphs so the text stays
   readable over a bright sky (`date_outline_surface()`, applied at the date-texture chokepoint in
   `render_clock()`).
-- **Preview.** Four 1920×1080 captures (Toronto time, 12-hour clock, minutes 41–44): `preview.png` shows a tiled Game of Life
-  rule kind, `preview_japanese.png` the Japanese date over procedural fire, `preview_french.png` the French date over
-  the Maze rule (life:5), and `preview_tibetan_stairs.png` the Tibetan date with the stair walker.
+- **Preview.** Five 1920×1080 captures: `preview.png` shows a tiled Game of Life rule kind, `preview_japanese.png`
+  the Japanese date over procedural fire, `preview_french.png` the French date over the Maze rule (life:5),
+  `preview_tibetan_stairs.png` the Tibetan date with the stair walker, and `preview_faery.png` the retro cinematic
+  (`retro:2`) with the hero talking to a villager on the road.
 - **Background flocks.** Section 3 describes the four background flocks of ten birds that cross the sky left to right.
 
 ### 2026-12-15
@@ -1598,9 +1804,11 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - **macOS jobs split.** The single macOS matrix job became `macos-arm64` and `macos-x86_64`. Both run after Linux and
   Windows, are marked `continue-on-error`, and the Intel job waits for arm64.
 - **Life seed colours.** Each seed takes its own hue from a golden-ratio step, replacing the single shared orange.
-- **Sweep option.** `-sweep SECONDS` with `-effect NAME` shows every kind of that effect in turn, each for the given number of seconds. It is built into the binary. Life, fractal and demoscene were each swept under the sanitizer build, one second per kind, with no errors.
+- **Sweep option.** `-sweep SECONDS` with `-effect NAME` shows every kind of that effect in turn. It is built into
+  the binary. Life, fractal and demoscene were each swept under the sanitizer build, one second per kind, with no
+  errors. (Since 2026-12-17 each kind runs for its default duration and SECONDS is the pause between kinds.)
 - **Effect split.** Fractals are now their own effect, `fractal`, with 56 kinds (0–55). Demoscene has 56
-  kinds (classic 0–31, line-art 32–55). Demoscene kind 8 is plain white rain, replacing the green digit rain.
+  kinds (classic 0–31, line-art 32–55). Demoscene kind 8 is the Boing ball, replacing the plain white rain.
 - **Fractal kinds 30–55** added: Julia sets with fixed c, higher-power Multibrots, Burning Ship and Tricorn
   variants, Newton basins, and magnet-family sets. Kinds 49 and 53 are still sparse.
 - **Documentation.** The earlier two-file documentation was replaced by this single guide. The guide was then
@@ -1690,7 +1898,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   at a time with a frame captured. All 86 Life kinds and all 56 fractal kinds passed with no crash, rejection or
   sanitizer error. This is a check that they run and draw, not a judgement of how each one looks. Kinds 49 and 53 are
   still known to be sparse.
-- The four `assets/preview*.png` captures are 1920×1080 frames from the virtual display, not a real screen. The
+- The five `assets/preview*.png` captures are 1920×1080 frames from the virtual display, not a real screen. The
   Japanese and Tibetan dates were checked under generated locales on this machine only; other locales are untested
   on desktop. On Android the system-font fallback was confirmed on a phone and tablet in a non-Latin locale
   (2026-12-16), but not for every script.
