@@ -137,7 +137,133 @@ Prebuilt Android APKs are attached to the
 [releases page](https://github.com/tire-regroover/gluqlo/releases). Android is not in
 `.github/workflows/release.yml` — that workflow builds only the desktop packages on `l-space` — so an
 APK is built in the codespace and uploaded to its release by hand. Every Android release so far is
-debug-signed and arm64-v8a only.
+debug-signed and arm64-v8a only. The whole procedure is under **Cutting a release** below.
+
+## Cutting a release
+
+There is no Android job in `.github/workflows/release.yml` — that workflow builds only the desktop
+packages and runs on `l-space`. An Android release is a merge, a local build and a hand upload. The
+eight steps below are the whole process; the traps in it are things that have actually gone wrong.
+
+### 1. See what is coming
+
+Work from the Android codespace (`gh codespace create --repo tire-regroover/gluqlo --branch android`;
+this branch carries its own `.devcontainer`). Always dry-run the merge before doing it, so the conflict
+list is known up front:
+
+    git fetch origin --tags
+    git branch --show-current                                # must say android
+    git log --oneline refs/heads/android..origin/l-space     # what would come in
+    git diff --name-only refs/heads/android...origin/l-space
+    git merge-tree --write-tree --name-only refs/heads/android origin/l-space   # dry run; exit 1 = conflicts
+
+Spell the branch `refs/heads/android`, not `android`: the repository has an `android/` directory, so the
+bare name is ambiguous and `git diff` refuses it.
+
+### 2. Merge
+
+    git merge --no-ff origin/l-space
+
+Never rebase: `android` is pushed and has its own history. Conflicts are almost always the shared
+documents, because both branches prepend to the same changelog heading:
+
+- `GLUQLO.md` §15 — keep both sides, this branch's Android entries first, then the desktop block.
+- `README.md` — keep ours. The `l-space` side is desktop prose (XScreenSaver, package lists) that does
+  not belong here.
+- `dev/memories/repo/android-port.md` — keep ours if it is further along than the desktop copy.
+- `Makefile` — a modify/delete conflict (`android` deleted it). Take the deletion.
+
+### 3. Prune the desktop-only files that rode in
+
+`android` purges every desktop-only path, and a merge silently undoes that for whatever `l-space`
+touched. Check the incoming list and remove what cannot work here — anything that runs `make`, any
+release package, any capture sheet:
+
+    git rm -q  Makefile
+    git rm -qrf dev/captures/<the dirs that came in>
+    git rm -qf  dev/tools/<the draw_*.sh and .cpp harnesses that came in>
+    git ls-files downloads | head                # must be empty
+
+Before pruning anything under `dev/`, check whether `src/` includes it. `src/retro_gallery.c`
+`#include`s `../dev/tools/cine_font_5x7.inc`, so that file is source, not a tool, and must survive:
+
+    grep -rn '#include "\.\./dev/' src/
+
+### 4. Wire new sources and bump the version
+
+**This is the step a merge cannot do for you.** `l-space` has no `CMakeLists.txt` — it builds from the
+`Makefile` — so when `l-space` adds a file under `src/`, the merge brings the file in and leaves
+`GLUQLO_SOURCES` stale. The link then fails on `render_*_gallery()` and friends. After every merge that
+adds a source:
+
+    comm -3 <(grep -oE '[A-Za-z_0-9]+\.(c|cpp)' CMakeLists.txt | sort -u) \
+            <(ls src | grep -E '\.(c|cpp)$' | sort -u)
+
+Anything it reports must either be added to `GLUQLO_SOURCES` or be Android-only and reached through
+`target_sources` under `if(ANDROID)` (`src/date_android.cpp` is the latter). Then in
+`android/app/build.gradle`, raise `versionCode` — `adb install -r` refuses to upgrade over the same
+code — and set `versionName` to match the tag.
+
+### 5. Build clean, and verify
+
+Always delete `app/build` for a release artifact. Incremental packaging has produced an APK with 3.5 MB
+of orphan bytes: 20 valid entries, `unzip -t` clean, installs and runs perfectly, and double the download
+size. Nothing but the byte count reveals it.
+
+    rm -rf android/app/build && dev/android/build_apk.sh
+    dev/android/check_apk.sh
+
+`check_apk.sh` is read-only and checks the orphan bytes, the version fields, that SDL3 is static, that no
+gallery symbol is undefined, that `SDL_main` is exported, and that the fonts are in the APK while the
+desktop captures are not. It exits non-zero, so it chains: `build_apk.sh && check_apk.sh`. It also refuses
+to pass vacuously — if its symbol pattern matches nothing in the *defined* list it reports FAIL, because a
+check that cannot fail is worse than no check. Then compare the size against the previous release's asset
+by eye — a real change moves it by kilobytes, the orphan bug doubles it.
+
+### 6. Document, push, tag
+
+`GLUQLO.md` is the contract: update its sections and add a dated changelog entry for the release. Then
+push the branch before tagging, and tag the commit whose tree the APK was built from (a docs-only commit
+on top is fine, and means the changelog entry describing the release exists at the tag):
+
+    git add -A && git commit -m "Android: <what> [skip ci]"
+    git push origin android
+    git tag -a v0.0.3 -m "v0.0.3 <name> Android" && git push origin v0.0.3
+
+`[skip ci]` matters: without it the desktop workflow would run on an Android tag and re-ship the desktop
+packages from `l-space`. Never push to `l-space` from this branch, and never move a published tag unless
+the release is being replaced.
+
+### 7. Create the release and upload the APK
+
+`gh` is not installed in the codespace, and the release is created after the tag exists, so use the REST
+API. The upload host is **uploads.github.com**, not api.github.com — the api host 404s on assets. Naming
+follows the desktop releases: the release is `<tag> <desktop name> Android`, the asset is
+`gluqlo-<tag>-android-arm64-v8a-debug.apk`.
+
+    REL=$(curl -s -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
+      -H "Content-Type: application/json" \
+      --data-binary @/tmp/release.json \
+      https://api.github.com/repos/tire-regroover/gluqlo/releases | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+
+    curl -s -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
+      -H "Content-Type: application/vnd.android.package-archive" \
+      --data-binary @android/app/build/outputs/apk/debug/app-debug.apk \
+      "https://uploads.github.com/repos/tire-regroover/gluqlo/releases/$REL/assets?name=gluqlo-v0.0.3-android-arm64-v8a-debug.apk"
+
+`/tmp/release.json` holds `tag_name`, `name`, `body`, `draft`, `prerelease` and `target_commitish:
+"android"`. The codespace `$GITHUB_TOKEN` can create releases, upload and delete assets, so an asset swap
+needs no web UI. Say plainly in the notes whether the build has been run on a device — most releases here
+have been, and one that has not should not read as though it has.
+
+### 8. Prove the published bytes are the built bytes
+
+    curl -sL -o /tmp/dl.apk \
+      https://github.com/tire-regroover/gluqlo/releases/download/v0.0.3/gluqlo-v0.0.3-android-arm64-v8a-debug.apk
+    cmp /tmp/dl.apk android/app/build/outputs/apk/debug/app-debug.apk && echo IDENTICAL
+
+The deeper notes, including the SDL and JNI citations behind every decision above, are in
+`dev/android/README.md`; `dev/memories/repo/android-port.md` is the short-form list of traps.
 
 ## Repository layout
 
@@ -148,7 +274,8 @@ debug-signed and arm64-v8a only.
 - `assets/` – the fonts and their OFL licences, `gluqlo.ttf`, `gluqlo.png` (the desktop icon), and the
   `preview*.png` captures used above. The fonts are copied into the APK asset tree at build time by the
   `syncGluqloAssets` Gradle task rather than committed twice.
-- `dev/android/` – the Android build scripts and the port's working notes
+- `dev/android/` – the Android build scripts (`provision.sh`, `setup_toolchain.sh`, `setup_deps.sh`,
+  `build_apk.sh`, `check_apk.sh`) and the port's working notes
 - `dev/tools/draw_icon_candidates.py` – generates the launcher icons from the clock's own card geometry
 - `dev/notes/` – per-release notes
 - `GLUQLO.md` – the full documentation of the scene and its effects

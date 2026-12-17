@@ -114,13 +114,20 @@ Key facts for future releases:
   not 403) and CAN delete assets (`DELETE /repos/{o}/{r}/releases/assets/{id}` → 204), so an
   asset swap needs neither the web UI nor `gh` (which is absent from this codespace).
 
-## Check the APK byte count before uploading (2026-12-17)
-Gradle incremental packaging emitted a 7,223,591-byte APK where the norm is ~3,700,000: the central
-directory listed 20 valid entries, but bytes 62285..3582220 — a stranded copy of libmain.so's
-compressed payload — were referenced by nothing. `unzip -t` passes and the APK installs and runs
-fine, so size is the only symptom. Detect by walking `PK\x03\x04` local headers and summing
-uncovered spans. Fix: `rm -rf android/app/build/outputs/apk && dev/android/build_apk.sh` (10 s,
-rest up-to-date). Compare the byte count against the previous release's asset every time.
+## Check the APK before uploading (2026-12-17)
+`dev/android/check_apk.sh` does all of this; run it after every release build. It is read-only and
+exits non-zero, so `build_apk.sh && check_apk.sh` chains. Why each check exists:
+- **Orphan bytes.** Gradle incremental packaging emitted a 7,223,591-byte APK where the norm is
+  ~3,700,000: 20 valid central-directory entries, `unzip -t` clean, installs and runs fine, but bytes
+  62285..3582220 (a stranded copy of libmain.so's compressed payload) referenced by nothing. Size is
+  the ONLY symptom. The script walks `PK\x03\x04` local headers and sums uncovered spans. Fix:
+  `rm -rf android/app/build && dev/android/build_apk.sh`.
+- **Vacuous checks.** The gallery-symbol pattern was first written anchored (`^render_...`), but src/
+  is compiled as C++ so names are mangled `_Z20render_retro_galleryP…` — the anchored pattern matched
+  nothing and the check passed silently. Never anchor a symbol pattern here; the script now FAILs if
+  the pattern matches 0 DEFINED symbols. Match anywhere in the name.
+- Also: DT_NEEDED has no libSDL3.so, 0 undefined SDL_/TTF_, SDL_main exported exactly once, JNI export
+  count, fonts present, no preview_*.png in the APK (313 undefined syms total, so those zeros are real).
 
 ## Release v0.0.1b "Audiowide Blue" (2026-12-17)
 Tag on af0f5c7 (the l-space merge): night-blue default backdrop, `src/backdrop.c` the only source
@@ -128,29 +135,36 @@ change. Asset gluqlo-v0.0.1b-android-arm64-v8a-debug.apk, 3,700,591 bytes, sha25
 c7b9c48e4b9486302a4909b6ad02b1336571884b6217fdfdcb368b1f181baac5.
 
 ## Release v0.0.2 "An Adventurer is You Android" (2026-12-17)
-Tag on dd3bb32: 83 l-space commits — the new `retro` effect (3 kinds; kind 2 the Tambry cinematic),
-bluer night sky, less-brown hills. Asset gluqlo-v0.0.2-android-arm64-v8a-debug.apk, 3,730,717 bytes,
-sha256 bff98aad477ec987a804d5d00dba5531eb3b0945c3c9fa09499832691f388e45, versionCode 2,
-versionName 0.0.2-android.
+APK built from dd3bb32 (83 l-space commits: the new `retro` effect, 3 kinds, kind 2 the Tambry
+cinematic; bluer night sky; less-brown hills). Tag v0.0.2 = 0e187af, the docs-only commit above it.
+Asset gluqlo-v0.0.2-android-arm64-v8a-debug.apk, 3,730,717 bytes, sha256
+bff98aad477ec987a804d5d00dba5531eb3b0945c3c9fa09499832691f388e45, versionCode 2,
+versionName 0.0.2-android. **Not device-tested.**
 - **A new src/ file from l-space needs a manual GLUQLO_SOURCES entry.** l-space has no CMakeLists.txt
   (it builds from the Makefile), so a merge that adds a source leaves the Android list stale and the
-  link undefined. After every merge: `grep -o 'src/[a-z_]*\.c[p]*' CMakeLists.txt` vs `ls src/`.
+  link undefined. After every merge:
+  `comm -3 <(grep -oE '[A-Za-z_0-9]+\.(c|cpp)' CMakeLists.txt | sort -u) <(ls src | grep -E '\.(c|cpp)$' | sort -u)`
+  (empty = all wired; date_android.cpp is legitimately reached via target_sources).
 - **dev/tools/*.inc can be compiled in, not a tool.** src/retro_gallery.c #includes
   dev/tools/cine_font_5x7.inc, so it must survive the purge even though its sibling draw_retro.{sh,cpp}
-  go. Check `#include "..` in incoming src files before pruning dev/tools.
-- Naming convention for Android releases: `<tag> <desktop name> Android`, arm64-v8a debug APK asset
-  named gluqlo-<tag>-android-arm64-v8a-debug.apk.
+  go. Check `grep -rn '#include "\.\./dev/' src/` before pruning dev/tools.
 
 ## Standing release rules
-- Debug-signed only; no release keystore exists. Sideload-only, no Play Store.
-- Bump versionCode every release (v0.0.1/v0.0.1b were both 1; `adb install -r` refuses to upgrade
-  over the same code).
-- ALWAYS delete app/build (or `./gradlew clean`) before a release build: an incremental
-  rebuild rewrote libmain.so in place and left 3.49 MB of dead NUL padding, giving a 6.9 MB
-  APK that still verified and aligned. Clean build = 3.70 MB, 4 KB signing block.
+The full procedure lives in `README.md` §**Cutting a release** (8 steps, every command tested). The
+non-negotiables:
+- ALWAYS delete `android/app/build` before a release build, then run `dev/android/check_apk.sh`.
+  Incremental rebuilds have rewritten libmain.so in place and left ~3.5 MB of dead bytes in the APK.
+- Bump `versionCode` every release (v0.0.1 and v0.0.1b were both 1; `adb install -r` refuses to
+  upgrade over the same code). Set `versionName` to match the tag.
+- After any merge that adds a src/ file, re-check `GLUQLO_SOURCES` in CMakeLists.txt — l-space has no
+  CMakeLists.txt, so the merge will not update it and the link fails on undefined gallery symbols.
+- Commit message on a code push needs `[skip ci]`; never push l-space from the android codespace;
+  never start release.yml on an Android tag.
+- Debug-signed only, arm64-v8a, sideload-only. No release keystore exists.
+- Asset name: `gluqlo-<tag>-android-arm64-v8a-debug.apk`. Release title: `<tag> <name> Android`.
 
-Next: run the phase-2 APK on a device (rotation, back, a non-Latin locale), then a release
-keystore, then CI if Android releases stop being one-off.
+Next: device-run v0.0.2 (the `retro` effect and the date-line suppression have never been seen on a
+phone), then a release keystore, then CI if Android releases stop being one-off.
 
 ## Driving the android codespace over SSH (only for inspection; user works there)
 - Non-interactive `gh codespace ssh -- 'cmd'` has NO GITHUB_TOKEN and no `gh`. Wrap in

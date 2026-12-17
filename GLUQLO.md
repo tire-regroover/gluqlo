@@ -1558,9 +1558,10 @@ See [section 16](#16-known-issues-and-open-items).
 
   or use **Run workflow** on the Actions page and choose the tag.
 - **Android is not in this workflow.** There is no Android job. Android releases are built in the Android
-  codespace by `dev/android/build_apk.sh` and uploaded to the release by hand, with the tag pushed
-  separately. Do not start this workflow on an Android tag: it would rebuild and re-ship the desktop
-  packages from `l-space`.
+  codespace by `dev/android/build_apk.sh`, verified by `dev/android/check_apk.sh`, and uploaded to the
+  release by hand, with the tag pushed separately. The whole procedure is documented in the Android
+  branch's `README.md` §**Cutting a release**. Do not start this workflow on an Android tag: it would
+  rebuild and re-ship the desktop packages from `l-space`.
 
 ### Local Linux package
 
@@ -1581,8 +1582,20 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-17
 
-- **Release v0.0.2 "An Adventurer is You Android".** 83 desktop commits merged from `l-space`
-  (`dd3bb32`, which the tag points at) and shipped as `gluqlo-v0.0.2-android-arm64-v8a-debug.apk`,
+- **The release process is written down.** `README.md` gains a §**Cutting a release**: eight steps from
+  dry-running the merge to proving the published bytes equal the built ones, with the traps that actually
+  bit on this branch — the desktop-only files a merge silently restores, `GLUQLO_SOURCES` going stale
+  because `l-space` has no `CMakeLists.txt`, the orphan-bytes APK, and `[skip ci]` on an Android tag. The
+  mechanical part of the verification moved into `dev/android/check_apk.sh` (read-only, exits non-zero):
+  orphan-byte scan, version fields, static-SDL check, undefined-gallery-symbol check, `SDL_main` export,
+  and the asset inclusions/exclusions. Prose goes stale; a script that fails loudly does not.
+- **`refs/heads/android`, not `android`.** The repository has an `android/` directory, so the bare branch
+  name is ambiguous — `git diff --name-only android...origin/l-space` refuses it. Every documented command
+  uses the qualified ref.
+
+- **Release v0.0.2 "An Adventurer is You Android".** 83 desktop commits merged from `l-space` (the APK was
+  built from `dd3bb32`; the tag `v0.0.2` is the docs-only commit `0e187af` on top of it, so the changelog
+  entry describing the release exists at the tag) and shipped as `gluqlo-v0.0.2-android-arm64-v8a-debug.apk`,
   3,730,717 bytes, SHA-256 `bff98aad…`, `versionCode 2` / `versionName 0.0.2-android`. The headline is the
   new `retro` effect: three whole-screen classic-game homages, with kind 2 a scripted cinematic where the
   hero stops on the cobbled road of Tambry to chat with a villager, framed as an Amiga game screen. The sky

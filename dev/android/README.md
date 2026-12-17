@@ -386,13 +386,16 @@ improvement, not a requirement.
 - `Paint.hasGlyph()` is skipped below API 23, so a very old device can in principle draw tofu for
   a script the bundled face lacks. Unlikely to matter in practice; worth knowing.
 - An Android job is not in `.github/workflows/release.yml`. Every Android APK is built in the
-  codespace and uploaded by hand; a real release process needs either that route documented or an
-  NDK job in CI.
+  codespace and uploaded by hand. The route is now documented — `README.md` §**Cutting a release**,
+  with the artifact checks in `dev/android/check_apk.sh` — so what is left is an NDK job in CI, if
+  Android releases stop being one-off.
 - A release keystore does not exist. Every APK so far is debug-signed with the universal debug
   key, which is fine for sideloading but not for an app store or for upgrade-safe distribution.
-- `versionName` is still `0.0.1-android-preview` with `versionCode 1`, and the tag is now `v0.0.1`,
-  so the two agree. The next Android release needs a `versionCode` bump or `adb install -r` will
-  refuse to upgrade over a build with the same code.
+- `versionCode` rose to 2 and `versionName` to `0.0.2-android` for v0.0.2, so the two agree with the
+  tag and `adb install -r` upgrades over v0.0.1b. Bump `versionCode` on every release after this.
+- **v0.0.2 has not been run on a device.** It is the v0.0.1b build plus the `retro` effect and the
+  bluer sky, and `retro:2` in particular wants a real screen — the date line is suppressed while it
+  runs, which is shared-code behaviour never exercised on a phone or tablet.
 - Adaptive icons (`mipmap-anydpi-v26` with a foreground/background pair, plus a monochrome layer
   for themed icons) would let the launcher mask the art properly and support Android 13 theming.
   The legacy PNGs work but are cropped by the launcher rather than composed.
