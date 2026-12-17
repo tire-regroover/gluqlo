@@ -1581,8 +1581,11 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
       cine_glyph(tx, ty, msg[start + i], CP_TEXT);
       tx += 5;
     }
-    // The typing cursor: a block after the last revealed character.
-    if (shown < len && ((int)(beat_time * 3.0) & 1)) cine_fill(tx, ty, 5, 7, CP_TEXT);
+    // The typing cursor: a block after the last revealed character, but only on
+    // the line the reveal head is on (shown within this line) so finished
+    // wrapped lines don't keep a stale second cursor.
+    if (shown < len && shown <= end && ((int)(beat_time * 3.0) & 1))
+      cine_fill(tx, ty, 5, 7, CP_TEXT);
     ty += 8;
   }
   // The status line along the bottom of the panel, like the game's stat row.
@@ -1677,8 +1680,8 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     // very dark far off on the horizon, then dark grey, then pale grey when he
     // is close to it. No dithering, no palette flip - just the tone switching.
     (void)night;
-    int body = near > 0.55 ? CP_STONE : near > 0.2 ? CP_STONE_DARK : CP_STONE_FAR;
-    int trim = near > 0.55 ? CP_STONE_LIT : near > 0.2 ? CP_STONE : CP_STONE_DARK;
+    int body = near > 0.85 ? CP_STONE : near > 0.5 ? CP_STONE_DARK : CP_STONE_FAR;
+    int trim = near > 0.85 ? CP_STONE_LIT : near > 0.5 ? CP_STONE : CP_STONE_DARK;
     // Keep.
     cine_fill(ccx - cwx / 2, base - chh, cwx, chh, body);
     for (int b = 0; b < cwx; b += 4) cine_put(ccx - cwx / 2 + b, base - chh - 1, trim);
@@ -1715,9 +1718,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
 
   cine_draw_ground(0, cam_y, light);
   cine_draw_haze(light);
-  cine_draw_creek(cam_y, light, ripple_frame);
   cine_draw_path(0, cam_y);
-  cine_draw_bridge(cam_y, light);
   cine_draw_clutter(cam_y, light, time, seed);
 
   // Roadside props stream by. A prop stays hidden until its whole silhouette
@@ -1729,11 +1730,19 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   // (CINE_POP_Y_T) so their crowns do not crowd the sky. Props are not culled
   // until they have slid entirely behind the bottom bar, so they move off the
   // bottom of the screen rather than vanishing partway down it.
-  // Trees line both verges first, so a cottage in front of a tree hides it and a
-  // canopy never reads on a roof. Three silhouettes alternate (broadleaf, fir,
-  // elm) so the roadside does not repeat. The depth spacing (46) is greater than
-  // the tallest tree, so trees never touch each other, and the lanes sit in the
-  // outer margins clear of the cottage bands.
+  // Trees and buildings are gathered into one list and drawn back to front by
+  // their ground row, so whichever stands nearer the viewer correctly hides the
+  // one behind it: a house never paints over a tree in front of it, and a tree
+  // never floats over a house behind it. The list is drawn in two passes around
+  // the hero (far items first, near items after him) for the same reason.
+  struct Prop {
+    int feet, x, y, w, h;
+    int kind, style, is_tree, is_orchard;
+    double d;
+    int is_creek;
+  } props_list[64];
+  int nprops = 0;
+
   cine_clip_y0 = CINE_POP_Y_T;
   for (int side = -1; side <= 1; side += 2) {
     double tree_d = side < 0 ? -34.0 : -12.0;  // stagger the two verges
@@ -1750,17 +1759,9 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       int lane = (k % 2) ? 26 : 6;
       int tx = side < 0 ? lane : CINE_W - 1 - lane - size;
       if (cine_in_river(tree_d, tx, tx + size)) continue;  // never stand in the water
-      cine_tree(tx + size / 2, feet, size, kind);
-      // A single apple ripens in the roadside orchard tree, in its crown, seen
-      // through the daylight beats.
-      if (side < 0 && k == 1) {
-        int ax = tx + size / 2 + 1, ay = feet - size - 4;
-        cine_put(ax, ay - 1, CP_WOOD_DARK);          // stem
-        cine_put(ax + 1, ay - 1, CP_GRASS_DARK);      // leaf
-        cine_fill(ax, ay, 2, 3, CP_FLOWER_RED);       // fruit body
-        cine_put(ax + 2, ay + 1, CP_FLOWER_RED);      // widen the shoulder
-        cine_put(ax, ay + 2, CP_SHIRT_DARK);          // shaded underside
-        cine_put(ax + 1, ay, CP_FLOWER_YELLOW);       // glint
+      if (nprops < 64) {
+        props_list[nprops++] = (struct Prop){feet, tx, feet, size, th, kind, 0, 1,
+                                             side < 0 && k == 1, tree_d, 0};
       }
     }
   }
@@ -1788,20 +1789,17 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     }
   }
 
-  // Village life: dirt tracks branching off the cobbles, split-rail fences
-  // along the verges, a well, a cart by the door cottage and haystacks at the
-  // farms, so Tambry reads as somewhere people actually live. Drawn before the
-  // buildings so the houses rise in front of the tracks rather than the tracks
-  // slashing across the walls.
+  // Village life: split-rail fences along the verges, a well, a cart by the door
+  // cottage and haystacks at the farms, so Tambry reads as somewhere people
+  // actually live. Drawn before the buildings so the houses rise in front of them.
   {
     struct {
       double d;
       int side, kind;
     } props[] = {
-        {20, 1, 0},  {44, -1, 1},  {70, -1, 3},   // track, track, well
+        {70, -1, 3},   // well
         {92, 1, 2},  {104, -1, 2}, {150, -1, 4},  // fences, cart
-        {148, 1, 0}, {156, -1, 1}, {178, 1, 3},   // town-centre dirt roads + a well
-        {200, 1, 1}, {204, -1, 0},                // dirt roads meeting at the square
+        {178, 1, 3},                                // well at the square
     };
     for (size_t p = 0; p < sizeof(props) / sizeof(props[0]); p++) {
       int feet = ground_y0 + (int)(scroll - props[p].d);
@@ -1810,20 +1808,6 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       int base = side > 0 ? road_cx + 25 : road_cx - 25;
       if (cine_in_river(props[p].d, base - 16, base + 16)) continue;  // not in the water
       switch (props[p].kind) {
-        case 0:
-        case 1: {  // a dirt track angling away from the road
-          for (int step = 0; step < 5; step++) {
-            int py = feet - step * 3;
-            if (py < CINE_SKY_H) break;
-            int x0 = side > 0 ? base + step * 8 : base - step * 8 - 16;
-            if (x0 < 2 || x0 > CINE_W - 18) break;
-            for (int sx = 0; sx < 16; sx++)
-              for (int sy = 0; sy < 4; sy++) {
-                unsigned int hh = fx_hash((unsigned)(py * 17 + x0 + sx), 55);
-                cine_put(x0 + sx, py + sy, ((hh >> 12) & 3) ? CP_PATH : CP_PATH_DARK);
-              }
-          }
-        } break;
         case 2:
           cine_fence(side > 0 ? base : base - 16, feet, 16);
           break;
@@ -1872,12 +1856,61 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     if (hy >= CINE_H) continue;     // fully off the bottom
     int hx = blds[b].side > 0 ? road_cx + blds[b].gap : road_cx - blds[b].gap - blds[b].w;
     if (cine_in_river(blds[b].d, hx, hx + blds[b].w)) continue;  // no house in the river
-    if (feet > hero_feet_row) continue;  // nearer than the hero: drawn after him
-    int is_door = blds[b].d == 156;
-    int door_open = is_door && beat >= 2 && time >= 30.0;
-    int window_glow = beat >= 4 || (beat >= 2 && time >= 36.0);
-    cine_cottage(hx, hy, blds[b].w, blds[b].h, door_open, window_glow, 1, blds[b].style);
+    if (nprops < 64) {
+      props_list[nprops++] = (struct Prop){feet, hx, hy, blds[b].w, blds[b].h, 0, blds[b].style,
+                                           0, 0, blds[b].d, 0};
+    }
   }
+
+  // The creek (depth 110) enters the same sort as a full-width band, so trees
+  // and cottages nearer than its bank are drawn over it and those behind it are
+  // covered by it - the water never slashes across a trunk in front of it.
+  {
+    int creek_feet = ground_y0 + (int)(scroll - 110.0);
+    if (creek_feet >= CINE_SKY_H && creek_feet < CINE_H && nprops < 64) {
+      props_list[nprops++] = (struct Prop){creek_feet, 0, 0, CINE_W, 0, 0, 0, 0, 0, 110.0, 1};
+    }
+  }
+
+  // Sort the gathered props back to front (smallest ground row first) so nearer
+  // props are painted over the ones behind them.
+  for (int i = 1; i < nprops; i++) {
+    struct Prop key = props_list[i];
+    int j = i - 1;
+    while (j >= 0 && props_list[j].feet > key.feet) {
+      props_list[j + 1] = props_list[j];
+      j--;
+    }
+    props_list[j + 1] = key;
+  }
+
+  // Draw the far half (feet at or above the hero's row) before the hero.
+  for (int i = 0; i < nprops; i++) {
+    struct Prop *pr = &props_list[i];
+    if (pr->feet > hero_feet_row) break;  // the rest is nearer, drawn after him
+    cine_clip_y0 = pr->is_tree ? CINE_POP_Y_T : CINE_POP_Y;
+    if (pr->is_creek) {
+      cine_draw_creek(cam_y, light, ripple_frame);
+      cine_draw_bridge(cam_y, light);
+    } else if (pr->is_tree) {
+      cine_tree(pr->x + pr->w / 2, pr->feet, pr->w, pr->kind);
+      if (pr->is_orchard) {
+        int ax = pr->x + pr->w / 2 + 1, ay = pr->feet - pr->w - 4;
+        cine_put(ax, ay - 1, CP_WOOD_DARK);       // stem
+        cine_put(ax + 1, ay - 1, CP_GRASS_DARK);  // leaf
+        cine_fill(ax, ay, 2, 3, CP_FLOWER_RED);   // fruit body
+        cine_put(ax + 2, ay + 1, CP_FLOWER_RED);  // widen the shoulder
+        cine_put(ax, ay + 2, CP_SHIRT_DARK);      // shaded underside
+        cine_put(ax + 1, ay, CP_FLOWER_YELLOW);   // glint
+      }
+    } else {
+      int is_door = pr->d == 156.0;
+      int door_open = is_door && beat >= 2 && time >= 30.0;
+      int window_glow = beat >= 4 || (beat >= 2 && time >= 36.0);
+      cine_cottage(pr->x, pr->y, pr->w, pr->h, door_open, window_glow, 1, pr->style);
+    }
+  }
+  cine_clip_y0 = CINE_POP_Y;
 
   // The north bridge: far past the village (depth 470, beyond every house) the
   // road crosses a dark moat on a stone bridge the goblins have seized. A
@@ -1983,22 +2016,33 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     for (int dx = -3; dx <= 6; dx++) cine_put(vill_x + dx, hero_feet - 2, CP_GRASS_SHADOW);
   }
 
-  // Buildings nearer than the hero (their feet are below his row) are drawn
-  // after him, so a house he passes behind occludes him rather than the other
+  // Props nearer than the hero (their ground row is below his) are drawn after
+  // him, so a house or tree he passes behind occludes him rather than the other
   // way round - he never appears to walk on top of a building.
-  cine_clip_y0 = CINE_POP_Y;
-  for (int b = 0; b < nb; b++) {
-    int feet = ground_y0 + (int)(scroll - blds[b].d);
-    if (feet <= hero_feet_row) continue;  // far ones already drawn behind him
-    int hy = feet - blds[b].h;
-    if (hy < CINE_POP_Y) continue;
-    if (hy >= CINE_H) continue;
-    int hx = blds[b].side > 0 ? road_cx + blds[b].gap : road_cx - blds[b].gap - blds[b].w;
-    if (cine_in_river(blds[b].d, hx, hx + blds[b].w)) continue;
-    int is_door = blds[b].d == 156;
-    int door_open = is_door && beat >= 2 && time >= 30.0;
-    int window_glow = beat >= 4 || (beat >= 2 && time >= 36.0);
-    cine_cottage(hx, hy, blds[b].w, blds[b].h, door_open, window_glow, 1, blds[b].style);
+  for (int i = 0; i < nprops; i++) {
+    struct Prop *pr = &props_list[i];
+    if (pr->feet <= hero_feet_row) continue;  // the far half was drawn behind him
+    cine_clip_y0 = pr->is_tree ? CINE_POP_Y_T : CINE_POP_Y;
+    if (pr->is_creek) {
+      cine_draw_creek(cam_y, light, ripple_frame);
+      cine_draw_bridge(cam_y, light);
+    } else if (pr->is_tree) {
+      cine_tree(pr->x + pr->w / 2, pr->feet, pr->w, pr->kind);
+      if (pr->is_orchard) {
+        int ax = pr->x + pr->w / 2 + 1, ay = pr->feet - pr->w - 4;
+        cine_put(ax, ay - 1, CP_WOOD_DARK);       // stem
+        cine_put(ax + 1, ay - 1, CP_GRASS_DARK);  // leaf
+        cine_fill(ax, ay, 2, 3, CP_FLOWER_RED);   // fruit body
+        cine_put(ax + 2, ay + 1, CP_FLOWER_RED);  // widen the shoulder
+        cine_put(ax, ay + 2, CP_SHIRT_DARK);      // shaded underside
+        cine_put(ax + 1, ay, CP_FLOWER_YELLOW);   // glint
+      }
+    } else {
+      int is_door = pr->d == 156.0;
+      int door_open = is_door && beat >= 2 && time >= 30.0;
+      int window_glow = beat >= 4 || (beat >= 2 && time >= 36.0);
+      cine_cottage(pr->x, pr->y, pr->w, pr->h, door_open, window_glow, 1, pr->style);
+    }
   }
   cine_clip_y0 = 0;
 

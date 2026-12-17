@@ -675,7 +675,7 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
     double bank = cos(time * 0.6) * 0.16;  // tip into the turns like a carpet
     int segs = 18;
     double L = scale * 0.34, th = scale * 0.05;
-    double ca = cos(bank), sa = sin(bank);
+    double sa = sin(bank);  // for the mushroom's lean with the bundle
     Uint8 solid = (Uint8)(255 * fade);
     int sw = scale / 260;
     if (sw < 2) sw = 2;
@@ -686,6 +686,8 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
     for (int n = 0; n < NOODLES; n++) {
       double off = (n - (NOODLES - 1) / 2.0) * th * 1.9;  // stacked across the ribbon
       double phase = n * 0.7;                             // strands ripple out of step
+      double tilt = (n - 1) * 0.13;                       // the outer strands sit askew
+      double ca2 = cos(bank + tilt), sa2 = sin(bank + tilt);
       int top_x[18], top_y[18], mid_x[18], mid_y[18], bot_x[18], bot_y[18];
       for (int i = 0; i < segs; i++) {
         double u = (double)i / (segs - 1);
@@ -695,8 +697,8 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
         double ys[3] = {rip + off - th * 0.5, rip + off, rip + off + th * 0.5};
         int *xs[3] = {top_x, mid_x, bot_x}, *yy[3] = {top_y, mid_y, bot_y};
         for (int band = 0; band < 3; band++) {
-          xs[band][i] = (int)(px + lx * ca - ys[band] * sa);
-          yy[band][i] = (int)(py + lx * sa + ys[band] * ca);
+          xs[band][i] = (int)(px + lx * ca2 - ys[band] * sa2);
+          yy[band][i] = (int)(py + lx * sa2 + ys[band] * ca2);
         }
         if (n == NOODLES / 2 && i == mi) {
           mx = (top_x[mi] + mid_x[mi]) / 2.0;
