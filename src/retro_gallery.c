@@ -603,688 +603,712 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
 
 /*
  * Kind 2: The Hero Arrives at Tambry at Dusk — a scripted cinematic in the
- * going-forward art style: warm storybook palette, dithered shading, no
- * gradients, no anti-aliasing, no 3D. One continuous scrolling shot of about
- * 15 s, split into four beats:
+ * going-forward art style, built the way an Amiga game actually drew its
+ * screen: a CPU-side 320x200 framebuffer of indexed palette colours, uploaded
+ * each frame and stretched to the window with nearest-neighbour scaling. Warm
+ * earth tones, 2x2 dithered shading, no gradients, no anti-aliasing, no 3D.
+ *
+ * One continuous scrolling shot of about 15 s, four beats:
  *
  *   0-4 s   the camera scrolls southeast over a grass field; the knight walks
- *           a dirt path; the sky shifts pale blue to deep amber; a pond
+ *           a dirt path; the sky band swaps pale blue for amber; a pond
  *           ripples on the left.
- *   4-8 s   the path curves to three thatched cottages; the hero stops; the
- *           text bar reads "The hero approaches the town of Tambry." and the
- *           cursor hovers over the Look icon.
+ *   4-8 s   three thatched cottages appear ahead; the text bar reads "The hero
+ *           approaches the town of Tambry."
  *   8-12 s  the hero reaches the nearest door; it opens; a villager steps out;
- *           dialogue types out character by character: "The road to the castle
- *           is closed. The goblins have taken the bridge."
- *  12-15 s  the hero turns north; the camera follows; the sky is deep indigo;
- *           windows flicker warm yellow; the bar reads "The hero sets out to
- *           find another way."
+ *           the bar reads "The road to the castle is closed. The goblins have
+ *           taken the bridge."
+ *  12-15 s  the hero turns north; the sky is deep indigo; windows flicker
+ *           warm yellow; the bar reads "The hero sets out to find another
+ *           way."
  *
- * The play area is the chunky low-res half; the text bar below is drawn at a
- * finer scale, the Amiga dual-resolution split. Text never enters the play
- * area. Lighting is a global palette shift, not per-pixel.
+ * Text lives only in the bottom 20-px bar, drawn from a hardcoded 5x7 bitmap
+ * font. Lighting is a palette swap, not per-pixel interpolation.
  */
 
-// The storybook palette: warm hues picked from the Amiga's 4096-colour space,
-// addressed by role so the global dusk shift can retint everything at once.
+// The 320x200 logical screen.
+enum { CINE_W = 320, CINE_H = 200 };
+// The bottom text bar and the top sky band, in logical pixels.
+enum { CINE_BAR_H = 20, CINE_SKY_H = 20 };
+// The play area between them.
+enum { CINE_PLAY_H = CINE_H - CINE_BAR_H };
+
+// The 64-colour palette: warm earth tones — ochre, muted green, amber, indigo,
+// straw, stone grey. Every pixel on screen indexes into this table.
+static Uint32 cine_palette[64];
 enum {
-  BOOK_SKY_TOP,     // zenith
-  BOOK_SKY_LOW,     // horizon haze
-  BOOK_GRASS_LIT,   // sunlit grass
-  BOOK_GRASS_DARK,  // shaded grass
-  BOOK_PATH,        // dirt path
-  BOOK_PATH_DARK,   // path edge
-  BOOK_WATER,       // pond and coast
-  BOOK_WATER_LIT,   // ripple highlight
-  BOOK_THATCH,      // straw roof
-  BOOK_THATCH_DARK, // straw shadow
-  BOOK_WALL,        // cottage wall
-  BOOK_WALL_DARK,   // wall shadow
-  BOOK_WOOD,        // door, trunks, beams
-  BOOK_OUTLINE,     // the thick dark sprite outline
-  BOOK_WINDOW,      // warm window glow
-  BOOK_COUNT
+  CP_BLACK, CP_WHITE, CP_OUTLINE, CP_OUTLINE_SOFT,
+  CP_SKY_DAY, CP_SKY_DAY_LOW, CP_SKY_AMBER, CP_SKY_AMBER_LOW,
+  CP_SKY_INDIGO, CP_SKY_INDIGO_LOW,
+  CP_GRASS_LIT, CP_GRASS_MID, CP_GRASS_DARK, CP_GRASS_SHADOW,
+  CP_PATH, CP_PATH_DARK, CP_PATH_EDGE,
+  CP_WATER, CP_WATER_LIT, CP_WATER_DARK,
+  CP_THATCH, CP_THATCH_LIT, CP_THATCH_DARK,
+  CP_WALL, CP_WALL_LIT, CP_WALL_DARK,
+  CP_WOOD, CP_WOOD_DARK, CP_DOOR,
+  CP_WINDOW_DAY, CP_WINDOW_GLOW, CP_WINDOW_GLOW_DIM,
+  CP_MAIL, CP_MAIL_LIT, CP_TABARD, CP_PLUME,
+  CP_SKIN, CP_SKIN_DARK, CP_HAIR,
+  CP_STONE, CP_STONE_DARK,
+  CP_TEXT, CP_TEXT_DIM, CP_BAR_BG, CP_BAR_EDGE, CP_BAR_EDGE_DARK,
+  CP_COUNT
 };
 
-// Each role holds a day colour and a dusk colour; `shift` (0..1) blends them,
-// which is the whole "global palette swap" lighting model.
-static void book_colour(int role, double shift, Uint8 *r, Uint8 *g, Uint8 *b) {
-  static const Uint8 day[BOOK_COUNT][3] = {
-      {122, 168, 218},  // sky top: pale blue
-      {196, 208, 196},  // horizon haze
-      {148, 178, 96},   // sunlit grass
-      {104, 138, 70},   // shaded grass
-      {186, 156, 108},  // dirt path
-      {148, 120, 82},   // path edge
-      {88, 140, 168},   // water
-      {168, 208, 222},  // ripple highlight
-      {208, 172, 96},   // thatch
-      {164, 128, 66},   // thatch shadow
-      {222, 196, 148},  // wall
-      {178, 148, 104},  // wall shadow
-      {122, 84, 52},    // wood
-      {52, 38, 30},     // outline
-      {255, 214, 120},  // window
+static void cine_build_palette(void) {
+  static const Uint8 rgb[CP_COUNT][3] = {
+      {16, 12, 10},    {238, 230, 210}, {42, 30, 24},    {66, 50, 40},
+      {126, 168, 208}, {168, 190, 186}, {216, 138, 62},  {238, 172, 88},
+      {52, 44, 88},    {84, 66, 104},
+      {124, 156, 78},  {104, 134, 66},  {82, 108, 54},   {58, 80, 42},
+      {188, 158, 110}, {152, 124, 86},  {118, 94, 66},
+      {86, 128, 152},  {172, 206, 216}, {58, 88, 108},
+      {196, 158, 88},  {222, 186, 110}, {148, 112, 60},
+      {214, 186, 140}, {234, 210, 164}, {168, 140, 100},
+      {116, 78, 46},   {88, 58, 34},    {96, 64, 38},
+      {188, 168, 120}, {255, 220, 120}, {196, 164, 92},
+      {150, 152, 158}, {186, 188, 192}, {172, 120, 70},  {142, 62, 52},
+      {226, 186, 148}, {196, 152, 116}, {110, 78, 48},
+      {148, 146, 140}, {112, 110, 106},
+      {238, 230, 210}, {168, 158, 140}, {58, 42, 32},    {140, 112, 76}, {84, 64, 44},
   };
-  static const Uint8 dusk[BOOK_COUNT][3] = {
-      {58, 52, 96},     // sky top: deep indigo
-      {214, 128, 62},   // horizon: deep amber
-      {84, 104, 62},    // grass, murkier
-      {58, 76, 48},     // shaded grass
-      {140, 110, 82},   // path
-      {106, 84, 62},    // path edge
-      {52, 78, 110},    // water
-      {120, 150, 170},  // ripple highlight
-      {158, 120, 66},   // thatch
-      {118, 88, 48},    // thatch shadow
-      {172, 142, 104},  // wall
-      {128, 102, 72},   // wall shadow
-      {92, 62, 40},     // wood
-      {34, 26, 24},     // outline
-      {255, 226, 140},  // window
-  };
-  if (role < 0 || role >= BOOK_COUNT) role = 0;
-  if (shift < 0.0) shift = 0.0;
-  if (shift > 1.0) shift = 1.0;
-  *r = (Uint8)(day[role][0] + (dusk[role][0] - day[role][0]) * shift);
-  *g = (Uint8)(day[role][1] + (dusk[role][1] - day[role][1]) * shift);
-  *b = (Uint8)(day[role][2] + (dusk[role][2] - day[role][2]) * shift);
+  for (int i = 0; i < CP_COUNT; i++) {
+    /* SDL_PIXELFORMAT_RGBA8888 reads the uint32 as (R<<24)|(G<<16)|(B<<8)|A. */
+    cine_palette[i] = ((Uint32)rgb[i][0] << 24) | ((Uint32)rgb[i][1] << 16) |
+                      ((Uint32)rgb[i][2] << 8) | 0xffu;
+  }
 }
 
-// Ordered dithering between two palette entries: a 4x4 Bayer pattern decides
-// per block which of the two colours a pixel gets. No gradients, no blending —
-// the Amiga way to shade with a fixed palette.
-static void book_dither(RenderTarget *surface, int x, int y, int w, int h, int role_a, int role_b,
-                        double amount, double shift, double fade) {
-  static const Uint8 bayer[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
-  if (w <= 0 || h <= 0) return;
-  int block = 2;
-  Uint8 ra, ga, ba, rb, gb, bb;
-  book_colour(role_a, shift, &ra, &ga, &ba);
-  book_colour(role_b, shift, &rb, &gb, &bb);
-  for (int by = 0; by < h; by += block) {
-    for (int bx = 0; bx < w; bx += block) {
-      int px = x + bx, py = y + by;
-      if (px >= surface->w || py >= surface->h) continue;
-      int pw = bx + block <= w ? block : w - bx;
-      int ph = by + block <= h ? block : h - by;
-      Uint8 use_a = bayer[(py / block) & 3][(px / block) & 3] < (Uint8)(amount * 16.0);
-      Uint8 r = use_a ? ra : rb, g = use_a ? ga : gb, b = use_a ? ba : bb;
-      boxRGBA(surface, px, py, px + pw - 1, py + ph - 1, r, g, b, (Uint8)(255.0 * fade));
+// The framebuffer: one uint32_t RGBA8888 pixel per logical screen pixel.
+static Uint32 cine_framebuffer[CINE_W * CINE_H];
+
+static inline void cine_put(int x, int y, int index) {
+  if (x < 0 || x >= CINE_W || y < 0 || y >= CINE_H) return;
+  cine_framebuffer[y * CINE_W + x] = cine_palette[index];
+}
+
+static inline void cine_fill(int x, int y, int w, int h, int index) {
+  for (int dy = 0; dy < h; dy++) {
+    for (int dx = 0; dx < w; dx++) cine_put(x + dx, y + dy, index);
+  }
+}
+
+// 2x2 dithering between two palette indices: a checkerboard of the two
+// colours, the Amiga way to shade without gradients. `amount` 0..1 picks how
+// much of colour b mixes in.
+static void cine_dither(int x, int y, int w, int h, int a, int b, double amount) {
+  int threshold = (int)(amount * 4.0 + 0.5);
+  for (int dy = 0; dy < h; dy++) {
+    for (int dx = 0; dx < w; dx++) {
+      int phase = ((x + dx) & 1) + ((y + dy) & 1) * 2;  // 0..3
+      cine_put(x + dx, y + dy, phase < threshold ? b : a);
     }
   }
 }
 
-// A thick dark outline around a rect, the hand-drawn sprite look.
-static void book_outline_rect(RenderTarget *surface, int x0, int y0, int x1, int y1, double shift,
-                              double fade) {
-  Uint8 r, g, b;
-  book_colour(BOOK_OUTLINE, shift, &r, &g, &b);
-  rectangleRGBA(surface, x0, y0, x1, y1, r, g, b, (Uint8)(255.0 * fade));
+// The 5x7 bitmap font, ASCII 32-127. Each glyph is 7 bytes, one per row, the
+// low 5 bits being the pixel columns.
+static const Uint8 cine_font[96][7] = {
+    {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},  // space
+    {0x04, 0x04, 0x04, 0x04, 0x00, 0x04, 0x00},  // !
+    {0x0A, 0x0A, 0x0A, 0x00, 0x00, 0x00, 0x00},  // "
+    {0x0A, 0x0A, 0x1F, 0x0A, 0x1F, 0x0A, 0x0A},  // #
+    {0x04, 0x0F, 0x14, 0x0E, 0x05, 0x1E, 0x04},  // $
+    {0x19, 0x19, 0x02, 0x04, 0x08, 0x13, 0x13},  // %
+    {0x06, 0x09, 0x09, 0x06, 0x15, 0x12, 0x0D},  // &
+    {0x04, 0x04, 0x08, 0x00, 0x00, 0x00, 0x00},  // '
+    {0x02, 0x04, 0x08, 0x08, 0x08, 0x04, 0x02},  // (
+    {0x08, 0x04, 0x02, 0x02, 0x02, 0x04, 0x08},  // )
+    {0x00, 0x04, 0x15, 0x0E, 0x15, 0x04, 0x00},  // *
+    {0x00, 0x04, 0x04, 0x1F, 0x04, 0x04, 0x00},  // +
+    {0x00, 0x00, 0x00, 0x00, 0x04, 0x04, 0x08},  // ,
+    {0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00},  // -
+    {0x00, 0x00, 0x00, 0x00, 0x00, 0x0C, 0x0C},  // .
+    {0x01, 0x02, 0x04, 0x04, 0x08, 0x10, 0x10},  // /
+    {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E},  // 0
+    {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E},  // 1
+    {0x0E, 0x11, 0x01, 0x06, 0x08, 0x10, 0x1F},  // 2
+    {0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E},  // 3
+    {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02},  // 4
+    {0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E},  // 5
+    {0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E},  // 6
+    {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08},  // 7
+    {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E},  // 8
+    {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C},  // 9
+    {0x00, 0x0C, 0x0C, 0x00, 0x0C, 0x0C, 0x00},  // :
+    {0x00, 0x0C, 0x0C, 0x00, 0x0C, 0x04, 0x08},  // ;
+    {0x02, 0x04, 0x08, 0x10, 0x08, 0x04, 0x02},  // <
+    {0x00, 0x00, 0x1F, 0x00, 0x1F, 0x00, 0x00},  // =
+    {0x08, 0x04, 0x02, 0x01, 0x02, 0x04, 0x08},  // >
+    {0x0E, 0x11, 0x01, 0x02, 0x04, 0x00, 0x04},  // ?
+    {0x0E, 0x11, 0x17, 0x15, 0x17, 0x10, 0x0F},  // @
+    {0x04, 0x0A, 0x11, 0x11, 0x1F, 0x11, 0x11},  // A
+    {0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E},  // B
+    {0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E},  // C
+    {0x1C, 0x12, 0x11, 0x11, 0x11, 0x12, 0x1C},  // D
+    {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F},  // E
+    {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10},  // F
+    {0x0E, 0x11, 0x10, 0x17, 0x11, 0x13, 0x0F},  // G
+    {0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11},  // H
+    {0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E},  // I
+    {0x07, 0x02, 0x02, 0x02, 0x02, 0x12, 0x0C},  // J
+    {0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11},  // K
+    {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F},  // L
+    {0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11},  // M
+    {0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11},  // N
+    {0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E},  // O
+    {0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10},  // P
+    {0x0E, 0x11, 0x11, 0x11, 0x15, 0x12, 0x0D},  // Q
+    {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11},  // R
+    {0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E},  // S
+    {0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04},  // T
+    {0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E},  // U
+    {0x11, 0x11, 0x11, 0x0A, 0x0A, 0x04, 0x04},  // V
+    {0x11, 0x11, 0x11, 0x15, 0x15, 0x1B, 0x11},  // W
+    {0x11, 0x0A, 0x04, 0x04, 0x04, 0x0A, 0x11},  // X
+    {0x11, 0x0A, 0x04, 0x04, 0x04, 0x04, 0x04},  // Y
+    {0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F},  // Z
+    {0x0E, 0x08, 0x08, 0x08, 0x08, 0x08, 0x0E},  // [
+    {0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11},  // backslash
+    {0x0E, 0x02, 0x02, 0x02, 0x02, 0x02, 0x0E},  // ]
+    {0x04, 0x0A, 0x00, 0x00, 0x00, 0x00, 0x00},  // ^
+    {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1F},  // _
+    {0x0C, 0x04, 0x08, 0x00, 0x00, 0x00, 0x00},  // `
+    {0x00, 0x00, 0x0E, 0x01, 0x0F, 0x11, 0x0F},  // a
+    {0x10, 0x10, 0x1E, 0x11, 0x11, 0x11, 0x1E},  // b
+    {0x00, 0x00, 0x0F, 0x10, 0x10, 0x10, 0x0F},  // c
+    {0x01, 0x01, 0x07, 0x09, 0x09, 0x09, 0x07},  // d
+    {0x00, 0x00, 0x0E, 0x11, 0x1F, 0x10, 0x0E},  // e
+    {0x02, 0x04, 0x1E, 0x04, 0x04, 0x04, 0x0E},  // f
+    {0x00, 0x00, 0x0F, 0x09, 0x09, 0x0F, 0x01,},  // g
+    {0x10, 0x10, 0x1E, 0x11, 0x11, 0x11, 0x11},  // h
+    {0x04, 0x00, 0x0C, 0x04, 0x04, 0x04, 0x0E},  // i
+    {0x02, 0x00, 0x06, 0x02, 0x02, 0x12, 0x0C},  // j
+    {0x10, 0x10, 0x12, 0x14, 0x18, 0x14, 0x12},  // k
+    {0x0C, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E},  // l
+    {0x00, 0x00, 0x1B, 0x15, 0x15, 0x15, 0x15},  // m
+    {0x00, 0x00, 0x1E, 0x11, 0x11, 0x11, 0x11},  // n
+    {0x00, 0x00, 0x0E, 0x11, 0x11, 0x11, 0x0E},  // o
+    {0x00, 0x00, 0x1E, 0x11, 0x11, 0x1E, 0x10},  // p
+    {0x00, 0x00, 0x07, 0x09, 0x09, 0x07, 0x01},  // q
+    {0x00, 0x00, 0x16, 0x19, 0x10, 0x10, 0x10},  // r
+    {0x00, 0x00, 0x0F, 0x10, 0x0E, 0x01, 0x1E},  // s
+    {0x08, 0x08, 0x1F, 0x08, 0x08, 0x08, 0x06},  // t
+    {0x00, 0x00, 0x11, 0x11, 0x11, 0x13, 0x0D},  // u
+    {0x00, 0x00, 0x11, 0x11, 0x11, 0x0A, 0x04},  // v
+    {0x00, 0x00, 0x11, 0x15, 0x15, 0x1B, 0x11},  // w
+    {0x00, 0x00, 0x11, 0x0A, 0x04, 0x0A, 0x11},  // x
+    {0x00, 0x00, 0x11, 0x11, 0x0F, 0x01, 0x0E},  // y
+    {0x00, 0x00, 0x1F, 0x02, 0x04, 0x08, 0x1F},  // z
+    {0x06, 0x04, 0x04, 0x08, 0x04, 0x04, 0x06},  // {
+    {0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04},  // |
+    {0x0C, 0x04, 0x04, 0x02, 0x04, 0x04, 0x0C},  // }
+    {0x00, 0x00, 0x08, 0x15, 0x02, 0x00, 0x00},  // ~
+};
+
+// Draw one glyph of the bitmap font at logical pixel (x, y).
+static void cine_glyph(int x, int y, char ch, int colour) {
+  if (ch < 32 || ch > 126) ch = '?';
+  const Uint8 *rows = cine_font[ch - 32];
+  for (int row = 0; row < 7; row++) {
+    for (int col = 0; col < 5; col++) {
+      if (rows[row] & (0x10 >> col)) cine_put(x + col, y + row, colour);
+    }
+  }
 }
 
-// The knight: a 16x32-style sprite with a thick outline, a small shield and a
-// 2-frame walk cycle. `frame` picks the leg pose.
-static void book_knight(RenderTarget *surface, double cx, double ground_y, double size, int dir,
-                        double step, double shift, double fade) {
-  Uint8 a = (Uint8)(255.0 * fade);
-  Uint8 or_, og, ob;
-  book_colour(BOOK_OUTLINE, shift, &or_, &og, &ob);
-  int frame = (int)(step * 2.0) & 1;
-  double bob = frame ? size * 0.04 : 0.0;
-  double leg = frame ? size * 0.16 : -size * 0.10;
-  int body_w = (int)(size * 0.30), body_h = (int)(size * 0.42);
-  int x0 = (int)(cx - body_w / 2), x1 = (int)(cx + body_w / 2);
-  int y0 = (int)(ground_y - size * 0.95 - bob), y1 = (int)(ground_y - size * 0.42 - bob);
-  // Legs.
-  thickLineRGBA(surface, (int)(cx - size * 0.08), y1, (int)(cx - size * 0.08 + leg),
-                (int)ground_y, 3, or_, og, ob, a);
-  thickLineRGBA(surface, (int)(cx + size * 0.08), y1, (int)(cx + size * 0.08 - leg),
-                (int)ground_y, 3, or_, og, ob, a);
-  // Body: steel mail with a warm tunic tabard.
-  Uint8 mr, mg, mb;
-  book_colour(BOOK_WALL, shift, &mr, &mg, &mb);
-  boxRGBA(surface, x0, y0, x1, y1, mr, mg, mb, a);
-  book_outline_rect(surface, x0, y0, x1, y1, shift, fade);
-  Uint8 tr, tg, tb;
-  book_colour(BOOK_THATCH, shift, &tr, &tg, &tb);
-  boxRGBA(surface, (int)(cx - body_w * 0.18), y0, (int)(cx + body_w * 0.18), y1, tr, tg, tb, a);
-  // Head with helmet.
-  int hr = (int)(size * 0.16) + 1;
-  filledCircleRGBA(surface, (int)cx, (int)(y0 - hr), hr, mr, mg, mb, a);
-  circleRGBA(surface, (int)cx, (int)(y0 - hr), hr, or_, og, ob, a);
-  // Plume.
-  thickLineRGBA(surface, (int)cx, (int)(y0 - hr * 2), (int)(cx - dir * size * 0.06),
-                (int)(y0 - hr * 2.6), 2, tr, tg, tb, a);
-  // Shield on the leading side: small, round, outlined.
-  int sx = (int)(cx + dir * size * 0.30), sy = (int)(y0 + body_h * 0.45);
-  filledCircleRGBA(surface, sx, sy, (int)(size * 0.16) + 1, tr, tg, tb, a);
-  circleRGBA(surface, sx, sy, (int)(size * 0.16) + 1, or_, og, ob, a);
-  filledCircleRGBA(surface, sx, sy, (int)(size * 0.06) + 1, mr, mg, mb, a);
-  // Sword on the trailing side.
-  thickLineRGBA(surface, (int)(cx - dir * size * 0.28), (int)(y0 + body_h * 0.2),
-                (int)(cx - dir * size * 0.34), (int)(y0 - body_h * 0.5), 2, mr, mg, mb, a);
+// The knight: a 16x32 sprite drawn pixel-by-pixel from a small index map.
+// `frame` picks the walk pose, `dir` mirrors it, `palette` remaps the colours
+// for the dusk light.
+static void cine_knight(int x, int y, int dir, int frame, const int *palette) {
+  // Sprite map: 16 wide, 32 tall. 0 = transparent, otherwise a palette slot.
+  // M = mail, T = tabard, S = skin, H = helmet/plume, O = outline, W = weapon.
+  enum { _ = 0, O = 1, M = 2, L = 3, T = 4, S = 5, H = 6, W = 7 };
+  static const Uint8 map[2][32][16] = {
+      {  // frame 0: legs together
+          {0, 0, 0, 0, 0, 0, 0, H, H, H, 0, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, 0, H, H, H, H, H, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, 0, H, O, O, O, H, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, 0, H, O, S, O, H, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, O, O, O, O, O, 0, 0, 0, 0},
+          {0, 0, 0, 0, O, M, M, M, M, M, M, M, O, 0, 0, 0},
+          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
+          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
+          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
+          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
+          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
+          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
+          {0, 0, 0, 0, O, M, M, M, M, M, M, M, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, O, O, O, O, O, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, O, O, O, O, 0, O, O, O, O, 0, 0, 0},
+          {0, 0, 0, 0, O, O, O, O, 0, O, O, O, O, 0, 0, 0},
+          {0, 0, 0, 0, O, O, O, O, 0, O, O, O, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+      },
+      {  // frame 1: mid-stride
+          {0, 0, 0, 0, 0, 0, 0, H, H, H, 0, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, 0, H, H, H, H, H, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, 0, H, O, O, O, H, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, 0, H, O, S, O, H, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, O, O, O, O, O, 0, 0, 0, 0},
+          {0, 0, 0, 0, O, M, M, M, M, M, M, M, O, 0, 0, 0},
+          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
+          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
+          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
+          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
+          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
+          {0, 0, 0, 0, O, M, T, T, T, T, M, M, O, 0, 0, 0},
+          {0, 0, 0, 0, O, M, M, M, M, M, M, M, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, O, O, O, O, O, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, 0, O, O, 0, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, 0, 0, O, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, 0, 0, O, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, 0, 0, O, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, 0, 0, 0, O, O, 0, 0},
+          {0, 0, 0, 0, 0, O, O, 0, 0, 0, 0, 0, O, O, 0, 0},
+          {0, 0, 0, 0, O, O, O, O, 0, 0, 0, 0, O, O, O, 0},
+          {0, 0, 0, 0, O, O, O, O, 0, 0, 0, 0, O, O, O, 0},
+          {0, 0, 0, 0, O, O, O, O, 0, 0, 0, 0, O, O, O, 0},
+          {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+      },
+  };
+  for (int row = 0; row < 32; row++) {
+    for (int col = 0; col < 16; col++) {
+      int slot = map[frame][row][dir > 0 ? col : 15 - col];
+      if (!slot) continue;
+      static const int slots[] = {0, CP_OUTLINE, CP_MAIL, CP_MAIL_LIT, CP_TABARD,
+                                  CP_SKIN, CP_PLUME, CP_MAIL};
+      cine_put(x + col, y + row, palette ? palette[slots[slot]] : slots[slot]);
+    }
+  }
 }
 
-// A villager: smaller than the knight, tunic, no armour, 2-frame idle sway.
-static void book_villager(RenderTarget *surface, double cx, double ground_y, double size, int dir,
-                          double t, double shift, double fade) {
-  Uint8 a = (Uint8)(255.0 * fade);
-  Uint8 or_, og, ob;
-  book_colour(BOOK_OUTLINE, shift, &or_, &og, &ob);
-  double sway = sin(t * 3.0) * size * 0.03;
-  int body_w = (int)(size * 0.24), body_h = (int)(size * 0.34);
-  int x0 = (int)(cx - body_w / 2 + sway), x1 = (int)(cx + body_w / 2 + sway);
-  int y0 = (int)(ground_y - size * 0.78), y1 = (int)(ground_y - size * 0.40);
-  Uint8 tr, tg, tb;
-  book_colour(BOOK_PATH, shift, &tr, &tg, &tb);
-  boxRGBA(surface, x0, y0, x1, y1, tr, tg, tb, a);
-  book_outline_rect(surface, x0, y0, x1, y1, shift, fade);
-  // Legs.
-  thickLineRGBA(surface, (int)(cx - size * 0.05), y1, (int)(cx - size * 0.05), (int)ground_y, 2,
-                or_, og, ob, a);
-  thickLineRGBA(surface, (int)(cx + size * 0.05), y1, (int)(cx + size * 0.05), (int)ground_y, 2,
-                or_, og, ob, a);
-  // Head.
-  int hr = (int)(size * 0.12) + 1;
-  Uint8 sr, sg, sb;
-  book_colour(BOOK_THATCH, shift, &sr, &sg, &sb);
-  filledCircleRGBA(surface, (int)(cx + sway), (int)(y0 - hr), hr, sr, sg, sb, a);
-  circleRGBA(surface, (int)(cx + sway), (int)(y0 - hr), hr, or_, og, ob, a);
-  // One arm raised in greeting, on the leading side.
-  thickLineRGBA(surface, (int)(x1 + sway), (int)(y0 + body_h * 0.3),
-                (int)(x1 + dir * size * 0.14), (int)(y0 - body_h * 0.2), 2, or_, og, ob, a);
+// The villager: a 12x24 sprite, tunic and hair, one arm raised in greeting.
+static void cine_villager(int x, int y, int dir, double t) {
+  enum { _ = 0, O = 1, U = 2, S = 3, H = 4 };
+  static const Uint8 map[24][12] = {
+      {0, 0, 0, 0, 0, H, H, H, 0, 0, 0, 0},
+      {0, 0, 0, 0, H, H, H, H, H, 0, 0, 0},
+      {0, 0, 0, 0, H, O, O, O, H, 0, 0, 0},
+      {0, 0, 0, 0, H, O, S, O, H, 0, 0, 0},
+      {0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0},
+      {0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0},
+      {0, 0, 0, O, O, O, O, O, O, O, 0, 0},
+      {0, 0, O, U, U, U, U, U, U, O, 0, 0},
+      {0, 0, O, U, U, U, U, U, U, O, 0, 0},
+      {0, 0, O, U, U, U, U, U, U, O, 0, 0},
+      {0, 0, O, U, U, U, U, U, U, O, 0, 0},
+      {0, 0, O, U, U, U, U, U, U, O, 0, 0},
+      {0, 0, 0, O, U, U, U, U, O, 0, 0, 0},
+      {0, 0, 0, O, O, O, O, O, O, 0, 0, 0},
+      {0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0},
+      {0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0},
+      {0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0},
+      {0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0},
+      {0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0},
+      {0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0},
+      {0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0},
+      {0, 0, 0, O, O, 0, 0, O, O, 0, 0, 0},
+      {0, 0, O, O, O, O, 0, O, O, O, O, 0},
+      {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+  };
+  static const int slots[] = {0, CP_OUTLINE, CP_PATH, CP_SKIN, CP_HAIR};
+  int wave = (int)(t * 2.0) & 1;  // the greeting arm bobs
+  for (int row = 0; row < 24; row++) {
+    for (int col = 0; col < 12; col++) {
+      int c = dir > 0 ? col : 11 - col;
+      int slot = map[row][c];
+      if (!slot) continue;
+      if (wave && row >= 6 && row <= 9 && c >= 9) continue;  // arm up: skip low pose
+      cine_put(x + col, y + row, slots[slot]);
+    }
+  }
 }
 
-// A thatched cottage in the storybook style: outlined walls, a straw roof with
-// dithered shading, a door that can stand open, and windows that can glow.
-static void book_cottage(RenderTarget *surface, double cx, double ground_y, double size,
-                         double shift, double fade, Uint32 hash, int door_open, int window_glow) {
-  Uint8 a = (Uint8)(255.0 * fade);
-  double wall_h = size * 0.52, roof_h = size * 0.40, half_w = size * 0.60;
-  int wl = (int)(cx - half_w), wr = (int)(cx + half_w);
-  int wt = (int)(ground_y - wall_h), wb = (int)ground_y;
-  // Walls with dithered shading: lit face, dithered toward the shadow colour.
-  book_dither(surface, wl, wt, wr - wl, wb - wt, BOOK_WALL, BOOK_WALL_DARK, 0.35, shift, fade);
-  book_outline_rect(surface, wl, wt, wr, wb, shift, fade);
+// A thatched cottage: flat top-down roof, angled walls, a door that opens and
+// windows that glow. All indices, all dithered shading.
+static void cine_cottage(int x, int y, int w, int h, int door_open, int window_glow) {
+  // Walls: lit face with a dithered shadow toward the base.
+  cine_fill(x, y, w, h, CP_WALL);
+  cine_dither(x, y + h * 2 / 3, w, h / 3, CP_WALL, CP_WALL_DARK, 0.5);
+  // Wall outline.
+  for (int dx = 0; dx < w; dx++) {
+    cine_put(x + dx, y, CP_OUTLINE);
+    cine_put(x + dx, y + h - 1, CP_OUTLINE);
+  }
+  for (int dy = 0; dy < h; dy++) {
+    cine_put(x, y + dy, CP_OUTLINE);
+    cine_put(x + w - 1, y + dy, CP_OUTLINE);
+  }
   // Timber beams.
-  Uint8 wr2, wg2, wb2;
-  book_colour(BOOK_WOOD, shift, &wr2, &wg2, &wb2);
-  thickLineRGBA(surface, wl, wt + (wb - wt) / 2, wr, wt + (wb - wt) / 2, 2, wr2, wg2, wb2, a);
-  thickLineRGBA(surface, (int)(cx - half_w * 0.3), wt, (int)(cx - half_w * 0.3), wb, 2, wr2, wg2,
-                wb2, a);
-  // Roof: a thatched triangle with dithered texture strokes.
-  Uint8 thr, thg, thb;
-  book_colour(BOOK_THATCH, shift, &thr, &thg, &thb);
-  filledTrigonRGBA(surface, wl - 3, wt, wr + 3, wt, (int)cx, (int)(wt - roof_h), thr, thg, thb, a);
-  Uint8 tdr, tdg, tdb;
-  book_colour(BOOK_THATCH_DARK, shift, &tdr, &tdg, &tdb);
-  for (int stroke = 0; stroke < 8; stroke++) {
-    double f = (stroke + 0.5) / 8.0;
-    int sx = (int)(wl - 3 + f * (wr - wl + 6));
-    int sy_top = (int)(wt - roof_h + f * roof_h * 0.9);
-    lineRGBA(surface, sx, sy_top, sx, wt, tdr, tdg, tdb, a);
+  cine_fill(x, y + h / 2, w, 1, CP_WOOD);
+  cine_fill(x + w * 3 / 10, y, 1, h, CP_WOOD);
+  // Roof: a flat straw rhombus overhanging the walls, drawn top-down.
+  int roof_h = h * 3 / 5;
+  int overhang = 3;
+  for (int row = 0; row < roof_h; row++) {
+    int inset = row * (w / 2 + overhang) / roof_h;
+    int rx0 = x - overhang + inset, rx1 = x + w + overhang - inset;
+    cine_fill(rx0, y - roof_h + row, rx1 - rx0, 1, row < roof_h / 2 ? CP_THATCH_LIT : CP_THATCH);
+    // Thatch texture: darker strokes every few columns.
+    for (int dx = rx0; dx < rx1; dx += 4) cine_put(dx, y - roof_h + row, CP_THATCH_DARK);
   }
-  Uint8 or_, og, ob;
-  book_colour(BOOK_OUTLINE, shift, &or_, &og, &ob);
-  thickLineRGBA(surface, wl - 3, wt, (int)cx, (int)(wt - roof_h), 2, or_, og, ob, a);
-  thickLineRGBA(surface, wr + 3, wt, (int)cx, (int)(wt - roof_h), 2, or_, og, ob, a);
-  // Door: closed is a plank rectangle; open shows a dark interior with the
-  // door swung to one side (2-frame animation).
-  int dw = (int)(size * 0.16), dh = (int)(wall_h * 0.62);
-  int dx0 = (int)(cx - dw / 2), dx1 = (int)(cx + dw / 2);
-  int dy0 = wb - dh, dy1 = wb;
+  // Roof outline.
+  for (int row = 0; row < roof_h; row++) {
+    int inset = row * (w / 2 + overhang) / roof_h;
+    cine_put(x - overhang + inset, y - roof_h + row, CP_OUTLINE);
+    cine_put(x + w + overhang - inset, y - roof_h + row, CP_OUTLINE);
+  }
+  cine_fill(x - overhang, y - 1, w + overhang * 2, 1, CP_OUTLINE);
+  // Door: closed is planks; open shows a dark interior with the door swung out.
+  int dw = w / 4, dh = h * 3 / 5;
+  int dx0 = x + w / 2 - dw / 2, dy0 = y + h - dh;
   if (door_open) {
-    boxRGBA(surface, dx0, dy0, dx1, dy1, 30, 22, 18, a);
-    filledTrigonRGBA(surface, dx1, dy0, dx1 + dw / 2, dy0 - 2, dx1 + dw / 2, dy1, wr2, wg2, wb2, a);
-    lineRGBA(surface, dx1, dy0, dx1 + dw / 2, dy1, or_, og, ob, a);
+    cine_fill(dx0, dy0, dw, dh, CP_OUTLINE_SOFT);
+    cine_fill(dx0 + dw, dy0, dw / 2, dh, CP_WOOD);
+    for (int dy = 0; dy < dh; dy++) cine_put(dx0 + dw, dy0 + dy, CP_OUTLINE);
   } else {
-    boxRGBA(surface, dx0, dy0, dx1, dy1, wr2, wg2, wb2, a);
+    cine_fill(dx0, dy0, dw, dh, CP_DOOR);
+    for (int dy = 0; dy < dh; dy += 3) cine_fill(dx0, dy0 + dy, dw, 1, CP_WOOD_DARK);
   }
-  book_outline_rect(surface, dx0, dy0, dx1, dy1, shift, fade);
-  // Windows: warm glow with a 2-frame flicker when lit.
-  for (int side = -1; side <= 1; side += 2) {
-    int wx0 = (int)(cx + side * half_w * 0.62 - size * 0.07);
-    int wx1 = wx0 + (int)(size * 0.14);
-    int wy0 = wt + (int)(wall_h * 0.22), wy1 = wy0 + (int)(wall_h * 0.30);
+  for (int dy = 0; dy < dh; dy++) {
+    cine_put(dx0, dy0 + dy, CP_OUTLINE);
+    cine_put(dx0 + dw - 1, dy0 + dy, CP_OUTLINE);
+  }
+  // Windows: dark by day, warm glow with a 2-frame flicker at night.
+  int ww = w / 6, wh = h / 4;
+  for (int side = 0; side < 2; side++) {
+    int wx = side ? x + w - ww - 2 : x + 2;
+    int wy = y + h / 5;
+    cine_fill(wx, wy, ww, wh, window_glow ? CP_WINDOW_GLOW : CP_WINDOW_DAY);
     if (window_glow) {
-      Uint8 gr, gg, gb;
-      book_colour(BOOK_WINDOW, shift, &gr, &gg, &gb);
-      boxRGBA(surface, wx0, wy0, wx1, wy1, gr, gg, gb, a);
-    } else {
-      book_dither(surface, wx0, wy0, wx1 - wx0, wy1 - wy0, BOOK_WOOD, BOOK_OUTLINE, 0.5, shift,
-                  fade);
-    }
-    book_outline_rect(surface, wx0, wy0, wx1, wy1, shift, fade);
-  }
-  (void)hash;
-}
-
-// A tree in the storybook style: outlined trunk, a dithered canopy blob.
-static void book_tree(RenderTarget *surface, double cx, double ground_y, double size, double shift,
-                      double fade) {
-  Uint8 a = (Uint8)(255.0 * fade);
-  Uint8 wr, wg, wb;
-  book_colour(BOOK_WOOD, shift, &wr, &wg, &wb);
-  thickLineRGBA(surface, (int)cx, (int)ground_y, (int)cx, (int)(ground_y - size * 0.5), 3, wr, wg,
-                wb, a);
-  int cr = (int)(size * 0.40) + 1;
-  int cy = (int)(ground_y - size * 0.78);
-  book_dither(surface, (int)(cx - cr), cy - cr, cr * 2, cr * 2, BOOK_GRASS_LIT, BOOK_GRASS_DARK,
-              0.55, shift, fade);
-  // Round the dithered square off with corner patches of the dark tone.
-  Uint8 dr, dg, db;
-  book_colour(BOOK_GRASS_DARK, shift, &dr, &dg, &db);
-  int patch = cr / 2;
-  filledCircleRGBA(surface, (int)(cx - cr + patch / 2), cy - cr + patch / 2, patch, dr, dg, db, a);
-  filledCircleRGBA(surface, (int)(cx + cr - patch / 2), cy - cr + patch / 2, patch, dr, dg, db, a);
-  filledCircleRGBA(surface, (int)(cx - cr + patch / 2), cy + cr - patch / 2, patch, dr, dg, db, a);
-  filledCircleRGBA(surface, (int)(cx + cr - patch / 2), cy + cr - patch / 2, patch, dr, dg, db, a);
-  Uint8 or_, og, ob;
-  book_colour(BOOK_OUTLINE, shift, &or_, &og, &ob);
-  circleRGBA(surface, (int)cx, cy, cr, or_, og, ob, a);
-}
-
-// The high-res text bar: a sunken status window with a typewriter message, a
-// row of icon buttons (Look/Talk/Magic/Items) and the mouse cursor.
-static void book_text_bar(RenderTarget *surface, int bar_y, int bar_h, double time, double shift,
-                          double fade, const char *message, int cursor_icon) {
-  int w = surface->w;
-  Uint8 a = (Uint8)(255.0 * fade);
-  // Bar background: dark walnut, finer texture than the play area.
-  Uint8 wr, wg, wb;
-  book_colour(BOOK_WOOD, shift, &wr, &wg, &wb);
-  boxRGBA(surface, 0, bar_y, w - 1, bar_y + bar_h - 1, (Uint8)(wr * 0.55), (Uint8)(wg * 0.55),
-          (Uint8)(wb * 0.55), a);
-  boxRGBA(surface, 0, bar_y, w - 1, bar_y + 1, (Uint8)(wr * 0.9), (Uint8)(wg * 0.9),
-          (Uint8)(wb * 0.9), a);
-  boxRGBA(surface, 0, bar_y + bar_h - 2, w - 1, bar_y + bar_h - 1, 20, 14, 10, a);
-  int pad = bar_h / 8;
-  if (pad < 2) pad = 2;
-  int panel_top = bar_y + pad, panel_bottom = bar_y + bar_h - pad;
-  int panel_h = panel_bottom - panel_top;
-
-  // Status window: a sunken panel with the typed message.
-  int status_l = pad, status_r = (int)(w * 0.62);
-  boxRGBA(surface, status_l, panel_top, status_r, panel_bottom, 24, 18, 14, a);
-  rectangleRGBA(surface, status_l, panel_top, status_r, panel_bottom, 150, 118, 78, a);
-  rectangleRGBA(surface, status_l + 1, panel_top + 1, status_r - 1, panel_bottom - 1, 60, 46, 32,
-                a);
-  // A fine 3x5 bitmap font, smaller than the old status line because the
-  // messages are longer. Uppercase only.
-  static const char *glyphs[26] = {
-      "11110100011000111111100011000110001",  // A
-      "11110100011000111110100011000111110",  // B
-      "11110100001000010000100001000111110",  // C
-      "11110100011000110001100011000111110",  // D
-      "11111100001111011100100001000011111",  // E
-      "11111100001111011100100001000010000",  // F
-      "11110100001000010111100011000111111",  // G
-      "10001100011000111111100011000110001",  // H
-      "11100001000010000100001000010001110",  // I
-      "00111000100001000010000100100100110",  // J
-      "10010101001100011000010100011010001",  // K
-      "10000100001000010000100001000011111",  // L
-      "10001110111010110101100011000110001",  // M
-      "10001110011010110011100011000110001",  // N
-      "01110100011000110001100011000101110",  // O
-      "11110100011000111110100001000010000",  // P
-      "01110100011000110001101011001001101",  // Q
-      "11110100011000111110101001001010001",  // R
-      "01111100001000001110000010000111110",  // S
-      "11111001000010000100001000010000100",  // T
-      "10001100011000110001100011000101110",  // U
-      "10001100011000110001100010101000100",  // V
-      "10001100011000110101101011010101010",  // W
-      "1000110001010100010000101000110001",   // X
-      "10001100010101000100001000010000100",  // Y
-      "11111000010001000100010001000011111",  // Z
-  };
-  int cell = panel_h / 18;
-  if (cell < 1) cell = 1;
-  int glyph_w = cell * 4;
-  int msg_len = (int)strlen(message);
-  // Characters appear one by one; a block cursor blinks at the type point.
-  int shown = (int)(time * 18.0);
-  if (shown > msg_len) shown = msg_len;
-  int text_x = status_l + pad;
-  for (int i = 0; i < shown; i++) {
-    char ch = message[i];
-    if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 32);
-    if (ch == ' ') {
-      text_x += glyph_w;
-      continue;
-    }
-    if (ch == '.') {
-      boxRGBA(surface, text_x, panel_bottom - cell * 2, text_x + cell - 1,
-              panel_bottom - cell - 1, 226, 208, 168, a);
-      text_x += glyph_w;
-      continue;
-    }
-    if (ch < 'A' || ch > 'Z') {
-      text_x += glyph_w;
-      continue;
-    }
-    const char *bits = glyphs[ch - 'A'];
-    for (int row = 0; row < 7; row++) {
-      for (int col = 0; col < 5; col++) {
-        if (bits[row * 5 + col] != '1') continue;
-        int px = text_x + col * cell * 4 / 5, py = panel_top + 2 + row * cell;
-        if (px + cell > status_r - 2 || py + cell > panel_bottom - 2) continue;
-        boxRGBA(surface, px, py, px + cell - 1, py + cell - 1, 226, 208, 168, a);
+      // Flicker: dim a corner of the glow on alternate frames.
+      if ((int)(SDL_GetTicks() / 250.0) & 1) {
+        cine_fill(wx + ww / 2, wy + wh / 2, ww / 2, wh / 2, CP_WINDOW_GLOW_DIM);
       }
     }
-    text_x += glyph_w;
-  }
-  if (shown < msg_len && (int)(time * 3.0) & 1) {
-    boxRGBA(surface, text_x, panel_top + 2, text_x + cell, panel_top + 2 + cell * 7, 226, 208, 168,
-            a);
-  }
-
-  // Icon buttons on the right: Look (eye), Talk (bubble), Magic (star), Items
-  // (pouch). The cursor hovers over `cursor_icon` (-1 for none).
-  static const char *icon_names[4] = {"LOOK", "TALK", "MAGIC", "ITEMS"};
-  int btn_l = (int)(w * 0.65), btn_r = w - pad;
-  int btn_w = (btn_r - btn_l - 3 * pad) / 4;
-  for (int btn = 0; btn < 4; btn++) {
-    int bx = btn_l + btn * (btn_w + pad);
-    int by0 = panel_top, by1 = panel_bottom;
-    boxRGBA(surface, bx, by0, bx + btn_w, by1, 40, 30, 22, a);
-    rectangleRGBA(surface, bx, by0, bx + btn_w, by1, 150, 118, 78, a);
-    int bcx = bx + btn_w / 2, bcy = (by0 + by1) / 2 - cell / 2;
-    int br = panel_h / 5;
-    if (btn == 0) {
-      // Look: an eye.
-      filledEllipseRGBA(surface, bcx, bcy, br, br * 2 / 3, 190, 200, 170, a);
-      filledCircleRGBA(surface, bcx, bcy, br / 3, 40, 34, 60, a);
-      filledCircleRGBA(surface, bcx + br / 6, bcy - br / 6, br / 8, 240, 240, 240, a);
-    } else if (btn == 1) {
-      // Talk: a speech bubble.
-      filledEllipseRGBA(surface, bcx, bcy - br / 5, br, br * 2 / 3, 226, 190, 120, a);
-      filledTrigonRGBA(surface, bcx - br / 3, bcy + br / 4, bcx + br / 6, bcy + br / 4,
-                       bcx - br / 4, bcy + br / 2, 226, 190, 120, a);
-    } else if (btn == 2) {
-      // Magic: a four-point star.
-      for (int ray = 0; ray < 4; ray++) {
-        double ang = ray * SCENE_PI / 2.0 + time * 0.6;
-        thickLineRGBA(surface, bcx, bcy, (int)(bcx + cos(ang) * br), (int)(bcy + sin(ang) * br), 2,
-                      180, 170, 230, a);
-      }
-      filledCircleRGBA(surface, bcx, bcy, br / 4, 250, 240, 180, a);
-    } else {
-      // Items: a pouch.
-      filledEllipseRGBA(surface, bcx, bcy, br * 2 / 3, br * 3 / 4, 150, 110, 70, a);
-      thickLineRGBA(surface, bcx - br / 3, bcy - br / 2, bcx + br / 3, bcy - br / 2, 2, 90, 66, 44,
-                    a);
+    for (int dy = 0; dy < wh; dy++) {
+      cine_put(wx, wy + dy, CP_OUTLINE);
+      cine_put(wx + ww - 1, wy + dy, CP_OUTLINE);
     }
-    rectangleRGBA(surface, bx, by0, bx + btn_w, by1, 150, 118, 78, a);
-    (void)icon_names;
+    for (int dx = 0; dx < ww; dx++) {
+      cine_put(wx + dx, wy, CP_OUTLINE);
+      cine_put(wx + dx, wy + wh - 1, CP_OUTLINE);
+    }
   }
+}
 
-  // The mouse cursor: a classic pointer arrow over the chosen icon.
-  if (cursor_icon >= 0 && cursor_icon < 4) {
-    int cx_ = btn_l + cursor_icon * (btn_w + pad) + btn_w / 2 + btn_w / 6;
-    int cy_ = panel_bottom;
-    int ch_ = bar_h * 30 / 100;
-    filledTrigonRGBA(surface, cx_, cy_, cx_, cy_ - ch_, cx_ + ch_ / 2, cy_ - ch_ / 2, 250, 250,
-                     250, a);
-    Uint8 or_, og, ob;
-    book_colour(BOOK_OUTLINE, shift, &or_, &og, &ob);
-    lineRGBA(surface, cx_, cy_, cx_, cy_ - ch_, or_, og, ob, a);
-    lineRGBA(surface, cx_, cy_, cx_ + ch_ / 2, cy_ - ch_ / 2, or_, og, ob, a);
-    lineRGBA(surface, cx_, cy_ - ch_, cx_ + ch_ / 2, cy_ - ch_ / 2, or_, og, ob, a);
+// A tree: outlined trunk, a dithered round canopy.
+static void cine_tree(int x, int y, int size) {
+  int r = size / 2;
+  int cy = y - size - r / 2;
+  // Trunk.
+  cine_fill(x - 1, y - size, 3, size, CP_WOOD);
+  cine_put(x - 2, y - 1, CP_OUTLINE);
+  cine_put(x + 2, y - 1, CP_OUTLINE);
+  // Canopy: a filled circle of dithered green with an outline ring.
+  for (int dy = -r; dy <= r; dy++) {
+    for (int dx = -r; dx <= r; dx++) {
+      int d2 = dx * dx + dy * dy;
+      if (d2 > r * r) continue;
+      int edge = d2 > (r - 1) * (r - 1);
+      if (edge) {
+        cine_put(x + dx, cy + dy, CP_OUTLINE);
+      } else {
+        cine_put(x + dx, cy + dy, ((x + dx) & 1) == ((cy + dy) & 1) ? CP_GRASS_LIT : CP_GRASS_MID);
+      }
+    }
+  }
+}
+
+// The sky band: horizontal stripes of two adjacent palette entries, dithered
+// at the boundaries. The palette indices swap with the light, so the whole
+// band shifts at once.
+static void cine_draw_sky(int light) {
+  // light 0: day, 1: amber, 2: indigo. Two entries per level: top, low.
+  static const int tops[3] = {CP_SKY_DAY, CP_SKY_AMBER, CP_SKY_INDIGO};
+  static const int lows[3] = {CP_SKY_DAY_LOW, CP_SKY_AMBER_LOW, CP_SKY_INDIGO_LOW};
+  int top = tops[light], low = lows[light];
+  int bands = 5;
+  for (int band = 0; band < bands; band++) {
+    int y0 = band * CINE_SKY_H / bands, y1 = (band + 1) * CINE_SKY_H / bands;
+    double amount = (double)band / (bands - 1);
+    cine_dither(0, y0, CINE_W, y1 - y0, top, low, amount);
+  }
+}
+
+// The ground: a diamond grid of 16x16 tiles in oblique projection, scrolling
+// with the camera. Lit top faces, dithered bottom faces.
+static void cine_draw_ground(int cam_x, int cam_y, int light) {
+  (void)light;
+  int ground_y0 = CINE_SKY_H + 10;  // below the water band
+  // Base fill so tile gaps never show the sky.
+  cine_fill(0, ground_y0, CINE_W, CINE_PLAY_H - ground_y0, CP_GRASS_MID);
+  int tile = 16;
+  int rows = (CINE_PLAY_H - ground_y0) / (tile / 2) + 3;
+  int cols = CINE_W / tile + 2;
+  for (int row = 0; row < rows; row++) {
+    int wy = ground_y0 + row * (tile / 2) - (cam_y % (tile / 2));
+    int wrow = cam_y / (tile / 2) + row;
+    int offset = (wrow & 1) ? tile / 2 : 0;
+    for (int col = -1; col < cols; col++) {
+      int wx = col * tile - (cam_x % (tile * 2)) + offset;
+      int midx = wx + tile / 2;
+      int top = wy - tile / 4, midy = wy;
+      // Lit top half.
+      for (int dy = 0; dy < tile / 4; dy++) {
+        int span = (dy + 1) * tile / 2 / (tile / 4);
+        cine_fill(midx - span / 2, top + dy, span, 1, CP_GRASS_LIT);
+      }
+      // Bottom half: a 2x2 dither of lit and dark, so the lattice reads as
+      // texture rather than a harlequin zigzag.
+      for (int dy = 0; dy < tile / 4; dy++) {
+        int span = tile - (dy + 1) * tile / 2 / (tile / 4);
+        cine_dither(midx - span / 2, midy + dy, span, 1, CP_GRASS_LIT, CP_GRASS_DARK, 0.5);
+      }
+    }
+  }
+}
+
+// The dirt path: a winding band of path-coloured diamonds across the field.
+static void cine_draw_path(int cam_x, int cam_y) {
+  int ground_y0 = CINE_SKY_H + 10;
+  for (int step = 0; step < 80; step++) {
+    double u = step / 80.0;
+    int px = (int)(u * CINE_W * 2.2 - cam_x * 0.8);
+    int py = ground_y0 + (int)((CINE_PLAY_H - ground_y0) * (0.42 + 0.26 * sin(u * 5.0 + 1.1)));
+    if (px < -24 || px > CINE_W + 24) continue;
+    int half = 7;
+    for (int dy = -half / 2; dy <= half / 2; dy++) {
+      int span = half - abs(dy);
+      cine_fill(px - span / 2, py + dy, span, 1, CP_PATH);
+    }
+    cine_fill(px - 1, py + 1, 3, 2, CP_PATH_DARK);
+  }
+}
+
+// The pond on the left: a water patch with a 2-frame ripple.
+static void cine_draw_pond(int cam_x, int cam_y, int frame) {
+  int ground_y0 = CINE_SKY_H + 10;
+  int px = (int)(CINE_W * 0.18 - cam_x * 0.8);
+  int py = ground_y0 + (CINE_PLAY_H - ground_y0) / 2;
+  int rx = 22, ry = 9;
+  if (px < -rx * 2 || px > CINE_W + rx) return;
+  for (int dy = -ry; dy <= ry; dy++) {
+    int span = (int)(rx * sqrt(1.0 - (double)dy * dy / (ry * ry)));
+    cine_fill(px - span, py + dy, span * 2, 1, CP_WATER);
+  }
+  // Outline.
+  for (int dy = -ry; dy <= ry; dy++) {
+    int span = (int)(rx * sqrt(1.0 - (double)dy * dy / (ry * ry)));
+    cine_put(px - span, py + dy, CP_OUTLINE);
+    cine_put(px + span, py + dy, CP_OUTLINE);
+  }
+  // 2-frame ripple: two expanding highlight rings that swap.
+  for (int ring = 0; ring < 2; ring++) {
+    int rr = (frame ? 4 + ring * 3 : 2 + ring * 3);
+    for (int a = 0; a < 360; a += 15) {
+      int dx = (int)(cos(a * SCENE_PI / 180.0) * rr * 2);
+      int dy = (int)(sin(a * SCENE_PI / 180.0) * rr / 2);
+      cine_put(px + dx, py + dy, CP_WATER_LIT);
+    }
+  }
+}
+
+// The text bar: a dark strip with a white monospace message, typed out. Long
+// messages wrap onto a second line at the last space that fits.
+static void cine_draw_text_bar(double beat_time, const char *message) {
+  int y0 = CINE_H - CINE_BAR_H;
+  cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_BAR_BG);
+  cine_fill(0, y0, CINE_W, 1, CP_BAR_EDGE);
+  cine_fill(0, CINE_H - 1, CINE_W, 1, CP_BAR_EDGE_DARK);
+  int len = (int)strlen(message);
+  int shown = (int)(beat_time * 20.0);
+  if (shown > len) shown = len;
+  // Find the wrap point: the last space before the line fills.
+  int max_chars = (CINE_W - 8) / 6;
+  int wrap = len;
+  if (len > max_chars) {
+    wrap = max_chars;
+    while (wrap > 0 && message[wrap] != ' ') wrap--;
+    if (wrap == 0) wrap = max_chars;
+  }
+  int line1 = shown < wrap ? shown : wrap;
+  int x = 4, y = y0 + 3;
+  for (int i = 0; i < line1; i++) {
+    cine_glyph(x, y, message[i], CP_TEXT);
+    x += 6;
+  }
+  if (shown > wrap && wrap < len) {
+    x = 4;
+    int y2 = y + 9;
+    for (int i = wrap + 1; i < shown; i++) {
+      cine_glyph(x, y2, message[i], CP_TEXT);
+      x += 6;
+    }
+    y = y2;
+  }
+  // A blinking block cursor at the type point.
+  if (shown < len && ((int)(beat_time * 3.0) & 1)) {
+    cine_fill(x, y, 5, 7, CP_TEXT);
   }
 }
 
 // The scripted cinematic: one continuous scrolling shot, four beats, 15 s.
 static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale, double fade,
                                  Uint32 seed) {
-  int w = surface->w, h = surface->h;
+  (void)scale;
+  (void)seed;
   double time = phase / 1000.0;
   if (time > 15.0) time = fmod(time, 15.0);  // the cinematic loops
 
-  // Dual resolution: the play area is the chunky top half, the text bar the
-  // fine bottom strip.
-  int bar_h = h / 5;
-  int world_h = h - bar_h;
-  // The play area is drawn at low resolution and scaled up, so everything in
-  // it is chunky by construction.
-  int lo_w = 320, lo_h = 200;
-  if (lo_h > world_h) lo_h = world_h;
-  int lo_scale = world_h / lo_h;
-  if (lo_scale < 1) lo_scale = 1;
-  lo_w = w / lo_scale;
-  lo_h = world_h / lo_scale;
+  cine_build_palette();
 
   // Beat clock: 0-4 field, 4-8 village arrival, 8-12 door, 12-15 departure.
-  double beat = time < 4.0 ? 0.0 : time < 8.0 ? 1.0 : time < 12.0 ? 2.0 : 3.0;
+  int beat = time < 4.0 ? 0 : time < 8.0 ? 1 : time < 12.0 ? 2 : 3;
 
-  // Global lighting: the palette shifts from day to dusk across the shot,
-  // reaching full indigo by beat 4.
-  double shift = smooth_step(0.0, 14.0, time);
+  // Global lighting: the sky palette swaps day -> amber -> indigo. Grass and
+  // walls darken through the same swap.
+  int light = beat == 0 ? (time < 2.0 ? 0 : 1) : beat == 1 ? 1 : 2;
+  // A dusk remap for the sprites: darker versions of the day colours.
+  int dusk_map[CP_COUNT];
+  for (int i = 0; i < CP_COUNT; i++) dusk_map[i] = i;
+  dusk_map[CP_MAIL] = CP_STONE;
+  dusk_map[CP_MAIL_LIT] = CP_STONE_DARK;
+  dusk_map[CP_TABARD] = CP_THATCH_DARK;
+  dusk_map[CP_SKIN] = CP_SKIN_DARK;
+  dusk_map[CP_GRASS_LIT] = CP_GRASS_MID;
+  dusk_map[CP_GRASS_MID] = CP_GRASS_DARK;
+  dusk_map[CP_GRASS_DARK] = CP_GRASS_SHADOW;
+  const int *sprite_map = light == 2 ? dusk_map : NULL;
 
-  // The camera scrolls southeast the whole shot: world position of the
-  // screen's top-left corner, in low-res pixels.
-  double cam_x = time * 14.0;
-  double cam_y = time * 7.0;
+  // The camera scrolls southeast the whole shot.
+  int cam_x = (int)(time * 14.0);
+  int cam_y = (int)(time * 7.0);
 
-  // ---- The play area, drawn into a low-res surface then scaled up ----------
-  SDL_Surface *lo_surf = SDL_CreateSurface(lo_w, lo_h, SDL_PIXELFORMAT_RGBA8888);
-  if (!lo_surf) return;
-  SDL_Renderer *lo_renderer = SDL_CreateSoftwareRenderer(lo_surf);
-  RenderTarget lo_rt = {lo_renderer, lo_w, lo_h};
+  cine_draw_sky(light);
 
-  // Sky band: the top of the play area, dithered from zenith to horizon.
-  int sky_h = lo_h * 22 / 100;
-  for (int band = 0; band < 6; band++) {
-    int y0 = band * sky_h / 6, y1 = (band + 1) * sky_h / 6;
-    double amount = 0.15 + band * 0.14;
-    book_dither(&lo_rt, 0, y0, lo_w, y1 - y0, BOOK_SKY_LOW, BOOK_SKY_TOP, amount, shift, fade);
-  }
-  // The sun sinking: a plain disc, half hidden by the horizon.
-  int sun_r = lo_h / 22;
-  int sun_x = lo_w * 78 / 100, sun_y = sky_h;
-  Uint8 sr, sg, sb;
-  book_colour(BOOK_WINDOW, shift, &sr, &sg, &sb);
-  filledCircleRGBA(&lo_rt, sun_x, sun_y, sun_r, sr, sg, sb, (Uint8)(255.0 * fade));
-  Uint8 or_, og, ob;
-  book_colour(BOOK_OUTLINE, shift, &or_, &og, &ob);
-  circleRGBA(&lo_rt, sun_x, sun_y, sun_r, or_, og, ob, (Uint8)(255.0 * fade));
-
-  // The coast: a water band below the sky, then the grass field.
-  int water_h = lo_h * 10 / 100;
-  Uint8 wr, wg, wb;
-  book_colour(BOOK_WATER, shift, &wr, &wg, &wb);
-  boxRGBA(&lo_rt, 0, sky_h, lo_w - 1, sky_h + water_h - 1, wr, wg, wb, (Uint8)(255.0 * fade));
-  // A 2-frame ripple animation on the water: two rows of highlight dashes
-  // that swap every half second.
-  Uint8 hr, hg, hb;
-  book_colour(BOOK_WATER_LIT, shift, &hr, &hg, &hb);
+  // The coast: a water band below the sky.
+  int water_y0 = CINE_SKY_H, water_h = 10;
+  cine_fill(0, water_y0, CINE_W, water_h, CP_WATER);
   int ripple_frame = (int)(time * 2.0) & 1;
-  for (int dash = 0; dash < 10; dash++) {
+  for (int dash = 0; dash < 14; dash++) {
     unsigned int hash = fx_hash(seed, 500 + dash);
-    int dx = (int)((hash % lo_w) + (ripple_frame ? 3 : 0)) % lo_w;
-    int dy = sky_h + 2 + (hash >> 8) % (water_h - 4 > 1 ? water_h - 4 : 1);
-    boxRGBA(&lo_rt, dx, dy, dx + 4, dy, hr, hg, hb, (Uint8)(255.0 * fade));
+    int dx = (int)((hash % CINE_W) + (ripple_frame ? 3 : 0)) % CINE_W;
+    int dy = water_y0 + 2 + (hash >> 8) % (water_h - 4 > 1 ? water_h - 4 : 1);
+    cine_fill(dx, dy, 5, 1, CP_WATER_LIT);
   }
 
-  // The grass field: dithered tiles in a diamond grid, scrolling with the
-  // camera. The whole ground moves as one, so the scroll reads as camera work.
-  double tile_w = 16.0, tile_h = 16.0;  // low-res tile size
-  int ground_y0 = sky_h + water_h;
-  Uint8 gr, gg, gb;
-  book_colour(BOOK_GRASS_LIT, shift, &gr, &gg, &gb);
-  boxRGBA(&lo_rt, 0, ground_y0, lo_w - 1, lo_h - 1, gr, gg, gb, (Uint8)(255.0 * fade));
-  int cols = (int)(lo_w / tile_w) + 2;
-  int rows = (int)((lo_h - ground_y0) / (tile_h / 2)) + 3;
-  Uint8 dr, dg, db;
-  book_colour(BOOK_GRASS_DARK, shift, &dr, &dg, &db);
-  for (int row = 0; row < rows; row++) {
-    double wy = ground_y0 + row * tile_h / 2.0 - fmod(cam_y, tile_h / 2.0);
-    int wrow = (int)(cam_y / (tile_h / 2.0)) + row;
-    double offset = (wrow & 1) ? tile_w / 2.0 : 0.0;
-    for (int col = -1; col < cols; col++) {
-      double wx = col * tile_w - fmod(cam_x, tile_w * 2.0) + offset;
-      // Diamond tile: a subtle checker of the two grass tones, dithered at the
-      // corners so the lattice reads as texture, never as a harlequin zigzag.
-      int left = (int)wx, right = (int)(wx + tile_w);
-      int top = (int)(wy - tile_h / 4.0), bottom = (int)(wy + tile_h / 4.0);
-      int midx = (int)(wx + tile_w / 2), midy = (int)wy;
-      filledTrigonRGBA(&lo_rt, left, midy, midx, top, midx, midy, gr, gg, gb,
-                       (Uint8)(255.0 * fade));
-      filledTrigonRGBA(&lo_rt, right, midy, midx, top, midx, midy, gr, gg, gb,
-                       (Uint8)(255.0 * fade));
-      filledTrigonRGBA(&lo_rt, left, midy, midx, bottom, midx, midy, dr, dg, db,
-                       (Uint8)(255.0 * fade));
-      filledTrigonRGBA(&lo_rt, right, midy, midx, bottom, midx, midy, dr, dg, db,
-                       (Uint8)(255.0 * fade));
-      // Soften the seam: a one-pixel dither line along the lit/dark boundary.
-      if (tile_h >= 8) {
-        lineRGBA(&lo_rt, left, midy, midx, bottom, (Uint8)((gr + dr) / 2), (Uint8)((gg + dg) / 2),
-                 (Uint8)((gb + db) / 2), (Uint8)(255.0 * fade));
-        lineRGBA(&lo_rt, right, midy, midx, bottom, (Uint8)((gr + dr) / 2), (Uint8)((gg + dg) / 2),
-                 (Uint8)((gb + db) / 2), (Uint8)(255.0 * fade));
-      }
-    }
-  }
+  cine_draw_ground(cam_x, cam_y, light);
+  cine_draw_path(cam_x, cam_y);
+  cine_draw_pond(cam_x, cam_y, ripple_frame);
 
-  // The dirt path: a winding band across the field, scrolling with the camera.
-  // Drawn as a series of path-coloured diamonds along a curve.
-  Uint8 pr, pg, pb;
-  book_colour(BOOK_PATH, shift, &pr, &pg, &pb);
-  Uint8 pdr, pdg, pdb;
-  book_colour(BOOK_PATH_DARK, shift, &pdr, &pdg, &pdb);
-  for (int step = 0; step < 60; step++) {
-    double u = step / 60.0;
-    double px = u * lo_w * 1.6 - cam_x * 0.6;
-    double py = ground_y0 + (lo_h - ground_y0) * (0.35 + 0.3 * sin(u * 4.0 + 1.2)) -
-                fmod(cam_y, tile_h / 2.0) + cam_y * 0.0;
-    if (px < -tile_w || px > lo_w + tile_w) continue;
-    int half = (int)(tile_w * 0.42);
-    filledEllipseRGBA(&lo_rt, (int)px, (int)py, half, half / 2, pr, pg, pb, (Uint8)(255.0 * fade));
-    filledEllipseRGBA(&lo_rt, (int)(px + half / 3), (int)(py + half / 4), half / 3, half / 6, pdr,
-                      pdg, pdb, (Uint8)(255.0 * fade));
-  }
-
-  // The pond on the left: a rounded water patch with the same 2-frame ripple.
-  double pond_x = lo_w * 0.16 - fmod(cam_x, lo_w * 0.9);
-  double pond_y = ground_y0 + (lo_h - ground_y0) * 0.45;
-  if (pond_x > -lo_w * 0.2 && pond_x < lo_w * 0.5) {
-    int prx = (int)pond_x, pry = (int)pond_y, prr = lo_h / 14;
-    filledEllipseRGBA(&lo_rt, prx, pry, prr * 2, prr, wr, wg, wb, (Uint8)(255.0 * fade));
-    circleRGBA(&lo_rt, prx, pry, prr * 2, or_, og, ob, (Uint8)(255.0 * fade));
-    for (int ring = 0; ring < 2; ring++) {
-      int rr = prr * (ripple_frame ? 2 + ring : 1 + ring) / 2;
-      ellipseRGBA(&lo_rt, prx, pry, rr * 2, rr, hr, hg, hb, (Uint8)(200.0 * fade));
-    }
-  }
-
-  // World objects: cottages and trees live at fixed world positions; the
-  // camera scroll carries them across the screen.
   // The village sits ahead along the path; it enters the frame during beat 2.
-  double village_world_x = lo_w * 1.15;
+  int village_x = (int)(CINE_W * 1.25);
   for (int house = 0; house < 3; house++) {
-    double hx = village_world_x + house * tile_w * 2.2 - cam_x;
-    double hy = ground_y0 + (lo_h - ground_y0) * (0.52 + house * 0.10);
-    if (hx < -tile_w * 3 || hx > lo_w + tile_w * 3) continue;
+    int hx = village_x + house * 44 - cam_x;
+    int hy = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * (52 + house * 10) / 100;
+    if (hx < -60 || hx > CINE_W + 60) continue;
     int door_open = beat >= 2 && house == 0 && time >= 9.0;
     int window_glow = beat >= 3 || (beat == 2 && time >= 10.0);
-    book_cottage(&lo_rt, hx, hy, tile_h * 2.4, shift, fade, seed + house, door_open, window_glow);
+    cine_cottage(hx, hy, 40, 26, door_open, window_glow);
   }
   // Scattered trees, fixed in the world.
-  for (int tree = 0; tree < 8; tree++) {
+  for (int tree = 0; tree < 10; tree++) {
     unsigned int hash = fx_hash(seed, 3000 + tree);
-    double tx = (hash % 2000) / 1000.0 * lo_w * 1.8 - cam_x * 0.9;
-    double ty = ground_y0 + (lo_h - ground_y0) * (0.4 + ((hash >> 10) % 100) / 250.0);
-    if (tx < -tile_w * 2 || tx > lo_w + tile_w * 2) continue;
-    book_tree(&lo_rt, tx, ty, tile_h * 1.8, shift, fade);
+    int tx = (int)((hash % 2000) / 1000.0 * CINE_W * 2.0 - cam_x * 0.9);
+    int ty = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * (40 + (hash >> 10) % 40) / 100;
+    if (tx < -24 || tx > CINE_W + 24) continue;
+    cine_tree(tx, ty, 14);
   }
 
   // The knight walks the path. During beats 2-3 he stands at the cottage door;
-  // in beat 4 he turns north (up the screen) and the camera follows.
-  double knight_x, knight_y;
-  int knight_dir = 1;
-  double knight_step = time * 6.0;
+  // in beat 4 he turns north (up the screen).
+  int knight_x, knight_y, knight_dir = 1, knight_frame;
   if (beat == 0) {
-    knight_x = lo_w * 0.30 + time * 10.0;
-    knight_y = ground_y0 + (lo_h - ground_y0) * 0.62;
+    knight_x = (int)(CINE_W * 0.30 + time * 10.0);
+    knight_y = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * 62 / 100;
+    knight_frame = (int)(time * 4.0) & 1;
   } else if (beat == 1) {
-    // He stops at the village edge.
-    knight_x = lo_w * 0.52;
-    knight_y = ground_y0 + (lo_h - ground_y0) * 0.66;
-    knight_step = 0.0;
+    knight_x = CINE_W * 52 / 100;
+    knight_y = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * 66 / 100;
+    knight_frame = 0;
   } else if (beat == 2) {
-    // At the nearest cottage door, facing it.
-    knight_x = village_world_x - cam_x - tile_w * 1.6;
-    knight_y = ground_y0 + (lo_h - ground_y0) * 0.60;
+    knight_x = village_x - cam_x - 26;
+    knight_y = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * 60 / 100;
     knight_dir = -1;
-    knight_step = 0.0;
+    knight_frame = 0;
   } else {
-    // Turned north, walking up the screen as the camera follows.
-    knight_x = village_world_x - cam_x - tile_w * 1.6;
-    knight_y = ground_y0 + (lo_h - ground_y0) * (0.60 - (time - 12.0) * 0.05);
-    knight_step = time * 6.0;
+    knight_x = village_x - cam_x - 26;
+    knight_y = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * (60 - (int)((time - 12.0) * 3)) / 100;
+    knight_frame = (int)(time * 4.0) & 1;
   }
-  // A tinted shadow under the knight, longer as the light falls.
-  int shadow_len = (int)(tile_w * (0.5 + shift * 0.8));
-  Uint8 shr, shg, shb;
-  book_colour(BOOK_GRASS_DARK, shift, &shr, &shg, &shb);
-  filledEllipseRGBA(&lo_rt, (int)(knight_x + shadow_len / 3), (int)(knight_y + 1), shadow_len / 2,
-                    lo_h / 90 + 1, shr, shg, shb, (Uint8)(150.0 * fade));
-  book_knight(&lo_rt, knight_x, knight_y, tile_h * 2.0, knight_dir, knight_step, shift, fade);
+  // A tinted shadow under the knight: a darker grass tone, offset southeast,
+  // longer as the light falls.
+  int shadow_len = 10 + (light == 2 ? 6 : light == 1 ? 3 : 0);
+  for (int dx = -6; dx < shadow_len; dx++) {
+    for (int dy = 0; dy < 3; dy++) {
+      if (abs(dy) * 2 + abs(dx) / 2 > 4) continue;
+      cine_put(knight_x + 8 + dx, knight_y + 30 + dy, CP_GRASS_SHADOW);
+    }
+  }
+  cine_knight(knight_x, knight_y - 32, knight_dir, knight_frame, sprite_map);
 
   // The villager steps out of the open door during beat 3.
   if (beat == 2 && time >= 9.5) {
-    double vx = village_world_x - cam_x + tile_w * 0.4;
-    double vy = ground_y0 + (lo_h - ground_y0) * 0.58;
-    book_villager(&lo_rt, vx, vy, tile_h * 1.7, -1, time, shift, fade);
+    cine_villager(village_x - cam_x + 6, CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * 56 / 100 - 24, -1, time);
   }
 
-  // ---- Scale the low-res play area up onto the real surface ----------------
-  // The software renderer buffers its draws; flush them into the surface
-  // before it is read.
-  SDL_RenderPresent(lo_renderer);
-  // Nearest-neighbour scaling, the way the Amiga stretched its low-res play
-  // field: one low-res pixel becomes a solid lo_scale x lo_scale block.
-  if (getenv("CINE_DEBUG")) SDL_SaveBMP(lo_surf, "/tmp/cine_lo.bmp");
-  const SDL_PixelFormatDetails *lo_fmt = SDL_GetPixelFormatDetails(lo_surf->format);
-  SDL_Texture *lo_tex = SDL_CreateTextureFromSurface(surface->renderer, lo_surf);
-  SDL_DestroySurface(lo_surf);
-  if (!lo_tex) {
-    SDL_DestroyRenderer(lo_renderer);
-    return;
-  }
-  SDL_SetTextureScaleMode(lo_tex, SDL_SCALEMODE_NEAREST);
-  SDL_SetTextureBlendMode(lo_tex, SDL_BLENDMODE_NONE);
-  // The fade is applied by modulating the texture's colour toward black.
-  SDL_SetTextureColorMod(lo_tex, (Uint8)(255.0 * fade), (Uint8)(255.0 * fade),
-                         (Uint8)(255.0 * fade));
-  SDL_FRect src_f = {0, 0, (float)lo_w, (float)lo_h};
-  SDL_FRect dst_f = {0, 0, (float)w, (float)world_h};
-  SDL_RenderTexture(surface->renderer, lo_tex, &src_f, &dst_f);
-  SDL_DestroyTexture(lo_tex);
-  SDL_DestroyRenderer(lo_renderer);
-  (void)lo_fmt;
-
-  // ---- The high-res text bar ------------------------------------------------
+  // The text bar message per beat.
   const char *message;
-  int cursor_icon;
   if (beat == 0) {
     message = "";
-    cursor_icon = -1;
   } else if (beat == 1) {
     message = "The hero approaches the town of Tambry.";
-    cursor_icon = 0;  // Look
   } else if (beat == 2) {
     message = "The road to the castle is closed. The goblins have taken the bridge.";
-    cursor_icon = 1;  // Talk
   } else {
     message = "The hero sets out to find another way.";
-    cursor_icon = -1;
   }
-  // The message timer restarts with each beat, so the text types out fresh.
   double beat_start = beat == 0 ? 0.0 : beat == 1 ? 4.0 : beat == 2 ? 8.0 : 12.0;
-  book_text_bar(surface, world_h, bar_h, time - beat_start, shift, fade, message, cursor_icon);
+  cine_draw_text_bar(time - beat_start, message);
+
+  // ---- Upload the framebuffer and stretch it over the play area ------------
+  // The logical 320x200 screen maps onto the whole surface; the text bar sits
+  // in its bottom 20 logical rows.
+  SDL_Texture *tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA8888,
+                                       SDL_TEXTUREACCESS_STREAMING, CINE_W, CINE_H);
+  if (!tex) return;
+  SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_NEAREST);
+  SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_NONE);
+  SDL_UpdateTexture(tex, NULL, cine_framebuffer, CINE_W * 4);
+  SDL_SetTextureColorMod(tex, (Uint8)(255.0 * fade), (Uint8)(255.0 * fade),
+                         (Uint8)(255.0 * fade));
+  SDL_FRect src_f = {0, 0, (float)CINE_W, (float)CINE_H};
+  SDL_FRect dst_f = {0, 0, (float)surface->w, (float)surface->h};
+  SDL_RenderTexture(surface->renderer, tex, &src_f, &dst_f);
+  SDL_DestroyTexture(tex);
 }
 
 void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
