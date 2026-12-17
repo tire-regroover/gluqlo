@@ -608,16 +608,18 @@ never move.
 
 Kinds 0 and 1 are reference scenes in the older Amiga EHB-palette style, kept as a base to build from and likely
 to be removed eventually. Kind 2 begins the going-forward style, drawn the way an Amiga game actually drew its
-screen: a CPU-side 320×200 framebuffer of indexed palette colours (a 64-entry warm earth-tone table), uploaded
-each frame and stretched to the window with nearest-neighbour scaling. Shading is 2×2 dithering between two
-palette entries — no gradients, no anti-aliasing — and sprites are pixel maps with thick dark outlines. Text
-lives only in the bottom 20-px bar, drawn from a hardcoded 5×7 bitmap font.
+screen: a CPU-side 320×200 framebuffer of indexed palette colours (a 64-entry palette matched to the real game's
+screenshots — vivid speckled green, straw roofs, stone grey, parchment tan), uploaded each frame and stretched to
+the window with nearest-neighbour scaling. Shading is 2×2 dithering between two palette entries — no gradients,
+no anti-aliasing — and sprites are small front-view pixel maps with thick dark outlines. Cottages are seen from
+above: a big flat thatch-panel roof with a shingled eaves edge and a thin front wall. Text lives only in the
+bottom 20-px parchment bar, drawn from a hardcoded 5×7 bitmap font, beside a stone compass rose.
 
 | Kind | Scene | Length | What it shows |
 | ---: | --- | ---: | --- |
 | 0 | The Faery Tale Adventure | 40 s | A top-down island in the Amiga's 32-colour palette: grass, forest, mountains and water from value noise, a village of red-roofed houses, and the hero walking a loop between village, forest and mountains. A day/night cycle shifts the palette, clouds drift over the world, and a compass rose sits in the corner. |
 | 1 | The Twilight Approach to Tambry | 40 s | An oblique diamond-tile field filling the whole screen, walking toward the coastal town of Tambry — thatched cottages with top-down roofs and side-on walls, trees casting semi-transparent shadows, and the deep blue coast with animated ripples and bubbles. The sun sets over the scene: the sky turns orange, the greens darken, and night starts to fall. |
-| 2 | The Hero Arrives at Tambry at Dusk | 15 s | A scripted cinematic in the framebuffer style, one continuous scrolling shot in four beats: the camera follows the knight along a dirt path while the sky band swaps pale blue for amber and a pond ripples; the path curves to three thatched cottages and the bar reads "The hero approaches the town of Tambry."; the hero reaches the nearest door, it opens, a villager steps out and the dialogue types out character by character ("The road to the castle is closed. The goblins have taken the bridge."); the hero turns north, the sky goes deep indigo, the windows flicker warm yellow and the bar reads "The hero sets out to find another way." Lighting is a palette swap, not per-pixel interpolation. |
+| 2 | The Hero Arrives at Tambry at Dusk | 15 s | A scripted cinematic matched to the real game's screenshots, one continuous scrolling shot in four beats: the hero walks a winding cobblestone road while the sky band swaps pale blue for amber and a pond ripples; the road curves to three cottages with flat thatch-panel roofs and the parchment bar reads "The hero approaches the town of Tambry."; the hero reaches the nearest door, it opens, a villager steps out and the dialogue types out character by character ("The road to the castle is closed. The goblins have taken the bridge."); the hero turns north, the sky goes deep indigo, the windows flicker warm yellow and the bar reads "The hero sets out to find another way." Lighting is a palette swap, not per-pixel interpolation. |
 
 ---
 
@@ -1576,15 +1578,17 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   `src/retro_gallery.c`, wired as `EFFECT_RETRO` in `scene_core.c` with a `retro_accept` predicate, and are
   judged offscreen with `dev/tools/draw_retro.sh`.
 - **Retro lengths per kind, and the framebuffer style.** The two reference scenes (kinds 0–1) now run 40 s each
-  instead of 90–120 s, and kind 2 begins the going-forward art style, rebuilt from scratch on a framebuffer
-  architecture: a CPU-side `uint32_t` buffer of 320×200 indexed pixels from a 64-entry warm earth-tone palette,
-  uploaded each frame through a streaming texture and stretched to the window with nearest-neighbour scaling.
-  Shading is 2×2 checkerboard dithering between two palette entries — no gradients, no anti-aliasing, no
-  floating-point colour interpolation. Sprites (knight 16×32, villager 12×24) are pixel maps with thick dark
-  outlines and 2-frame walk/idle cycles; shadows are a darker ground tone, offset southeast. Text lives only in
-  the bottom 20-px bar, drawn from a hardcoded 5×7 bitmap font, wrapping to a second line when a message is
-  long. Kind 2, The Hero Arrives at Tambry at Dusk, is a scripted 15 s cinematic in one continuous scrolling
-  shot: the knight walks the path as the sky band swaps pale blue for amber, arrives at three thatched cottages
+  instead of 90–120 s, and kind 2 begins the going-forward art style, built on a framebuffer architecture: a
+  CPU-side `uint32_t` buffer of 320×200 indexed pixels from a 64-entry palette, uploaded each frame through a
+  streaming texture and stretched to the window with nearest-neighbour scaling. Shading is 2×2 checkerboard
+  dithering between two palette entries — no gradients, no anti-aliasing, no floating-point colour interpolation.
+  The look is matched to the real game's screenshots (kept in `dev/captures/faery/`): vivid speckled green grass,
+  cottages seen from above with a flat thatch-panel roof, shingled eaves and a thin front wall, a winding
+  cobblestone road, and a parchment text bar with a stone compass rose. Sprites (hero 12×24, villager 10×20) are
+  small front-view pixel maps with thick dark outlines and 2-frame walk cycles; shadows are a darker ground tone.
+  Text lives only in the bottom 20-px bar, drawn from a hardcoded 5×7 bitmap font, wrapping to a second line when
+  a message is long. Kind 2, The Hero Arrives at Tambry at Dusk, is a scripted 15 s cinematic in one continuous
+  scrolling shot: the hero walks the road as the sky band swaps pale blue for amber, arrives at three cottages
   ("The hero approaches the town of Tambry."), meets a villager at the open door while the dialogue types out
   ("The road to the castle is closed. The goblins have taken the bridge."), then turns north under a deep indigo
   sky with flickering windows ("The hero sets out to find another way."). Each retro kind carries its own length

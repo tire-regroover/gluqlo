@@ -112,6 +112,26 @@
 - The old SDL-primitives kind-2 block (book_* functions) was deleted with sed lines 604-1288;
   it's in git history at 94d5153 if the palette/beat structure is ever needed.
 
+## Kind 2 matched to reference shots (2026-12-17, commit aa55fe8)
+
+- Real Faery Tale Adventure screenshots live in dev/captures/faery/ (key: 3120329-faerytaleadventure001.png).
+  LESSON: ask for reference art BEFORE building — the invented look was rejected twice.
+- The reference look (what the palette/roles now encode):
+  - Grass: vivid green (36,168,44) + dense single-pixel light speckle (88,208,96), world-fixed
+    hash lattice ~1-in-11. NOT muted earth tones.
+  - Roofs: big FLAT rectangles seen from above, straw panel grid (6x8 px cells) with dark
+    shingled eaves strip at the bottom. NOT triangles. Walls = thin front strip with door.
+  - Road: packed rounded brown cobbles winding diagonally, widening toward the camera.
+  - UI bar: parchment tan (232,214,178), notched border, dark text, stone compass rose with
+    red 4-point star at right. NOT a dark strip.
+  - Hero: front-view 12x24, red shirt (208,56,40), dark hair, grey pants, orange boots.
+    cine_hero() replaced cine_knight(); villager is 10x20, no dir param now.
+- Palette roles renamed (CP_GRASS_LIT/MID->CP_GRASS/SPECK, CP_THATCH->CP_ROOF*, CP_MAIL/TABARD->
+  CP_SHIRT/PANTS/BOOTS, CP_BAR_*->CP_PARCH*/CP_MENU_*): grep ALL uses incl. dusk_map + slot tables.
+- Text "cut off" was twice a false alarm — captures at beat_time 1.5-2.0s caught the 20-chars/s
+  typewriter mid-word. Capture near the END of a beat to judge text.
+- Hero shadow must hug his feet (knight_y+0..1); an offset of +22 left it floating.
+
 ## Kind 1: Twilight Approach to Tambry (added 2026-12-17, commit adbed31)
 
 - User wanted the game's ACTUAL presentation, not an abstracted island: dual-resolution split
