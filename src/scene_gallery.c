@@ -665,51 +665,75 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
       }
     }
   } else if (kind == 24) {
-    // Toast aloft: a golden slice of toast with a spotted mushroom resting on it,
-    // drifting a lazy figure-eight, banking into the turns and shedding sparkles.
-    double px = cx + sin(time * 0.7) * scale * 0.30;
-    double py = cy + sin(time * 1.4 + 0.6) * scale * 0.10;
-    double tilt = cos(time * 0.7) * 0.30;
-    double hw = scale * 0.085, hh = hw * 0.75;
-    double ca = cos(tilt), sa = sin(tilt);
-    double cor[4][2] = {{-hw, -hh}, {hw, -hh}, {hw, hh}, {-hw, hh}};
-    int tx[4], ty[4];
-    for (int i = 0; i < 4; i++) {
-      tx[i] = (int)(px + cor[i][0] * ca - cor[i][1] * sa);
-      ty[i] = (int)(py + cor[i][0] * sa + cor[i][1] * ca);
+    // Toast carpet: a cartoon slice of toast rippling like a flying carpet, a
+    // plain white mushroom resting on top. Bold outlines, warm bread tones, a
+    // buttered top face and a darker crust edge, banking through a lazy
+    // figure-eight.
+    double px = cx + sin(time * 0.6) * scale * 0.26;
+    double py = cy + sin(time * 1.2 + 0.5) * scale * 0.09;
+    double bank = cos(time * 0.6) * 0.16;  // tip into the turns like a carpet
+    int segs = 18;
+    double L = scale * 0.34, th = scale * 0.05;
+    double ca = cos(bank), sa = sin(bank);
+    int top_x[18], top_y[18], mid_x[18], mid_y[18], bot_x[18], bot_y[18];
+    for (int i = 0; i < segs; i++) {
+      double u = (double)i / (segs - 1);
+      double lx = (u - 0.5) * L;
+      double edge = sin(u * SCENE_PI);  // ripple damped at the ends
+      double rip = sin(u * 9.0 - time * 3.4) * th * 1.5 * edge;
+      double ys[3] = {rip - th * 0.5, rip, rip + th * 0.5};
+      int *xs[3] = {top_x, mid_x, bot_x}, *yy[3] = {top_y, mid_y, bot_y};
+      for (int band = 0; band < 3; band++) {
+        xs[band][i] = (int)(px + lx * ca - ys[band] * sa);
+        yy[band][i] = (int)(py + lx * sa + ys[band] * ca);
+      }
     }
-    Uint8 solid = (Uint8)(235 * fade);
-    filledTrigonRGBA(surface, tx[0], ty[0], tx[1], ty[1], tx[2], ty[2], 188, 124, 58, solid);
-    filledTrigonRGBA(surface, tx[0], ty[0], tx[2], ty[2], tx[3], ty[3], 188, 124, 58, solid);
-    // Buttered face, inset and lighter.
-    double iw = hw * 0.78, ih = hh * 0.72;
-    double ic[4][2] = {{-iw, -ih}, {iw, -ih}, {iw, ih}, {-iw, ih}};
-    int ix[4], iy[4];
-    for (int i = 0; i < 4; i++) {
-      ix[i] = (int)(px + ic[i][0] * ca - ic[i][1] * sa);
-      iy[i] = (int)(py + ic[i][0] * sa + ic[i][1] * ca);
+    Uint8 solid = (Uint8)(255 * fade);
+    int sw = scale / 260;
+    if (sw < 2) sw = 2;
+    // Bread body: lower half in deep toast brown, buttered top in pale gold.
+    for (int i = 0; i + 1 < segs; i++) {
+      filledTrigonRGBA(surface, mid_x[i], mid_y[i], mid_x[i + 1], mid_y[i + 1], bot_x[i + 1],
+                       bot_y[i + 1], 178, 108, 52, solid);
+      filledTrigonRGBA(surface, mid_x[i], mid_y[i], bot_x[i + 1], bot_y[i + 1], bot_x[i],
+                       bot_y[i], 178, 108, 52, solid);
+      filledTrigonRGBA(surface, top_x[i], top_y[i], top_x[i + 1], top_y[i + 1], mid_x[i + 1],
+                       mid_y[i + 1], 240, 190, 96, solid);
+      filledTrigonRGBA(surface, top_x[i], top_y[i], mid_x[i + 1], mid_y[i + 1], mid_x[i],
+                       mid_y[i], 240, 190, 96, solid);
     }
-    filledTrigonRGBA(surface, ix[0], iy[0], ix[1], iy[1], ix[2], iy[2], 246, 208, 128, solid);
-    filledTrigonRGBA(surface, ix[0], iy[0], ix[2], iy[2], ix[3], iy[3], 246, 208, 128, solid);
-    // The mushroom, resting on the top edge: cream stem, red cap, white spots.
-    double mx = (tx[0] + tx[1]) / 2.0, my = (ty[0] + ty[1]) / 2.0;
-    thickLineRGBA(surface, (int)mx, (int)my, (int)(mx - sa * hh * 0.2), (int)(my - hh * 0.45), 3,
-                  238, 226, 200, solid);
-    double capx = mx - sa * hh * 0.3, capy = my - hh * 0.72;
-    filledEllipseRGBA(surface, (int)capx, (int)capy, (int)(hw * 0.62), (int)(hh * 0.55), 214, 66,
-                      54, solid);
-    filledCircleRGBA(surface, (int)(capx - hw * 0.22), (int)(capy - hh * 0.14), 2, 244, 238, 222,
-                     solid);
-    filledCircleRGBA(surface, (int)(capx + hw * 0.2), (int)(capy + hh * 0.06), 2, 244, 238, 222,
-                     solid);
-    // Sparkles strung along the path just travelled.
-    for (int sp = 1; sp <= 3; sp++) {
-      double st = time - sp * 0.2;
-      double sx = cx + sin(st * 0.7) * scale * 0.30;
-      double sy = cy + sin(st * 1.4 + 0.6) * scale * 0.10;
-      filledCircleRGBA(surface, (int)sx, (int)(sy + hh * 1.3), sp == 1 ? 2 : 1, 255, 250, 210,
-                       (Uint8)((150 - sp * 38) * fade));
+    // Bold cartoon outlines on both long edges and the end caps.
+    for (int i = 0; i + 1 < segs; i++) {
+      thickLineRGBA(surface, top_x[i], top_y[i], top_x[i + 1], top_y[i + 1], sw, 40, 22, 14,
+                    solid);
+      thickLineRGBA(surface, bot_x[i], bot_y[i], bot_x[i + 1], bot_y[i + 1], sw, 40, 22, 14,
+                    solid);
     }
+    thickLineRGBA(surface, top_x[0], top_y[0], bot_x[0], bot_y[0], sw, 40, 22, 14, solid);
+    thickLineRGBA(surface, top_x[segs - 1], top_y[segs - 1], bot_x[segs - 1], bot_y[segs - 1], sw,
+                  40, 22, 14, solid);
+    // The mushroom: plain white, resting at the centre of the carpet and
+    // nodding gently with its ripple. A black-outlined stem and domed cap with
+    // a cool grey underside.
+    int mi = (segs - 1) / 2;
+    double mx = (top_x[mi] + mid_x[mi]) / 2.0, my = (top_y[mi] + mid_y[mi]) / 2.0;
+    double bob = sin(time * 2.2) * th * 0.18;
+    double stemh = th * 1.25, capw = th * 1.15, caph = th * 1.15;
+    double stem_top_y = my - stemh + bob;
+    thickLineRGBA(surface, (int)mx, (int)(my + th * 0.2), (int)mx, (int)stem_top_y, sw + 6, 40,
+                  22, 14, solid);  // stem outline
+    thickLineRGBA(surface, (int)mx, (int)(my + th * 0.2), (int)mx, (int)stem_top_y, sw + 2, 244,
+                  242, 238, solid);  // stem fill
+    double capcy = stem_top_y - caph * 0.15;
+    filledEllipseRGBA(surface, (int)mx, (int)capcy, (int)capw, (int)caph, 246, 245, 242, solid);
+    ellipseRGBA(surface, (int)mx, (int)capcy, (int)capw, (int)caph, 40, 22, 14, solid);
+    // Gills: a shallow grey underside arc across the lower third of the dome.
+    filledEllipseRGBA(surface, (int)mx, (int)(capcy + caph * 0.72), (int)(capw * 0.72),
+                      (int)(caph * 0.22), 210, 206, 200, solid);
+    // A soft highlight on the cap.
+    filledEllipseRGBA(surface, (int)(mx - capw * 0.32), (int)(capcy - caph * 0.42),
+                      (int)(capw * 0.26), (int)(caph * 0.20), 255, 255, 255,
+                      (Uint8)(210 * fade));
   } else if (kind == 25) {
     // The herbalist's hour: a seven-pointed leaf turns lazily at the centre while
     // pale rings of smoke rise from below, wobble, widen and dissipate.
