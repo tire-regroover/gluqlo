@@ -646,14 +646,13 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
  * Lighting is a palette swap, not per-pixel interpolation.
  */
 
-// The 320x200 logical screen.
-enum { CINE_W = 320, CINE_H = 200 };
-// The bottom text bar and the top sky band, in logical pixels. The bar is tall
-// enough to hold the parchment panel, the two-column action-button grid and
-// the stone compass rose, like the reference screens. CINE_POP_Y is the line
-// props pop in at and clip against: a little above the sky band, so trees and
-// cottages materialise higher up on the horizon.
-enum { CINE_BAR_H = 44, CINE_SKY_H = 20, CINE_POP_Y = 8 };
+// The 320x200 logical screen, plus the bottom text bar and the top sky band in
+// logical pixels. The bar is tall enough to hold the parchment panel, the
+// two-column action-button grid and the stone compass rose, like the reference
+// screens. CINE_POP_Y is the line props pop in at and clip against: a little
+// above the sky band, so trees and cottages materialise higher up on the
+// horizon. One enum so the derived play-area height can subtract from these.
+enum { CINE_W = 320, CINE_H = 200, CINE_BAR_H = 44, CINE_SKY_H = 20, CINE_POP_Y = 8 };
 // The play area between them.
 enum { CINE_PLAY_H = CINE_H - CINE_BAR_H };
 
