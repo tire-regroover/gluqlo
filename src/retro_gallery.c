@@ -817,23 +817,23 @@ static void cine_hero(int x, int y, int frame, const int *palette) {
           {0, 0, 0, 0, O, S, S, S, O, 0, 0, 0},
           {0, 0, 0, 0, 0, O, S, S, O, 0, 0, 0},
           {0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0},
-          {0, 0, O, O, R, R, R, R, O, O, 0, 0},
-          {0, O, R, R, R, R, R, R, R, R, O, 0},
-          {0, O, R, R, R, R, R, R, R, R, O, 0},
-          {0, O, R, R, R, R, R, R, R, R, O, 0},
-          {0, O, R, R, R, R, R, R, R, R, O, 0},
-          {0, O, S, O, R, R, R, R, O, S, O, 0},
-          {0, 0, O, O, O, R, R, O, O, O, 0, 0},
-          {0, 0, 0, O, P, P, P, P, O, 0, 0, 0},
-          {0, 0, O, P, P, O, O, P, P, O, 0, 0},
-          {0, 0, O, P, P, O, O, P, P, O, 0, 0},
-          {0, 0, O, P, P, O, O, P, P, O, 0, 0},
-          {0, 0, O, P, P, O, O, P, P, O, 0, 0},
-          {0, 0, O, P, P, O, O, P, P, O, 0, 0},
-          {0, 0, O, P, P, O, O, P, P, O, 0, 0},
-          {0, 0, O, P, P, O, O, P, P, O, 0, 0},
-          {0, B, B, B, O, O, O, O, B, B, B, 0},
-          {0, O, O, O, O, O, O, O, O, O, O, 0},
+          {0, 0, 0, O, O, R, R, R, O, O, 0, 0},
+          {0, 0, O, R, R, R, R, R, R, R, O, 0},
+          {0, 0, O, R, R, R, R, R, R, R, O, 0},
+          {0, 0, O, S, R, R, R, R, R, S, O, 0},
+          {0, 0, 0, O, S, R, R, R, S, O, 0, 0},
+          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
+          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
+          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, R, R, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, O, P, O, 0, 0},
+          {0, 0, 0, 0, 0, O, P, O, P, O, 0, 0},
+          {0, 0, 0, 0, 0, O, P, O, P, O, 0, 0},
+          {0, 0, 0, 0, 0, O, P, O, P, O, 0, 0},
+          {0, 0, 0, 0, 0, O, B, O, B, O, 0, 0},
+          {0, 0, 0, 0, 0, O, O, O, O, O, 0, 0},
       },
       {
           {0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0},
@@ -843,23 +843,23 @@ static void cine_hero(int x, int y, int frame, const int *palette) {
           {0, 0, 0, 0, O, S, S, S, O, 0, 0, 0},
           {0, 0, 0, 0, 0, O, S, S, O, 0, 0, 0},
           {0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0},
-          {0, 0, O, O, R, R, R, R, O, O, 0, 0},
-          {0, O, R, R, R, R, R, R, R, R, O, 0},
-          {0, O, R, R, R, R, R, R, R, R, O, 0},
-          {0, O, R, R, R, R, R, R, R, R, O, 0},
-          {0, O, R, R, R, R, R, R, R, R, O, 0},
-          {0, O, S, O, R, R, R, R, O, S, O, 0},
-          {0, 0, O, O, O, R, R, O, O, O, 0, 0},
-          {0, 0, 0, O, P, P, P, P, O, 0, 0, 0},
-          {0, 0, 0, O, P, P, O, P, P, O, 0, 0},
-          {0, 0, 0, O, P, P, O, P, P, O, 0, 0},
-          {0, 0, 0, O, P, P, O, P, P, O, 0, 0},
-          {0, 0, 0, O, P, P, O, P, P, O, 0, 0},
-          {0, 0, 0, O, P, P, O, P, P, O, 0, 0},
-          {0, 0, 0, O, P, P, O, P, P, O, 0, 0},
-          {0, 0, 0, O, P, P, O, P, P, O, 0, 0},
-          {0, 0, B, B, B, O, B, B, B, O, 0, 0},
-          {0, 0, O, O, O, O, O, O, O, O, 0, 0},
+          {0, 0, 0, O, O, R, R, R, O, O, 0, 0},
+          {0, 0, O, R, R, R, R, R, R, R, O, 0},
+          {0, 0, O, R, R, R, R, R, R, R, O, 0},
+          {0, 0, O, S, R, R, R, R, R, S, O, 0},
+          {0, 0, 0, O, S, R, R, R, S, O, 0, 0},
+          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
+          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
+          {0, 0, 0, 0, O, R, R, R, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, R, R, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, P, P, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, B, B, O, 0, 0, 0},
+          {0, 0, 0, 0, 0, O, O, O, O, O, 0, 0},
       },
   };
   static const int slots[] = {0, CP_OUTLINE, CP_HAIR, CP_SKIN, CP_SHIRT, CP_PANTS, CP_BOOTS};
@@ -1820,12 +1820,16 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   int nprops = 0;
 
   cine_clip_y0 = CINE_POP_Y_T;
+  // The one tree that carries the apple varies per run: pick its side and index
+  // from the seed so it is not always the same tree.
+  int orchard_side = (int)(fx_hash(seed, 991u) % 2u) ? 1 : -1;
+  int orchard_k = (int)(fx_hash(seed, 4471u) % 12u);  // 0..11, reliably on screen
   for (int side = -1; side <= 1; side += 2) {
     double tree_d = side < 0 ? -34.0 : -12.0;  // stagger the two verges
     for (int k = 0; k < 16; k++, tree_d += 46.0) {
       unsigned int th1 = fx_hash(seed, (unsigned)(k * 2 + (side > 0)));
       int kind = (int)(th1 % 3u);
-      int orchard = side < 0 && k == 1;
+      int orchard = side == orchard_side && k == orchard_k;
       if (orchard) kind = 0;  // the orchard tree is a broadleaf
       int size = kind == 1 ? 10 + (int)((th1 >> 8) % 5) : 12 + (int)((th1 >> 8) % 5);
       if (orchard && size < 16) size = 16;  // the apple only ripens in a big tree
@@ -1838,8 +1842,8 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       int tx = side < 0 ? lane : CINE_W - 1 - lane - size;
       if (cine_in_river(tree_d, tx, tx + size)) continue;  // never stand in the water
       if (nprops < 64) {
-        props_list[nprops++] = (struct Prop){feet, tx, feet, size, th, kind, 0, 1,
-                                             side < 0 && k == 1, tree_d, 0};
+        props_list[nprops++] = (struct Prop){feet, tx, feet, size, th, kind, 0, 1, orchard, tree_d,
+                                             0, 0};
       }
     }
   }
