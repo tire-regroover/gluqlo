@@ -1,11 +1,17 @@
 # Default sky colour
 
 The default (no-event) sky must read as night-sky blue, not violet. User complaint
-2026-12-16: "the sky is too purple by default".
+2026-12-16: "the sky is too purple by default". Follow-up 2026-12-17 (after v1.1.5b):
+"a little bit too dull" — blue intensity raised again.
 
 - All base colours live in `render_backdrop()` in `src/backdrop.c`:
-  vertical gradient (`blend_channel(3,18/8,38/24,76, sky_blend)`), nebula band,
+  vertical gradient (`blend_channel(3,16/9,42/34,96, sky_blend)`), nebula band,
   cloud band, three ridge layers.
+- 2026-12-16 (v1.1.5b, commit c03cea4): gradient 3-18/8-38/24-76, nebula red 24-62
+  green 58-104 blue 150-214, cloud 74/104/152, far ridge 22/38/66.
+- 2026-12-17 (commit b3873ed): gradient 3-16/9-42/34-96, nebula 22-58/62-112/168-236,
+  cloud 70/104/168. Clear-sky average on the draw_backdrop sheet went (15,32,58) ->
+  (14,34,69). Green kept slightly up so the blue reads as sky, not navy.
 - The purple came from the nebula: red 62-151 with blue 145-226. Now red 24-62,
   green 58-104, blue 150-214 (blue/teal).
 - Weather tints are layered on top in `src/backdrop.c` (`season_tint`, `weather.palette`
