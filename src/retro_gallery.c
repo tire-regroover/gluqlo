@@ -1080,7 +1080,7 @@ static void cine_cottage(int x, int y, int w, int h, int door_open, int window_g
 // slender neck up to a domed head with a broad orange bill. No legs, no nubs, no
 // wake marks below the surface; it simply floats.
 static void cine_duck(int x, int y, int frame) {
-  int body = CP_WHITE, shade = CP_STONE, bill = CP_BOOTS;
+  int body = CP_WHITE, bill = CP_BOOTS;
   (void)frame;
   // Hull: an ellipse-ish body, flat along the waterline (bottom row y-1).
   // Height per column, tallest at the middle, tapering to the tail and breast.
@@ -1093,8 +1093,6 @@ static void cine_duck(int x, int y, int frame) {
   cine_fill(x + 8, y - 7, 3, 3, body);  // domed head
   cine_put(x + 9, y - 6, CP_OUTLINE);   // eye
   cine_fill(x + 11, y - 6, 2, 2, bill); // broad flat bill
-  // A soft shadow only along the waterline under the body (never a detached nub).
-  for (int dx = 1; dx < 9; dx++) cine_put(x + dx, y - 1, shade);
 }
 
 // The scenic creek: a water band the road crosses on a plank bridge, at a fixed
@@ -1149,6 +1147,62 @@ static void cine_draw_bridge(int cam_y, int light) {
     cine_fill(sx + side * 22 - 1, wy - 13, 3, 6, CP_WOOD);
     cine_put(sx + side * 22 - 1, wy - 14, CP_OUTLINE);
     cine_put(sx + side * 22 + 1, wy - 14, CP_OUTLINE);
+  }
+}
+
+// The north bridge over the moat (depth 470), drawn as one unit so it can be
+// slotted into the back-to-front prop sort: a dark river across the whole screen
+// with a still outer shore, a stone bridge deck on the road, a felled-log
+// barricade and two goblins holding the line.
+static void cine_draw_moat(double scroll, int light, double time, int beat, int night) {
+  int ground_y0 = CINE_SKY_H + 10;
+  int road_cx = CINE_W / 2;
+  int by = ground_y0 + (int)(scroll - 470.0);
+  if (beat < 4 || by <= CINE_SKY_H + 6 || by >= CINE_H) return;
+  int bx = road_cx;
+  cine_fill(0, by - 9, CINE_W, 3, CP_PATH_DARK);
+  cine_fill(0, by + 7, CINE_W, 3, CP_PATH_DARK);
+  int mw = night ? CP_WATER_DARK : CP_WATER;
+  int mlit = night ? CP_STONE : CP_WATER_LIT;
+  for (int mx = 0; mx < CINE_W; mx++) {
+    int wob = (int)(sin(mx * 0.13 + time * 2.0) * 1.4);
+    int top = by - 5 + wob, bot = by + 6 - wob;
+    cine_fill(mx, top - 2, 1, 2, CP_PATH);
+    cine_fill(mx, bot, 1, 2, CP_PATH);
+    cine_fill(mx, top, 1, bot - top, mw);
+    cine_put(mx, top, CP_OUTLINE);
+    cine_put(mx, bot - 1, CP_OUTLINE);
+    if (mx % 9 == ((int)(time * 2.0) & 1)) cine_fill(mx, by - 1, 4, 1, mlit);
+  }
+  // The stone bridge deck spanning the road, arched supports below.
+  cine_fill(bx - 26, by - 3, 52, 6, CP_STONE);
+  cine_fill(bx - 26, by - 3, 52, 1, CP_STONE_LIT);
+  cine_fill(bx - 26, by + 2, 52, 1, CP_STONE_DARK);
+  for (int ax = -20; ax <= 20; ax += 10)
+    for (int ay = 3; ay < 7; ay++)
+      if ((ax % 10) * (ax % 10) + (ay - 7) * (ay - 7) * 4 < 18)
+        cine_put(bx + ax, by + ay, CP_STONE_DARK);
+  for (int px2 = -24; px2 <= 24; px2 += 8) cine_fill(bx + px2, by - 6, 2, 4, CP_STONE);
+  // The barricade across the deck: two crossed logs, dark with lit tops.
+  for (int dx = -18; dx <= 18; dx++) {
+    int ly = by - 7 + abs(dx) / 8;
+    cine_fill(bx + dx, ly, 1, 3, CP_WOOD);
+    cine_put(bx + dx, ly, CP_WOOD_DARK);
+  }
+  for (int dx = -16; dx <= 16; dx++) {
+    int ly = by - 3 - abs(dx) / 9;
+    cine_fill(bx + dx, ly, 1, 2, CP_WOOD);
+  }
+  // Two goblins on the bridge, green and hunched, holding the line.
+  for (int s = -1; s <= 1; s += 2) {
+    int gx = bx + s * 11, gy = by - 13;
+    for (int dy = 0; dy < 7; dy++)
+      for (int dxx = -2; dxx <= 2; dxx++)
+        if (abs(dxx) + dy / 2 < 3) cine_put(gx + dxx, gy + dy, CP_GRASS_DARK);
+    cine_put(gx - 3, gy + 1, CP_GRASS_DARK);  // pointed ears
+    cine_put(gx + 3, gy + 1, CP_GRASS_DARK);
+    cine_put(gx, gy + 2, CP_FLOWER_RED);      // eye glint
+    cine_put(gx + s * 3, gy + 5, CP_WOOD);    // a little club
   }
 }
 
@@ -1740,6 +1794,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     int kind, style, is_tree, is_orchard;
     double d;
     int is_creek;
+    int is_moat;
   } props_list[64];
   int nprops = 0;
 
@@ -1870,7 +1925,16 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   {
     int creek_feet = ground_y0 + (int)(scroll - 110.0);
     if (creek_feet >= CINE_SKY_H && creek_feet < CINE_H && nprops < 64) {
-      props_list[nprops++] = (struct Prop){creek_feet, 0, 0, CINE_W, 0, 0, 0, 0, 0, 110.0, 1};
+      props_list[nprops++] = (struct Prop){creek_feet, 0, 0, CINE_W, 0, 0, 0, 0, 0, 110.0, 1, 0};
+    }
+  }
+
+  // The moat (depth 470) joins the same sort once the hero turns north, so a
+  // tree nearer than its bank is not slashed across by the water.
+  {
+    int moat_feet = ground_y0 + (int)(scroll - 470.0);
+    if (beat >= 4 && moat_feet > CINE_SKY_H + 6 && moat_feet < CINE_H && nprops < 64) {
+      props_list[nprops++] = (struct Prop){moat_feet, 0, 0, CINE_W, 0, 0, 0, 0, 0, 470.0, 0, 1};
     }
   }
 
@@ -1894,6 +1958,8 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     if (pr->is_creek) {
       cine_draw_creek(cam_y, light, ripple_frame);
       cine_draw_bridge(cam_y, light);
+    } else if (pr->is_moat) {
+      cine_draw_moat(scroll, light, time, beat, night);
     } else if (pr->is_tree) {
       cine_tree(pr->x + pr->w / 2, pr->feet, pr->w, pr->kind);
       if (pr->is_orchard) {
@@ -1913,66 +1979,6 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     }
   }
   cine_clip_y0 = CINE_POP_Y;
-
-  // The north bridge: far past the village (depth 470, beyond every house) the
-  // road crosses a dark moat on a stone bridge the goblins have seized. A
-  // felled-log barricade and two goblins hold it, and the castle looms behind.
-  // This is the "closed road" of the dialogue, not a barricade in the street.
-  {
-    int brg_d = 470;
-    int by = ground_y0 + (int)(scroll - brg_d);
-    if (beat >= 4 && by > CINE_SKY_H + 6 && by < CINE_H) {
-      int bx = road_cx;
-      // The moat: a wide dark river across the whole screen, built like the
-      // creek - a still outer shore, mud banks hugging the water, and a rippling
-      // surface. No detached bars.
-      cine_fill(0, by - 9, CINE_W, 3, CP_PATH_DARK);
-      cine_fill(0, by + 7, CINE_W, 3, CP_PATH_DARK);
-      int mw = night ? CP_WATER_DARK : CP_WATER;
-      int mlit = night ? CP_STONE : CP_WATER_LIT;
-      for (int mx = 0; mx < CINE_W; mx++) {
-        int wob = (int)(sin(mx * 0.13 + time * 2.0) * 1.4);
-        int top = by - 5 + wob, bot = by + 6 - wob;
-        cine_fill(mx, top - 2, 1, 2, CP_PATH);
-        cine_fill(mx, bot, 1, 2, CP_PATH);
-        cine_fill(mx, top, 1, bot - top, mw);
-        cine_put(mx, top, CP_OUTLINE);
-        cine_put(mx, bot - 1, CP_OUTLINE);
-        if (mx % 9 == ((int)(time * 2.0) & 1)) cine_fill(mx, by - 1, 4, 1, mlit);
-      }
-      // The stone bridge deck spanning the road, arched supports below.
-      cine_fill(bx - 26, by - 3, 52, 6, CP_STONE);
-      cine_fill(bx - 26, by - 3, 52, 1, CP_STONE_LIT);
-      cine_fill(bx - 26, by + 2, 52, 1, CP_STONE_DARK);
-      for (int ax = -20; ax <= 20; ax += 10)
-        for (int ay = 3; ay < 7; ay++)
-          if ((ax % 10) * (ax % 10) + (ay - 7) * (ay - 7) * 4 < 18)
-            cine_put(bx + ax, by + ay, CP_STONE_DARK);
-      for (int px2 = -24; px2 <= 24; px2 += 8) cine_fill(bx + px2, by - 6, 2, 4, CP_STONE);
-      // The barricade across the deck: two crossed logs, dark with lit tops.
-      for (int dx = -18; dx <= 18; dx++) {
-        int ly = by - 7 + abs(dx) / 8;
-        cine_fill(bx + dx, ly, 1, 3, CP_WOOD);
-        cine_put(bx + dx, ly, CP_WOOD_DARK);
-      }
-      for (int dx = -16; dx <= 16; dx++) {
-        int ly = by - 3 - abs(dx) / 9;
-        cine_fill(bx + dx, ly, 1, 2, CP_WOOD);
-      }
-      // Two goblins on the bridge, green and hunched, holding the line.
-      for (int s = -1; s <= 1; s += 2) {
-        int gx = bx + s * 11, gy = by - 13;
-        for (int dy = 0; dy < 7; dy++)
-          for (int dxx = -2; dxx <= 2; dxx++)
-            if (abs(dxx) + dy / 2 < 3) cine_put(gx + dxx, gy + dy, CP_GRASS_DARK);
-        cine_put(gx - 3, gy + 1, CP_GRASS_DARK);  // pointed ears
-        cine_put(gx + 3, gy + 1, CP_GRASS_DARK);
-        cine_put(gx, gy + 2, CP_FLOWER_RED);      // eye glint
-        cine_put(gx + s * 3, gy + 5, CP_WOOD);    // a little club
-      }
-    }
-  }
-  cine_clip_y0 = 0;
 
   // Stop and chat: the two of them meet in the middle of the screen, on the
   // stone road. The hero steps to the centre of the cobbles; the villager comes
@@ -2028,6 +2034,8 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     if (pr->is_creek) {
       cine_draw_creek(cam_y, light, ripple_frame);
       cine_draw_bridge(cam_y, light);
+    } else if (pr->is_moat) {
+      cine_draw_moat(scroll, light, time, beat, night);
     } else if (pr->is_tree) {
       cine_tree(pr->x + pr->w / 2, pr->feet, pr->w, pr->kind);
       if (pr->is_orchard) {
