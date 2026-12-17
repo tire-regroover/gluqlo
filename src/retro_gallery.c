@@ -6,9 +6,10 @@
  * kind. Kinds 0 and 1 are reference scenes in the older Amiga EHB-palette
  * style — The Faery Tale Adventure island and the Twilight Approach to Tambry
  * — kept as a base to build from and likely to be removed eventually. Kind 2
- * begins the going-forward style: a warm storybook palette, dithered shading
- * and a chunky low-res play area over a fine high-res text bar. Later kinds
- * are appended at the end so existing kind numbers never move.
+ * begins the going-forward style: a CPU-side 320x200 indexed framebuffer,
+ * dithered shading and a palette matched to the real game's screenshots in
+ * dev/captures/faery/. Later kinds are appended at the end so existing kind
+ * numbers never move.
  *
  * Scenes are pure functions of (kind, phase, scale, fade, seed) like the other
  * galleries, so the offscreen harnesses and -sweep work unchanged.
@@ -280,7 +281,7 @@ static void draw_retro_faery_tale(RenderTarget *surface, Uint32 phase, int scale
  * Kind 1: The Twilight Approach to Tambry — a reference scene in the older
  * EHB-palette style. An oblique diamond-tile world fills the whole screen: the
  * hero walks toward the coastal town of Tambry while the sun sets and the
- * greens darken. New scenes start from kind 2's storybook style instead.
+ * greens darken. New scenes start from kind 2's framebuffer style instead.
  */
 
 // A thick black "toon" outline around a filled ellipse, the way the game's
@@ -605,15 +606,18 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
  * Kind 2: The Hero Arrives at Tambry at Dusk — a scripted cinematic in the
  * going-forward art style, built the way an Amiga game actually drew its
  * screen: a CPU-side 320x200 framebuffer of indexed palette colours, uploaded
- * each frame and stretched to the window with nearest-neighbour scaling. Warm
- * earth tones, 2x2 dithered shading, no gradients, no anti-aliasing, no 3D.
+ * each frame and stretched to the window with nearest-neighbour scaling. The
+ * palette is matched to the real game's screenshots: vivid speckled grass,
+ * straw roofs, stone grey and parchment tan, with 2x2 dithered shading, no
+ * gradients, no anti-aliasing, no 3D.
  *
  * One continuous scrolling shot of about 15 s, four beats:
  *
- *   0-4 s   the camera scrolls southeast over a grass field; the knight walks
- *           a dirt path; the sky band swaps pale blue for amber; a pond
+ *   0-4 s   the camera scrolls southeast over a grass field; the hero walks
+ *           a cobblestone road; the sky band swaps pale blue for amber; a pond
  *           ripples on the left.
- *   4-8 s   three thatched cottages appear ahead; the text bar reads "The hero
+ *   4-8 s   three cottages appear ahead, each a flat thatch-panel roof seen
+ *           from above; the parchment bar reads "The hero
  *           approaches the town of Tambry."
  *   8-12 s  the hero reaches the nearest door; it opens; a villager steps out;
  *           the bar reads "The road to the castle is closed. The goblins have
