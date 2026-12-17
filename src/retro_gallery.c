@@ -704,7 +704,7 @@ enum {
   CP_WINDOW_DAY, CP_WINDOW_GLOW, CP_WINDOW_GLOW_DIM,
   CP_SHIRT, CP_SHIRT_DARK, CP_PANTS, CP_BOOTS,
   CP_SKIN, CP_SKIN_DARK, CP_HAIR,
-  CP_STONE, CP_STONE_LIT, CP_STONE_DARK,
+  CP_STONE, CP_STONE_LIT, CP_STONE_DARK, CP_STONE_FAR,
   CP_TEXT, CP_TEXT_DIM, CP_PARCH, CP_PARCH_EDGE, CP_PARCH_SHADOW,
   CP_FLOWER_RED, CP_FLOWER_YELLOW, CP_FLOWER_BLUE, CP_FLOWER_PINK, CP_BEE_GOLD,
   CP_MENU_BLUE, CP_MENU_GREEN, CP_MENU_TEXT,
@@ -726,7 +726,7 @@ static void cine_build_palette(void) {
       {188, 168, 120}, {255, 224, 120}, {196, 164, 92},
       {208, 56, 40},   {160, 40, 30},   {88, 88, 96},    {224, 128, 40},
       {226, 186, 148}, {196, 152, 116}, {40, 28, 24},
-      {148, 146, 140}, {188, 186, 180}, {104, 102, 98},
+      {148, 146, 140}, {188, 186, 180}, {104, 102, 98}, {64, 62, 62},
       {40, 28, 22},    {120, 108, 92},  {232, 214, 178}, {188, 148, 96}, {148, 108, 64},
       {226, 84, 96},  {246, 220, 90},   {110, 140, 236}, {240, 150, 190}, {246, 196, 60},
       {40, 72, 200},   {40, 152, 72},   {255, 255, 255},
@@ -788,29 +788,14 @@ static void cine_dither(int x, int y, int w, int h, int a, int b, double amount)
 // and filters it down into the 6x7 cell, so the type fits the panel better.
 #include "../dev/tools/cine_font_5x7.inc"
 
-// Draw one glyph at logical pixel (x, y). The 5x7 design is rendered at 6x
-// supersample (30x42 sub-pixels) and box-filtered into the 6x7 cell: each output
-// pixel covers a 5x6 sub-window, and is painted solid when at least half of that
-// window is ink. The result is the same face, filled out to the cell so it reads
-// heavier and fits the panel better than the raw 5x7, with no dithering to break
-// the thin strokes.
+// Draw one glyph of the original 5x7 face at logical pixel (x, y), crisp as
+// designed. ASCII 32-127, low 5 bits = columns, 0x10 = leftmost.
 static void cine_glyph(int x, int y, char ch, int colour) {
   if (ch < 32 || ch > 126) ch = '?';
   const Uint8 *rows = cine_font[ch - 32];
-  for (int oy = 0; oy < 7; oy++) {
-    // Rows map 1:1 (7 -> 7), so the design row oy is the only one that counts.
-    Uint8 bits = rows[oy];
-    for (int ox = 0; ox < 6; ox++) {
-      // Output pixel ox spans design columns [ox*5, ox*5+5) in sixths; a design
-      // pixel i spans [6i, 6i+6). Sum the overlap of each inked design pixel.
-      int a0 = ox * 5, a1 = a0 + 5, cover = 0;
-      for (int i = 0; i < 5; i++) {
-        if (!(bits & (0x10 >> i))) continue;
-        int p0 = i * 6, p1 = p0 + 6;
-        int lo = p0 > a0 ? p0 : a0, hi = p1 < a1 ? p1 : a1;
-        if (hi > lo) cover += hi - lo;
-      }
-      if (cover >= 3) cine_put(x + ox, y + oy, colour);  // >= half a 5-wide cell
+  for (int row = 0; row < 7; row++) {
+    for (int col = 0; col < 5; col++) {
+      if (rows[row] & (0x10 >> col)) cine_put(x + col, y + row, colour);
     }
   }
 }
@@ -1090,25 +1075,26 @@ static void cine_cottage(int x, int y, int w, int h, int door_open, int window_g
   }
 }
 
-// A duck: a little white waterfowl sitting low on the water. A rounded body,
-// a neck up to a domed head, a broad orange bill forward and a cocked tail.
-// Nothing below the waterline - no legs, just a body floating on the surface.
+// A duck: a little white waterfowl sitting on the water. One clean silhouette -
+// a rounded hull with a flat bottom on the waterline, a raised back (tail) and a
+// slender neck up to a domed head with a broad orange bill. No legs, no nubs, no
+// wake marks below the surface; it simply floats.
 static void cine_duck(int x, int y, int frame) {
   int body = CP_WHITE, shade = CP_STONE, bill = CP_BOOTS;
-  // Body: a low rounded hull, its bottom edge sitting on the waterline.
-  for (int dx = 0; dx < 9; dx++) {
-    int bh = dx < 2 ? 2 : dx < 7 ? 3 : 2;
-    cine_fill(x + dx, y - bh, 1, bh, body);
-  }
-  cine_fill(x + 1, y - 1, 7, 1, shade);   // shadowed belly at the waterline
-  cine_fill(x, y - 3, 2, 1, body);        // cocked tail at the back
-  cine_fill(x + 7, y - 5, 2, 3, body);   // neck
-  cine_fill(x + 7, y - 7, 3, 3, body);   // domed head
-  cine_put(x + 8, y - 6, CP_OUTLINE);    // eye
-  cine_fill(x + 10, y - 6, 2, 2, bill);  // broad flat bill
-  // A wake drawn on the water behind it, never below the surface.
-  cine_fill(x - 3, y - 1, 2, 1, frame ? CP_WATER_LIT : shade);
-  cine_fill(x - 6, y - 1, 2, 1, shade);
+  (void)frame;
+  // Hull: an ellipse-ish body, flat along the waterline (bottom row y-1).
+  // Height per column, tallest at the middle, tapering to the tail and breast.
+  static const int prof[10] = {2, 3, 3, 3, 3, 3, 3, 3, 2, 1};  // x+0..x+9
+  for (int dx = 0; dx < 10; dx++) cine_fill(x + dx, y - prof[dx], 1, prof[dx], body);
+  // Tail: the back-left corner lifts one more row so it reads as a cocked tail.
+  cine_put(x, y - 3, body);
+  // Neck and head at the front (right), above the breast.
+  cine_fill(x + 8, y - 5, 2, 3, body);  // neck
+  cine_fill(x + 8, y - 7, 3, 3, body);  // domed head
+  cine_put(x + 9, y - 6, CP_OUTLINE);   // eye
+  cine_fill(x + 11, y - 6, 2, 2, bill); // broad flat bill
+  // A soft shadow only along the waterline under the body (never a detached nub).
+  for (int dx = 1; dx < 9; dx++) cine_put(x + dx, y - 1, shade);
 }
 
 // The scenic creek: a water band the road crosses on a plank bridge, at a fixed
@@ -1688,11 +1674,11 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     int base = water_y0 + 3;           // sits on the horizon
     int ccx = road_cx + 34;
     // The castle is one solid stone colour that lightens as he comes nearer:
-    // dark grey far off on the horizon, pale grey when he is close to it. No
-    // dithering, no palette flip - just the two tones switching over.
+    // very dark far off on the horizon, then dark grey, then pale grey when he
+    // is close to it. No dithering, no palette flip - just the tone switching.
     (void)night;
-    int body = near > 0.55 ? CP_STONE : CP_STONE_DARK;
-    int trim = near > 0.55 ? CP_STONE_LIT : CP_STONE;
+    int body = near > 0.55 ? CP_STONE : near > 0.2 ? CP_STONE_DARK : CP_STONE_FAR;
+    int trim = near > 0.55 ? CP_STONE_LIT : near > 0.2 ? CP_STONE : CP_STONE_DARK;
     // Keep.
     cine_fill(ccx - cwx / 2, base - chh, cwx, chh, body);
     for (int b = 0; b < cwx; b += 4) cine_put(ccx - cwx / 2 + b, base - chh - 1, trim);
@@ -1873,7 +1859,9 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       {8, 1, 42, 44, 36, 0},     {12, -1, 52, 40, 34, 2},
       {56, -1, 42, 44, 36, 0},   {60, 1, 52, 42, 34, 1},    // village street
       {104, -1, 46, 44, 36, 1},  {108, 1, 44, 42, 34, 0},
+      {130, -1, 92, 36, 32, 1},  {130, 1, 92, 36, 32, 2},   // back row flanking the centre
       {150, -1, 44, 46, 38, 2},  {156, 1, 44, 50, 40, 0},   // the chat row: stone house + door cottage
+      {178, -1, 92, 38, 34, 0},  {178, 1, 92, 38, 34, 1},   // back row flanking the centre
       {200, -1, 48, 40, 44, 2},  {202, 1, 46, 42, 34, 1},   // the last houses, at the meeting place
   };
   int nb = (int)(sizeof(blds) / sizeof(blds[0]));
@@ -1900,14 +1888,22 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     int by = ground_y0 + (int)(scroll - brg_d);
     if (beat >= 4 && by > CINE_SKY_H + 6 && by < CINE_H) {
       int bx = road_cx;
-      // The moat: dark water across the whole width of the screen, rippling,
-      // framed by a still outer shore that does not move with the water.
-      cine_fill(0, by - 4, CINE_W, 2, CP_PATH_DARK);
-      cine_fill(0, by + 8, CINE_W, 2, CP_PATH_DARK);
+      // The moat: a wide dark river across the whole screen, built like the
+      // creek - a still outer shore, mud banks hugging the water, and a rippling
+      // surface. No detached bars.
+      cine_fill(0, by - 9, CINE_W, 3, CP_PATH_DARK);
+      cine_fill(0, by + 7, CINE_W, 3, CP_PATH_DARK);
+      int mw = night ? CP_WATER_DARK : CP_WATER;
+      int mlit = night ? CP_STONE : CP_WATER_LIT;
       for (int mx = 0; mx < CINE_W; mx++) {
-        int wob = (int)(sin(mx * 0.2 + time * 2.0) * 1.2);
-        cine_fill(mx, by + wob, 1, 8, night ? CP_WATER_DARK : CP_WATER);
-        if (mx % 11 == ((int)(time * 2.0) & 1)) cine_put(mx, by + 3 + wob, CP_WATER_LIT);
+        int wob = (int)(sin(mx * 0.13 + time * 2.0) * 1.4);
+        int top = by - 5 + wob, bot = by + 6 - wob;
+        cine_fill(mx, top - 2, 1, 2, CP_PATH);
+        cine_fill(mx, bot, 1, 2, CP_PATH);
+        cine_fill(mx, top, 1, bot - top, mw);
+        cine_put(mx, top, CP_OUTLINE);
+        cine_put(mx, bot - 1, CP_OUTLINE);
+        if (mx % 9 == ((int)(time * 2.0) & 1)) cine_fill(mx, by - 1, 4, 1, mlit);
       }
       // The stone bridge deck spanning the road, arched supports below.
       cine_fill(bx - 26, by - 3, 52, 6, CP_STONE);
@@ -1950,7 +1946,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   // as the hero moves on.
   int hero_feet = hero_feet_row;
   int door_x = road_cx + 69;  // the door cottage's doorway, on the right
-  int hero_meet = road_cx - 22, vill_meet = road_cx - 6;  // the pair, close together
+  int hero_meet = road_cx - 20, vill_meet = road_cx - 4;  // the pair, close together
   int road_x = road_cx - 6;
   int hero_x = road_x, vill_x = door_x;
   int hero_frame = (int)(time * 4.0) & 1;

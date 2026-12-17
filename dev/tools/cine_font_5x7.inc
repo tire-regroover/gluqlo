@@ -1,7 +1,7 @@
 // The cinematic's VERY FIRST UI face, restored verbatim from commit 7a5e1bce (the
 // lowercase g is cut off at the bottom: bowl 0F,09,09,0F with a 1px stub tail).
 // ASCII 32-127, each glyph 7 bytes, low 5 bits = columns, 0x10 = leftmost.
-// cine_glyph() supersamples and shrinks it into the 6x7 cell to fit the panel.
+// cine_glyph() draws it crisp and native, 5 px advance.
 static const Uint8 cine_font[96][7] = {
     {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},  // space
     {0x04, 0x04, 0x04, 0x04, 0x00, 0x04, 0x00},  // !
