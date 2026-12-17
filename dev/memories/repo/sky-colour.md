@@ -17,6 +17,10 @@ The default (no-event) sky must read as night-sky blue, not violet. User complai
   hard, red pulled down a touch; green held ~40 so it stays sky blue not navy/purple.
   Verified on draw_backdrop sheet (6 panels), bottom-left purple is the red-sunset weather
   palette (intentional, untouched).
+- 2026-12-17 (forest hills): ridges were "pukey". First fix too teal (blue ~= green). Settled:
+  far 16/48/58 (hazes into the blue sky), middle 12/56/34, near 8/52/24. GREEN must clearly
+  dominate and blue stay well below it except the far ridge; low values keep it night.
+  USER DISLIKES: olive/brown (g barely > r) AND grey-teal (b ~= g).
 - The purple came from the nebula: red 62-151 with blue 145-226. Now red 24-62,
   green 58-104, blue 150-214 (blue/teal).
 - Weather tints are layered on top in `src/backdrop.c` (`season_tint`, `weather.palette`
