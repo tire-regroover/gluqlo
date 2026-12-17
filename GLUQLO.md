@@ -1581,6 +1581,26 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-17
 
+- **Release v0.0.2 "An Adventurer is You Android".** 83 desktop commits merged from `l-space`
+  (`dd3bb32`, which the tag points at) and shipped as `gluqlo-v0.0.2-android-arm64-v8a-debug.apk`,
+  3,730,717 bytes, SHA-256 `bff98aad…`, `versionCode 2` / `versionName 0.0.2-android`. The headline is the
+  new `retro` effect: three whole-screen classic-game homages, with kind 2 a scripted cinematic where the
+  hero stops on the cobbled road of Tambry to chat with a villager, framed as an Amiga game screen. The sky
+  and hills also move to the bluer/darker-green palette from the desktop passes. `src/retro_gallery.c` is the
+  largest source addition (2,271 lines).
+- **A new `src/` file from `l-space` must be added to `GLUQLO_SOURCES` by hand.** `l-space` has no
+  `CMakeLists.txt` — it builds from the `Makefile`, which listed `src/retro_gallery.c` — so the merge brought
+  the file in but left the Android source list untouched, and `render_retro_gallery()` and
+  `retro_kind_duration_ms()` would have been undefined at link time. The Android branch is the only consumer
+  of the CMake list; after any merge that adds a source, grep `GLUQLO_SOURCES` against `ls src/*.c*`.
+- **`dev/tools/cine_font_5x7.inc` is not a desktop-only tool file.** `src/retro_gallery.c` `#include`s it, so
+  it survives the branch purge, unlike the `draw_retro.{sh,cpp}` harness beside it (removed here: it runs
+  `make`, which this branch does not have).
+- **Docs kept Android-shaped through the merge.** `README.md` took the desktop XScreenSaver/package prose out
+  and gained the `retro:2` note (the date line hides while that cinematic runs, the clock cards stay — shared
+  code in `clock_render.c`, not a guarded path). `GLUQLO.md` §15 keeps the Android entries above the desktop
+  block, and the preview-capture count moved to five with `assets/preview_faery.png`.
+
 - **Release v0.0.1b "Audiowide Blue".** The night-blue default backdrop merged from `l-space`
   (`af0f5c7`, which the tag points at) shipped as `gluqlo-v0.0.1b-android-arm64-v8a-debug.apk`,
   3,700,591 bytes, SHA-256 `c7b9c48e…`. `src/backdrop.c` is the only source change; the Android

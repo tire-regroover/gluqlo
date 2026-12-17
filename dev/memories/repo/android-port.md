@@ -126,10 +126,26 @@ rest up-to-date). Compare the byte count against the previous release's asset ev
 Tag on af0f5c7 (the l-space merge): night-blue default backdrop, `src/backdrop.c` the only source
 change. Asset gluqlo-v0.0.1b-android-arm64-v8a-debug.apk, 3,700,591 bytes, sha256
 c7b9c48e4b9486302a4909b6ad02b1336571884b6217fdfdcb368b1f181baac5.
+
+## Release v0.0.2 "An Adventurer is You Android" (2026-12-17)
+Tag on dd3bb32: 83 l-space commits — the new `retro` effect (3 kinds; kind 2 the Tambry cinematic),
+bluer night sky, less-brown hills. Asset gluqlo-v0.0.2-android-arm64-v8a-debug.apk, 3,730,717 bytes,
+sha256 bff98aad477ec987a804d5d00dba5531eb3b0945c3c9fa09499832691f388e45, versionCode 2,
+versionName 0.0.2-android.
+- **A new src/ file from l-space needs a manual GLUQLO_SOURCES entry.** l-space has no CMakeLists.txt
+  (it builds from the Makefile), so a merge that adds a source leaves the Android list stale and the
+  link undefined. After every merge: `grep -o 'src/[a-z_]*\.c[p]*' CMakeLists.txt` vs `ls src/`.
+- **dev/tools/*.inc can be compiled in, not a tool.** src/retro_gallery.c #includes
+  dev/tools/cine_font_5x7.inc, so it must survive the purge even though its sibling draw_retro.{sh,cpp}
+  go. Check `#include "..` in incoming src files before pruning dev/tools.
+- Naming convention for Android releases: `<tag> <desktop name> Android`, arm64-v8a debug APK asset
+  named gluqlo-<tag>-android-arm64-v8a-debug.apk.
+
+## Standing release rules
 - Debug-signed only; no release keystore exists. Sideload-only, no Play Store.
-- versionCode is 1. The NEXT Android release must bump it or `adb install -r` refuses to
-  upgrade over a build with the same code.
-- ALWAYS `./gradlew clean` (or delete app/build) before a release build: an incremental
+- Bump versionCode every release (v0.0.1/v0.0.1b were both 1; `adb install -r` refuses to upgrade
+  over the same code).
+- ALWAYS delete app/build (or `./gradlew clean`) before a release build: an incremental
   rebuild rewrote libmain.so in place and left 3.49 MB of dead NUL padding, giving a 6.9 MB
   APK that still verified and aligned. Clean build = 3.70 MB, 4 KB signing block.
 
