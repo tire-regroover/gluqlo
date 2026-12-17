@@ -1575,8 +1575,8 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
   // two lines at the right of the bar, drawn straight on the dark stone in a
   // light parchment ink (no plate behind it).
   (void)heading;
-  int dx0 = 258;
-  int ipx = dx0 + 2, ipy = y0 + 8;
+  int dx0 = 258, dwr = CINE_W - dx0;  // the right region the date is centred in
+  int ipy = y0 + 8;
   static char dline[2][24];
   static int cached_yday = -1;
   time_t raw = time(NULL);
@@ -1586,8 +1586,12 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
     strftime(dline[0], sizeof dline[0], "%A,", &tmn);
     strftime(dline[1], sizeof dline[1], "%d %B", &tmn);
   }
-  for (int i = 0; dline[0][i]; i++) cine_glyph(ipx + 2 + i * 5, ipy, dline[0][i], CP_PARCH);
-  for (int i = 0; dline[1][i]; i++) cine_glyph(ipx + 2 + i * 5, ipy + 12, dline[1][i], CP_PARCH);
+  for (int ln = 0; ln < 2; ln++) {
+    int len = 0;
+    while (dline[ln][len]) len++;
+    int sx = dx0 + (dwr - len * 5) / 2;  // centred in the region
+    for (int i = 0; dline[ln][i]; i++) cine_glyph(sx + i * 5, ipy + ln * 12, dline[ln][i], CP_PARCH);
+  }
   // --- parchment text panel ----------------------------------------------
   int pw = 188;
   cine_fill(0, y0, pw, CINE_BAR_H, CP_PARCH);
