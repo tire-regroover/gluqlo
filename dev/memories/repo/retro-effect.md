@@ -45,6 +45,22 @@
 - The 5x7 bitmap font glyphs table went with it — if a future scene needs bitmap text, the
   glyph patterns are in git history (commit 74772ca^).
 
+## Kind 1 ground fixes (2026-12-17, commit 4cf2f6e)
+
+- User: "the ground and the hills moving is strange" -> removed scroll_x/scroll_y entirely;
+  the diamond lattice is now fixed (row index = screen row, no world_row0 offset) and only
+  the hero walks.
+- User: "the corners of the tiles look like hills" -> that's the dark SE edge line in
+  tambry_diamond meeting at corners. Left in place for now (user stopped testing); if it
+  still bothers them, remove the edge line or match it to the fill colour.
+- User: "blue water after the grass before the beach" -> the triangular gaps between diamond
+  top corners below the sand strip showed the dark background. Fix: draw a grass-coloured
+  base box (retro_ehb(22, shade*0.95)) over the whole ground area BEFORE the diamonds, then
+  draw the sand strip AFTER the base fill (first attempt drew the base over the sand and
+  erased the beach — order matters: base fill, then sand, then diamonds).
+- Verification trick: render at two phases, diff with PIL, and classify boundary-row pixels
+  into grass/sand/BLUE buckets to count background gaps.
+
 ## Kind 1: Twilight Approach to Tambry (added 2026-12-17, commit adbed31)
 
 - User wanted the game's ACTUAL presentation, not an abstracted island: dual-resolution split
