@@ -46,9 +46,9 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
         int x = bx * 4;
         double nx = (double)(x + 2) / surface->w;
         double fine = smooth_noise(nx * 25.0 + drift * 0.35, ny * 21.0, 41);
-        Uint8 red = blend_channel(3, 16, sky_blend);
-        Uint8 green = blend_channel(9, 42, sky_blend);
-        Uint8 blue = blend_channel(34, 96, sky_blend);
+        Uint8 red = blend_channel(2, 13, sky_blend);
+        Uint8 green = blend_channel(8, 40, sky_blend);
+        Uint8 blue = blend_channel(44, 126, sky_blend);
 
         if (ny < 0.62) {
           double broad = smooth_noise(nx * 3.2 + drift * 0.25, ny * 3.8, 101);
@@ -61,9 +61,9 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
           double nebula = band_edge > 0.0 ? (turbulence - 0.36) * 3.4 * band_edge : 0.0;
           if (nebula > 0.0) {
             double hue = smooth_noise(nx * 4.0 - drift * 0.08, ny * 5.5, 523);
-            Uint8 nebula_red = blend_channel(22, 58, hue);
-            Uint8 nebula_green = blend_channel(62, 112, hue);
-            Uint8 nebula_blue = blend_channel(168, 236, 1.0 - hue * 0.45);
+            Uint8 nebula_red = blend_channel(18, 48, hue);
+            Uint8 nebula_green = blend_channel(58, 106, hue);
+            Uint8 nebula_blue = blend_channel(190, 255, 1.0 - hue * 0.40);
             double light = nebula * (0.24 + 0.30 * turbulence);
             red = blend_channel(red, nebula_red, light);
             green = blend_channel(green, nebula_green, light);
@@ -80,9 +80,9 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
               cloud_envelope > 0.0 ? (cloud_mass - 0.50) * 3.2 * cloud_envelope : 0.0;
           if (cloud_density > 0.0) {
             double amount = cloud_density * 0.42;
-            red = blend_channel(red, (Uint8)(70 + 24 * fine), amount);
-            green = blend_channel(green, (Uint8)(104 + 28 * fine), amount);
-            blue = blend_channel(blue, (Uint8)(168 + 36 * fine), amount);
+            red = blend_channel(red, (Uint8)(60 + 22 * fine), amount);
+            green = blend_channel(green, (Uint8)(98 + 26 * fine), amount);
+            blue = blend_channel(blue, (Uint8)(196 + 40 * fine), amount);
           }
         }
 
@@ -91,9 +91,9 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
         double near_edge = ridge_height(RIDGE_NEAR, nx);
         double ground_noise = smooth_noise(nx * 28.0, ny * 32.0, 1237);
         double far_cover = smooth_step(far_edge - 0.014, far_edge + 0.014, ny);
-        red = blend_channel(red, (Uint8)(22 + 14 * ground_noise), far_cover);
-        green = blend_channel(green, (Uint8)(38 + 19 * ground_noise), far_cover);
-        blue = blend_channel(blue, (Uint8)(66 + 26 * ground_noise), far_cover);
+        red = blend_channel(red, (Uint8)(20 + 12 * ground_noise), far_cover);
+        green = blend_channel(green, (Uint8)(37 + 18 * ground_noise), far_cover);
+        blue = blend_channel(blue, (Uint8)(80 + 30 * ground_noise), far_cover);
         double middle_cover = smooth_step(middle_edge - 0.012, middle_edge + 0.012, ny);
         red = blend_channel(red, (Uint8)(20 + 10 * ground_noise), middle_cover);
         green = blend_channel(green, (Uint8)(31 + 15 * ground_noise), middle_cover);

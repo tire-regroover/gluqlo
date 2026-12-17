@@ -1555,6 +1555,13 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-17
 
+- **Night sky: bluer still, more striking.** A second pass on the night blue for the whole app. In
+  `render_backdrop()` the base gradient now runs 2–13 / 8–40 / 44–126 (was 3–16 / 9–42 / 34–96), the nebula
+  band 18–48 / 58–106 / 190–255 (was 22–58 / 62–112 / 168–236), the cloud band 60/98/196 (was 70/104/168) and
+  the far ridge 20/37/80 (was 22/38/66). Blue is pushed harder and red pulled down a touch, with green held near
+  40 so the result reads as a vivid sky blue rather than navy or violet. Measured on the `draw_backdrop.sh`
+  sheet, the clear-sky average moved from (14, 34, 69) to about (21, 45, 95). The rare red sunset weather tint is
+  untouched.
 - **Night sky: more blue.** v1.1.5b made the default sky night blue, but it still read a little dull. The base
   gradient in `render_backdrop()` now carries more blue (34–96, was 24–76) with slightly less red at the top
   (3–16, was 3–18) and a touch more green (9–42, was 8–38) so the blue stays a sky colour rather than going
