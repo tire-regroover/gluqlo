@@ -834,7 +834,7 @@ static const Uint8 cine_font[96][7] = {
     {0x01, 0x01, 0x07, 0x09, 0x09, 0x09, 0x07},  // d
     {0x00, 0x00, 0x0E, 0x11, 0x1F, 0x10, 0x0E},  // e
     {0x02, 0x04, 0x1E, 0x04, 0x04, 0x04, 0x0E},  // f
-    {0x00, 0x0E, 0x11, 0x11, 0x1F, 0x01, 0x0E},  // g
+    {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x01, 0x1E},  // g
     {0x10, 0x10, 0x1E, 0x11, 0x11, 0x11, 0x11},  // h
     {0x04, 0x00, 0x0C, 0x04, 0x04, 0x04, 0x0E},  // i
     {0x02, 0x00, 0x06, 0x02, 0x02, 0x12, 0x0C},  // j
@@ -843,8 +843,8 @@ static const Uint8 cine_font[96][7] = {
     {0x00, 0x00, 0x1B, 0x15, 0x15, 0x15, 0x15},  // m
     {0x00, 0x00, 0x1E, 0x11, 0x11, 0x11, 0x11},  // n
     {0x00, 0x00, 0x0E, 0x11, 0x11, 0x11, 0x0E},  // o
-    {0x00, 0x00, 0x1E, 0x11, 0x11, 0x1E, 0x10},  // p
-    {0x00, 0x0E, 0x11, 0x11, 0x0F, 0x01, 0x01},  // q
+    {0x10, 0x10, 0x1E, 0x11, 0x11, 0x1E, 0x10},  // p
+    {0x01, 0x01, 0x0F, 0x11, 0x11, 0x1F, 0x01},  // q
     {0x00, 0x00, 0x16, 0x19, 0x10, 0x10, 0x10},  // r
     {0x00, 0x00, 0x0F, 0x10, 0x0E, 0x01, 0x1E},  // s
     {0x08, 0x08, 0x1F, 0x08, 0x08, 0x08, 0x06},  // t
@@ -852,7 +852,7 @@ static const Uint8 cine_font[96][7] = {
     {0x00, 0x00, 0x11, 0x11, 0x11, 0x0A, 0x04},  // v
     {0x00, 0x00, 0x11, 0x15, 0x15, 0x1B, 0x11},  // w
     {0x00, 0x00, 0x11, 0x0A, 0x04, 0x0A, 0x11},  // x
-    {0x00, 0x11, 0x11, 0x0A, 0x04, 0x04, 0x08},  // y
+    {0x11, 0x11, 0x11, 0x0A, 0x04, 0x04, 0x08},  // y
     {0x00, 0x00, 0x1F, 0x02, 0x04, 0x08, 0x1F},  // z
     {0x06, 0x04, 0x04, 0x08, 0x04, 0x04, 0x06},  // {
     {0x04, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04},  // |
@@ -1120,20 +1120,28 @@ static void cine_cottage(int x, int y, int w, int h, int door_open, int window_g
       }
     }
   }
-  // Chimney on the back-left of the roof, puffing a thin column of smoke that
-  // drifts up and to the right and fades out, animated by the frame clock.
+  // Chimney on the back-left of the roof, puffing a column of smoke that rises,
+  // sways in the wind and fades out. The plume is animated: the sway phase and
+  // the puff spacing advance with the clock, so the column visibly wobbles and
+  // billows rather than standing still. The smoke rides with the cottage and
+  // slides off the bottom of the screen behind the bar.
   if (smoke) {
     int chx = x + 6, chy = y + 1;
     cine_fill(chx, chy - 5, 4, 6, CP_WALL_DARK);
     cine_fill(chx, chy - 5, 4, 1, CP_STONE_LIT);
-    unsigned int ft = SDL_GetTicks() / 180u;
-    for (int puff = 0; puff < 7; puff++) {
-      int age = (int)(ft + puff) % 7;
-      int px = chx + 1 + age / 2 + ((age & 1) ? 1 : 0);
-      int py = chy - 6 - age * 2;
+    unsigned int ft = SDL_GetTicks() / 160u;
+    for (int puff = 0; puff < 8; puff++) {
+      int age = (int)((ft + puff) % 8u);
+      // Rise, with the older puffs spreading; a wind sway that travels up the
+      // plume and shifts phase as the clock advances.
+      int rise = age * 2 + age / 5;
+      int sway = (int)(sin((ft + puff) * 0.9) * (1.0 + age * 0.4));
+      int px = chx + 2 + age / 3 + sway;
+      int py = chy - 6 - rise;
       int col = age < 3 ? CP_STONE_LIT : age < 5 ? CP_STONE : CP_STONE_DARK;
       cine_put(px, py, col);
-      if (age < 4) cine_put(px + 1, py, col);
+      if (age < 5) cine_put(px + 1, py, col);
+      if (age >= 2 && age < 5) cine_put(px, py - 1, col);
     }
   }
 }
@@ -1144,7 +1152,7 @@ static void cine_cottage(int x, int y, int w, int h, int door_open, int window_g
 static void cine_draw_creek(int cam_y, int light, int frame) {
   int creek_d = 110;             // world depth of the crossing
   int wy = CINE_SKY_H + 10 + (int)(-cam_y - creek_d);
-  if (wy < CINE_SKY_H + 4 || wy > CINE_PLAY_H + 8) return;
+  if (wy < CINE_SKY_H + 4 || wy > CINE_H + 10) return;
   int water = light == 2 ? CP_WATER_DARK : CP_WATER;
   int lit = light == 2 ? CP_STONE : CP_WATER_LIT;
   // Mud banks above and below, then the water band with a wavy edge.
@@ -1166,7 +1174,7 @@ static void cine_draw_creek(int cam_y, int light, int frame) {
 static void cine_draw_bridge(int cam_y, int light) {
   int creek_d = 110;
   int wy = CINE_SKY_H + 10 + (int)(-cam_y - creek_d);
-  if (wy < CINE_SKY_H + 4 || wy > CINE_PLAY_H + 8) return;
+  if (wy < CINE_SKY_H + 4 || wy > CINE_H + 10) return;
   int sx = CINE_W / 2;
   int deck = light == 2 ? CP_WOOD_DARK : CP_WOOD;
   cine_fill(sx - 24, wy - 7, 48, 14, deck);
@@ -1192,7 +1200,7 @@ static void cine_draw_clutter(int cam_y, int light, double time, Uint32 seed) {
     unsigned int h = fx_hash(seed, 4100 + k);
     double cd = -40.0 + (k * 23.0) + (double)(h % 9);  // lattice, 23 px apart
     int feet = ground_y0 + (int)(-cam_y - cd);
-    if (feet < ground_y0 || feet >= CINE_PLAY_H) continue;
+    if (feet < ground_y0 || feet >= CINE_H) continue;  // ride off the bottom
     // Alternate lanes left and right of the road, clear of the curbs.
     int lane = (int)((h >> 9) % 3u);
     int off = 30 + lane * 14 + (int)((h >> 14) % 6u);
@@ -1457,24 +1465,33 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
   // down this far are hidden behind it instead of peeking through the gaps.
   cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_STONE_DARK);
   // --- action-button grid -------------------------------------------------
-  // Five rows of two, the upper pairs blue and the lower pairs green, exactly
-  // as the game arranges Objet/Magie, Parle/Achat, Jeu/Liste, Prend/Voir,
-  // Util/Donne. English labels for the same verbs.
+  // Five rows of two chunky buttons, the upper pairs blue and the lower pairs
+  // green, exactly as the game arranges Objet/Magie, Parle/Achat, Jeu/Liste,
+  // Prend/Voir, Util/Donne. Each button is framed in black with a lit top edge
+  // and a shadowed bottom edge, and carries its word centred and outlined so it
+  // reads unmistakably as a labelled key.
   static const char *labels[5][2] = {
       {"Item", "Magic"}, {"Talk", "Buy"}, {"Use", "Cast"}, {"Take", "Look"}, {"Give", "Help"},
   };
-  int bx0 = 194, bw = 30, bh = 7, bgap = 1, vgap = 1;
+  int bx0 = 194, bw = 30, bh = 8, bgap = 2, vgap = 0;
   for (int row = 0; row < 5; row++) {
     for (int col = 0; col < 2; col++) {
       int bxx = bx0 + col * (bw + bgap);
       int byy = y0 + 2 + row * (bh + vgap);
       int fill = row < 3 ? CP_MENU_BLUE : CP_MENU_GREEN;
+      cine_fill(bxx - 1, byy - 1, bw + 2, bh + 2, CP_BLACK);  // frame
       cine_fill(bxx, byy, bw, bh, fill);
-      // A one-pixel lighter top edge and darker bottom edge, the bevelled look.
-      cine_fill(bxx, byy, bw, 1, CP_WHITE);
-      cine_fill(bxx, byy + bh - 1, bw, 1, CP_BLACK);
+      cine_fill(bxx, byy, bw, 1, CP_WHITE);   // lit top edge
+      cine_fill(bxx, byy + bh - 1, bw, 1, CP_BLACK);  // shadowed bottom
       const char *lab = labels[row][col];
-      for (int i = 0; lab[i] && i < 5; i++) cine_glyph(bxx + 2 + i * 6, byy + 1, lab[i], CP_WHITE);
+      int lw = 0;
+      while (lab[lw]) lw++;
+      int tx0 = bxx + (bw - (lw * 5)) / 2;  // centred, tight 5 px advance
+      int ty0 = byy + (bh - 7) / 2;
+      for (int i = 0; lab[i]; i++) {
+        cine_glyph(tx0 + i * 5 + 1, ty0 + 1, lab[i], CP_BLACK);  // drop shadow
+        cine_glyph(tx0 + i * 5, ty0, lab[i], CP_WHITE);
+      }
     }
   }
   // --- stone compass rose -------------------------------------------------
@@ -1543,7 +1560,7 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
   int len = (int)strlen(message);
   int shown = (int)(beat_time * 20.0);
   if (shown > len) shown = len;
-  int per_line = (pw - 16) / 6;
+  int per_line = (pw - 16) / 5;
   int wrap_at[3];
   int lines = 1, at = 0;
   while (at < len && lines < 3) {
@@ -1565,11 +1582,11 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
     if (line < lines && i == wrap_at[line]) {
       line++;
       tx = 6;
-      ty += 10;  // roomy leading so descenders never touch the next line
+      ty += 9;  // leading clears the restored descenders (rows 0-6)
       if (i < len && message[i] == ' ') continue;
     }
     cine_glyph(tx, ty, message[i], CP_TEXT);
-    tx += 6;
+    tx += 5;  // a touch tighter tracking, smaller denser text
   }
   if (shown < len && ((int)(beat_time * 3.0) & 1)) cine_fill(tx, ty, 5, 7, CP_TEXT);
   // The status line along the bottom of the panel, like the game's stat row.
@@ -1692,7 +1709,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       int feet = ground_y0 + (int)(scroll - tree_d);
       int top = feet - th;
       if (top < CINE_POP_Y_T) continue;       // not fully in yet
-      if (top >= CINE_PLAY_H) continue;       // slid behind the bar
+      if (top >= CINE_H) continue;            // fully off the bottom
       int lane = (k % 2) ? 26 : 6;
       int tx = side < 0 ? lane : CINE_W - 1 - lane - size;
       cine_tree(tx + size / 2, feet, size, kind);
@@ -1730,7 +1747,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     int feet = ground_y0 + (int)(scroll - blds[b].d);
     int hy = feet - blds[b].h;
     if (hy < CINE_POP_Y) continue;  // not fully in yet
-    if (hy >= CINE_PLAY_H) continue;  // slid behind the bar
+    if (hy >= CINE_H) continue;     // fully off the bottom
     int hx = blds[b].side > 0 ? road_cx + blds[b].gap : road_cx - blds[b].gap - blds[b].w;
     int is_door = blds[b].d == 156;
     if (is_door) {
@@ -1769,7 +1786,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   {
     int bar_d = 300;
     int by = ground_y0 + (int)(scroll - bar_d);
-    if (beat >= 4 && by > CINE_SKY_H + 12 && by < CINE_PLAY_H) {
+    if (beat >= 4 && by > CINE_SKY_H + 12 && by < CINE_H) {
       int bx = road_cx;
       // Two crossed logs across the road bed, dark with lit tops.
       for (int dx = -20; dx <= 20; dx++) {
