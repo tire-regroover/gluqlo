@@ -731,7 +731,7 @@ static void cine_build_palette(void) {
       {40, 28, 22},    {120, 108, 92},  {232, 214, 178}, {188, 148, 96}, {148, 108, 64},
       {226, 84, 96},  {246, 220, 90},   {110, 140, 236}, {240, 150, 190}, {246, 196, 60},
       {40, 72, 200},   {40, 152, 72},   {255, 255, 255},
-      {120, 118, 114}, {80, 78, 80},    {46, 44, 50},     {150, 148, 142},
+      {96, 94, 92}, {62, 60, 64},    {32, 30, 38},     {120, 118, 114},
   };
   for (int i = 0; i < CP_COUNT; i++) {
     /* SDL_PIXELFORMAT_RGBA8888 reads the uint32 as (R<<24)|(G<<16)|(B<<8)|A. */
@@ -1284,12 +1284,8 @@ static void cine_draw_bees(int ground_y0, double time, int light) {
   double bt = fmod(time * 0.16, 1.0);
   int bx = (int)(20 + bt * (CINE_W - 40));
   int by = ground_y0 + 40 + (int)(sin(bt * 14.0) * 13.0 + sin(bt * 38.0) * 5.0);
-  // A faint trail of fading dots behind the bee.
-  for (int t = 1; t <= 3; t++) {
-    int tx = bx - t * 3;
-    if (tx > 0 && ((tx + t) & 1)) cine_put(tx, by, CP_BEE_GOLD);
-  }
-  // Body: a 2x2 gold blob with a dark head and a flapping white wing.
+  // Body: a 2x2 gold blob with a dark head and a flapping white wing. One bee
+  // only - no trail dots, which read as extra bees.
   cine_fill(bx, by, 2, 2, CP_BEE_GOLD);
   cine_put(bx + 2, by, CP_BLACK);
   cine_put(bx + 2, by + 1, CP_BLACK);
@@ -1428,7 +1424,7 @@ static void cine_hay(int x, int y, int big) {
   int w = big ? 12 : 8, h = big ? 9 : 6;
   for (int dy = 0; dy < h; dy++) {
     int span = (int)(w * (1.0 - (double)dy / h) / 2.0) + 1;
-    cine_fill(x - span, y - dy, span * 2, 1, dy > h - 3 ? CP_PATH : CP_BEE_GOLD);
+    cine_fill(x - span, y - dy, span * 2, 1, dy > h - 3 ? CP_PATH : CP_ROOF);
   }
   for (int dx = -w / 2; dx <= w / 2; dx += 2) cine_put(x + dx, y - h, CP_PATH_DARK);
 }
@@ -2015,7 +2011,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     if (beat == 3) {
       double pt = time - 44.0;
       double back = pt < 1.0 ? pt : 1.0;
-      vill_x = vill_meet + (int)(back * 8.0);
+      vill_x = vill_meet + (int)(back * 4.0);
     }
   } else if (time >= 60.0 && time < 63.0) {  // villager heads home, hero faces north
     double ct = (time - 60.0) / 3.0;
