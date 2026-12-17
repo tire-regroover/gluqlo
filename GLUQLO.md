@@ -621,7 +621,7 @@ panel, drawn from a hardcoded 5×7 bitmap font.
 | ---: | --- | ---: | --- |
 | 0 | The Faery Tale Adventure | 40 s | A top-down island in the Amiga's 32-colour palette: grass, forest, mountains and water from value noise, a village of red-roofed houses, and the hero walking a loop between village, forest and mountains. A day/night cycle shifts the palette, clouds drift over the world, and a compass rose sits in the corner. |
 | 1 | The Twilight Approach to Tambry | 40 s | An oblique diamond-tile field filling the whole screen, walking toward the coastal town of Tambry — thatched cottages with top-down roofs and side-on walls, trees casting semi-transparent shadows, and the deep blue coast with animated ripples and bubbles. The sun sets over the scene: the sky turns orange, the greens darken, and night starts to fall. |
-| 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, one continuous shot down a straight cobblestone road in six beats: the hero walks north as the grass streams past; the smoke of Tambry rises ahead and the sky warms to amber as cottages with cream waffle-panel roofs flank the road; he steps to a door where a villager stands and the parchment bar types out ("The road to the castle is closed. The goblins have taken the bridge."); a second exchange follows ("Then I must find another way north."); the hero turns north, the sky deepens to indigo, the windows glow and a castle rises on the horizon; and out into the night the stars come out as the bar reads ("Somewhere to the north, past the dark water, the goblins wait."). The bar carries the parchment panel, a blue/green action-button grid and a stone compass rose. Lighting is a palette swap, not per-pixel interpolation. |
+| 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, one continuous shot down a straight grey-cobble road in six beats: morning in his home village of Tambry, then the hero walks north as cottages with cream waffle-panel roofs, smoking chimneys and a villager at a door pop up over the horizon and slide past; the parchment bar types out the dialogue ("The road to the castle is closed. The goblins have taken the bridge."); a second exchange follows ("Then I must find another way north."); the hero turns north, the sky deepens to indigo, the windows glow and a castle rises on the horizon; and out into a starry night the bar reads ("Somewhere to the north, past the dark water, the goblins wait."). The hero is Julian, in a red tunic with a short sword at his side. The bar carries the parchment panel, a blue/green action-button grid and a stone compass rose. Trees and cottages are clipped to the horizon so they never float in from the sky. Lighting is a palette swap, not per-pixel interpolation. |
 
 ---
 
@@ -1579,6 +1579,16 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   buttons — but the bar was removed the same day, leaving the world alone.) The scenes live in
   `src/retro_gallery.c`, wired as `EFFECT_RETRO` in `scene_core.c` with a `retro_accept` predicate, and are
   judged offscreen with `dev/tools/draw_retro.sh`.
+- **Retro kind 2: horizon pop-in, Julian with a sword, matching scenery.** A further refinement pass on the
+  cinematic. Trees and cottages were floating down from the sky; they are now clipped to the horizon line
+  (`cine_clip_y0`), so they emerge from behind it and slide down as the hero advances, and cottages are drawn
+  after the trees so a building hides the foliage behind it (a tree had been reading on top of a roof). The road
+  was recoloured from brown to the reference's dark-grey cobbles lined with light-grey stone curbs. The hero is
+  now the game's Julian: a red tunic, dark hair, grey trousers, tan boots and a short sword held point-down at his
+  side. The scenery was tied to the narration — the opening beat reads "Julian started the journey in his home
+  village of Tambry. It was morning.", cottages gained smoking chimneys to match "the smoke of the town rises
+  ahead", and the two dialogue cottages were repositioned so they no longer overlap. The day now runs morning →
+  dusk across the six beats.
 - **Retro kind 2: closer to the screenshots, and longer.** Kind 2 was refined against the reference captures and
   its length raised from 15 s to 90 s. The winding diagonal path became the game's signature straight vertical
   cobblestone road, with the camera now tracking it in depth (world y) so the cobbles and grass stream toward the

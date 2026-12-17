@@ -149,6 +149,27 @@
   night grass stayed day-bright. Hero named Julian in narration (game's protagonist).
 - cine_draw_pond deleted (unused after the rewrite).
 
+## Kind 2 horizon/hero/scenery refinement (2026-12-17)
+
+- Trees "floated from the sky": added `static int cine_clip_y0` global, checked in cine_put
+  (`y < cine_clip_y0` -> skip). Set to ground_y0 around prop drawing, 0 otherwise. Props now
+  pop in over the horizon. ground_y0 = CINE_SKY_H+10 = 30.
+- Tree-on-roof overlap: draw trees/rocks FIRST, then cottages (cottages occlude). Reordered
+  the two loops inside the clip block.
+- Road recoloured to reference: dark-grey cobbles (CP_STONE bed, CP_STONE_LIT tops) + light-grey
+  stone curbs on both edges. Not brown. dusk_map now remaps CP_STONE/CP_STONE_LIT.
+- Hero = Julian: added a short sword at his left side, drawn AFTER the body in cine_hero (grip
+  CP_WOOD rows 10-12, blade CP_STONE_LIT rows 13-21, at x+12). Kept the 12x24 body (a full
+  sprite-table rewrite via replace_string_in_file FAILED on whitespace — appended instead).
+- Narration matched to game: beat0 "Julian started the journey in his home village of Tambry.
+  It was morning." Beats: 0-14 morning(home), 14-28 road+town, 28-44 door, 44-60 exchange2,
+  60-76 turn north, 76-90 night. light: 0 morning/day <28, 1 amber <60, 2 indigo after.
+- scroll: time<14 slow (time*1.2, lingering at start), 14-28 fast (*9), 28-60 hold 143, >60 *9.
+- Cottages: added smoke param (cine_cottage now 7 args) — chimney + drifting puff column keyed
+  off SDL_GetTicks()/180. 3 houses spread so none overlap: {sc,yc,x,w,h} = {143,58,24,50,40},
+  {120,26,96,44,34}, {150,40,-70,48,38}. villager x uses road_cx+houses[0].x+.. (was +20).
+- Harness renders 640x480 = 2x the 320x200 buffer; crop at 2x logical coords to zoom a sprite.
+
 ## Kind 1: Twilight Approach to Tambry (added 2026-12-17, commit adbed31)
 
 - User wanted the game's ACTUAL presentation, not an abstracted island: dual-resolution split
