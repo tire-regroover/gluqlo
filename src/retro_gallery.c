@@ -749,7 +749,7 @@ static Uint32 cine_framebuffer[CINE_W * CINE_H];
 static int cine_clip_y0 = 0;
 
 static inline void cine_put(int x, int y, int index) {
-  if (x < 0 || x >= CINE_W || y < cine_clip_y0 || y >= CINE_H) return;
+  if (x < 0 || x >= CINE_W || y < 0 || y >= CINE_H || y < cine_clip_y0) return;
   cine_framebuffer[y * CINE_W + x] = cine_palette[index];
 }
 
