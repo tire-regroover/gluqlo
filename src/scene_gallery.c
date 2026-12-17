@@ -715,25 +715,40 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
     // The mushroom: plain white, resting at the centre of the carpet and
     // nodding gently with its ripple. A black-outlined stem and domed cap with
     // a cool grey underside.
+    // The mushroom: plain white, resting at the centre of the carpet and
+    // nodding with its ripple. A solid tapered stem (not a line) with a broad
+    // dome cap that overhangs it, both outlined in dark brown, leaning with the
+    // carpet's bank so it reads as a real fungus.
     int mi = (segs - 1) / 2;
     double mx = (top_x[mi] + mid_x[mi]) / 2.0, my = (top_y[mi] + mid_y[mi]) / 2.0;
     double bob = sin(time * 2.2) * th * 0.18;
-    double stemh = th * 1.25, capw = th * 1.15, caph = th * 1.15;
-    double stem_top_y = my - stemh + bob;
-    thickLineRGBA(surface, (int)mx, (int)(my + th * 0.2), (int)mx, (int)stem_top_y, sw + 6, 40,
-                  22, 14, solid);  // stem outline
-    thickLineRGBA(surface, (int)mx, (int)(my + th * 0.2), (int)mx, (int)stem_top_y, sw + 2, 244,
-                  242, 238, solid);  // stem fill
-    double capcy = stem_top_y - caph * 0.15;
-    filledEllipseRGBA(surface, (int)mx, (int)capcy, (int)capw, (int)caph, 246, 245, 242, solid);
-    ellipseRGBA(surface, (int)mx, (int)capcy, (int)capw, (int)caph, 40, 22, 14, solid);
-    // Gills: a shallow grey underside arc across the lower third of the dome.
-    filledEllipseRGBA(surface, (int)mx, (int)(capcy + caph * 0.72), (int)(capw * 0.72),
-                      (int)(caph * 0.22), 210, 206, 200, solid);
-    // A soft highlight on the cap.
-    filledEllipseRGBA(surface, (int)(mx - capw * 0.32), (int)(capcy - caph * 0.42),
-                      (int)(capw * 0.26), (int)(caph * 0.20), 255, 255, 255,
-                      (Uint8)(210 * fade));
+    double base_y = my - th * 0.15 + bob;
+    double stem_h = th * 1.2, stem_w = th * 0.5;
+    double cap_w = th * 2.0, cap_h = th * 1.15;
+    double lean = sa * stem_h * 0.8;
+    double stem_top = base_y - stem_h, stem_cx = mx + lean;
+    for (int dy = 0; dy <= (int)stem_h; dy++) {
+      double t2 = (double)dy / stem_h;
+      double w = stem_w * (1.0 - 0.30 * t2);
+      double xc = mx + lean * t2;
+      int yy = (int)(base_y - dy);
+      rectangleRGBA(surface, (int)(xc - w) - 1, yy, (int)(xc + w) + 1, yy, 40, 22, 14, solid);
+      rectangleRGBA(surface, (int)(xc - w), yy, (int)(xc + w), yy, 240, 238, 232, solid);
+    }
+    for (int dy = -(int)cap_h; dy <= 0; dy++) {
+      double u = (double)dy / cap_h;
+      double w = cap_w * sqrt(u > -1.0 ? 1.0 - u * u : 0.0);
+      int yy = (int)(stem_top + dy);
+      rectangleRGBA(surface, (int)(stem_cx - w) - 1, yy, (int)(stem_cx + w) + 1, yy, 40, 22, 14,
+                    solid);
+      rectangleRGBA(surface, (int)(stem_cx - w), yy, (int)(stem_cx + w), yy, 248, 247, 245, solid);
+    }
+    // Gill band along the cap's underside and a soft highlight on the dome.
+    filledEllipseRGBA(surface, (int)stem_cx, (int)(stem_top - 1), (int)(cap_w * 0.70),
+                      (int)(cap_h * 0.16), 206, 202, 194, solid);
+    filledEllipseRGBA(surface, (int)(stem_cx - cap_w * 0.34), (int)(stem_top - cap_h * 0.60),
+                      (int)(cap_w * 0.30), (int)(cap_h * 0.22), 255, 255, 255,
+                      (Uint8)(190 * fade));
   } else if (kind == 25) {
     // The herbalist's hour: a seven-pointed leaf turns lazily at the centre while
     // pale rings of smoke rise from below, wobble, widen and dissipate.

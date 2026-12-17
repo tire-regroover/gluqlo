@@ -1671,14 +1671,50 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     int dy = water_y0 + 2 + (hash >> 8) % (water_h - 4 > 1 ? water_h - 4 : 1);
     cine_fill(dx, dy, 5, 1, CP_WATER_LIT);
   }
-  // A distant castle on the horizon, revealed after the hero turns north.
+  // A distant castle on the horizon, revealed after the hero turns north. It
+  // grows as he approaches: a keep flanked by two crenellated towers, a gate
+  // house, fluttering flags and windows that light up at dusk. Ominous and
+  // clearly the goal he is heading for.
   if (beat >= 4) {
-    int cx = road_cx + 40, cy = water_y0 + 2;
-    for (int t = 0; t < 3; t++) {
-      int tx = cx - 16 + t * 16, tw = 9, th = 14 - (t == 1 ? 0 : 3);
-      cine_fill(tx, cy - th, tw, th, night ? CP_SKY_INDIGO : CP_STONE_DARK);
-      for (int b = 0; b < 3; b++) cine_put(tx + 1 + b * 3, cy - th - 1, night ? CP_SKY_INDIGO : CP_STONE_DARK);
-      if (night) cine_put(tx + tw / 2, cy - th / 2, CP_WINDOW_GLOW);
+    double near = (scroll - 252.0) / 270.0;  // 0 far -> ~1 near
+    if (near < 0.0) near = 0.0;
+    int cwx = (int)(30 + near * 54);   // keep width
+    int chh = (int)(22 + near * 42);   // keep height
+    int base = water_y0 + 3;           // sits on the horizon
+    int ccx = road_cx + 34;
+    int body = night ? CP_SKY_INDIGO : CP_STONE_DARK;
+    int trim = night ? CP_SKY_INDIGO_LOW : CP_STONE;
+    // Keep.
+    cine_fill(ccx - cwx / 2, base - chh, cwx, chh, body);
+    for (int b = 0; b < cwx; b += 4) cine_put(ccx - cwx / 2 + b, base - chh - 1, trim);
+    // Two flanking towers, taller, crenellated.
+    for (int s = -1; s <= 1; s += 2) {
+      int tw = cwx / 3 + 2, th = chh + (int)(8 + near * 16);
+      int tx = s < 0 ? ccx - cwx / 2 - tw + 2 : ccx + cwx / 2 - 2;
+      cine_fill(tx, base - th, tw, th, body);
+      for (int b = 0; b < tw; b += 3) cine_put(tx + b, base - th - 1, trim);
+      if (night) cine_put(tx + tw / 2, base - th + th / 2, CP_WINDOW_GLOW);
+    }
+    // Gatehouse: a black arch low at the centre.
+    int gw = (int)(5 + near * 8), gh = (int)(7 + near * 12);
+    cine_fill(ccx - gw / 2, base - gh, gw, gh, CP_BLACK);
+    // Flags on the tower tops, a red pennant that ripples with the clock.
+    unsigned int ft = SDL_GetTicks() / 200u;
+    for (int s = -1; s <= 1; s += 2) {
+      int fxp = s < 0 ? ccx - cwx / 2 - 1 : ccx + cwx / 2 + 1;
+      int ftop = base - chh - (int)(8 + near * 16) - 5;
+      for (int k = 0; k < 6; k++) cine_put(fxp, ftop + k, CP_WOOD_DARK);
+      int wave = (ft & 1) ? 0 : 1;
+      cine_put(fxp + 1, ftop + wave, CP_SHIRT);
+      cine_put(fxp + 2, ftop + wave, CP_SHIRT);
+      cine_put(fxp + 2, ftop + 1 + wave, CP_SHIRT_DARK);
+    }
+    // Keep windows glow at night.
+    if (night) {
+      for (int wy = 0; wy < 3; wy++)
+        for (int wx = 0; wx < 3; wx++)
+          cine_put(ccx - cwx / 4 + wx * (cwx / 4), base - chh + 4 + wy * (chh / 3),
+                   CP_WINDOW_GLOW);
     }
   }
 
@@ -1718,6 +1754,13 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       int lane = (k % 2) ? 26 : 6;
       int tx = side < 0 ? lane : CINE_W - 1 - lane - size;
       cine_tree(tx + size / 2, feet, size, kind);
+      // A single apple ripens in one roadside broadleaf.
+      if (side < 0 && k == 6 && kind == 0) {
+        int ax = tx + size / 2 + 2, ay = feet - size - 2;
+        cine_put(ax, ay - 1, CP_WOOD_DARK);  // stem
+        cine_put(ax, ay, CP_FLOWER_RED);
+        cine_put(ax + 1, ay, CP_SHIRT_DARK);
+      }
     }
   }
   cine_clip_y0 = CINE_POP_Y;  // buildings rise higher, to the sky line
@@ -1785,34 +1828,50 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     }
   }
 
-  // The closed road: after the chat (beat 4+) a barricade appears up the road,
-  // felled logs and a leaning sign across the cobbles, showing the goblins'
-  // work. It sits at world depth 300 so it pops in ahead as he walks on.
+  // The north bridge: far past the village (depth 470, beyond every house) the
+  // road crosses a dark moat on a stone bridge the goblins have seized. A
+  // felled-log barricade and two goblins hold it, and the castle looms behind.
+  // This is the "closed road" of the dialogue, not a barricade in the street.
   {
-    int bar_d = 300;
-    int by = ground_y0 + (int)(scroll - bar_d);
-    if (beat >= 4 && by > CINE_SKY_H + 12 && by < CINE_H) {
+    int brg_d = 470;
+    int by = ground_y0 + (int)(scroll - brg_d);
+    if (beat >= 4 && by > CINE_SKY_H + 6 && by < CINE_H) {
       int bx = road_cx;
-      // Two crossed logs across the road bed, dark with lit tops.
-      for (int dx = -20; dx <= 20; dx++) {
-        int ly = by + abs(dx) / 6;
+      // The moat: dark water across the whole width, rippling.
+      for (int mx = 0; mx < CINE_W; mx++) {
+        int wob = (int)(sin(mx * 0.2 + time * 2.0) * 1.2);
+        cine_fill(mx, by + wob, 1, 8, night ? CP_WATER_DARK : CP_WATER);
+        if (mx % 11 == ((int)(time * 2.0) & 1)) cine_put(mx, by + 3 + wob, CP_WATER_LIT);
+      }
+      // The stone bridge deck spanning the road, arched supports below.
+      cine_fill(bx - 26, by - 3, 52, 6, CP_STONE);
+      cine_fill(bx - 26, by - 3, 52, 1, CP_STONE_LIT);
+      cine_fill(bx - 26, by + 2, 52, 1, CP_STONE_DARK);
+      for (int ax = -20; ax <= 20; ax += 10)
+        for (int ay = 3; ay < 7; ay++)
+          if ((ax % 10) * (ax % 10) + (ay - 7) * (ay - 7) * 4 < 18)
+            cine_put(bx + ax, by + ay, CP_STONE_DARK);
+      for (int px2 = -24; px2 <= 24; px2 += 8) cine_fill(bx + px2, by - 6, 2, 4, CP_STONE);
+      // The barricade across the deck: two crossed logs, dark with lit tops.
+      for (int dx = -18; dx <= 18; dx++) {
+        int ly = by - 7 + abs(dx) / 8;
         cine_fill(bx + dx, ly, 1, 3, CP_WOOD);
         cine_put(bx + dx, ly, CP_WOOD_DARK);
       }
-      for (int dx = -18; dx <= 18; dx++) {
-        int ly = by + 4 - abs(dx) / 7;
+      for (int dx = -16; dx <= 16; dx++) {
+        int ly = by - 3 - abs(dx) / 9;
         cine_fill(bx + dx, ly, 1, 2, CP_WOOD);
       }
-      // Upright posts at the ends and a leaning warning sign: a pale board with
-      // a black X, the "closed" mark.
-      cine_fill(bx - 22, by - 8, 2, 12, CP_WOOD_DARK);
-      cine_fill(bx + 20, by - 8, 2, 12, CP_WOOD_DARK);
-      for (int i = 0; i < 8; i++) {
-        cine_fill(bx - 10 + i, by - 10 + i / 2, 1, 4 - i / 4, CP_PARCH);
-      }
-      for (int i = 0; i < 5; i++) {
-        cine_put(bx - 8 + i, by - 9 + i, CP_BLACK);
-        cine_put(bx - 4 - i, by - 9 + i, CP_BLACK);
+      // Two goblins on the bridge, green and hunched, holding the line.
+      for (int s = -1; s <= 1; s += 2) {
+        int gx = bx + s * 11, gy = by - 13;
+        for (int dy = 0; dy < 7; dy++)
+          for (int dxx = -2; dxx <= 2; dxx++)
+            if (abs(dxx) + dy / 2 < 3) cine_put(gx + dxx, gy + dy, CP_GRASS_DARK);
+        cine_put(gx - 3, gy + 1, CP_GRASS_DARK);  // pointed ears
+        cine_put(gx + 3, gy + 1, CP_GRASS_DARK);
+        cine_put(gx, gy + 2, CP_FLOWER_RED);      // eye glint
+        cine_put(gx + s * 3, gy + 5, CP_WOOD);    // a little club
       }
     }
   }
@@ -1905,8 +1964,16 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_NEAREST);
   SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_NONE);
   SDL_UpdateTexture(tex, NULL, cine_framebuffer, CINE_W * 4);
-  SDL_SetTextureColorMod(tex, (Uint8)(255.0 * fade), (Uint8)(255.0 * fade),
-                         (Uint8)(255.0 * fade));
+  // A fade-in over the first 1.5 s and a fade-out over the last 1.5 s, so the
+  // cinematic eases in and out at its ends even though the scheduler keeps it
+  // fully lit through the middle.
+  double env = 1.0;
+  if (time < 1.5) env = time / 1.5;
+  else if (time > 88.5) env = (90.0 - time) / 1.5;
+  if (env < 0.0) env = 0.0;
+  if (env > 1.0) env = 1.0;
+  double vf = fade * env;
+  SDL_SetTextureColorMod(tex, (Uint8)(255.0 * vf), (Uint8)(255.0 * vf), (Uint8)(255.0 * vf));
   SDL_FRect src_f = {0, 0, (float)CINE_W, (float)CINE_H};
   SDL_FRect dst_f = {0, 0, (float)surface->w, (float)surface->h};
   SDL_RenderTexture(surface->renderer, tex, &src_f, &dst_f);
