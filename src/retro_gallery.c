@@ -708,6 +708,7 @@ enum {
   CP_TEXT, CP_TEXT_DIM, CP_PARCH, CP_PARCH_EDGE, CP_PARCH_SHADOW,
   CP_FLOWER_RED, CP_FLOWER_YELLOW, CP_FLOWER_BLUE, CP_FLOWER_PINK, CP_BEE_GOLD,
   CP_MENU_BLUE, CP_MENU_GREEN, CP_MENU_TEXT,
+  CP_CASTLE_NEAR, CP_CASTLE_MID, CP_CASTLE_FAR, CP_CASTLE_TRIM,
   CP_COUNT
 };
 
@@ -730,6 +731,7 @@ static void cine_build_palette(void) {
       {40, 28, 22},    {120, 108, 92},  {232, 214, 178}, {188, 148, 96}, {148, 108, 64},
       {226, 84, 96},  {246, 220, 90},   {110, 140, 236}, {240, 150, 190}, {246, 196, 60},
       {40, 72, 200},   {40, 152, 72},   {255, 255, 255},
+      {120, 118, 114}, {80, 78, 80},    {46, 44, 50},     {150, 148, 142},
   };
   for (int i = 0; i < CP_COUNT; i++) {
     /* SDL_PIXELFORMAT_RGBA8888 reads the uint32 as (R<<24)|(G<<16)|(B<<8)|A. */
@@ -1734,8 +1736,8 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     // very dark far off on the horizon, then dark grey, then pale grey when he
     // is close to it. No dithering, no palette flip - just the tone switching.
     (void)night;
-    int body = near > 0.85 ? CP_STONE : near > 0.5 ? CP_STONE_DARK : CP_STONE_FAR;
-    int trim = near > 0.85 ? CP_STONE_LIT : near > 0.5 ? CP_STONE : CP_STONE_DARK;
+    int body = near > 0.85 ? CP_CASTLE_NEAR : near > 0.5 ? CP_CASTLE_MID : CP_CASTLE_FAR;
+    int trim = near > 0.85 ? CP_CASTLE_TRIM : near > 0.5 ? CP_CASTLE_NEAR : CP_CASTLE_MID;
     // Keep.
     cine_fill(ccx - cwx / 2, base - chh, cwx, chh, body);
     for (int b = 0; b < cwx; b += 4) cine_put(ccx - cwx / 2 + b, base - chh - 1, trim);
