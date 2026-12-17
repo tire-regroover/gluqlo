@@ -1749,8 +1749,10 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     for (int k = 0; k < 16; k++, tree_d += 46.0) {
       unsigned int th1 = fx_hash(seed, (unsigned)(k * 2 + (side > 0)));
       int kind = (int)(th1 % 3u);
-      if (side < 0 && k == 1) kind = 0;  // the orchard tree is always a broadleaf
+      int orchard = side < 0 && k == 1;
+      if (orchard) kind = 0;  // the orchard tree is a broadleaf
       int size = kind == 1 ? 10 + (int)((th1 >> 8) % 5) : 12 + (int)((th1 >> 8) % 5);
+      if (orchard && size < 16) size = 16;  // the apple only ripens in a big tree
       int th = size + size + 4;  // tallest canopy top above the feet
       int feet = ground_y0 + (int)(scroll - tree_d);
       int top = feet - th;
