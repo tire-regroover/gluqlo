@@ -1808,10 +1808,11 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     cine_put(sun_x - 6, sun_y, CP_SUN);
     cine_put(sun_x + 6, sun_y, CP_SUN);
   } else {
-    // A waxing crescent: fill the disc but leave out the pixels inside an offset
-    // bite circle, so the sky shows through the hollow instead of a painted seam.
-    int moon_x = 66 + (int)(sin(time * 0.05) * 5.0), moon_y = 7;
-    const int R = 6, bx = 4, by = -2, br = 6;
+    // A waxing crescent: a large disc with a big bite circle offset across it, so
+    // only a slim lit crescent curves along the lower-left. The bite is left as
+    // sky (not painted), and a faint inner edge gives the horn some body.
+    int moon_x = 62 + (int)(sin(time * 0.05) * 5.0), moon_y = 9;
+    const int R = 9, bx = 6, by = 0, br = 9;
     for (int dy = -R; dy <= R; dy++) {
       for (int dx = -R; dx <= R; dx++) {
         if (dx * dx + dy * dy > R * R) continue;            // outside the disc
@@ -1820,6 +1821,9 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
         cine_put(moon_x + dx, moon_y + dy, CP_MOON);
       }
     }
+    // Faint craters on the lit crescent.
+    cine_put(moon_x - 6, moon_y - 3, CP_STONE);
+    cine_put(moon_x - 7, moon_y + 2, CP_STONE);
   }
 
   // Stars appear once night falls.
