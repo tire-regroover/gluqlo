@@ -100,10 +100,10 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
     ./gluqlo -w 1024 -h 768 -ampm          windowed, 12-hour clock
     ./gluqlo -root                         fullscreen (for XScreenSaver)
     ./gluqlo -effect list                  list effect names and kind ranges
-    ./gluqlo -effect NAME                  show one effect only, repeating
-    ./gluqlo -effect NAME:KIND             show one kind only
-    ./gluqlo -effect NAME -sweep SECONDS   show each kind of NAME in turn for its default
-                                           duration, resting SECONDS between kinds
+    ./gluqlo -effect NAME                  show one effect only, each showing for its
+                                           default duration with a 4 s pause
+    ./gluqlo -effect NAME:KIND             show one kind only, same timing
+    ./gluqlo -effect NAME -sweep SECONDS   show each kind of NAME in turn, SECONDS each
     ./gluqlo -seed N                       reproducible start point
     ./gluqlo -help                         every option
 
@@ -1596,12 +1596,9 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - **AI credits.** The overview now records how L-Space is built: directed and reviewed by tire-regroover, with
   the code written by AI coding agents — GitHub Copilot driving Claude, Gemini, GPT, DeepSeek, Qwen and Brave.
   The README credits carry the same list.
-- **Sweep semantics.** `-sweep SECONDS` with `-effect NAME` now runs each kind for the duration the effect's own
-  scheduling gives it (base duration plus jitter, with the long-scene overrides for demoscene, fractal, the
-  rare-sky torus and retro), and SECONDS is the rest between kinds, when the plain landscape shows. Previously
-  SECONDS was the time each kind was shown. `sweep_window()` in `scene_core.c` walks the per-kind schedule;
-  `-sweep 0` is now accepted and means no pause. Verified with frame captures: a life kind ran its default
-  18–24 s, rested 2 s, then the next kind started, and a retro kind was still on screen at 53 s.
+  - **Sweep semantics (reverted).** `-effect NAME[:KIND]` now runs the effect for its own default duration and
+    rests a fixed 4 seconds before repeating. `-sweep SECONDS` is back to its earlier meaning: SECONDS is the
+    time each kind is shown, stepping through the kinds in turn (the `sweep_window()` schedule was removed).
 - **Retro effect.** A new effect type, `retro`, for whole-screen homages to classic games, with longer scenes than
   the other takeover effects. Kind 0 is The Faery Tale Adventure (MicroIllusions, 1987): a top-down island drawn in
   the Amiga's 32-colour palette with a day/night cycle, drifting clouds, a village, forests and mountains, and the

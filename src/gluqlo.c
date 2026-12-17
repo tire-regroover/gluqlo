@@ -92,7 +92,6 @@ int main(int argc, char **argv) {
   char *wid_env;
   double display_scale_factor = 1;
   bool seed_given = false;
-  bool sweep_given = false;
   Uint32 scene_seed = 0;
   profile_rendering = getenv("GLUQLO_PROFILE") != NULL;
 
@@ -120,8 +119,8 @@ int main(int argc, char **argv) {
           "  -effect NAME[:KIND]\tShow only one scheduled effect, repeating "
           "(NAME 'list' lists them)\n");
       printf(
-          "  -sweep SECONDS\tWith -effect NAME, show each of its kinds in turn "
-          "for its default duration, resting SECONDS between kinds, from 0 up\n");
+          "  -sweep SECONDS\tWith -effect NAME, show each of its kinds in turn, "
+          "SECONDS each, from 0 up\n");
       printf(
           "  -seed N\tStart the scenery (season, weather, effects) at a fixed "
           "point instead of a random one\n");
@@ -195,13 +194,12 @@ int main(int argc, char **argv) {
       const char *sweep_value = option_value(argc, argv, &i);
       char *sweep_end = NULL;
       long seconds = sweep_value ? strtol(sweep_value, &sweep_end, 10) : 0;
-      if (!sweep_value || sweep_end == sweep_value || *sweep_end != '\0' || seconds < 0 ||
+      if (!sweep_value || sweep_end == sweep_value || *sweep_end != '\0' || seconds < 1 ||
           seconds > 600) {
-        fprintf(stderr, "-sweep takes a whole number of seconds from 0 to 600\n");
+        fprintf(stderr, "-sweep takes a whole number of seconds from 1 to 600\n");
         return 1;
       }
       forced_sweep_ms = (Uint32)seconds * 1000u;
-      sweep_given = true;
     } else if (strcmp("-effect", argv[i]) == 0) {
       const char *effect_value = option_value(argc, argv, &i);
       if (!effect_value) {
@@ -251,7 +249,7 @@ int main(int argc, char **argv) {
     }
   }
 
-  if (sweep_given) {
+  if (forced_sweep_ms) {
     if (!forced_effect) {
       fprintf(stderr, "-sweep needs -effect NAME\n");
       return 1;
