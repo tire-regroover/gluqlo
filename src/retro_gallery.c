@@ -733,7 +733,7 @@ static void cine_build_palette(void) {
       {226, 84, 96},  {246, 220, 90},   {110, 140, 236}, {240, 150, 190}, {246, 196, 60},
       {40, 72, 200},   {40, 152, 72},   {255, 255, 255},
       {96, 94, 92}, {62, 60, 64},    {32, 30, 38},     {120, 118, 114},
-      {255, 210, 70}, {255, 244, 170}, {226, 232, 240}, {240, 150, 170}, {46, 44, 54},
+      {255, 210, 70}, {255, 244, 170}, {238, 226, 166}, {240, 150, 170}, {46, 44, 54},
   };
   for (int i = 0; i < CP_COUNT; i++) {
     /* SDL_PIXELFORMAT_RGBA8888 reads the uint32 as (R<<24)|(G<<16)|(B<<8)|A. */
@@ -1821,7 +1821,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
         int ex = dx - bx, ey = dy - by;
         if (ex * ex + ey * ey <= br * br) continue;         // inside the bite
         int col = CP_MOON;
-        if (d2 >= (R - 1) * (R - 1)) col = CP_WHITE;        // bright outer rim
+        if (d2 >= (R - 1) * (R - 1)) col = CP_SUN_CORE;    // bright warm outer rim
         else if (ex * ex + ey * ey <= (br + 1) * (br + 1)) col = CP_STONE;  // inner shade
         cine_put(moon_x + dx, moon_y + dy, col);
       }
