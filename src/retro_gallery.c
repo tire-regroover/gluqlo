@@ -1571,17 +1571,12 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
     }
   }
   // --- date readout (replaces the compass rose) ---------------------------
-  // The same format the main date line uses, minus the year: "%A, %d %B", set
-  // on two lines in a small stone-and-parchment plate at the right of the bar.
+  // The same format the main date line uses, minus the year: "%A, %d %B", set on
+  // two lines at the right of the bar, drawn straight on the dark stone in a
+  // light parchment ink (no plate behind it).
   (void)heading;
-  int dx0 = 262, dw = CINE_W - dx0;
-  cine_fill(dx0, y0 + 2, dw, CINE_BAR_H - 4, CP_STONE);
-  cine_fill(dx0, y0 + 2, dw, 1, CP_STONE_LIT);
-  cine_fill(dx0, y0 + CINE_BAR_H - 3, dw, 1, CP_STONE_DARK);
-  cine_fill(dx0, y0 + 2, 1, CINE_BAR_H - 4, CP_STONE_DARK);
-  int ipx = dx0 + 2, ipy = y0 + 6;
-  cine_fill(ipx, ipy, dw - 4, CINE_BAR_H - 12, CP_PARCH);
-  cine_fill(ipx, ipy, dw - 4, 1, CP_PARCH_EDGE);
+  int dx0 = 262;
+  int ipx = dx0 + 2, ipy = y0 + 8;
   static char dline[2][24];
   static int cached_yday = -1;
   time_t raw = time(NULL);
@@ -1591,8 +1586,8 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
     strftime(dline[0], sizeof dline[0], "%A,", &tmn);
     strftime(dline[1], sizeof dline[1], "%d %B", &tmn);
   }
-  for (int i = 0; dline[0][i]; i++) cine_glyph(ipx + 2 + i * 5, ipy + 3, dline[0][i], CP_TEXT);
-  for (int i = 0; dline[1][i]; i++) cine_glyph(ipx + 2 + i * 5, ipy + 13, dline[1][i], CP_TEXT);
+  for (int i = 0; dline[0][i]; i++) cine_glyph(ipx + 2 + i * 5, ipy, dline[0][i], CP_PARCH);
+  for (int i = 0; dline[1][i]; i++) cine_glyph(ipx + 2 + i * 5, ipy + 12, dline[1][i], CP_PARCH);
   // --- parchment text panel ----------------------------------------------
   int pw = 188;
   cine_fill(0, y0, pw, CINE_BAR_H, CP_PARCH);
@@ -1643,7 +1638,15 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
     if (n > end - start) n = end - start;
     int tx = 7;
     for (int i = 0; i < n; i++) {
-      cine_glyph(tx, ty, msg[start + i], CP_TEXT);
+      char c = msg[start + i];
+      cine_glyph(tx, ty, c, CP_TEXT);
+      // The original 5x7 'g' has no descender (its bowl ends at row 6). Draw a
+      // small tail hook one row below, leaving the upper part untouched.
+      if (c == 'g') {
+        Uint8 tail = 0x0E;  // cols 1-3, a left-sweeping hook under the bowl
+        for (int col = 0; col < 5; col++)
+          if (tail & (0x10 >> col)) cine_put(tx + col, ty + 7, CP_TEXT);
+      }
       tx += 5;
     }
     // The typing cursor: a block after the last revealed character, but only on
