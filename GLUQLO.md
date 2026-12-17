@@ -1566,11 +1566,11 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-17
 
-- **Hills: forest green, not brown.** The three ridge layers in `render_backdrop()` leaned brown (green barely
-  cleared red). Now far 16/48/58, middle 12/56/34, near 8/52/24 (base, before the ground-noise term): green
-  dominant for a deep pine/spruce green up close, with the far ridge biased toward blue so it hazens into the
-  night sky and the whole range complements it scenically. Kept low-valued so it still reads as night. The
-  red-sunset weather tint is untouched.
+- **Hills: greener experiment, reverted.** Tried raising the ridge layers to a forest green (first
+  44/47/52-green tones, then 48/56/52) to get away from the brownish ridges. Both reads came out wrong —
+  olive when blue trailed green, grey-teal when blue matched it — and the user preferred the previous shade,
+  so `render_backdrop()` is back to the tones from the bluer-sky pass: far 20/37/80, middle 20/31/39,
+  near 9/17/25. The red-sunset weather tint was never touched.
 - **Night sky: bluer still, more striking.** A second pass on the night blue for the whole app. In
   `render_backdrop()` the base gradient now runs 2–13 / 8–40 / 44–126 (was 3–16 / 9–42 / 34–96), the nebula
   band 18–48 / 58–106 / 190–255 (was 22–58 / 62–112 / 168–236), the cloud band 60/98/196 (was 70/104/168) and
