@@ -614,15 +614,19 @@ uploaded each frame and stretched to the window with nearest-neighbour scaling. 
 two palette entries — no gradients, no anti-aliasing — and sprites are small front-view pixel maps with thick dark
 outlines. The road is a straight vertical band of grey cobbles lined with stone curbs that the camera tracks in
 depth, so the world streams toward the viewer. Props come in three varieties each — round, fir and oak trees;
-thatch cottages, red-roofed townhouses and grey stone buildings. The bottom bar is laid out like the reference
-screens: a parchment text panel, a two-column grid of blue and green action buttons, and a stone compass rose.
-Text lives only in the parchment panel, drawn from a hardcoded 5×7 bitmap font.
+thatch cottages, red-roofed townhouses and grey stone buildings — and the verges are dressed with rocks, shrubs,
+stumps, mud patches, wildflowers, grass tufts and a bee, with a creek crossed on a plank bridge mid-route; the
+horizon is softened by a dithered haze band and a pale shore strip. The bottom bar is laid out like the reference
+screens: a parchment text panel, a two-column grid of blue and green action buttons carrying tiny painted icons,
+and a stone compass rose whose needle turns with the heading the hero faces. Text lives only in the parchment
+panel, drawn from a hardcoded 5×7 bitmap font. While a retro scene is on screen the clock cards stay but the date
+line hides, and the bird flocks stay off screen — the scene is a framed game screen.
 
 | Kind | Scene | Length | What it shows |
 | ---: | --- | ---: | --- |
 | 0 | The Faery Tale Adventure | 40 s | A top-down island in the Amiga's 32-colour palette: grass, forest, mountains and water from value noise, a village of red-roofed houses, and the hero walking a loop between village, forest and mountains. A day/night cycle shifts the palette, clouds drift over the world, and a compass rose sits in the corner. |
 | 1 | The Twilight Approach to Tambry | 40 s | An oblique diamond-tile field filling the whole screen, walking toward the coastal town of Tambry — thatched cottages with top-down roofs and side-on walls, trees casting semi-transparent shadows, and the deep blue coast with animated ripples and bubbles. The sun sets over the scene: the sky turns orange, the greens darken, and night starts to fall. |
-| 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, one continuous shot down a straight grey-cobble road in six beats: Julian walks out of his home village of Tambry at a steady morning pace, then follows the old stone road north past smoking cottages and orchard trees, stops at a cottage where a villager stands at the open door ("The road to the castle is closed. The goblins have taken the bridge."), hears the reply ("Then I must find another way north."), turns north as the windows glow and a castle rises on the horizon, and walks out into a starry night ("Somewhere to the north, past the dark water, the goblins wait."). Buildings and trees pop in fully formed high on the horizon, never overlap, and slide off behind the bar; there are three tree silhouettes and three building styles. The hero carries a short sword. The bar carries the parchment panel, a blue/green action-button grid and a stone compass rose. Lighting is a palette swap, not per-pixel interpolation. |
+| 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, one continuous shot down a straight grey-cobble road in six beats: Julian walks out of his home village of Tambry at a steady morning pace, follows the old stone road north over a plank bridge across a scenic creek, past smoking cottages, firs, oaks, rocks, stumps, mud and wildflowers with a bee buzzing by, then walks the last few steps off the road and stops to chat — he stands planted at a cottage door facing a waving villager ("The road to the castle is closed. The goblins have taken the bridge."), answers ("Then I must find another way north."), returns to the road and walks on as the sky deepens to indigo, the windows glow and a castle rises on the horizon, out into a starry night ("Somewhere to the north, past the dark water, the goblins wait."). Buildings and trees pop in fully formed high on the horizon, never overlap, and slide off behind the bar; the horizon is softened by a dithered haze and shore strip. The hero carries a sword; the bar's verb buttons carry painted icons and the compass needle turns with the way he faces. While this event shows, the clock cards stay but the date line hides. Lighting is a palette swap, not per-pixel interpolation. |
 
 ---
 
@@ -1613,6 +1617,19 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   slate stone building with two rows of windows. Three new palette entries carry the red roof tones. The pop-in
   line moved to the very top of the sky band (`CINE_POP_Y = 2`) so props appear higher up, and the building
   table was re-spaced to thirteen entries alternating the three styles.
+- **Retro kind 2: he stops to chat, and the world gets lived-in.** The dialogue beats now act out: the hero
+  walks the last few steps off the road, plants himself at the cottage door facing the villager (idle frame, no
+  drifting), and walks back to the road when the conversation ends. The compass rose got a purpose — a magnetic
+  needle turns with the heading he faces, north along the road, east at the door, sweeping back as he leaves.
+  The verb buttons dropped their text labels for tiny painted icons (satchel, wand, coin, mouth, eye, hand,
+  gift, boot, heart, question), as the reference paints them. A scenic creek crosses the road on a plank bridge
+  mid-route, and the verges gained rocks, shrubs, tree stumps, mud patches, wildflower clusters and grass tufts
+  on a fixed lattice, plus a bee that buzzes past by day. The horizon is now softened with a dithered haze band
+  and a pale shore strip; the fir trees were rebuilt as three stacked shaded tiers on a trunk (the old solid
+  triangle left a strange green rectangle at the base); tree spacing widened to 46 px so trees can never touch.
+  During a retro scene the bird flocks are suppressed (a new `retro_event_active()` in `scene_core.c` gates the
+  loop in `backdrop.c`), and the date line hides while the clock cards stay — the scene reads as a framed game
+  screen. Five new palette entries carry the flower and bee colours.
 - **Retro kind 2: horizon pop-in, Julian with a sword, matching scenery.** A further refinement pass on the
   cinematic. Trees and cottages were floating down from the sky; they are now clipped to the horizon line
   (`cine_clip_y0`), so they emerge from behind it and slide down as the hero advances, and cottages are drawn

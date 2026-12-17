@@ -1271,7 +1271,11 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
       }
     }
   }
-  if (date_texture_cache && date_surface_yday == _time->tm_yday) {
+  // The clock cards stay through a retro scene, but the date line hides: the
+  // scene is framed as a game screen and its own parchment bar already carries
+  // the text the eye wants below the horizon.
+  bool retro_showing = retro_event_active(now);
+  if (date_texture_cache && date_surface_yday == _time->tm_yday && !retro_showing) {
     SDL_FRect date_coords = {(float)((screen->w - date_texture_w) / 2 + burnin_x),
                              (float)(date_y + burnin_y - date_outline_pad), (float)date_texture_w,
                              (float)date_texture_h};

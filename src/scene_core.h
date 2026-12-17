@@ -66,6 +66,7 @@ extern const EffectSpec EFFECT_SCREEN_FADE;
 extern const EffectSpec EFFECT_LONG_SCENE;
 extern const EffectSpec EFFECT_RETRO;
 
+bool retro_event_active(Uint32 ticks);
 Uint32 scene_time(void);
 Uint32 scene_offset_from_seed(Uint32 seed);
 Uint32 random_scene_offset(void);

@@ -2446,6 +2446,11 @@ void render_life_event(RenderTarget *surface, Uint32 ticks, int scale) {
 }
 
 
+bool retro_event_active(Uint32 ticks) {
+  EffectWindow window;
+  return effect_window(&EFFECT_RETRO, ticks, &window);
+}
+
 void render_retro_event(RenderTarget *surface, Uint32 ticks, int scale) {
   EffectWindow window;
   if (!effect_window(&EFFECT_RETRO, ticks, &window)) return;

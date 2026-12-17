@@ -213,6 +213,30 @@
 - Building table now 13 entries alternating the three styles, depth spacing >=46 same-side.
 - CINE_POP_Y lowered to 2 (top of sky band) so props pop in higher.
 
+### Chat scene, creek, clutter, icons, live compass, birds/date suppressed (2026-12-17)
+
+- Stop-and-chat: hero walks off the road to the door over 3 s (28-31), stands planted idle
+  (frame 0) through 60, walks back to the road over 2.5 s then resumes. Never drift on a roof.
+- Live compass: cine_draw_text_bar takes `heading` (0=N, 90=E at door); needle = sin/cos arms,
+  white tip + CP_OUTLINE_SOFT tail over the fixed red rose. Hero heading computed in the beat logic.
+- Verb buttons: 5x2 icons (satchel/wand/coin/mouth/eye/hand/gift/boot/heart/question), 5x5 px
+  per button, no text. CP_YELLOW_UNUSED typo caught at build — always grep new CP_ names.
+- Creek at world depth 110 (crossed ~17-24 s): wavy water band + mud banks + shimmer dashes,
+  plank bridge with rail posts drawn AFTER the road so it covers it. Depth math: wy =
+  ground_y0 + (-cam_y - creek_d) — sign gotcha, cam_y = -scroll.
+- Clutter lattice: 40 props 23 px apart in depth, lanes road_cx+-(30..58), kinds rock/shrub/
+  stump/dirt/flowers/tuft — all <11 px tall so they can't touch trees (lane 6/26) or buildings.
+  Bee only when light != 2. New palette: CP_FLOWER_RED/YELLOW/BLUE/PINK, CP_BEE_GOLD (insert
+  BEFORE CP_MENU_* in enum AND rgb table — keep rows aligned!).
+- Horizon fade: cine_draw_haze = 2-row sandy shore dither + 5-row grass->sky-low dithered haze.
+- Fir rebuild: 3 stacked shaded triangles on a trunk, tier bottom = outline row; the old single
+  triangle with `if (dy > hgt*2/3) span = base` made the green rectangle at the base.
+- Birds hidden during retro: `bool retro_event_active(Uint32)` in scene_core.c (effect_window on
+  EFFECT_RETRO), declared in scene_core.h, gates the bird loop in backdrop.c.
+- Date hidden during retro, clock stays: render_clock gates the date_texture_cache blit on
+  !retro_event_active(now) (now = scene_time()). Verified live on Xvfb: cards up, no date line.
+- test_kinds.sh cwd gotcha: terminal cwd had drifted to /tmp/cine; use absolute script paths.
+
 ## Kind 1: Twilight Approach to Tambry (added 2026-12-17, commit adbed31)
 
 - User wanted the game's ACTUAL presentation, not an abstracted island: dual-resolution split

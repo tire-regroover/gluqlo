@@ -191,9 +191,12 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
     if (i % 31 == 0) filledCircleRGBA(surface, sx, sy, 1, 237, 232, 222, alpha);
   }
 
+  // The bird flocks stay off screen while a retro scene owns the view: the
+  // scene is a pixel-exact game screen and loose birds would break the frame.
   static const int bird_group_x[] = {8, 36, 65, 91};
   static const int bird_group_y[] = {29, 43, 34, 48};
-  for (size_t group = 0; group < sizeof(bird_group_x) / sizeof(bird_group_x[0]); group++) {
+  for (size_t group = 0; !retro_event_active(ticks) &&
+                       group < sizeof(bird_group_x) / sizeof(bird_group_x[0]); group++) {
     int bird_span = scale / 85;
     if (bird_span < 4) bird_span = 4;
     int formation_width = 27 * bird_span;

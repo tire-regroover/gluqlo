@@ -617,12 +617,13 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
  *            cottages stand around him on the horizon; the sky is pale blue.
  *  14-28 s   he follows the old stone road north; trees line the verges and
  *            the smoke of the roadside cottages drifts up; the sky warms.
- *  28-44 s   the camera holds at a cottage by the road; a villager stands at
- *            the open door; the bar reads "The road to the castle is closed.
- *            The goblins have taken the bridge."
+ *  28-44 s   the hero walks the last few steps off the road and stops to chat:
+ *            he stands planted at the cottage door facing the waving villager;
+ *            the bar reads "The road to the castle is closed. The goblins have
+ *            taken the bridge."
  *  44-60 s   the second exchange: ""Then I must find another way north." The
- *            villager points the way." The camera still holds.
- *  60-76 s   the hero turns north and moves on; the sky deepens to indigo;
+ *            villager points the way." He stays planted, idle-frame.
+ *  60-76 s   he turns back to the road and walks on; the sky deepens to indigo;
  *            the windows of the passing cottages glow and a castle silhouette
  *            rises on the horizon.
  *  76-90 s   out into the night: stars appear, the field darkens, and the bar
@@ -635,18 +636,25 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
  * at the pop-in line so nothing intrudes into the sky, and are not culled until
  * they have slid entirely behind the bottom bar, so they move off the bottom of
  * the screen rather than vanishing partway down it. There is deliberate variety:
- * three tree silhouettes (round broadleaf, notched fir, bushy oak) and three
+ * three tree silhouettes (round broadleaf, tiered fir, bushy oak) and three
  * building styles (cream thatch cottage, red-tiled townhouse, grey slate stone
- * building), cycled along the route. Trees stand in fixed outer lanes at a
- * spacing greater
- * than a tree's height, and cottages in inner bands at a depth spacing greater
- * than their height, so trees never touch trees and cottages never touch
- * cottages; cottages draw after trees so a building hides foliage behind it.
+ * building), cycled along the route. Trees stand in fixed outer lanes at a depth
+ * spacing greater than a tree's height, and cottages in inner bands at a depth
+ * spacing greater than their height, so trees never touch trees and cottages
+ * never touch cottages; cottages draw after trees so a building hides foliage
+ * behind it.
+ *
+ * The world is dressed: a scenic creek crosses the road on a plank bridge, and
+ * the verges carry rocks, shrubs, tree stumps, mud patches, wildflower clusters
+ * and grass tufts on a fixed lattice, with a bee buzzing past by day. The
+ * horizon is softened by a dithered haze band and a pale shore strip.
  *
  * The bottom bar is laid out like the reference screens: a parchment text panel,
- * a two-column grid of blue and green action buttons, and a stone compass rose.
- * Text lives only in the parchment panel, drawn from a hardcoded 5x7 bitmap font.
- * Lighting is a palette swap, not per-pixel interpolation.
+ * a two-column grid of blue and green action buttons carrying tiny painted
+ * icons, and a stone compass rose. The compass needle is live: it turns with the
+ * heading the hero faces (north along the road, east at the door, sweeping back
+ * as he leaves). Text lives only in the parchment panel, drawn from a hardcoded
+ * 5x7 bitmap font. Lighting is a palette swap, not per-pixel interpolation.
  */
 
 // The 320x200 logical screen, plus the bottom text bar and the top sky band in
@@ -679,6 +687,7 @@ enum {
   CP_SKIN, CP_SKIN_DARK, CP_HAIR,
   CP_STONE, CP_STONE_LIT, CP_STONE_DARK,
   CP_TEXT, CP_TEXT_DIM, CP_PARCH, CP_PARCH_EDGE, CP_PARCH_SHADOW,
+  CP_FLOWER_RED, CP_FLOWER_YELLOW, CP_FLOWER_BLUE, CP_FLOWER_PINK, CP_BEE_GOLD,
   CP_MENU_BLUE, CP_MENU_GREEN, CP_MENU_TEXT,
   CP_COUNT
 };
@@ -700,6 +709,7 @@ static void cine_build_palette(void) {
       {226, 186, 148}, {196, 152, 116}, {40, 28, 24},
       {148, 146, 140}, {188, 186, 180}, {104, 102, 98},
       {40, 28, 22},    {120, 108, 92},  {232, 214, 178}, {188, 148, 96}, {148, 108, 64},
+      {226, 84, 96},  {246, 220, 90},   {110, 140, 236}, {240, 150, 190}, {246, 196, 60},
       {40, 72, 200},   {40, 152, 72},   {255, 255, 255},
   };
   for (int i = 0; i < CP_COUNT; i++) {
@@ -1114,61 +1124,192 @@ static void cine_cottage(int x, int y, int w, int h, int door_open, int window_g
   }
 }
 
-// A tree. `kind` picks the silhouette: 0 a round broadleaf, 1 a tall conifer
-// built from stacked triangles, 2 a bushy oak of three overlapping blobs. All
-// are an outlined trunk with dithered green foliage, the reference look.
+// The scenic creek: a water band the road crosses on a plank bridge, at a fixed
+// world depth. The water shimmers with a 2-frame dash pattern and its banks are
+// mud. Drawn before the road so the bridge (cine_draw_bridge) can lie on top.
+static void cine_draw_creek(int cam_y, int light, int frame) {
+  int creek_d = 110;             // world depth of the crossing
+  int wy = CINE_SKY_H + 10 + (int)(-cam_y - creek_d);
+  if (wy < CINE_SKY_H + 4 || wy > CINE_PLAY_H + 8) return;
+  int water = light == 2 ? CP_WATER_DARK : CP_WATER;
+  int lit = light == 2 ? CP_STONE : CP_WATER_LIT;
+  // Mud banks above and below, then the water band with a wavy edge.
+  for (int dx = 0; dx < CINE_W; dx++) {
+    int wob = (int)(sin(dx * 0.11 + frame) * 1.6);
+    int top = wy - 5 + wob, bot = wy + 5 - wob;
+    cine_fill(dx, top - 2, 1, 2, CP_PATH);
+    cine_fill(dx, bot, 1, 2, CP_PATH);
+    cine_fill(dx, top, 1, bot - top, water);
+    cine_put(dx, top, CP_OUTLINE);
+    cine_put(dx, bot - 1, CP_OUTLINE);
+    if (dx % 9 == frame) cine_fill(dx, wy - 1, 4, 1, lit);  // shimmer dashes
+    if (dx % 13 == 1 - frame) cine_fill(dx, wy + 2, 3, 1, lit);
+  }
+}
+
+// The plank bridge over the creek, drawn after the road so it covers it: brown
+// planks across the road width with darker seams and two stubby rail posts.
+static void cine_draw_bridge(int cam_y, int light) {
+  int creek_d = 110;
+  int wy = CINE_SKY_H + 10 + (int)(-cam_y - creek_d);
+  if (wy < CINE_SKY_H + 4 || wy > CINE_PLAY_H + 8) return;
+  int sx = CINE_W / 2;
+  int deck = light == 2 ? CP_WOOD_DARK : CP_WOOD;
+  cine_fill(sx - 24, wy - 7, 48, 14, deck);
+  for (int px = sx - 24; px < sx + 24; px += 4)
+    for (int py = 0; py < 14; py++) cine_put(px, wy - 7 + py, CP_WOOD_DARK);
+  cine_fill(sx - 24, wy - 8, 48, 1, CP_OUTLINE);
+  cine_fill(sx - 24, wy + 7, 48, 1, CP_OUTLINE);
+  // Rail posts at the corners.
+  for (int side = -1; side <= 1; side += 2) {
+    cine_fill(sx + side * 22 - 1, wy - 13, 3, 6, CP_WOOD);
+    cine_put(sx + side * 22 - 1, wy - 14, CP_OUTLINE);
+    cine_put(sx + side * 22 + 1, wy - 14, CP_OUTLINE);
+  }
+}
+
+// Ground clutter: rocks, shrubs, stumps, dirt patches and wildflowers, placed on
+// a fixed world lattice so they never stack on each other, kept off the road.
+// Small enough that trees and buildings never touch them either.
+static void cine_draw_clutter(int cam_y, int light, double time, Uint32 seed) {
+  int ground_y0 = CINE_SKY_H + 10;
+  int road_cx = CINE_W / 2;
+  for (int k = 0; k < 40; k++) {
+    unsigned int h = fx_hash(seed, 4100 + k);
+    double cd = -40.0 + (k * 23.0) + (double)(h % 9);  // lattice, 23 px apart
+    int feet = ground_y0 + (int)(-cam_y - cd);
+    if (feet < ground_y0 || feet >= CINE_PLAY_H) continue;
+    // Alternate lanes left and right of the road, clear of the curbs.
+    int lane = (int)((h >> 9) % 3u);
+    int off = 30 + lane * 14 + (int)((h >> 14) % 6u);
+    int cx = (k & 1) ? road_cx + off : road_cx - off;
+    if (cx < 4 || cx > CINE_W - 5) continue;
+    int what = (int)((h >> 5) % 6u);
+    (void)light;
+    switch (what) {
+      case 0: {  // rock cluster: a grey blob with a lit top
+        for (int dy = -2; dy <= 1; dy++)
+          for (int dx = -3; dx <= 3; dx++)
+            if (dx * dx + dy * dy * 3 < 11) cine_put(cx + dx, feet + dy, CP_STONE);
+        for (int dx = -2; dx <= 1; dx++) cine_put(cx + dx, feet - 2, CP_STONE_LIT);
+        for (int dx = -3; dx <= 3; dx++) cine_put(cx + dx, feet + 1, CP_STONE_DARK);
+      } break;
+      case 1: {  // shrub: a low dark-green mound with speckle
+        for (int dy = -4; dy <= 0; dy++)
+          for (int dx = -4; dx <= 4; dx++)
+            if ((dx * dx + dy * dy * 2) < 20)
+              cine_put(cx + dx, feet + dy, (dx & 1) == (dy & 1) ? CP_GRASS_SPECK : CP_GRASS_DARK);
+        for (int dx = -4; dx <= 4; dx++) cine_put(cx + dx, feet, CP_OUTLINE);
+      } break;
+      case 2: {  // tree stump: a short trunk with a lit ring on top
+        cine_fill(cx - 2, feet - 4, 5, 4, CP_WOOD);
+        cine_fill(cx - 2, feet - 5, 5, 1, CP_ROOF_LIT);
+        cine_put(cx, feet - 5, CP_WOOD_DARK);
+        cine_put(cx - 3, feet - 3, CP_OUTLINE);
+        cine_put(cx + 2, feet - 3, CP_OUTLINE);
+        cine_fill(cx - 2, feet - 1, 5, 1, CP_OUTLINE);
+      } break;
+      case 3: {  // dirt/mud patch: a dithered brown ellipse
+        for (int dy = -1; dy <= 1; dy++)
+          for (int dx = -5; dx <= 5; dx++)
+            if (dx * dx + dy * dy * 12 < 30)
+              cine_put(cx + dx, feet + dy, (dx + dy) & 1 ? CP_PATH : CP_PATH_DARK);
+      } break;
+      case 4: {  // wildflowers: a scatter of coloured heads on green stems
+        static const int petal[4] = {CP_FLOWER_RED, CP_FLOWER_YELLOW, CP_FLOWER_BLUE,
+                                     CP_FLOWER_PINK};
+        for (int f = 0; f < 5; f++) {
+          unsigned int h2 = fx_hash(h, f * 7u + 3u);
+          int fx2 = cx - 4 + (int)(h2 % 9u);
+          int fy = feet - 1 - (int)((h2 >> 8) % 3u);
+          cine_put(fx2, fy + 1, CP_GRASS_DARK);  // stem
+          cine_put(fx2, fy, petal[(h2 >> 16) % 4u]);
+        }
+      } break;
+      default: {  // grass tuft: three short blades
+        cine_put(cx - 1, feet - 1, CP_GRASS_SPECK);
+        cine_put(cx, feet - 2, CP_GRASS_SPECK);
+        cine_put(cx + 1, feet - 1, CP_GRASS_SPECK);
+      } break;
+    }
+  }
+  // A bee buzzes a looping figure past a flower patch, visible by day.
+  if (light != 2) {
+    double bt = fmod(time * 0.35, 1.0);
+    int bx = (int)(30 + bt * 260.0);
+    int by = ground_y0 + 40 + (int)(sin(bt * 18.0) * 14.0 + sin(bt * 47.0) * 5.0);
+    if (bx < CINE_W - 2) {
+      cine_put(bx, by, CP_BEE_GOLD);
+      cine_put(bx + 1, by, CP_BLACK);
+      if (((int)(time * 14.0)) & 1) cine_put(bx, by - 1, CP_WHITE);  // wing flash
+    }
+  }
+}
+
+// A tree. `kind` picks the silhouette: 0 a round broadleaf, 1 a tiered fir,
+// 2 a bushy oak of three overlapping blobs. All are an outlined trunk with
+// dithered green foliage and a shaded lower crown, the reference look.
 static void cine_tree(int x, int y, int size, int kind) {
   int r = size / 2;
-  // Trunk: short for the leafy trees so the crown sits near the ground, longer
-  // for the fir.
-  int trunk = kind == 1 ? size : size / 2;
+  // Trunk: brown with a dark outline down one side, visible under the crown.
+  int trunk = kind == 1 ? size / 2 + 2 : size / 2;
   cine_fill(x - 1, y - trunk, 3, trunk, CP_WOOD);
-  cine_put(x - 2, y - 1, CP_OUTLINE);
-  cine_put(x + 2, y - 1, CP_OUTLINE);
-  // Foliage fill helper: dithered green, dark outline ring.
-#define CINE_LEAF(cx, cy, rr)                                                        \
-  for (int dy = -(rr); dy <= (rr); dy++) {                                           \
-    for (int dx = -(rr); dx <= (rr); dx++) {                                         \
-      int d2 = dx * dx + dy * dy;                                                    \
-      if (d2 > (rr) * (rr)) continue;                                                \
-      int ex = (x) + (dx), ey = (cy) + (dy);                                         \
-      if (d2 > ((rr) - 1) * ((rr) - 1)) {                                            \
-        cine_put(ex, ey, CP_OUTLINE);                                                \
-      } else {                                                                       \
-        cine_put(ex, ey, (ex & 1) == (ey & 1) ? CP_GRASS_SPECK : CP_GRASS);          \
-      }                                                                              \
-    }                                                                                \
+  for (int dy = 0; dy < trunk; dy++) {
+    cine_put(x - 2, y - trunk + dy, CP_OUTLINE);
+    cine_put(x + 2, y - trunk + dy, CP_OUTLINE);
+  }
+  cine_put(x - 1, y, CP_OUTLINE);
+  cine_put(x, y, CP_OUTLINE);
+  cine_put(x + 1, y, CP_OUTLINE);
+  // Foliage fill helper: dithered green with a dark outline ring, the lower
+  // half of the crown shaded a tone darker so the tree has some volume.
+#define CINE_LEAF(cx, cy, rr)                                            \
+  for (int dy = -(rr); dy <= (rr); dy++) {                               \
+    for (int dx = -(rr); dx <= (rr); dx++) {                             \
+      int d2 = dx * dx + dy * dy;                                        \
+      if (d2 > (rr) * (rr)) continue;                                    \
+      int ex = (cx) + (dx), ey = (cy) + (dy);                            \
+      if (d2 > ((rr) - 1) * ((rr) - 1)) {                                \
+        cine_put(ex, ey, CP_OUTLINE);                                    \
+      } else if (dy > 0 && d2 > ((rr) - 2) * ((rr) - 2)) {               \
+        cine_put(ex, ey, CP_GRASS_DARK);                                 \
+      } else {                                                           \
+        cine_put(ex, ey, (ex & 1) == (ey & 1) ? CP_GRASS_SPECK : CP_GRASS); \
+      }                                                                  \
+    }                                                                    \
   }
   if (kind == 1) {
-    // Conifer: one tall solid triangle of dithered green with an outline,
-    // notched twice on each side so it reads as a fir rather than a spike.
-    int top = y - size - size + 2;
-    int hgt = size + size - 2;
-    int base = size - 2;
-    for (int dy = 0; dy < hgt; dy++) {
-      int span = base * (dy + 1) / hgt;
-      if (dy > hgt * 2 / 3) span = base;  // skirt the lowest tier out a little
-      for (int dx = -span; dx <= span; dx++) {
-        int ex = x + dx, ey = top + dy;
-        int edge = dx == -span || dx == span || dy == hgt - 1;
-        if (edge) {
-          cine_put(ex, ey, CP_OUTLINE);
-        } else {
-          cine_put(ex, ey, ((ex + ey) & 1) ? CP_GRASS : CP_GRASS_DARK);
+    // Fir: three stacked triangles, each wider than the one above, so the
+    // silhouette reads as a conifer. Each tier is outlined and shaded.
+    int fh = size + size / 2;  // total crown height
+    int fb = size;             // half-span of the lowest tier
+    int top = y - trunk - fh;
+    for (int tier = 0; tier < 3; tier++) {
+      int t_top = top + tier * (fh / 3);
+      int t_h = fh / 3 + 3;
+      int t_base = fb * (tier + 1) / 3;
+      for (int dy = 0; dy < t_h; dy++) {
+        int span = t_base * (dy + 1) / t_h;
+        for (int dx = -span; dx <= span; dx++) {
+          int ex = x + dx, ey = t_top + dy;
+          int edge = (dx == -span || dx == span || dy == t_h - 1);
+          if (edge) {
+            cine_put(ex, ey, CP_OUTLINE);
+          } else if (dy > t_h * 2 / 3) {
+            cine_put(ex, ey, ((ex + ey) & 1) ? CP_GRASS_DARK : CP_GRASS);
+          } else {
+            cine_put(ex, ey, ((ex + ey) & 1) ? CP_GRASS : CP_GRASS_SPECK);
+          }
         }
       }
-      // Two notches carve the classic fir silhouette.
-      if (dy == hgt / 3 || dy == 2 * hgt / 3) {
-        for (int dx = -span; dx <= span; dx++) cine_put(x + dx, top + dy, CP_GRASS_DARK);
-      }
     }
-    for (int dy = 0; dy < 3; dy++) cine_put(x, top - 2 + dy, CP_OUTLINE);  // spire
+    cine_put(x, top - 1, CP_OUTLINE);  // spire tip
   } else if (kind == 2) {
     // Oak: three overlapping blobs forming a wide crown.
     int cy = y - trunk - r + 2;
-    CINE_LEAF(x, cy, r);
     CINE_LEAF(x - r + 1, cy + 2, r - 1);
     CINE_LEAF(x + r - 1, cy + 2, r - 1);
+    CINE_LEAF(x, cy, r);
   } else {
     // Round broadleaf.
     CINE_LEAF(x, y - trunk - r + 1, r);
@@ -1189,6 +1330,22 @@ static void cine_draw_sky(int light) {
     int y0 = band * CINE_SKY_H / bands, y1 = (band + 1) * CINE_SKY_H / bands;
     double amount = (double)band / (bands - 1);
     cine_dither(0, y0, CINE_W, y1 - y0, top, low, amount);
+  }
+}
+
+// The horizon: a pale haze fading down from the water band into the grass, plus
+// a thin sandy shore strip, so the line where the world meets the sky reads as
+// a distance rather than a hard cut. Dithered, never a gradient.
+static void cine_draw_haze(int light) {
+  int ground_y0 = CINE_SKY_H + 10;
+  // Sandy shore: two rows of pale sand dithered with grass right at the line.
+  int sand = light == 2 ? CP_STONE : CP_ROOF_LIT;
+  cine_dither(0, ground_y0, CINE_W, 2, sand, CP_GRASS, light == 2 ? 0.35 : 0.7);
+  // Haze: the grass pales toward the shore over the next five rows.
+  int haze = light == 2 ? CP_SKY_INDIGO_LOW : light == 1 ? CP_SKY_AMBER_LOW : CP_SKY_DAY_LOW;
+  for (int row = 0; row < 5; row++) {
+    double amount = 0.45 * (5 - row) / 5.0;
+    cine_dither(0, ground_y0 + 2 + row, CINE_W, 1, CP_GRASS, haze, amount);
   }
 }
 
@@ -1257,18 +1414,18 @@ static void cine_draw_path(int cam_x, int cam_y) {
 // The UI bar, laid out like the reference screens: a parchment text panel on
 // the left with a chunky dark border, a two-column grid of blue and green
 // action buttons in the middle, and a stone compass rose at the right edge.
-static void cine_draw_text_bar(double beat_time, const char *message) {
+// `heading` is which way the hero faces (0 = north up the road, 90 = east at
+// the door), and the compass needle turns to point the way he goes.
+static void cine_draw_text_bar(double beat_time, const char *message, double heading) {
   int y0 = CINE_H - CINE_BAR_H;
   // A solid stone frame behind the whole bar, so roadside props that have slid
   // down this far are hidden behind it instead of peeking through the gaps.
   cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_STONE_DARK);
   // --- action-button grid -------------------------------------------------
   // Five rows of two, the upper pairs blue and the lower pairs green, exactly
-  // as the game arranges Objet/Magie, Parle/Achat, Jeu/Liste, Prend/Voir,
-  // Util/Donne. English labels for the same verbs.
-  static const char *labels[5][2] = {
-      {"Item", "Magic"}, {"Talk", "Buy"}, {"Use", "Cast"}, {"Take", "Look"}, {"Give", "Help"},
-  };
+  // as the game arranges the verbs. The reference paints each button with a
+  // little symbol, not text, so these carry tiny icons: a satchel, a wand, a
+  // coin, a mouth, an eye, a hand, a gift, a boot, a heart, a question.
   int bx0 = 194, bw = 30, bh = 7, bgap = 1, vgap = 1;
   for (int row = 0; row < 5; row++) {
     for (int col = 0; col < 2; col++) {
@@ -1279,8 +1436,57 @@ static void cine_draw_text_bar(double beat_time, const char *message) {
       // A one-pixel lighter top edge and darker bottom edge, the bevelled look.
       cine_fill(bxx, byy, bw, 1, CP_WHITE);
       cine_fill(bxx, byy + bh - 1, bw, 1, CP_BLACK);
-      const char *lab = labels[row][col];
-      for (int i = 0; lab[i] && i < 5; i++) cine_glyph(bxx + 2 + i * 6, byy + 1, lab[i], CP_WHITE);
+      int ix = bxx + 2, iy = byy + 1;  // icon origin, 5x5 box
+      int ic = row * 2 + col;
+      switch (ic) {
+        case 0:  // satchel: a box with a flap
+          cine_fill(ix + 1, iy + 2, 3, 2, CP_PARCH);
+          cine_fill(ix + 1, iy + 1, 3, 1, CP_PARCH_EDGE);
+          break;
+        case 1:  // wand: a diagonal with a spark
+          for (int k = 0; k < 4; k++) cine_put(ix + k, iy + 4 - k, CP_PARCH);
+          cine_put(ix + 4, iy, CP_FLOWER_YELLOW);
+          break;
+        case 2:  // coin: a gold ring
+          cine_fill(ix + 1, iy + 1, 3, 3, CP_BEE_GOLD);
+          cine_put(ix + 2, iy + 2, CP_PARCH_EDGE);
+          break;
+        case 3:  // mouth: talking, a wide line with a gap
+          cine_fill(ix, iy + 2, 5, 1, CP_WHITE);
+          cine_put(ix + 2, iy + 2, CP_BLACK);
+          break;
+        case 4:  // eye: an almond with a pupil
+          cine_fill(ix, iy + 2, 5, 1, CP_WHITE);
+          cine_fill(ix + 1, iy + 1, 3, 3, CP_WHITE);
+          cine_put(ix + 2, iy + 2, CP_BLACK);
+          break;
+        case 5:  // hand: taking, three fingers up
+          cine_fill(ix + 1, iy + 1, 3, 3, CP_SKIN);
+          cine_put(ix + 1, iy, CP_SKIN);
+          cine_put(ix + 3, iy, CP_SKIN);
+          break;
+        case 6:  // gift: a box with a ribbon cross
+          cine_fill(ix + 1, iy + 1, 3, 3, CP_FLOWER_RED);
+          cine_put(ix + 2, iy + 1, CP_WHITE);
+          cine_put(ix + 2, iy + 3, CP_WHITE);
+          break;
+        case 7:  // boot: walking
+          cine_fill(ix + 1, iy + 1, 2, 2, CP_BOOTS);
+          cine_fill(ix + 1, iy + 3, 3, 1, CP_BOOTS);
+          break;
+        case 8:  // heart: help
+          cine_put(ix + 1, iy + 1, CP_FLOWER_RED);
+          cine_put(ix + 3, iy + 1, CP_FLOWER_RED);
+          cine_fill(ix + 1, iy + 2, 3, 1, CP_FLOWER_RED);
+          cine_put(ix + 2, iy + 3, CP_FLOWER_RED);
+          break;
+        default:  // question mark: advice
+          cine_fill(ix + 1, iy, 3, 1, CP_WHITE);
+          cine_put(ix + 3, iy + 1, CP_WHITE);
+          cine_put(ix + 2, iy + 2, CP_WHITE);
+          cine_put(ix + 2, iy + 4, CP_WHITE);
+          break;
+      }
     }
   }
   // --- stone compass rose -------------------------------------------------
@@ -1301,18 +1507,29 @@ static void cine_draw_text_bar(double beat_time, const char *message) {
     int dy = (int)((h >> 10) % (unsigned)(r * 2)) - r;
     if (abs(dx) + abs(dy) <= r + r / 2 - 2) cine_put(cx + dx, cy + dy, CP_STONE_LIT);
   }
-  // The compass star: four long red points with black outlines, plus the
-  // shorter diagonal points, and N/E/S/W letters.
+  // The fixed rose: four short red cardinal points under the needle.
   for (int arm = 0; arm < 4; arm++) {
     int dx = arm == 0 ? 1 : arm == 1 ? 0 : arm == 2 ? -1 : 0;
     int dy = arm == 0 ? 0 : arm == 1 ? 1 : arm == 2 ? 0 : -1;
-    for (int k = 1; k <= r - 4; k++) {
+    for (int k = 1; k <= r / 2; k++) {
       cine_put(cx + dx * k, cy + dy * k, CP_SHIRT);
       cine_put(cx + dx * k + dy, cy + dy * k + dx, CP_SHIRT);
-      cine_put(cx + dx * k - dy, cy + dy * k - dx, CP_SHIRT);
     }
-    cine_put(cx + dx * (r - 3), cy + dy * (r - 3), CP_OUTLINE);
   }
+  // The needle: a magnetic arrow that actually turns to the hero's heading.
+  // One half bright steel (the north-seeking tip), the other dark, swinging
+  // smoothly as he faces the door and back again.
+  double a = heading * SCENE_PI / 180.0;
+  for (int k = 1; k <= r - 4; k++) {
+    int nx = cx + (int)(sin(a) * k);
+    int ny = cy - (int)(cos(a) * k);
+    cine_put(nx, ny, k > r - 7 ? CP_WHITE : CP_STONE_LIT);
+    cine_put(nx + 1, ny, CP_OUTLINE);
+    int sx2 = cx - (int)(sin(a) * (k * 2 / 3));
+    int sy2 = cy + (int)(cos(a) * (k * 2 / 3));
+    cine_put(sx2, sy2, CP_OUTLINE_SOFT);
+  }
+  cine_put(cx, cy, CP_BLACK);
   for (int arm = 0; arm < 4; arm++) {
     int dx = arm == 0 ? 1 : arm == 1 ? 1 : arm == 2 ? -1 : -1;
     int dy = arm == 0 ? 1 : arm == 1 ? -1 : arm == 2 ? -1 : 1;
@@ -1456,7 +1673,11 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   }
 
   cine_draw_ground(0, cam_y, light);
+  cine_draw_haze(light);
+  cine_draw_creek(cam_y, light, ripple_frame);
   cine_draw_path(0, cam_y);
+  cine_draw_bridge(cam_y, light);
+  cine_draw_clutter(cam_y, light, time, seed);
 
   // Roadside props stream by. A prop stays hidden until its whole silhouette
   // fits between the sky line and the bottom of the play area, then it pops in
@@ -1528,14 +1749,33 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   }
   cine_clip_y0 = 0;
 
-  // The hero walks at a steady pace from the first frame, idles at the village
-  // door for the two dialogue beats, then walks on. He stands on the road.
+  // Stop and chat: he walks the last few steps off the road to the cottage
+  // door, plants himself while the dialogue runs, and walks back to the road
+  // when he is done. The compass heading follows which way he faces: north
+  // along the road, east at the door, sweeping back as he sets off again.
   int hero_feet = ground_y0 + 96;
-  int hero_x = road_cx - 6;
-  int facing_door = beat == 2 || beat == 3;
-  int walking = !(time >= 28.0 && time < 60.0);
-  int hero_frame = walking ? (int)(time * 4.0) & 1 : 0;
-  if (facing_door) hero_x = door_x - 22;  // stepped up to the cottage door
+  int road_x = road_cx - 6;
+  int door_stop = door_x - 30;
+  int hero_x = road_x;
+  int hero_frame = (int)(time * 4.0) & 1;
+  double heading = 0.0;
+  if (time >= 28.0 && time < 60.0) {
+    double ct = time - 28.0;
+    if (ct < 3.0) {  // the last few steps to the door
+      hero_x = road_x + (int)(ct * (door_stop - road_x) / 3.0);
+      heading = ct > 1.5 ? (ct - 1.5) * 60.0 : 0.0;  // turning to face the door
+    } else {
+      hero_x = door_stop;
+      hero_frame = 0;  // planted, listening and talking
+      heading = 90.0;
+    }
+  } else if (time >= 60.0) {
+    double ct = time - 60.0;
+    if (ct < 2.5) {  // turning back and walking to the road
+      hero_x = door_stop + (int)(ct * (road_x - door_stop) / 2.5);
+      heading = 90.0 * (1.0 - ct / 2.5);
+    }
+  }
   // A tinted shadow hugging his feet.
   int shadow_len = 8 + (light == 2 ? 5 : light == 1 ? 3 : 0);
   for (int dx = -5; dx < shadow_len; dx++) {
@@ -1546,9 +1786,14 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   }
   cine_hero(hero_x, hero_feet - 24, hero_frame, sprite_map);
 
-  // The villager stands at the open door during the two dialogue beats.
-  if (beat == 2 || beat == 3) {
-    cine_villager(door_x - 5, door_feet - 22, time);
+  // The villager stands at the open door during the chat. He waves while it is
+  // his line (beat 2) and rests while the hero answers (beat 3).
+  int chatting = beat == 2 || beat == 3;
+  int vill_x = door_x - 5, vill_top = door_feet - 22;
+  if (chatting) {
+    cine_villager(vill_x, vill_top, beat == 2 ? time : 0.0);
+    // A shadow under the villager too, so he is standing on something.
+    for (int dx = -3; dx <= 6; dx++) cine_put(vill_x + dx, door_feet - 2, CP_GRASS_SHADOW);
   }
 
   // The text bar message per beat.
@@ -1580,7 +1825,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       beat_start = 76.0;
       break;
   }
-  cine_draw_text_bar(time - beat_start, message);
+  cine_draw_text_bar(time - beat_start, message, heading);
 
   // ---- Upload the framebuffer and stretch it over the play area ------------
   // The logical 320x200 screen maps onto the whole surface; the text bar sits
