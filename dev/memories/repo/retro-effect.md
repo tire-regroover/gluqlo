@@ -61,6 +61,32 @@
 - Verification trick: render at two phases, diff with PIL, and classify boundary-row pixels
   into grass/sand/BLUE buckets to count background gaps.
 
+## Kind 2: storybook cinematic (2026-12-17, commit 94d5153)
+
+- User: keep kinds 0-1 as reference (likely removed eventually), change the art style going
+  forward. New prompt: 1987 Amiga fantasy RPG cinematic, ~15 s, warm storybook palette,
+  dithered shading, NO gradients/AA/3D, 320x200 play area on top + 640x200 text bar below,
+  4 scripted beats, one continuous scroll, text only in the bar.
+- Kind 2 = draw_retro_cinematic: book_colour() role-based palette (day/dusk pairs, global
+  `shift` blend = the "palette swap" lighting), book_dither() 4x4 Bayer between two entries,
+  book_knight/villager/cottage/tree sprites with thick outlines, book_text_bar with 5x7 font
+  + typewriter reveal + Look/Talk/Magic/Items icons + cursor.
+- CRITICAL SDL lesson: SDL_CreateSoftwareRenderer BUFFERS draws; the surface stays black
+  until SDL_RenderPresent(renderer) flushes them. Isolated with a minimal test (draw box,
+  save BMP: black; add RenderPresent: colour lands). Always RenderPresent before reading
+  a software-rendered surface.
+- Low-res scaling: render into a small SDL_Surface, SDL_CreateTextureFromSurface on the MAIN
+  renderer, SDL_SetTextureScaleMode(NEAREST) + BLENDMODE_NONE, SDL_RenderTexture with src
+  rect = lo size, dst = full play area. Fade via SDL_SetTextureColorMod. Do NOT touch
+  surface->pixels directly (RenderTarget has no pixels/pitch members).
+- Per-kind lengths: retro_kind_duration_ms(kind) in retro_gallery.c {40s, 40s, 15s}, default
+  90s for kinds without an entry. Wired into effect_base_duration (normal scheduling, seed-
+  derived kind) AND sweep_kind_duration (no jitter for retro). RETRO_VISUAL_DURATION enum
+  removed. scene_gallery.h RETRO_GALLERY_KIND_COUNT = 3.
+- Grass tiles: hard lit/dark triangle halves read as a harlequin zigzag; softened with a
+  mid-tone seam line. Text bar font: cell = panel_h/18 (was /12, messages overflowed).
+- The cinematic loops via fmod(time, 15) so -effect retro:2 shows it repeatedly.
+
 ## Kind 1: Twilight Approach to Tambry (added 2026-12-17, commit adbed31)
 
 - User wanted the game's ACTUAL presentation, not an abstracted island: dual-resolution split
