@@ -219,8 +219,12 @@ const size_t effect_count = sizeof(effect_table) / sizeof(effect_table[0]);
 
 const EffectSpec *forced_effect = NULL;
 int forced_kind = -1;
-/* With -sweep, the forced effect steps through its kinds, each for this many milliseconds. */
+/* With -sweep, the forced effect steps through its kinds: each kind runs for the
+   length the effect's own scheduling gives it, then the screen rests for this
+   many milliseconds before the next kind. */
 Uint32 forced_sweep_ms = 0;
+/* The kind -sweep is showing now, set by sweep_window() each frame. */
+static int sweep_kind = 0;
 
 /*
  * Scene time is the clock every effect, season and weather runs on. It is the
@@ -270,9 +274,7 @@ const EffectSpec *find_effect(const char *name) {
 int effect_kind(const EffectSpec *spec, int kind) {
   if (forced_effect != spec) return kind;
   if (forced_kind >= 0) return forced_kind;
-  if (forced_sweep_ms > 0 && spec->kind_count > 0) {
-    return (int)((scene_time() / forced_sweep_ms) % (Uint32)spec->kind_count);
-  }
+  if (forced_sweep_ms > 0 && spec->kind_count > 0) return sweep_kind;
   return kind;
 }
 
@@ -285,6 +287,62 @@ static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool for
     if (kind == FRACTAL_TORUS_SKY_KIND) return LONG_VISUAL_DURATION;
   }
   return spec->duration;
+}
+
+
+// The length one kind of `spec` runs for under its own scheduling: the base
+// duration (with the long-scene overrides) plus the seeded jitter. `seed` is
+// the per-kind seed, hashed the same way effect_run() hashes a slot, so the
+// jitter matches what the effect would draw when scheduled normally.
+static Uint32 sweep_kind_duration(const EffectSpec *spec, int kind) {
+  Uint32 seed = spec->seed_style ? (Uint32)kind * 2654435761u + 0x9e3779b9u
+                                 : (Uint32)kind * 2246822519u + 3266489917u;
+  if (spec->mix_mul) {
+    seed ^= seed >> 15;
+    seed *= spec->mix_mul;
+    seed ^= seed >> 13;
+  }
+  Uint32 duration = effect_base_duration(spec, seed, true);
+  if (spec->jitter) duration += (seed >> spec->jitter_shift) % spec->jitter;
+  return duration;
+}
+
+
+// Works out which kind -sweep shows at `ticks` and whether it is on screen or
+// in the pause between kinds. Each kind runs for the duration its own
+// scheduling gives it, then the screen rests for forced_sweep_ms before the
+// next kind. Returns false during the pause, so the plain landscape shows.
+static bool sweep_window(const EffectSpec *spec, Uint32 ticks, EffectWindow *window) {
+  int kinds = spec->kind_count;
+  if (kinds <= 0) return false;
+  Uint32 pause = forced_sweep_ms;
+  // Walk the kind schedule: each kind takes its duration plus the pause. The
+  // total repeats, so the sweep cycles through the kinds forever.
+  Uint64 total = 0;
+  static Uint32 durations[512];
+  if (kinds > 512) kinds = 512;
+  for (int k = 0; k < kinds; k++) {
+    durations[k] = sweep_kind_duration(spec, k);
+    total += durations[k] + pause;
+  }
+  Uint64 into = ticks % total;
+  for (int k = 0; k < kinds; k++) {
+    Uint32 duration = durations[k];
+    if (into < duration) {
+      sweep_kind = k;
+      window->phase = (Uint32)into;
+      window->duration = duration;
+      window->progress = (double)into / duration;
+      window->fade = smooth_step(0.0, spec->fade_in, (Uint32)into) *
+                     (1.0 - smooth_step(duration - spec->fade_out, duration, (Uint32)into));
+      window->slot = (Uint32)(ticks / total);
+      window->seed = spec->seed_style ? (Uint32)k * 2654435761u + 0x9e3779b9u
+                                      : (Uint32)k * 2246822519u + 3266489917u;
+      return true;
+    }
+    into -= duration + pause;
+  }
+  return false;  // in the pause between kinds
 }
 
 
@@ -352,6 +410,12 @@ static bool effect_blocked(const EffectSpec *spec, const EffectRun *run) {
 bool effect_window(const EffectSpec *spec, Uint32 ticks, EffectWindow *window) {
   bool forced = forced_effect == spec;
   if (forced_effect && !forced) return false;
+
+  // -sweep runs the forced effect on its own schedule: each kind for its
+  // default duration, then a pause of forced_sweep_ms before the next kind.
+  if (forced && forced_sweep_ms > 0 && forced_kind < 0) {
+    return sweep_window(spec, ticks, window);
+  }
 
   Uint32 cycle = effect_cycle(spec, forced);
   Uint32 slot = ticks / cycle;

@@ -93,7 +93,8 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
     ./gluqlo -effect list                  list effect names and kind ranges
     ./gluqlo -effect NAME                  show one effect only, repeating
     ./gluqlo -effect NAME:KIND             show one kind only
-    ./gluqlo -effect NAME -sweep SECONDS   show each kind of NAME in turn, SECONDS each
+    ./gluqlo -effect NAME -sweep SECONDS   show each kind of NAME in turn for its default
+                                           duration, resting SECONDS between kinds
     ./gluqlo -seed N                       reproducible start point
     ./gluqlo -help                         every option
 
@@ -1532,6 +1533,12 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-17
 
+- **Sweep semantics.** `-sweep SECONDS` with `-effect NAME` now runs each kind for the duration the effect's own
+  scheduling gives it (base duration plus jitter, with the long-scene overrides for demoscene, fractal, the
+  rare-sky torus and retro), and SECONDS is the rest between kinds, when the plain landscape shows. Previously
+  SECONDS was the time each kind was shown. `sweep_window()` in `scene_core.c` walks the per-kind schedule;
+  `-sweep 0` is now accepted and means no pause. Verified with frame captures: a life kind ran its default
+  18–24 s, rested 2 s, then the next kind started, and a retro kind was still on screen at 53 s.
 - **Retro effect.** A new effect type, `retro`, for whole-screen homages to classic games, with longer scenes than
   the other takeover effects: 90–120 s runs on a 5-minute cycle, through `RETRO_VISUAL_DURATION` in
   `effect_base_duration()`. Kind 0 is The Faery Tale Adventure (MicroIllusions, 1987): a top-down island drawn in
@@ -1589,7 +1596,9 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - **macOS jobs split.** The single macOS matrix job became `macos-arm64` and `macos-x86_64`. Both run after Linux and
   Windows, are marked `continue-on-error`, and the Intel job waits for arm64.
 - **Life seed colours.** Each seed takes its own hue from a golden-ratio step, replacing the single shared orange.
-- **Sweep option.** `-sweep SECONDS` with `-effect NAME` shows every kind of that effect in turn, each for the given number of seconds. It is built into the binary. Life, fractal and demoscene were each swept under the sanitizer build, one second per kind, with no errors.
+- **Sweep option.** `-sweep SECONDS` with `-effect NAME` shows every kind of that effect in turn. It is built into
+  the binary. Life, fractal and demoscene were each swept under the sanitizer build, one second per kind, with no
+  errors. (Since 2026-12-17 each kind runs for its default duration and SECONDS is the pause between kinds.)
 - **Effect split.** Fractals are now their own effect, `fractal`, with 56 kinds (0–55). Demoscene has 56
   kinds (classic 0–31, line-art 32–55). Demoscene kind 8 is plain white rain, replacing the green digit rain.
 - **Fractal kinds 30–55** added: Julia sets with fixed c, higher-power Multibrots, Burning Ship and Tricorn
