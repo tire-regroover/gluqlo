@@ -19,3 +19,28 @@
 - gen_catalogue.py: retro is NOT in its generated blocks (only CATALOGUE counts pick it up automatically
   from -effect list). Section 6a and the schedule-table row are hand-written.
 - Committed as d342201 "retro effect: Faery Tale Adventure scene [skip ci]" on l-space.
+
+## Kind 1: Twilight Approach to Tambry (added 2026-12-17, commit adbed31)
+
+- User wanted the game's ACTUAL presentation, not an abstracted island: dual-resolution split
+  (top 2/3 low-res world, bottom 1/3 high-res interface bar), oblique diamond-tile ground,
+  sunset transition, walk toward the coastal town of Tambry.
+- Iso grid geometry that works: diamond half_w = tile_w/2, half_h = tile_h/2, rows spaced
+  tile_h/2 apart with alternate rows offset tile_w/2 — rows every HALF tile height, else
+  triangular gaps show the background (looked like a harlequin checkerboard).
+- Grass texture: alternate world rows two-tone (0.90/1.0) + subtle noise (0.95+0.08n). Big
+  per-tile noise variation reads as a checkerboard; keep it subtle.
+- Status text: 5x7 bitmap font (glyphs table), cell = panel_h/24 (panel_h/16 was too big —
+  only 4 glyphs fit). Scroll = fmod(time*24, text_w), glyphs clipped to panel bounds.
+- Interface layout at w fractions: status 0..0.46, inventory 0.48..0.62, compass cx 0.675,
+  buttons 0.74..w-pad. Cursor over Talk (first button).
+- Sunset: day_t = fmod(time/75,1); sunset=smooth_step(0,0.75,day_t), night=smooth_step(0.75,1,day_t);
+  shade = 1-0.45*sunset multiplies all world colours. Sun drawn half-sunk at the sky/water line.
+- Horizon bands: sky 0-10% (gradient day blue -> dusk orange), water 10-24% (deep blue, ripples
+  + bubbles), sand 24-27%, then diamond grass.
+- Iteration loop gotcha: the terminal tool strips `cd X &&` prefixes intermittently, so builds
+  ran in the wrong cwd and the harness binary went stale while looking fresh. Fix: use absolute
+  paths everywhere (make -C /workspaces/gluqlo, link to a NEW binary name each time), and verify
+  with `stat` timestamps or by measuring rendered pixel sizes.
+- test_kinds.sh retro 0 1: both kinds pass. Live capture behind cards: interface bar sits below
+  the clock cards, world above — composition works.
