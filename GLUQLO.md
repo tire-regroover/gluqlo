@@ -57,6 +57,10 @@ fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 ![The date in Tibetan, with the stair walker](assets/preview_tibetan_stairs.png)
 *The date in Tibetan (`LC_TIME=bo_CN.UTF-8`) while the stair walker descends.*
 
+![The retro cinematic: the hero talking to a villager](assets/preview_faery.png)
+*The Amiga-RPG cinematic (`retro:2`): you stop on the cobbled road to chat with a villager, framed as a game
+screen with the parchment message box, verb buttons and date.*
+
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of
 the [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is based on
 [noflipqlo](https://github.com/bhm/noflipqlo) by Jacek Kuźniarski. The flip cards and flip animation come from
@@ -617,17 +621,19 @@ two palette entries — no gradients, no anti-aliasing — and sprites are small
 outlines. The road is a straight vertical band of grey cobbles lined with stone curbs that the camera tracks in
 depth, so the world streams toward the viewer. Props come in three varieties each — round, fir and elm trees;
 thatch cottages, red-roofed townhouses and grey stone buildings — and the verges are dressed with rocks, shrubs,
-stumps, mud patches, wildflowers, grass tufts and a bee, with a creek crossed on a plank bridge, a cobbled lane
+stumps, mud patches, wildflowers, daisies, tall weeds, grass tufts and a bee, with a creek crossed on a plank
+bridge, a cobbled lane
 branching through the village, and a felled-log barricade blocking the north road after the goblins take the
-bridge. Props appear fully formed right on the horizon, with no fade or dissolve;
+bridge. The sky carries a sun by day and a crescent moon at night, a black cat sits outside one of the first
+houses, and a worm wiggles up from a hole in the grass. Props appear fully formed right on the horizon, with no fade or dissolve;
 buildings reach a row or two higher than trees. The horizon is softened by a dithered haze band and a pale shore
 strip. The bottom bar is laid out like the reference screens: a parchment text panel (with the stat line
-Brv/Lck/Knd/Vit/Wlth), a two-column grid of blue and green verb buttons, and a stone date plate showing the
-current day in the same format as the main date line but without the year ("Thursday," / "17 December" on two
-lines). The narration speaks to the player as
+Brv/Lck/Knd/Vit/Wlth), a two-column grid of blue and green verb buttons, and the current date drawn straight on
+the dark stone at the right, in the same format as the main date line but without the year ("Thursday," /
+"17 December" on two centred lines). The narration speaks to the player as
 "you". Everything in the bar — the message, the verb buttons and the stat and date lines — is set in the
-original hand-placed 5×7 bitmap font (kept verbatim in `dev/tools/cine_font_5x7.inc`, quirks and all),
-supersampled and filtered down into a 6×7 cell so it fills the panel more smoothly than the raw 5×7; no
+original hand-placed 5×7 bitmap font (kept verbatim in `dev/tools/cine_font_5x7.inc`, quirks and all, with a
+descender tail drawn below the `g` in the message); no
 typeface is loaded, so the app and the offscreen harnesses render identically. While the cinematic
 (kind 2) is on screen the clock cards stay but the date line hides and the bird flocks stay off screen — the
 scene is a framed game screen; the open-world reference kinds keep both.
@@ -636,7 +642,7 @@ scene is a framed game screen; the open-world reference kinds keep both.
 | ---: | --- | ---: | --- |
 | 0 | The Faery Tale Adventure | 40 s | A top-down island in the Amiga's 32-colour palette: grass, forest, mountains and water from value noise, a village of red-roofed houses, and the hero walking a loop between village, forest and mountains. A day/night cycle shifts the palette, clouds drift over the world, and a compass rose sits in the corner. |
 | 1 | The Twilight Approach to Tambry | 40 s | An oblique diamond-tile field filling the whole screen, with the hero wandering a slow figure-eight across the coastal plain toward Tambry — thatched cottages with top-down roofs and side-on walls, trees casting semi-transparent shadows, and the deep blue coast with animated ripples and bubbles. The sun sets over the scene: the sky turns orange, the greens darken, and night starts to fall. |
-| 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, narrated to the player as "you", one continuous shot down a straight grey-cobble road in six beats: you start in your crowded home village of Tambry — dirt tracks, split-rail fences, a well, a cart and haystacks among the houses — follow the old stone road north over a plank bridge across a scenic creek (where a duck floats by) and a cobbled village lane, past smoking cottages, firs, elms, rocks, stumps, mud and wildflowers with a bee buzzing by (one tree carries a single apple), then stop to chat on the road just left of centre, standing close to a waving villager who has come out of his house ("The road to the castle is closed. The goblins have taken the bridge."), hear the reply ("Then you must find another way north."), walk on toward a goblin-held bridge over a dark moat, felled logs and two goblins across the deck, while a big ominous castle with crenellated towers and rippling flags grows nearer on the horizon — a solid stone colour lightening from dark grey in the distance to pale grey as he approaches — and the buildings thin out to none along the final stretch, as the sky deepens to indigo, the windows glow and stars come out ("Somewhere to the north, past the dark water, the goblins wait."). Buildings and trees appear fully formed right on the horizon, never overlap, and slide off behind the bar; the creek and the moat carry a still outer shore that does not move with the water. The hero wears a black belt and carries a sword; the whole bar — message, verb buttons, stat line and a stone date plate showing the current day without the year — is set in the original 5×7 bitmap font (`dev/tools/cine_font_5x7.inc`), supersampled into the cell. The scene eases in and out by blending over the backdrop at the scheduler's fade rather than fading through black, and while it shows the clock cards stay but the date line and bird flocks hide. Lighting is a palette swap, not per-pixel interpolation. |
+| 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, narrated to the player as "you", one continuous shot down a straight grey-cobble road in six beats: you start in your crowded home village of Tambry — split-rail fences, a well, a cart and haystacks among the houses — follow the old stone road north over a plank bridge across a scenic creek (where a duck floats by) and a cobbled village lane, past smoking cottages, firs, elms, rocks, stumps, mud, wildflowers, daisies and weeds with a bee buzzing past (one tree carries a single apple, and a worm wiggles from a hole in the grass), then stop to chat on the road just left of centre, standing close to a waving villager who has come out of his house ("The road to the castle is closed. The goblins have taken the bridge."), hear the reply ("Then you must find another way north."), walk on toward a goblin-held bridge over a dark moat, felled logs and two goblins across the deck, while a big ominous castle with crenellated towers and rippling flags grows nearer on the horizon — a solid stone colour lightening from dark grey in the distance to pale grey as he approaches — and the buildings thin out to none along the final stretch, as the sky deepens to indigo, the windows glow and stars come out ("Somewhere to the north, past the dark water, the goblins wait."). A sun rides the sky by day and a crescent moon by night, and a black cat sits outside one of the first houses. Buildings and trees appear fully formed right on the horizon, never overlap, and slide off behind the bar; the creek and the moat carry a still outer shore that does not move with the water. The hero wears a black belt and carries a sword; the whole bar — message, verb buttons, stat line and the current date without the year drawn centred on the dark stone — is set in the original 5×7 bitmap font (`dev/tools/cine_font_5x7.inc`), with a descender tail drawn below the `g`. The scene eases in and out by blending over the backdrop at the scheduler's fade rather than fading through black, and while it shows the clock cards stay but the date line and bird flocks hide. Lighting is a palette swap, not per-pixel interpolation. |
 
 ---
 
@@ -1452,9 +1458,9 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
   outline (`date_outline_surface()`) is baked around the finished date surface so it stays readable over a
   bright sky; it is applied at one point in `render_clock()` and does not affect font loading or script routing.
 - Previews are in `dev/captures/`: `date_font_choices.png`, `date_font_more_options.png`,
-  `date_font_more_options_chakra_bold.png`, `date_font_languages.png` and `date_style_iso_preview.png`. The four
+  `date_font_more_options_chakra_bold.png`, `date_font_languages.png` and `date_style_iso_preview.png`. The five
   full-screen captures are in `assets/`: `preview.png` (Game of Life), `preview_japanese.png`,
-  `preview_french.png` and `preview_tibetan_stairs.png`.
+  `preview_french.png`, `preview_tibetan_stairs.png` and `preview_faery.png` (the retro cinematic).
 
 ---
 
@@ -1739,9 +1745,10 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - **Date outline.** A dark, slightly transparent outline is baked around the date glyphs so the text stays
   readable over a bright sky (`date_outline_surface()`, applied at the date-texture chokepoint in
   `render_clock()`).
-- **Preview.** Four 1920×1080 captures (Toronto time, 12-hour clock, minutes 41–44): `preview.png` shows a tiled Game of Life
-  rule kind, `preview_japanese.png` the Japanese date over procedural fire, `preview_french.png` the French date over
-  the Maze rule (life:5), and `preview_tibetan_stairs.png` the Tibetan date with the stair walker.
+- **Preview.** Five 1920×1080 captures: `preview.png` shows a tiled Game of Life rule kind, `preview_japanese.png`
+  the Japanese date over procedural fire, `preview_french.png` the French date over the Maze rule (life:5),
+  `preview_tibetan_stairs.png` the Tibetan date with the stair walker, and `preview_faery.png` the retro cinematic
+  (`retro:2`) with the hero talking to a villager on the road.
 - **Background flocks.** Section 3 describes the four background flocks of ten birds that cross the sky left to right.
 
 ### 2026-12-15
@@ -1847,6 +1854,6 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   at a time with a frame captured. All 86 Life kinds and all 56 fractal kinds passed with no crash, rejection or
   sanitizer error. This is a check that they run and draw, not a judgement of how each one looks. Kinds 49 and 53 are
   still known to be sparse.
-- The four `assets/preview*.png` captures are 1920×1080 frames from the virtual display, not a real screen. The
+- The five `assets/preview*.png` captures are 1920×1080 frames from the virtual display, not a real screen. The
   Japanese and Tibetan dates were checked under generated locales on this machine only; other locales and other
   platforms' font fallback are untested.

@@ -674,7 +674,7 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
     double py = cy + sin(time * 1.2 + 0.5) * scale * 0.09;
     double bank = cos(time * 0.6) * 0.16;  // tip into the turns like a carpet
     int segs = 18;
-    double L = scale * 0.34, th = scale * 0.05;
+    double L = scale * 0.46, th = scale * 0.05;
     double sa = sin(bank);  // for the mushroom's lean with the bundle
     Uint8 solid = (Uint8)(255 * fade);
     int sw = scale / 260;
@@ -684,14 +684,15 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
     double mx = 0, my = 0;
     enum { NOODLES = 3 };
     for (int n = 0; n < NOODLES; n++) {
-      double off = (n - (NOODLES - 1) / 2.0) * th * 1.9;  // stacked across the ribbon
+      double off = (n - (NOODLES - 1) / 2.0) * th * 2.3;  // stacked across the ribbon
       double phase = n * 0.7;                             // strands ripple out of step
-      double tilt = (n - 1) * 0.13;                       // the outer strands sit askew
+      double tilt = (n - 1) * 0.26 + 0.05;                // strands sit well askew
+      double Ln = L * (1.0 + (n - 1) * 0.10);             // strands differ in length
       double ca2 = cos(bank + tilt), sa2 = sin(bank + tilt);
       int top_x[18], top_y[18], mid_x[18], mid_y[18], bot_x[18], bot_y[18];
       for (int i = 0; i < segs; i++) {
         double u = (double)i / (segs - 1);
-        double lx = (u - 0.5) * L;
+        double lx = (u - 0.5) * Ln;
         double edge = sin(u * SCENE_PI);  // ripple damped at the ends
         double rip = sin(u * 9.0 - time * 3.4 + phase) * th * 1.5 * edge;
         double ys[3] = {rip + off - th * 0.5, rip + off, rip + off + th * 0.5};

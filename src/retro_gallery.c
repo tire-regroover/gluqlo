@@ -1808,17 +1808,22 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     cine_put(sun_x - 6, sun_y, CP_SUN);
     cine_put(sun_x + 6, sun_y, CP_SUN);
   } else {
-    // A waxing crescent: a large disc with a big bite circle offset across it, so
-    // only a slim lit crescent curves along the lower-left. The bite is left as
-    // sky (not painted), and a faint inner edge gives the horn some body.
-    int moon_x = 62 + (int)(sin(time * 0.05) * 5.0), moon_y = 9;
+    // A waxing crescent: a disc with a bite circle offset across it, leaving a
+    // slim lit horn. The outer edge is picked out in a brighter tone and the
+    // inner edge a shade darker, so the crescent has volume rather than reading
+    // as a flat sliver; two faint craters sit on the lit band.
+    int moon_x = 60 + (int)(sin(time * 0.05) * 5.0), moon_y = 9;
     const int R = 9, bx = 6, by = 0, br = 9;
     for (int dy = -R; dy <= R; dy++) {
       for (int dx = -R; dx <= R; dx++) {
-        if (dx * dx + dy * dy > R * R) continue;            // outside the disc
+        int d2 = dx * dx + dy * dy;
+        if (d2 > R * R) continue;                           // outside the disc
         int ex = dx - bx, ey = dy - by;
         if (ex * ex + ey * ey <= br * br) continue;         // inside the bite
-        cine_put(moon_x + dx, moon_y + dy, CP_MOON);
+        int col = CP_MOON;
+        if (d2 >= (R - 1) * (R - 1)) col = CP_WHITE;        // bright outer rim
+        else if (ex * ex + ey * ey <= (br + 1) * (br + 1)) col = CP_STONE;  // inner shade
+        cine_put(moon_x + dx, moon_y + dy, col);
       }
     }
     // Faint craters on the lit crescent.

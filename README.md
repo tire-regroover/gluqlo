@@ -14,6 +14,10 @@ A flip clock that sits inside a night landscape. Things happen behind it while i
 ![Gluqlo L-Space: the date in Tibetan, with the stair walker](assets/preview_tibetan_stairs.png)
 *The date in Tibetan (`LC_TIME=bo_CN.UTF-8`).*
 
+![Gluqlo L-Space: the retro cinematic, the hero talking to a villager](assets/preview_faery.png)
+*The Amiga-RPG cinematic (`retro:2`): you stop on the cobbled road to chat with a villager, framed as a game
+screen with the parchment message box, verb buttons and date.*
+
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of the
 [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is itself based on
 [noflipqlo](https://github.com/bhm/noflipqlo) (Now Open Flipqlo 2.0) by [Jacek Kuźniarski](https://github.com/bhm).
