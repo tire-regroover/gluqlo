@@ -1793,31 +1793,33 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
 
   cine_draw_sky(light);
 
-  // The sky's light source: a sun through the day and amber dusk, a moon at
-  // night. Placed high, drifting a little with the clock.
+  // The sky's light source: a sun through the day and amber dusk, a crescent
+  // moon at night. Placed high, drifting a little with the clock.
   if (light < 2) {
-    int sun_x = 250 + (int)(sin(time * 0.05) * 6.0), sun_y = 6;
-    for (int dy = -3; dy <= 3; dy++)
-      for (int dx = -3; dx <= 3; dx++)
-        if (dx * dx + dy * dy <= 10) cine_put(sun_x + dx, sun_y + dy, CP_SUN);
+    int sun_x = 250 + (int)(sin(time * 0.05) * 6.0), sun_y = 7;
+    for (int dy = -4; dy <= 4; dy++)
+      for (int dx = -4; dx <= 4; dx++)
+        if (dx * dx + dy * dy <= 17) cine_put(sun_x + dx, sun_y + dy, CP_SUN);
     for (int dy = -1; dy <= 1; dy++)
       for (int dx = -1; dx <= 1; dx++) cine_put(sun_x + dx, sun_y + dy, CP_SUN_CORE);
     // Short rays on the four cardinal points.
-    cine_put(sun_x, sun_y - 4, CP_SUN);
-    cine_put(sun_x, sun_y + 4, CP_SUN);
-    cine_put(sun_x - 4, sun_y, CP_SUN);
-    cine_put(sun_x + 4, sun_y, CP_SUN);
+    cine_put(sun_x, sun_y - 6, CP_SUN);
+    cine_put(sun_x, sun_y + 6, CP_SUN);
+    cine_put(sun_x - 6, sun_y, CP_SUN);
+    cine_put(sun_x + 6, sun_y, CP_SUN);
   } else {
-    int moon_x = 66 + (int)(sin(time * 0.05) * 5.0), moon_y = 6;
-    for (int dy = -3; dy <= 3; dy++)
-      for (int dx = -3; dx <= 3; dx++)
-        if (dx * dx + dy * dy <= 9) cine_put(moon_x + dx, moon_y + dy, CP_MOON);
-    cine_put(moon_x - 1, moon_y - 1, CP_STONE);  // craters
-    cine_put(moon_x + 1, moon_y + 1, CP_STONE);
-    // A bite out of the disc so it reads as a crescent-ish moon.
-    for (int dy = -3; dy <= 3; dy++)
-      for (int dx = 1; dx <= 3; dx++)
-        if (dx * dx + dy * dy <= 6) cine_put(moon_x + dx + 1, moon_y + dy, CP_SKY_INDIGO);
+    // A waxing crescent: fill the disc but leave out the pixels inside an offset
+    // bite circle, so the sky shows through the hollow instead of a painted seam.
+    int moon_x = 66 + (int)(sin(time * 0.05) * 5.0), moon_y = 7;
+    const int R = 6, bx = 4, by = -2, br = 6;
+    for (int dy = -R; dy <= R; dy++) {
+      for (int dx = -R; dx <= R; dx++) {
+        if (dx * dx + dy * dy > R * R) continue;            // outside the disc
+        int ex = dx - bx, ey = dy - by;
+        if (ex * ex + ey * ey <= br * br) continue;         // inside the bite
+        cine_put(moon_x + dx, moon_y + dy, CP_MOON);
+      }
+    }
   }
 
   // Stars appear once night falls.
