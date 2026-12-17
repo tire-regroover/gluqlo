@@ -1510,6 +1510,21 @@ file, including `dev/build/`, `downloads/` and the Makefile.
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-17
+
+- **Release v0.0.1b "Audiowide Blue".** The night-blue default backdrop merged from `l-space`
+  (`af0f5c7`, which the tag points at) shipped as `gluqlo-v0.0.1b-android-arm64-v8a-debug.apk`,
+  3,700,591 bytes, SHA-256 `c7b9c48e…`. `src/backdrop.c` is the only source change; the Android
+  line keeps the desktop sky.
+- **Gradle can emit an APK with 3.5 MB of orphan bytes.** The first v0.0.1b APK was 7,223,591
+  bytes — double the norm. The zip's central directory listed 20 entries and every one verified
+  clean, but bytes `62285..3582220` were referenced by nothing: a stranded copy of `libmain.so`'s
+  compressed payload left by incremental packaging over a stale output. It installed and ran
+  correctly, so nothing else flagged it — the cost was purely download size. Detect it by walking
+  local headers and summing uncovered spans, not with `unzip -t`. Fix: `rm -rf
+  android/app/build/outputs/apk` and rebuild (10 s, everything else up-to-date). Compare the byte
+  count against the previous release's asset before uploading.
+
 ### 2026-12-16
 
 - **v0.0.1 verified on hardware.** The released phase-2 APK (SHA-256 `a6013ca7…`, the same artifact

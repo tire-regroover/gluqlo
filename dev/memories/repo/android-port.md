@@ -111,7 +111,21 @@ Key facts for future releases:
   (host is **uploads.github.com**, NOT api.github.com — the api host 404s on assets) with
   `?name=<file>` and `Content-Type: application/vnd.android.package-archive`, using
   `$GITHUB_TOKEN`. The codespace token CAN write releases (verified: 422 already_exists,
-  not 403).
+  not 403) and CAN delete assets (`DELETE /repos/{o}/{r}/releases/assets/{id}` → 204), so an
+  asset swap needs neither the web UI nor `gh` (which is absent from this codespace).
+
+## Check the APK byte count before uploading (2026-12-17)
+Gradle incremental packaging emitted a 7,223,591-byte APK where the norm is ~3,700,000: the central
+directory listed 20 valid entries, but bytes 62285..3582220 — a stranded copy of libmain.so's
+compressed payload — were referenced by nothing. `unzip -t` passes and the APK installs and runs
+fine, so size is the only symptom. Detect by walking `PK\x03\x04` local headers and summing
+uncovered spans. Fix: `rm -rf android/app/build/outputs/apk && dev/android/build_apk.sh` (10 s,
+rest up-to-date). Compare the byte count against the previous release's asset every time.
+
+## Release v0.0.1b "Audiowide Blue" (2026-12-17)
+Tag on af0f5c7 (the l-space merge): night-blue default backdrop, `src/backdrop.c` the only source
+change. Asset gluqlo-v0.0.1b-android-arm64-v8a-debug.apk, 3,700,591 bytes, sha256
+c7b9c48e4b9486302a4909b6ad02b1336571884b6217fdfdcb368b1f181baac5.
 - Debug-signed only; no release keystore exists. Sideload-only, no Play Store.
 - versionCode is 1. The NEXT Android release must bump it or `adb install -r` refuses to
   upgrade over a build with the same code.
