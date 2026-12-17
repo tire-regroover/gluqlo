@@ -201,7 +201,7 @@ Times are in seconds. The duration is the base length; some effects add a random
 
 The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds run 28–32 s, through
 `effect_base_duration()`. Retro kinds carry their own scripted lengths through `retro_kind_duration_ms()` —
-40 s for the two reference scenes, 15 s for the cinematic — with no jitter on top.
+40 s for the two reference scenes, 90 s for the cinematic — with no jitter on top.
 
 ### Effect counts (generated)
 
@@ -609,17 +609,19 @@ never move.
 Kinds 0 and 1 are reference scenes in the older Amiga EHB-palette style, kept as a base to build from and likely
 to be removed eventually. Kind 2 begins the going-forward style, drawn the way an Amiga game actually drew its
 screen: a CPU-side 320×200 framebuffer of indexed palette colours (a 64-entry palette matched to the real game's
-screenshots — vivid speckled green, straw roofs, stone grey, parchment tan), uploaded each frame and stretched to
-the window with nearest-neighbour scaling. Shading is 2×2 dithering between two palette entries — no gradients,
-no anti-aliasing — and sprites are small front-view pixel maps with thick dark outlines. Cottages are seen from
-above: a big flat thatch-panel roof with a shingled eaves edge and a thin front wall. Text lives only in the
-bottom 20-px parchment bar, drawn from a hardcoded 5×7 bitmap font, beside a stone compass rose.
+screenshots — vivid speckled green, cream waffle-panel roofs over stacked shingle slopes, stone grey, parchment
+tan), uploaded each frame and stretched to the window with nearest-neighbour scaling. Shading is 2×2 dithering
+between two palette entries — no gradients, no anti-aliasing — and sprites are small front-view pixel maps with
+thick dark outlines. The road is a straight vertical band of cobblestones that the camera tracks in depth, so the
+world streams toward the viewer. The bottom bar is laid out like the reference screens: a parchment text panel, a
+two-column grid of blue and green action buttons, and a stone compass rose. Text lives only in the parchment
+panel, drawn from a hardcoded 5×7 bitmap font.
 
 | Kind | Scene | Length | What it shows |
 | ---: | --- | ---: | --- |
 | 0 | The Faery Tale Adventure | 40 s | A top-down island in the Amiga's 32-colour palette: grass, forest, mountains and water from value noise, a village of red-roofed houses, and the hero walking a loop between village, forest and mountains. A day/night cycle shifts the palette, clouds drift over the world, and a compass rose sits in the corner. |
 | 1 | The Twilight Approach to Tambry | 40 s | An oblique diamond-tile field filling the whole screen, walking toward the coastal town of Tambry — thatched cottages with top-down roofs and side-on walls, trees casting semi-transparent shadows, and the deep blue coast with animated ripples and bubbles. The sun sets over the scene: the sky turns orange, the greens darken, and night starts to fall. |
-| 2 | The Hero Arrives at Tambry at Dusk | 15 s | A scripted cinematic matched to the real game's screenshots, one continuous scrolling shot in four beats: the hero walks a winding cobblestone road while the sky band swaps pale blue for amber and a pond ripples; the road curves to three cottages with flat thatch-panel roofs and the parchment bar reads "The hero approaches the town of Tambry."; the hero reaches the nearest door, it opens, a villager steps out and the dialogue types out character by character ("The road to the castle is closed. The goblins have taken the bridge."); the hero turns north, the sky goes deep indigo, the windows flicker warm yellow and the bar reads "The hero sets out to find another way." Lighting is a palette swap, not per-pixel interpolation. |
+| 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, one continuous shot down a straight cobblestone road in six beats: the hero walks north as the grass streams past; the smoke of Tambry rises ahead and the sky warms to amber as cottages with cream waffle-panel roofs flank the road; he steps to a door where a villager stands and the parchment bar types out ("The road to the castle is closed. The goblins have taken the bridge."); a second exchange follows ("Then I must find another way north."); the hero turns north, the sky deepens to indigo, the windows glow and a castle rises on the horizon; and out into the night the stars come out as the bar reads ("Somewhere to the north, past the dark water, the goblins wait."). The bar carries the parchment panel, a blue/green action-button grid and a stone compass rose. Lighting is a palette swap, not per-pixel interpolation. |
 
 ---
 
@@ -1577,6 +1579,18 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   buttons — but the bar was removed the same day, leaving the world alone.) The scenes live in
   `src/retro_gallery.c`, wired as `EFFECT_RETRO` in `scene_core.c` with a `retro_accept` predicate, and are
   judged offscreen with `dev/tools/draw_retro.sh`.
+- **Retro kind 2: closer to the screenshots, and longer.** Kind 2 was refined against the reference captures and
+  its length raised from 15 s to 90 s. The winding diagonal path became the game's signature straight vertical
+  cobblestone road, with the camera now tracking it in depth (world y) so the cobbles and grass stream toward the
+  viewer and cottages, trees and rocks slide past. The cottages were redrawn to match `maxresdefault.jpg`: a
+  cream/tan waffle grid of square panels with brown lines and a dark back ridge, above a prominent stack of
+  horizontal brown shingle rows and a thin front wall. The bottom bar grew from a 20-px strip to a 44-px panel
+  laid out like the reference: a parchment text panel on the left, a two-column grid of blue and green action
+  buttons (Item/Magic, Talk/Buy, Use/Cast, Take/Look, Give/Help) in the middle, and a larger stone compass rose
+  with a red four-point star and N/E/S/W letters at the right. The cinematic is now six beats over 90 s — walk,
+  town appears, arrival and first dialogue, a second exchange, turn north with glowing windows and a horizon
+  castle, out into a starry night — and the palette swap now darkens the grass and water at dusk and night, which
+  it previously left bright. The hero is named Julian in the narration, after the game's protagonist.
 - **Retro lengths per kind, and the framebuffer style.** The two reference scenes (kinds 0–1) now run 40 s each
   instead of 90–120 s, and kind 2 begins the going-forward art style, built on a framebuffer architecture: a
   CPU-side `uint32_t` buffer of 320×200 indexed pixels from a 64-entry palette, uploaded each frame through a

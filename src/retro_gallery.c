@@ -19,10 +19,10 @@ enum { RETRO_FAERY_TALE = 0, RETRO_TAMBRY = 1, RETRO_CINEMATIC = 2 };
 #define RETRO_KIND_COUNT 3
 
 /* Length of one retro kind in milliseconds. The two reference scenes run for
-   40 s, the scripted cinematic plays its scripted 15 s length, and kinds added
+   40 s, the scripted cinematic plays its scripted 90 s length, and kinds added
    later default to the retro type length until they get an entry here. */
 Uint32 retro_kind_duration_ms(int kind) {
-  static const Uint32 durations[] = {40000, 40000, 15000};
+  static const Uint32 durations[] = {40000, 40000, 90000};
   int count = (int)(sizeof(durations) / sizeof(durations[0]));
   if (kind < 0 || kind >= count) return 90000;
   return durations[kind];
@@ -611,29 +611,36 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
  * straw roofs, stone grey and parchment tan, with 2x2 dithered shading, no
  * gradients, no anti-aliasing, no 3D.
  *
- * One continuous scrolling shot of about 15 s, four beats:
+ * One continuous shot down a straight cobblestone road of about 90 s, six beats:
  *
- *   0-4 s   the camera scrolls southeast over a grass field; the hero walks
- *           a cobblestone road; the sky band swaps pale blue for amber; a pond
- *           ripples on the left.
- *   4-8 s   three cottages appear ahead, each a flat thatch-panel roof seen
- *           from above; the parchment bar reads "The hero
- *           approaches the town of Tambry."
- *   8-12 s  the hero reaches the nearest door; it opens; a villager steps out;
- *           the bar reads "The road to the castle is closed. The goblins have
- *           taken the bridge."
- *  12-15 s  the hero turns north; the sky is deep indigo; windows flicker
- *           warm yellow; the bar reads "The hero sets out to find another
- *           way."
+ *   0-12 s   the hero walks the road south to north; the sky is pale blue and
+ *            the grass streams past under a fixed camera.
+ *  12-26 s   the smoke of Tambry rises ahead; the sky warms to amber; cottages
+ *            with cream waffle-panel roofs and stacked shingle slopes flank the
+ *            road and slide into view.
+ *  26-42 s   the hero steps to the nearest door; a villager stands there; the
+ *            parchment bar reads "The road to the castle is closed. The goblins
+ *            have taken the bridge."
+ *  42-58 s   the second exchange: ""Then I must find another way north." The
+ *            villager points the way." The camera holds at the village.
+ *  58-74 s   the hero turns north and moves on; the sky deepens to indigo; the
+ *            cottage windows glow and a castle silhouette rises on the horizon.
+ *  74-90 s   out into the night: stars appear, the field darkens, and the bar
+ *            reads "Somewhere to the north, past the dark water, the goblins
+ *            wait."
  *
- * Text lives only in the bottom 20-px bar, drawn from a hardcoded 5x7 bitmap
- * font. Lighting is a palette swap, not per-pixel interpolation.
+ * The bottom bar is laid out like the reference screens: a parchment text panel,
+ * a two-column grid of blue and green action buttons, and a stone compass rose.
+ * Text lives only in the parchment panel, drawn from a hardcoded 5x7 bitmap font.
+ * Lighting is a palette swap, not per-pixel interpolation.
  */
 
 // The 320x200 logical screen.
 enum { CINE_W = 320, CINE_H = 200 };
-// The bottom text bar and the top sky band, in logical pixels.
-enum { CINE_BAR_H = 20, CINE_SKY_H = 20 };
+// The bottom text bar and the top sky band, in logical pixels. The bar is tall
+// enough to hold the parchment panel, the two-column action-button grid and
+// the stone compass rose, like the reference screens.
+enum { CINE_BAR_H = 44, CINE_SKY_H = 20 };
 // The play area between them.
 enum { CINE_PLAY_H = CINE_H - CINE_BAR_H };
 
@@ -668,7 +675,7 @@ static void cine_build_palette(void) {
       {36, 168, 44},   {88, 208, 96},   {24, 120, 32},   {16, 84, 24},
       {168, 120, 72},  {128, 88, 52},   {96, 64, 38},
       {70, 120, 160},  {150, 200, 220}, {44, 76, 100},
-      {188, 120, 56},  {222, 152, 76},  {140, 84, 40},   {104, 60, 28},
+      {224, 188, 132}, {240, 212, 160}, {140, 84, 44},  {176, 124, 68},
       {226, 196, 148}, {244, 220, 176}, {176, 144, 104},
       {116, 78, 46},   {88, 58, 34},    {96, 64, 38},
       {188, 168, 120}, {255, 224, 120}, {196, 164, 92},
@@ -937,42 +944,47 @@ static void cine_villager(int x, int y, double t) {
   }
 }
 
-// A cottage in the reference style: the roof is a big flat rectangle seen
-// from above, filled with a grid of straw panels and a dark shingled border;
-// the walls show only as a thin front strip with the door.
+// A cottage in the reference style: the roof is a big flat rectangle seen from
+// above, a cream/tan waffle grid of square panels separated by brown lines with
+// a dark ridge along the back edge. Below it, the front slope is a stack of
+// horizontal brown shingle rows; the wall shows only as a thin strip with the
+// door. This is exactly how the cottages read in maxresdefault.jpg.
 static void cine_cottage(int x, int y, int w, int h, int door_open, int window_glow) {
-  // The roof occupies most of the footprint, drawn top-down.
-  int roof_h = h * 3 / 4;
-  int wall_h = h - roof_h;
-  // Roof: straw panels in a grid, with a dark shingled border on the lower
-  // edge (the eaves facing the camera).
-  cine_fill(x, y, w, roof_h, CP_ROOF);
-  for (int py = 0; py < roof_h; py += 6) {
-    cine_fill(x, y + py, w, 1, CP_ROOF_LINE);
-    for (int px = 0; px < w; px += 8) cine_fill(x + px, y + py, 1, 6, CP_ROOF_LINE);
+  // The waffle roof takes most of the footprint; a short shingle slope and a
+  // thin wall fill the rest.
+  int roof_h = h * 5 / 8;
+  int shingle_h = h * 2 / 8;
+  int wall_h = h - roof_h - shingle_h;
+  // Back ridge: a dark brown bar along the top edge of the roof.
+  cine_fill(x, y, w, 2, CP_ROOF_DARK);
+  // Roof field: cream panels.
+  cine_fill(x, y + 2, w, roof_h - 2, CP_ROOF);
+  // Waffle grid: brown lines every 7 px across and 6 px down.
+  for (int py = 2; py < roof_h; py += 6) cine_fill(x, y + py, w, 1, CP_ROOF_LINE);
+  for (int px = 0; px < w; px += 7) cine_fill(x + px, y + 2, 1, roof_h - 2, CP_ROOF_LINE);
+  // Panel highlights: the top-left pixel of each cell is a touch lighter.
+  for (int py = 3; py < roof_h; py += 6) {
+    for (int px = 1; px < w; px += 7) cine_put(x + px, y + py, CP_ROOF_LIT);
   }
-  // Panel highlights: the top-left pixel of each panel is lighter.
-  for (int py = 1; py < roof_h; py += 6) {
-    for (int px = 1; px < w; px += 8) cine_put(x + px, y + py, CP_ROOF_LIT);
-  }
-  // The shingled eaves: three rows of dark scallops along the bottom edge.
-  for (int row = 0; row < 3; row++) {
-    for (int px = 0; px < w; px += 4) {
-      cine_fill(x + px, y + roof_h - 3 + row, 2, 1, CP_ROOF_DARK);
-      cine_fill(x + px + 2, y + roof_h - 3 + row, 2, 1, CP_ROOF);
-    }
+  // Front shingle slope: stacked rows of dark brown, each row offset so the
+  // shingles read as overlapping tiles.
+  int sy = y + roof_h;
+  for (int row = 0; row < shingle_h; row++) {
+    cine_fill(x, sy + row, w, 1, CP_ROOF_DARK);
+    int off = (row & 1) ? 2 : 0;
+    for (int px = off; px < w; px += 4) cine_fill(x + px, sy + row, 2, 1, CP_ROOF_LINE);
   }
   // Roof outline.
   for (int dx = 0; dx < w; dx++) {
     cine_put(x + dx, y, CP_OUTLINE);
-    cine_put(x + dx, y + roof_h - 1, CP_OUTLINE);
+    cine_put(x + dx, sy + shingle_h - 1, CP_OUTLINE);
   }
-  for (int dy = 0; dy < roof_h; dy++) {
+  for (int dy = 0; dy < roof_h + shingle_h; dy++) {
     cine_put(x, y + dy, CP_OUTLINE);
     cine_put(x + w - 1, y + dy, CP_OUTLINE);
   }
-  // Front wall strip: plaster with a timber beam.
-  int wy = y + roof_h;
+  // Front wall strip: plaster with a timber beam along its top.
+  int wy = sy + shingle_h;
   cine_fill(x, wy, w, wall_h, CP_WALL);
   cine_fill(x, wy, w, 1, CP_WOOD);
   // Door: closed is planks; open shows a dark interior with the door swung out.
@@ -1053,9 +1065,12 @@ static void cine_draw_sky(int light) {
 // scrolling with the camera. The speckle is fixed in the world so it moves
 // with the ground, not with the screen.
 static void cine_draw_ground(int cam_x, int cam_y, int light) {
-  (void)light;
   int ground_y0 = CINE_SKY_H + 10;  // below the water band
-  cine_fill(0, ground_y0, CINE_W, CINE_PLAY_H - ground_y0, CP_GRASS);
+  // The palette swap darkens the whole field at dusk and night.
+  int base = light == 2 ? CP_GRASS_DARK : CP_GRASS;
+  int speck = light == 2 ? CP_GRASS : CP_GRASS_SPECK;
+  int dark = light == 2 ? CP_GRASS_SHADOW : CP_GRASS_DARK;
+  cine_fill(0, ground_y0, CINE_W, CINE_PLAY_H - ground_y0, base);
   // Speckle: single lighter pixels scattered on a world-fixed lattice.
   for (int py = ground_y0; py < CINE_PLAY_H; py++) {
     int wy = py + cam_y;
@@ -1063,139 +1078,187 @@ static void cine_draw_ground(int cam_x, int cam_y, int light) {
       int wx = px + cam_x;
       // A cheap hash of the world position picks the speckle.
       unsigned int h = (unsigned int)(wx * 7 + wy * 13) * 2654435761u;
-      if ((h >> 24) % 11 == 0) cine_put(px, py, CP_GRASS_SPECK);
-      else if ((h >> 24) % 23 == 0) cine_put(px, py, CP_GRASS_DARK);
+      if ((h >> 24) % 11 == 0) cine_put(px, py, speck);
+      else if ((h >> 24) % 23 == 0) cine_put(px, py, dark);
     }
   }
 }
 
-// The cobblestone road: packed rounded brown stones winding diagonally, the
-// signature element of the reference shot. The road is a fixed world curve;
-// stones are drawn as small blobs with a darker underside.
+// The cobblestone road: a straight vertical band of packed rounded stones down
+// the middle of the world, the signature element of maxresdefault.jpg. The road
+// is a fixed world column; the camera scrolls along it in world y, so the
+// cobbles stream toward the viewer as the hero walks. Stones are light-topped
+// blobs with dark gaps, textured from a world-fixed hash.
 static void cine_draw_path(int cam_x, int cam_y) {
   int ground_y0 = CINE_SKY_H + 10;
-  int gate_x = (int)(CINE_W * 1.35);  // the village gate the road leads to
-  for (int py = ground_y0; py < CINE_PLAY_H; py += 2) {
-    double t = (double)(py - ground_y0) / (CINE_PLAY_H - ground_y0);
-    int wx = gate_x + (int)(t * CINE_W * 0.55 + sin(t * 2.0) * 14.0);
-    int sx = wx - cam_x;
-    if (sx < -24 || sx > CINE_W + 24) continue;
-    int half = 8 + (int)(t * 8);
-    // The road bed: dark brown, then stones on top.
-    cine_fill(sx - half, py, half * 2, 2, CP_PATH_DARK);
-    // Stones: rounded blobs at staggered offsets, lighter on top.
-    for (int k = 0; k < half * 2 / 3; k++) {
-      unsigned int h = fx_hash((unsigned)(py * 31 + k), 91);
-      int bx = sx - half + k * 3 + (int)(h % 3);
-      int by = py + (int)((h >> 8) % 2);
-      int bw = 3 + (int)((h >> 12) % 2);
-      cine_fill(bx, by, bw, 2, CP_PATH);
-      cine_put(bx, by, CP_PATH_EDGE);
+  int path_world_x = CINE_W / 2;  // the road runs down the centre of the world
+  int sx = path_world_x - cam_x;
+  int half = 18;                  // road half-width in logical pixels
+  // Road bed: dark brown, with a soft earth edge on each side.
+  cine_fill(sx - half - 1, ground_y0, half * 2 + 2, CINE_PLAY_H - ground_y0, CP_PATH_EDGE);
+  cine_fill(sx - half, ground_y0, half * 2, CINE_PLAY_H - ground_y0, CP_PATH_DARK);
+  // Cobblestones: rows every 4 world pixels, stones staggered across the width.
+  for (int py = ground_y0; py < CINE_PLAY_H; py++) {
+    int wy = py + cam_y;
+    if (((wy % 4) + 4) % 4 != 0) continue;  // one stone row every 4 world px
+    int row_off = (((wy / 4) & 1) ? 3 : 0);  // stagger alternate rows
+    for (int bx = sx - half + row_off; bx < sx + half - 2; bx += 5) {
+      unsigned int h = fx_hash((unsigned)(wy * 131 + bx), 91);
+      int jx = bx + (int)(h % 2);
+      // A rounded stone: 4 wide, 3 tall, lighter on top, dark underside.
+      cine_fill(jx, py, 4, 2, CP_PATH);
+      cine_put(jx + 1, py, CP_PATH_EDGE);  // seam
+      cine_put(jx, py, CP_PATH_EDGE);
+      if (py + 2 < CINE_PLAY_H) cine_fill(jx, py + 2, 4, 1, CP_PATH_DARK);
     }
   }
 }
 
-// The pond on the left: a water patch with a 2-frame ripple.
-static void cine_draw_pond(int cam_x, int cam_y, int frame) {
-  int ground_y0 = CINE_SKY_H + 10;
-  int px = (int)(CINE_W * 0.18 - cam_x * 0.8);
-  int py = ground_y0 + (CINE_PLAY_H - ground_y0) / 2;
-  int rx = 22, ry = 9;
-  if (px < -rx * 2 || px > CINE_W + rx) return;
-  for (int dy = -ry; dy <= ry; dy++) {
-    int span = (int)(rx * sqrt(1.0 - (double)dy * dy / (ry * ry)));
-    cine_fill(px - span, py + dy, span * 2, 1, CP_WATER);
-  }
-  // Outline.
-  for (int dy = -ry; dy <= ry; dy++) {
-    int span = (int)(rx * sqrt(1.0 - (double)dy * dy / (ry * ry)));
-    cine_put(px - span, py + dy, CP_OUTLINE);
-    cine_put(px + span, py + dy, CP_OUTLINE);
-  }
-  // 2-frame ripple: two expanding highlight rings that swap.
-  for (int ring = 0; ring < 2; ring++) {
-    int rr = (frame ? 4 + ring * 3 : 2 + ring * 3);
-    for (int a = 0; a < 360; a += 15) {
-      int dx = (int)(cos(a * SCENE_PI / 180.0) * rr * 2);
-      int dy = (int)(sin(a * SCENE_PI / 180.0) * rr / 2);
-      cine_put(px + dx, py + dy, CP_WATER_LIT);
-    }
-  }
-}
-
-// The UI bar: a parchment panel with a decorative border and dark chunky
-// text, like the reference. A stone compass rose sits at the right edge.
+// The UI bar, laid out like the reference screens: a parchment text panel on
+// the left with a chunky dark border, a two-column grid of blue and green
+// action buttons in the middle, and a stone compass rose at the right edge.
 static void cine_draw_text_bar(double beat_time, const char *message) {
   int y0 = CINE_H - CINE_BAR_H;
-  // Parchment panel with a torn-paper border: a tan fill with darker notches.
-  cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_PARCH);
-  cine_fill(0, y0, CINE_W, 1, CP_PARCH_EDGE);
-  cine_fill(0, CINE_H - 1, CINE_W, 1, CP_PARCH_SHADOW);
-  for (int px = 0; px < CINE_W; px += 7) {
-    cine_put(px, y0 + 1, CP_PARCH_SHADOW);
-    cine_put(px + 3, CINE_H - 2, CP_PARCH_EDGE);
-  }
-  // The compass rose: a stone disc with a four-point star, top right.
-  int cx = CINE_W - 14, cy = y0 + CINE_BAR_H / 2, r = 8;
-  for (int dy = -r; dy <= r; dy++) {
-    for (int dx = -r; dx <= r; dx++) {
-      int d2 = dx * dx + dy * dy;
-      if (d2 > r * r) continue;
-      cine_put(cx + dx, cy + dy, d2 > (r - 1) * (r - 1) ? CP_STONE_DARK : CP_STONE);
+  // --- action-button grid -------------------------------------------------
+  // Five rows of two, the upper pairs blue and the lower pairs green, exactly
+  // as the game arranges Objet/Magie, Parle/Achat, Jeu/Liste, Prend/Voir,
+  // Util/Donne. English labels for the same verbs.
+  static const char *labels[5][2] = {
+      {"Item", "Magic"}, {"Talk", "Buy"}, {"Use", "Cast"}, {"Take", "Look"}, {"Give", "Help"},
+  };
+  int bx0 = 194, bw = 30, bh = 7, bgap = 1, vgap = 1;
+  for (int row = 0; row < 5; row++) {
+    for (int col = 0; col < 2; col++) {
+      int bxx = bx0 + col * (bw + bgap);
+      int byy = y0 + 2 + row * (bh + vgap);
+      int fill = row < 3 ? CP_MENU_BLUE : CP_MENU_GREEN;
+      cine_fill(bxx, byy, bw, bh, fill);
+      // A one-pixel lighter top edge and darker bottom edge, the bevelled look.
+      cine_fill(bxx, byy, bw, 1, CP_WHITE);
+      cine_fill(bxx, byy + bh - 1, bw, 1, CP_BLACK);
+      const char *lab = labels[row][col];
+      for (int i = 0; lab[i] && i < 5; i++) cine_glyph(bxx + 2 + i * 6, byy + 1, lab[i], CP_WHITE);
     }
   }
-  // The star: four points in red with a green centre.
+  // --- stone compass rose -------------------------------------------------
+  int cx = CINE_W - 26, cy = y0 + CINE_BAR_H / 2, r = 17;
+  // The stone slab: a rounded square rather than a disc, as in the reference.
+  for (int dy = -r; dy <= r; dy++) {
+    for (int dx = -r; dx <= r; dx++) {
+      int edge = abs(dx) + abs(dy);
+      if (edge > r + r / 2) continue;
+      int face = edge > r + r / 2 - 2;
+      cine_put(cx + dx, cy + dy, face ? CP_STONE_DARK : CP_STONE);
+    }
+  }
+  // Speckled granite so the slab is not a flat grey.
+  for (int k = 0; k < 40; k++) {
+    unsigned int h = fx_hash((unsigned)k, 77);
+    int dx = (int)(h % (unsigned)(r * 2)) - r;
+    int dy = (int)((h >> 10) % (unsigned)(r * 2)) - r;
+    if (abs(dx) + abs(dy) <= r + r / 2 - 2) cine_put(cx + dx, cy + dy, CP_STONE_LIT);
+  }
+  // The compass star: four long red points with black outlines, plus the
+  // shorter diagonal points, and N/E/S/W letters.
   for (int arm = 0; arm < 4; arm++) {
     int dx = arm == 0 ? 1 : arm == 1 ? 0 : arm == 2 ? -1 : 0;
     int dy = arm == 0 ? 0 : arm == 1 ? 1 : arm == 2 ? 0 : -1;
-    for (int k = 1; k <= r - 2; k++) {
+    for (int k = 1; k <= r - 4; k++) {
       cine_put(cx + dx * k, cy + dy * k, CP_SHIRT);
+      cine_put(cx + dx * k + dy, cy + dy * k + dx, CP_SHIRT);
+      cine_put(cx + dx * k - dy, cy + dy * k - dx, CP_SHIRT);
     }
+    cine_put(cx + dx * (r - 3), cy + dy * (r - 3), CP_OUTLINE);
   }
-  cine_put(cx, cy, CP_MENU_GREEN);
-  // The message: dark chunky text on the parchment, typed out, wrapped.
+  for (int arm = 0; arm < 4; arm++) {
+    int dx = arm == 0 ? 1 : arm == 1 ? 1 : arm == 2 ? -1 : -1;
+    int dy = arm == 0 ? 1 : arm == 1 ? -1 : arm == 2 ? -1 : 1;
+    for (int k = 1; k <= r / 2; k++) cine_put(cx + dx * k, cy + dy * k, CP_OUTLINE);
+  }
+  cine_put(cx, cy, CP_OUTLINE);
+  cine_glyph(cx - 2, cy - r + 1, 'N', CP_TEXT);
+  cine_glyph(cx - 2, cy + r - 8, 'S', CP_TEXT);
+  cine_glyph(cx - r + 2, cy - 3, 'W', CP_TEXT);
+  cine_glyph(cx + r - 7, cy - 3, 'E', CP_TEXT);
+  // --- parchment text panel ----------------------------------------------
+  int pw = 188;
+  cine_fill(0, y0, pw, CINE_BAR_H, CP_PARCH);
+  // Chunky dark border with notched corners.
+  cine_fill(0, y0, pw, 2, CP_PARCH_EDGE);
+  cine_fill(0, y0 + CINE_BAR_H - 2, pw, 2, CP_PARCH_SHADOW);
+  cine_fill(pw - 2, y0, 2, CINE_BAR_H, CP_PARCH_SHADOW);
+  for (int py = y0 + 4; py < y0 + CINE_BAR_H - 4; py += 3) {
+    cine_put(0, py, CP_PARCH_EDGE);
+    cine_put(pw - 3, py, CP_PARCH_EDGE);
+  }
+  // The message: dark chunky text, typed out, wrapped over three lines.
   int len = (int)strlen(message);
   int shown = (int)(beat_time * 20.0);
   if (shown > len) shown = len;
-  int max_chars = (CINE_W - 40) / 6;
-  int wrap = len;
-  if (len > max_chars) {
-    wrap = max_chars;
-    while (wrap > 0 && message[wrap - 1] != ' ') wrap--;
-    if (wrap == 0) wrap = max_chars;
+  int per_line = (pw - 16) / 6;
+  int wrap_at[3];
+  int lines = 1, at = 0;
+  while (at < len && lines < 3) {
+    int end = at + per_line;
+    if (end >= len) {
+      end = len;
+    } else {
+      while (end > at && message[end - 1] != ' ') end--;
+      if (end == at) end = at + per_line;
+    }
+    wrap_at[lines - 1] = end;
+    at = end;
+    lines++;
   }
-  int y1 = y0 + 3, y2 = y1 + 9;
-  int tx = 4, ty = y1;
+  wrap_at[lines - 1] = len;
+  int tx = 6, ty = y0 + 4;
+  int line = 0;
   for (int i = 0; i < shown; i++) {
-    if (i == wrap) {
-      tx = 4;
-      ty = y2;
+    if (line < lines && i == wrap_at[line]) {
+      line++;
+      tx = 6;
+      ty += 9;
       if (i < len && message[i] == ' ') continue;
     }
     cine_glyph(tx, ty, message[i], CP_TEXT);
     tx += 6;
   }
-  if (shown < len && ((int)(beat_time * 3.0) & 1)) {
-    cine_fill(tx, ty, 5, 7, CP_TEXT);
+  if (shown < len && ((int)(beat_time * 3.0) & 1)) cine_fill(tx, ty, 5, 7, CP_TEXT);
+  // The status line along the bottom of the panel, like the game's stat row.
+  const char *stats = "Str: 8 Lek: 6 Gd: 5 Cha: 4 Or: 12";
+  for (int i = 0; stats[i] && i < per_line; i++) {
+    cine_glyph(6 + i * 6, y0 + CINE_BAR_H - 10, stats[i], CP_PARCH_EDGE);
   }
 }
 
-// The scripted cinematic: one continuous scrolling shot, four beats, 15 s.
+// The scripted cinematic: one continuous shot down a straight cobblestone road,
+// six beats over 90 s. The camera tracks the road in depth (world y), so the
+// cobbles and grass stream toward the viewer as the hero walks, and cottages,
+// trees and rocks that flank the road slide past. It holds at the village for
+// the two dialogue beats, then moves on into the night.
 static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale, double fade,
                                  Uint32 seed) {
   (void)scale;
-  (void)seed;
   double time = phase / 1000.0;
-  if (time > 15.0) time = fmod(time, 15.0);  // the cinematic loops
+  if (time > 90.0) time = fmod(time, 90.0);  // the cinematic loops
 
   cine_build_palette();
 
-  // Beat clock: 0-4 field, 4-8 village arrival, 8-12 door, 12-15 departure.
-  int beat = time < 4.0 ? 0 : time < 8.0 ? 1 : time < 12.0 ? 2 : 3;
+  // Beat clock: 0-12 road, 12-26 town appears, 26-42 arrival + villager,
+  // 42-58 second exchange, 58-74 turn north, 74-90 out into the night.
+  int beat = time < 12 ? 0 : time < 26 ? 1 : time < 42 ? 2 : time < 58 ? 3 : time < 74 ? 4 : 5;
+  // Global lighting: the sky palette swaps day -> amber -> indigo -> night.
+  int light = time < 12 ? 0 : time < 42 ? 1 : 2;
+  int night = time >= 74;
 
-  // Global lighting: the sky palette swaps day -> amber -> indigo. Grass and
-  // walls darken through the same swap.
-  int light = beat == 0 ? (time < 2.0 ? 0 : 1) : beat == 1 ? 1 : 2;
+  // Camera depth along the road. It advances while walking, holds at the
+  // village for the dialogue, then advances again.
+  double scroll;
+  if (time < 26.0) scroll = time * 8.0;
+  else if (time < 58.0) scroll = 208.0;
+  else scroll = 208.0 + (time - 58.0) * 8.0;
+  int cam_y = -(int)scroll;  // ground texture streams toward the viewer
+
   // A dusk remap for the sprites: darker versions of the day colours.
   int dusk_map[CP_COUNT];
   for (int i = 0; i < CP_COUNT; i++) dusk_map[i] = i;
@@ -1206,18 +1269,29 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   dusk_map[CP_GRASS_DARK] = CP_GRASS_SHADOW;
   dusk_map[CP_PATH] = CP_PATH_DARK;
   dusk_map[CP_ROOF] = CP_ROOF_DARK;
+  dusk_map[CP_ROOF_LIT] = CP_ROOF;
   dusk_map[CP_WALL] = CP_WALL_DARK;
   const int *sprite_map = light == 2 ? dusk_map : NULL;
 
-  // The camera scrolls southeast the whole shot.
-  int cam_x = (int)(time * 14.0);
-  int cam_y = (int)(time * 7.0);
+  int ground_y0 = CINE_SKY_H + 10;
+  int road_cx = CINE_W / 2;
 
   cine_draw_sky(light);
 
-  // The coast: a water band below the sky.
+  // Stars appear once night falls.
+  if (night) {
+    for (int k = 0; k < 26; k++) {
+      unsigned int h = fx_hash(seed, 900 + k);
+      int sx = (int)(h % CINE_W);
+      int sy = (int)((h >> 10) % (CINE_SKY_H - 2));
+      if (((int)(time * 2.0) + k) % 7 != 0) cine_put(sx, sy, CP_WHITE);
+    }
+  }
+
+  // The coast: a water band below the sky, with a 2-frame ripple. It darkens
+  // with the night like everything else.
   int water_y0 = CINE_SKY_H, water_h = 10;
-  cine_fill(0, water_y0, CINE_W, water_h, CP_WATER);
+  cine_fill(0, water_y0, CINE_W, water_h, light == 2 ? CP_WATER_DARK : CP_WATER);
   int ripple_frame = (int)(time * 2.0) & 1;
   for (int dash = 0; dash < 14; dash++) {
     unsigned int hash = fx_hash(seed, 500 + dash);
@@ -1225,91 +1299,111 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     int dy = water_y0 + 2 + (hash >> 8) % (water_h - 4 > 1 ? water_h - 4 : 1);
     cine_fill(dx, dy, 5, 1, CP_WATER_LIT);
   }
+  // A distant castle on the horizon, revealed after the hero turns north.
+  if (beat >= 4) {
+    int cx = road_cx + 40, cy = water_y0 + 2;
+    for (int t = 0; t < 3; t++) {
+      int tx = cx - 16 + t * 16, tw = 9, th = 14 - (t == 1 ? 0 : 3);
+      cine_fill(tx, cy - th, tw, th, night ? CP_SKY_INDIGO : CP_STONE_DARK);
+      for (int b = 0; b < 3; b++) cine_put(tx + 1 + b * 3, cy - th - 1, night ? CP_SKY_INDIGO : CP_STONE_DARK);
+      if (night) cine_put(tx + tw / 2, cy - th / 2, CP_WINDOW_GLOW);
+    }
+  }
 
-  cine_draw_ground(cam_x, cam_y, light);
-  cine_draw_path(cam_x, cam_y);
-  cine_draw_pond(cam_x, cam_y, ripple_frame);
+  cine_draw_ground(0, cam_y, light);
+  cine_draw_path(0, cam_y);
 
-  // The village sits at the end of the path, ahead of the camera; it enters
-  // the frame during beat 2. The cottages stand on the path line so the road
-  // visibly leads to them.
-  int village_x = (int)(CINE_W * 1.05);
+  // Roadside props stream by. Each carries the scroll value at which it sits at
+  // its home row; py = yc + (scroll - sc) slides it down as the hero advances.
+  // The three cottages flanking the village.
+  struct {
+    double sc;
+    int yc, x, w, h;
+  } houses[3] = {
+      {200, 50, 0, 54, 46},   // door cottage, right of the road
+      {184, 20, 1, 44, 38},   // far right
+      {192, 34, 2, 46, 40},   // left of the road
+  };
   for (int house = 0; house < 3; house++) {
-    int hx = village_x + house * 46 - cam_x;
-    int hy = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * (50 + house * 12) / 100;
-    if (hx < -70 || hx > CINE_W + 70) continue;
-    int door_open = beat >= 2 && house == 0 && time >= 9.0;
-    int window_glow = beat >= 3 || (beat == 2 && time >= 10.0);
-    cine_cottage(hx, hy, 40, 26, door_open, window_glow);
+    int hx = house == 2 ? road_cx - 24 - houses[house].w : road_cx + 20 + (house == 1 ? 8 : 0);
+    int hy = ground_y0 + houses[house].yc + (int)(scroll - houses[house].sc);
+    if (hy > CINE_PLAY_H || hy + houses[house].h < ground_y0) continue;
+    int door_c = house == 0;
+    int door_open = door_c && beat >= 2 && time >= 28.0;
+    int window_glow = beat >= 3 || (beat == 2 && time >= 34.0);
+    cine_cottage(hx, hy, houses[house].w, houses[house].h, door_open, window_glow);
   }
-  // Scattered trees, fixed in the world, kept off the path line.
-  for (int tree = 0; tree < 10; tree++) {
+  // Trees and rocks along the verges, kept clear of the road.
+  for (int tree = 0; tree < 16; tree++) {
     unsigned int hash = fx_hash(seed, 3000 + tree);
-    int tx = (int)((hash % 2000) / 1000.0 * CINE_W * 2.0 - cam_x);
-    int ty = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * (30 + (hash >> 10) % 25) / 100;
-    if (tx < -24 || tx > CINE_W + 24) continue;
-    cine_tree(tx, ty, 14);
+    double tsc = (double)(hash % 640);
+    int side = (hash >> 9) & 1 ? 1 : -1;
+    int tx = road_cx + side * (30 + (int)((hash >> 12) % 90));
+    int ty = ground_y0 + 12 + (int)((hash >> 6) % 110) + (int)(scroll - tsc);
+    if (ty < ground_y0 - 24 || ty > CINE_PLAY_H + 6) continue;
+    if (tx > road_cx - 26 && tx < road_cx + 26) tx += side * 26;  // off the road
+    if ((hash >> 20) & 1)
+      cine_tree(tx, ty, 12 + (int)((hash >> 16) % 8));
+    else  // a roadside rock
+      for (int dy = -3; dy <= 3; dy++)
+        for (int dx = -4; dx <= 4; dx++)
+          if (dx * dx + dy * dy * 2 < 14) cine_put(tx + dx, ty + dy, CP_STONE);
   }
 
-  // The knight walks the path: his feet stay on the road line, which drifts
-  // up the screen as the camera advances. During beats 2-3 he stands at the
-  // cottage door; in beat 4 he turns north (up the screen).
-  int knight_x, knight_y, knight_dir = 1, knight_frame;
-  if (beat == 0) {
-    // On the road, walking left with the camera.
-    knight_x = (int)(CINE_W * 0.62 - time * 6.0);
-    knight_y = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * 58 / 100;
-    knight_dir = -1;
-    knight_frame = (int)(time * 4.0) & 1;
-  } else if (beat == 1) {
-    // He stops at the village edge, facing the cottages ahead.
-    knight_x = CINE_W * 46 / 100;
-    knight_y = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * 58 / 100;
-    knight_dir = 1;
-    knight_frame = 0;
-  } else if (beat == 2) {
-    // At the nearest cottage door, facing it.
-    knight_x = village_x - cam_x - 30;
-    knight_y = CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * 62 / 100;
-    knight_dir = 1;
-    knight_frame = 0;
-  } else {
-    // Turned north, walking up the screen as the camera follows.
-    knight_x = village_x - cam_x - 30;
-    knight_y = CINE_SKY_H + 10 +
-               (CINE_PLAY_H - CINE_SKY_H - 10) * (62 - (int)((time - 12.0) * 4)) / 100;
-    knight_frame = (int)(time * 4.0) & 1;
-  }
-  // A tinted shadow under the knight: a darker grass tone, offset southeast,
-  // longer as the light falls. It hugs the hero's feet.
+  // The hero stands on the road, centred. He walks during the moving beats and
+  // idles at the village; he edges toward the door for the dialogue, then turns
+  // to face north as he departs.
+  int hero_feet = ground_y0 + 96;
+  int hero_x = road_cx - 6;
+  int hero_frame = 0;
+  int facing_door = beat == 2 || beat == 3;
+  if (beat == 0 || beat == 1 || beat >= 4) hero_frame = (int)(time * 4.0) & 1;
+  if (facing_door) hero_x = road_cx + 10;  // stepped over to the cottage door
+  // A tinted shadow hugging his feet.
   int shadow_len = 8 + (light == 2 ? 5 : light == 1 ? 3 : 0);
   for (int dx = -5; dx < shadow_len; dx++) {
     for (int dy = 0; dy < 2; dy++) {
       if (abs(dy) * 3 + abs(dx) / 2 > 4) continue;
-      cine_put(knight_x + 5 + dx, knight_y + dy, CP_GRASS_SHADOW);
+      cine_put(hero_x + 5 + dx, hero_feet + dy, CP_GRASS_SHADOW);
     }
   }
-  (void)knight_dir;
-  cine_hero(knight_x, knight_y - 24, knight_frame, sprite_map);
+  cine_hero(hero_x, hero_feet - 24, hero_frame, sprite_map);
 
-  // The villager steps out of the open door during beat 3.
-  if (beat == 2 && time >= 9.5) {
-    cine_villager(village_x - cam_x + 8,
-                  CINE_SKY_H + 10 + (CINE_PLAY_H - CINE_SKY_H - 10) * 56 / 100 - 20, time);
+  // The villager stands at the open door during the two dialogue beats.
+  if (beat == 2 || beat == 3) {
+    int door_hy = ground_y0 + houses[0].yc + (int)(scroll - houses[0].sc);
+    cine_villager(road_cx + 20 + houses[0].w / 2 - 5, door_hy + houses[0].h - 20, time);
   }
 
   // The text bar message per beat.
   const char *message;
-  if (beat == 0) {
-    message = "";
-  } else if (beat == 1) {
-    message = "The hero approaches the town of Tambry.";
-  } else if (beat == 2) {
-    message = "The road to the castle is closed. The goblins have taken the bridge.";
-  } else {
-    message = "The hero sets out to find another way.";
+  double beat_start;
+  switch (beat) {
+    case 0:
+      message = "Julian sets out along the road toward the town of Tambry.";
+      beat_start = 0.0;
+      break;
+    case 1:
+      message = "The smoke of Tambry rises ahead. The hero makes for the town.";
+      beat_start = 12.0;
+      break;
+    case 2:
+      message = "The road to the castle is closed. The goblins have taken the bridge.";
+      beat_start = 26.0;
+      break;
+    case 3:
+      message = "\"Then I must find another way north.\" The villager points the way.";
+      beat_start = 42.0;
+      break;
+    case 4:
+      message = "The hero turns north. The windows of Tambry glow behind him.";
+      beat_start = 58.0;
+      break;
+    default:
+      message = "Somewhere to the north, past the dark water, the goblins wait.";
+      beat_start = 74.0;
+      break;
   }
-  double beat_start = beat == 0 ? 0.0 : beat == 1 ? 4.0 : beat == 2 ? 8.0 : 12.0;
   cine_draw_text_bar(time - beat_start, message);
 
   // ---- Upload the framebuffer and stretch it over the play area ------------

@@ -132,6 +132,23 @@
   typewriter mid-word. Capture near the END of a beat to judge text.
 - Hero shadow must hug his feet (knight_y+0..1); an offset of +22 left it floating.
 
+## Kind 2 refined to match screenshots + 90 s (2026-12-17)
+
+- maxresdefault.jpg is the best layout reference: straight VERTICAL cobble road centre-screen, cottages flanking
+  it, full UI bar. cine_draw_path rewrote: road = fixed world column at CINE_W/2, camera tracks world y
+  (cam_y = -scroll), cobbles/props stream toward viewer. Props: py = yc + (scroll - sc) per prop.
+- Cottages per maxres: cream waffle-grid roof (7x6 px cells, brown lines, dark back ridge) + stacked brown
+  shingle rows (the front slope) + thin wall. Roof palette brightened to tan (224,188,132).
+- UI bar 20->44 px (CINE_BAR_H): parchment panel (188 px wide, 3-line wrap + stat line "Str: 8 Lek: 6..."),
+  5x2 button grid rows<3 blue else green, stone compass r=17: diamond slab, red star arms, diagonal black
+  points, N/E/S/W letters.
+- 15 s -> 90 s, 6 beats: 0-12 walk, 12-26 town appears, 26-42 door+villager, 42-58 second exchange,
+  58-74 turn north (castle silhouette, window glow), 74-90 night + stars. scroll = t*8, hold 208 during
+  dialogue (26-58), resume after 58. light: 0 day <12, 1 amber <42, 2 indigo after.
+- cine_draw_ground/cine_draw_path now honour `light` (grass/water darken at night) — previously (void)light,
+  night grass stayed day-bright. Hero named Julian in narration (game's protagonist).
+- cine_draw_pond deleted (unused after the rewrite).
+
 ## Kind 1: Twilight Approach to Tambry (added 2026-12-17, commit adbed31)
 
 - User wanted the game's ACTUAL presentation, not an abstracted island: dual-resolution split
