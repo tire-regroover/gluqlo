@@ -522,20 +522,26 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
                        (Uint8)((150 - 120 * b) * fade));
     }
   }
-  // The shore: a strip of sand between water and grass.
-  boxRGBA(surface, 0, water_bottom, w - 1, sand_bottom - 1, (Uint8)(216 * shade),
-          (Uint8)(188 * shade), (Uint8)(128 * shade), (Uint8)(255.0 * fade));
-
   // The oblique ground: a diamond grid of 16x32 tiles below the shore. Tile
   // centres sit on a lattice with alternate rows offset half a tile, drawn
-  // back to front. The grass keeps one hue with subtle variation, so the
-  // sunset shift reads as the whole field darkening together.
+  // back to front. A grass-coloured base fills the whole ground area first, so
+  // the gaps between diamond corners never show the background through, and
+  // the sand shore is drawn over it afterwards. The grass keeps one hue with
+  // subtle variation, so the sunset shift reads as the whole field darkening
+  // together.
   double tile_w = scale / 14.0;
   double tile_h = tile_w / 2.0;
   if (tile_w < 10) {
     tile_w = 10;
     tile_h = 5;
   }
+  Uint8 base_r, base_g, base_b;
+  retro_ehb(22, shade * 0.95, &base_r, &base_g, &base_b);
+  boxRGBA(surface, 0, water_bottom, w - 1, h - 1, base_r, base_g, base_b,
+          (Uint8)(255.0 * fade));
+  // The shore: a strip of sand between water and grass, over the base fill.
+  boxRGBA(surface, 0, water_bottom, w - 1, sand_bottom - 1, (Uint8)(216 * shade),
+          (Uint8)(188 * shade), (Uint8)(128 * shade), (Uint8)(255.0 * fade));
   double row_h = tile_h / 2.0;  // rows every half tile height, alternating offset
   int rows_needed = (world_h - sand_bottom) / (int)row_h + 4;
   int cols_needed = w / (int)tile_w + 3;
