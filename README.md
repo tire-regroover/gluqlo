@@ -136,12 +136,19 @@ The current release is v1.1.5: see the [release page](https://github.com/tire-re
 - Audiowide is by Brian J. Bonislawsky and is licensed under the SIL Open Font License 1.1;
   see [assets/Audiowide-OFL.txt](./assets/Audiowide-OFL.txt). Chakra Petch is by The Chakra Petch Project
   Authors and is licensed under the same licence; see [assets/ChakraPetch-OFL.txt](./assets/ChakraPetch-OFL.txt).
-- L-Space © 2026 tire-regroover, developed with AI assistance (GitHub Copilot: Claude, Gemini, GPT, DeepSeek,
-  Qwen and Brave). Directed and reviewed by tire-regroover.
+- L-Space © 2026 tire-regroover, developed with AI coding agents — GitHub Copilot driving Claude, Gemini, GPT,
+  DeepSeek, Qwen and Brave — each taking its turn at the keyboard. Directed and reviewed by tire-regroover,
+  who designs the scenes, judges every capture and decides what ships. The same note lives in
+  [GLUQLO.md](GLUQLO.md#1-overview).
 
 Released under the ISC licence, the same as upstream. See `LICENSE`.
 
+
 ## Contributing
 
-Fork the repository, create a feature branch, commit your changes and open a pull request against `l-space`,
-the default branch. Run `make` and check that it succeeds before you submit.
+1. Fork it!
+2. Create your feature branch (`git checkout -b my-new-feature`)
+3. Commit your changes (`git commit -am 'Add some feature'`)
+4. Push to the branch (`git push origin my-new-feature`)
+5. Create new Pull Request!
+

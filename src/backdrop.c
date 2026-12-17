@@ -46,9 +46,9 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
         int x = bx * 4;
         double nx = (double)(x + 2) / surface->w;
         double fine = smooth_noise(nx * 25.0 + drift * 0.35, ny * 21.0, 41);
-        Uint8 red = blend_channel(3, 18, sky_blend);
-        Uint8 green = blend_channel(8, 38, sky_blend);
-        Uint8 blue = blend_channel(24, 76, sky_blend);
+        Uint8 red = blend_channel(3, 16, sky_blend);
+        Uint8 green = blend_channel(9, 42, sky_blend);
+        Uint8 blue = blend_channel(34, 96, sky_blend);
 
         if (ny < 0.62) {
           double broad = smooth_noise(nx * 3.2 + drift * 0.25, ny * 3.8, 101);
@@ -61,9 +61,9 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
           double nebula = band_edge > 0.0 ? (turbulence - 0.36) * 3.4 * band_edge : 0.0;
           if (nebula > 0.0) {
             double hue = smooth_noise(nx * 4.0 - drift * 0.08, ny * 5.5, 523);
-            Uint8 nebula_red = blend_channel(24, 62, hue);
-            Uint8 nebula_green = blend_channel(58, 104, hue);
-            Uint8 nebula_blue = blend_channel(150, 214, 1.0 - hue * 0.45);
+            Uint8 nebula_red = blend_channel(22, 58, hue);
+            Uint8 nebula_green = blend_channel(62, 112, hue);
+            Uint8 nebula_blue = blend_channel(168, 236, 1.0 - hue * 0.45);
             double light = nebula * (0.24 + 0.30 * turbulence);
             red = blend_channel(red, nebula_red, light);
             green = blend_channel(green, nebula_green, light);
@@ -80,9 +80,9 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
               cloud_envelope > 0.0 ? (cloud_mass - 0.50) * 3.2 * cloud_envelope : 0.0;
           if (cloud_density > 0.0) {
             double amount = cloud_density * 0.42;
-            red = blend_channel(red, (Uint8)(74 + 26 * fine), amount);
+            red = blend_channel(red, (Uint8)(70 + 24 * fine), amount);
             green = blend_channel(green, (Uint8)(104 + 28 * fine), amount);
-            blue = blend_channel(blue, (Uint8)(152 + 34 * fine), amount);
+            blue = blend_channel(blue, (Uint8)(168 + 36 * fine), amount);
           }
         }
 

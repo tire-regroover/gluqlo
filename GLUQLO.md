@@ -63,6 +63,15 @@ the [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is based on
 those projects. Everything behind and around the cards is new in this branch. It is not affiliated with, or
 endorsed by, the upstream project.
 
+### How L-Space was built
+
+L-Space is directed and reviewed by tire-regroover, who designs the scenes, judges every capture and decides
+what ships. The code itself is written with AI coding agents working inside the editor: GitHub Copilot driving
+Claude, Gemini, GPT, DeepSeek, Qwen and Brave, each taking its turn at the keyboard. The workflow is the same
+throughout — tire-regroover describes what a scene should look like, the agent writes and renders it offscreen,
+and the captures are reviewed before anything is committed. The AI credits in [README.md](README.md#credits-and-licence)
+carry the same list.
+
 ---
 
 ## 2. Building, installing and running
@@ -1533,6 +1542,15 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-17
 
+- **Night sky: more blue.** v1.1.5b made the default sky night blue, but it still read a little dull. The base
+  gradient in `render_backdrop()` now carries more blue (34–96, was 24–76) with slightly less red at the top
+  (3–16, was 3–18) and a touch more green (9–42, was 8–38) so the blue stays a sky colour rather than going
+  navy; the nebula band is brighter and bluer (blue 168–236, was 150–214; red 22–58, green 62–112), and the
+  cloud band follows (blue 168–204, was 152–186). Measured on the `draw_backdrop.sh` sheet, the clear-sky
+  average moved from (15, 32, 58) to (14, 34, 69). Weather tints, including the rare red sunset, are untouched.
+- **AI credits.** The overview now records how L-Space is built: directed and reviewed by tire-regroover, with
+  the code written by AI coding agents — GitHub Copilot driving Claude, Gemini, GPT, DeepSeek, Qwen and Brave.
+  The README credits carry the same list.
 - **Sweep semantics.** `-sweep SECONDS` with `-effect NAME` now runs each kind for the duration the effect's own
   scheduling gives it (base duration plus jitter, with the long-scene overrides for demoscene, fractal, the
   rare-sky torus and retro), and SECONDS is the rest between kinds, when the plain landscape shows. Previously
