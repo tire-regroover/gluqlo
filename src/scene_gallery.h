@@ -21,7 +21,7 @@ enum {
   LIFE_GALLERY_KIND_COUNT = LIFE_TILED_FIRST + LIFE_TILED_KIND_COUNT,
   DEMOSCENE_GALLERY_KIND_COUNT = 24, /* line-art gallery, shown as demoscene kinds 32-55 */
   FRACTAL_KIND_COUNT = 56, /* fractal effect kinds 0-55 */
-  RETRO_GALLERY_KIND_COUNT = 2 /* retro effect kinds: classic game scenes, appended */
+  RETRO_GALLERY_KIND_COUNT = 3 /* retro effect kinds: classic game scenes, appended */
 };
 
 void render_fractal_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
@@ -32,5 +32,7 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
                          Uint32 seed);
 void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                           Uint32 seed);
+/* Length of one retro kind in milliseconds; kinds without an entry get the retro type length. */
+Uint32 retro_kind_duration_ms(int kind);
 
 #endif

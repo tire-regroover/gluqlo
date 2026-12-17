@@ -281,7 +281,13 @@ int effect_kind(const EffectSpec *spec, int kind) {
 
 static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool forced) {
   if (spec == &EFFECT_DEMOSCENE || spec == &EFFECT_FRACTAL) return LONG_VISUAL_DURATION;
-  if (spec == &EFFECT_RETRO) return RETRO_VISUAL_DURATION;
+  if (spec == &EFFECT_RETRO) {
+    /* Each retro kind carries its own scripted length; the seed picks the kind
+       the same way scheduled_visual_kind does. */
+    int kind = forced && forced_kind >= 0 ? forced_kind : (int)(((seed >> 16) % SCHEDULED_VISUAL_KINDS) - RETRO_START);
+    if (kind < 0 || kind >= RETRO_GALLERY_KIND_COUNT) kind = 0;
+    return retro_kind_duration_ms(kind);
+  }
   if (spec == &EFFECT_RARE_SKY) {
     int kind = forced && forced_kind >= 0 ? forced_kind : (seed >> 24) % RARE_SKY_KINDS;
     if (kind == FRACTAL_TORUS_SKY_KIND) return LONG_VISUAL_DURATION;
@@ -295,6 +301,8 @@ static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool for
 // the per-kind seed, hashed the same way effect_run() hashes a slot, so the
 // jitter matches what the effect would draw when scheduled normally.
 static Uint32 sweep_kind_duration(const EffectSpec *spec, int kind) {
+  /* Retro kinds carry their own scripted lengths, with no jitter on top. */
+  if (spec == &EFFECT_RETRO) return retro_kind_duration_ms(kind);
   Uint32 seed = spec->seed_style ? (Uint32)kind * 2654435761u + 0x9e3779b9u
                                  : (Uint32)kind * 2246822519u + 3266489917u;
   if (spec->mix_mul) {

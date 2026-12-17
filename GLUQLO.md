@@ -188,7 +188,7 @@ Times are in seconds. The duration is the base length; some effects add a random
 | `demoscene` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene) |
 | `fractal` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene) |
 | `life` | 90 | every slot | 18 | takeover | 3 | Runs about 18–24 s, see [section 6](#6-conways-game-of-life) |
-| `retro` | 300 | every slot | 90 | takeover | 3 | Long retro game scenes, see [section 6a](#6a-retro-game-scenes) |
+| `retro` | 300 | every slot | per kind | takeover | 3 | Scripted scenes with their own lengths, see [section 6a](#6a-retro-game-scenes) |
 | `stair_walk` | 1650 (27.5 min) | every slot | 50 | takeover | 0 | Timed walker, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `hill_event` | 120 | 1 in 2 | 36 | takeover | 4 | Runs 30 s or more, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `fleet_battle` | 240 | 1 in 6 | 60 | sky | 0 | Six scenarios, see [section 9](#9-battles-and-ships) |
@@ -200,8 +200,8 @@ Times are in seconds. The duration is the base length; some effects add a random
 | `screen_fade` | 300 | 1 in 4 | 12 | none | 0 | Fades the whole screen |
 
 The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds run 28–32 s, through
-`effect_base_duration()`. Retro kinds run 90–120 s: they are whole scenes with their own pacing, so they get
-`RETRO_VISUAL_DURATION` plus jitter.
+`effect_base_duration()`. Retro kinds carry their own scripted lengths through `retro_kind_duration_ms()` —
+40 s for the two reference scenes, 15 s for the cinematic — with no jitter on top.
 
 ### Effect counts (generated)
 
@@ -216,7 +216,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `demoscene` | 56 |
 | `fractal` | 56 |
 | `life` | 97 |
-| `retro` | 2 |
+| `retro` | 3 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
@@ -595,20 +595,26 @@ with a gap between copies, where the source kind stretches one copy to fill the 
 
 ## 6a. Retro game scenes
 
-_Retro: 2 kinds (0–1)._
+_Retro: 3 kinds (0–2)._
 
 [Back to contents](#contents)
 
 *Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 5](#5-demoscene) · [section 13](#13-development)
 
-Whole-screen homages to classic games, one scene per kind, drawn in `src/retro_gallery.c`. Unlike the other
-galleries these are long scenes with their own pacing — a day/night cycle, a walking route — so the effect runs
-90–120 s on a 5-minute cycle. New scenes are appended at the end so existing kind numbers never move.
+Whole-screen homages to classic games, one scene per kind, drawn in `src/retro_gallery.c`. Each kind carries its
+own scripted length (`retro_kind_duration_ms()`), so a kind runs exactly as long as its script needs; kinds
+without an entry get the retro type length of 90 s. New scenes are appended at the end so existing kind numbers
+never move.
 
-| Kind | Scene | What it shows |
-| ---: | --- | --- |
-| 0 | The Faery Tale Adventure | A top-down island in the Amiga's 32-colour palette: grass, forest, mountains and water from value noise, a village of red-roofed houses, and the hero walking a loop between village, forest and mountains. A day/night cycle shifts the palette, clouds drift over the world, and a compass rose sits in the corner. |
-| 1 | The Twilight Approach to Tambry | An oblique diamond-tile field filling the whole screen, walking toward the coastal town of Tambry — thatched cottages with top-down roofs and side-on walls, trees casting semi-transparent shadows, and the deep blue coast with animated ripples and bubbles. The sun sets over the scene: the sky turns orange, the greens darken, and night starts to fall. |
+Kinds 0 and 1 are reference scenes in the older Amiga EHB-palette style, kept as a base to build from and likely
+to be removed eventually. Kind 2 begins the going-forward style: a warm storybook palette, ordered-dither
+shading, no gradients, no anti-aliasing, and a chunky low-res play area over a fine high-res text bar.
+
+| Kind | Scene | Length | What it shows |
+| ---: | --- | ---: | --- |
+| 0 | The Faery Tale Adventure | 40 s | A top-down island in the Amiga's 32-colour palette: grass, forest, mountains and water from value noise, a village of red-roofed houses, and the hero walking a loop between village, forest and mountains. A day/night cycle shifts the palette, clouds drift over the world, and a compass rose sits in the corner. |
+| 1 | The Twilight Approach to Tambry | 40 s | An oblique diamond-tile field filling the whole screen, walking toward the coastal town of Tambry — thatched cottages with top-down roofs and side-on walls, trees casting semi-transparent shadows, and the deep blue coast with animated ripples and bubbles. The sun sets over the scene: the sky turns orange, the greens darken, and night starts to fall. |
+| 2 | The Hero Arrives at Tambry at Dusk | 15 s | A scripted cinematic in the storybook style, one continuous scrolling shot in four beats: the camera follows the knight along a dirt path while the sky shifts pale blue to deep amber and a pond ripples; the path curves to three thatched cottages and the bar reads "The hero approaches the town of Tambry." with the cursor on Look; the hero reaches the nearest door, it opens, a villager steps out and the dialogue types out character by character ("The road to the castle is closed. The goblins have taken the bridge."); the hero turns north, the sky goes deep indigo, the windows flicker warm yellow and the bar reads "The hero sets out to find another way." The play area is drawn at 320×200 and scaled up nearest-neighbour; text lives only in the high-res bar; lighting is a global palette shift. |
 
 ---
 
@@ -1558,8 +1564,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   `-sweep 0` is now accepted and means no pause. Verified with frame captures: a life kind ran its default
   18–24 s, rested 2 s, then the next kind started, and a retro kind was still on screen at 53 s.
 - **Retro effect.** A new effect type, `retro`, for whole-screen homages to classic games, with longer scenes than
-  the other takeover effects: 90–120 s runs on a 5-minute cycle, through `RETRO_VISUAL_DURATION` in
-  `effect_base_duration()`. Kind 0 is The Faery Tale Adventure (MicroIllusions, 1987): a top-down island drawn in
+  the other takeover effects. Kind 0 is The Faery Tale Adventure (MicroIllusions, 1987): a top-down island drawn in
   the Amiga's 32-colour palette with a day/night cycle, drifting clouds, a village, forests and mountains, and the
   hero walking a loop between them. Kind 1 is the Twilight Approach to Tambry: an oblique diamond-tile world
   filling the whole screen, with the hero walking toward the coastal town as the sun sets. (It first drew the
@@ -1567,6 +1572,17 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   buttons — but the bar was removed the same day, leaving the world alone.) The scenes live in
   `src/retro_gallery.c`, wired as `EFFECT_RETRO` in `scene_core.c` with a `retro_accept` predicate, and are
   judged offscreen with `dev/tools/draw_retro.sh`.
+- **Retro lengths per kind, and the storybook style.** The two reference scenes (kinds 0–1) now run 40 s each
+  instead of 90–120 s, and kind 2 begins the going-forward art style: a warm storybook palette, ordered 4×4
+  Bayer dithering between two palette entries instead of gradients, thick dark sprite outlines, and the Amiga
+  dual-resolution split — a 320×200-style play area scaled up nearest-neighbour over a fine high-res text bar.
+  Kind 2, The Hero Arrives at Tambry at Dusk, is a scripted 15 s cinematic in one continuous scrolling shot:
+  the knight walks the path as the sky shifts pale blue to amber, arrives at three thatched cottages ("The hero
+  approaches the town of Tambry.", cursor on Look), meets a villager at the open door while the dialogue types
+  out ("The road to the castle is closed. The goblins have taken the bridge."), then turns north under a deep
+  indigo sky with flickering windows ("The hero sets out to find another way."). Each retro kind carries its own
+  length through `retro_kind_duration_ms()`, honoured by both normal scheduling and `-sweep`. The reference
+  scenes are kept as a base and will likely be removed eventually.
 
 ### 2026-12-16
 
