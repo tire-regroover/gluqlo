@@ -762,13 +762,11 @@ static inline void cine_fill(int x, int y, int w, int h, int index) {
 // skipped. The creek (depth 110) runs the whole width; the north moat (depth
 // 470) runs only the road, so off-road props may sit beside it.
 static int cine_in_river(double d, int x0, int x1) {
+  (void)x0; (void)x1;
   double dc = d - 110.0;
   if (dc > -9.0 && dc < 9.0) return 1;
   double dm = d - 470.0;
-  if (dm > -10.0 && dm < 10.0) {
-    int rc = CINE_W / 2;
-    if (x1 > rc - 40 && x0 < rc + 40) return 1;
-  }
+  if (dm > -10.0 && dm < 10.0) return 1;  // the moat spans the whole width too
   return 0;
 }
 
@@ -790,13 +788,29 @@ static void cine_dither(int x, int y, int w, int h, int a, int b, double amount)
 // and filters it down into the 6x7 cell, so the type fits the panel better.
 #include "../dev/tools/cine_font_5x7.inc"
 
-// Draw one glyph of the 5x7 face at logical pixel (x, y), crisp as designed.
+// Draw one glyph at logical pixel (x, y). The 5x7 design is rendered at 6x
+// supersample (30x42 sub-pixels) and box-filtered into the 6x7 cell: each output
+// pixel covers a 5x6 sub-window, and is painted solid when at least half of that
+// window is ink. The result is the same face, filled out to the cell so it reads
+// heavier and fits the panel better than the raw 5x7, with no dithering to break
+// the thin strokes.
 static void cine_glyph(int x, int y, char ch, int colour) {
   if (ch < 32 || ch > 126) ch = '?';
   const Uint8 *rows = cine_font[ch - 32];
-  for (int row = 0; row < 7; row++) {
-    for (int col = 0; col < 5; col++) {
-      if (rows[row] & (0x10 >> col)) cine_put(x + col, y + row, colour);
+  for (int oy = 0; oy < 7; oy++) {
+    // Rows map 1:1 (7 -> 7), so the design row oy is the only one that counts.
+    Uint8 bits = rows[oy];
+    for (int ox = 0; ox < 6; ox++) {
+      // Output pixel ox spans design columns [ox*5, ox*5+5) in sixths; a design
+      // pixel i spans [6i, 6i+6). Sum the overlap of each inked design pixel.
+      int a0 = ox * 5, a1 = a0 + 5, cover = 0;
+      for (int i = 0; i < 5; i++) {
+        if (!(bits & (0x10 >> i))) continue;
+        int p0 = i * 6, p1 = p0 + 6;
+        int lo = p0 > a0 ? p0 : a0, hi = p1 < a1 ? p1 : a1;
+        if (hi > lo) cover += hi - lo;
+      }
+      if (cover >= 3) cine_put(x + ox, y + oy, colour);  // >= half a 5-wide cell
     }
   }
 }
@@ -1076,25 +1090,25 @@ static void cine_cottage(int x, int y, int w, int h, int door_open, int window_g
   }
 }
 
-// A duck: a little white waterfowl sitting low on the water with a rounded
-// body, a neck up to a domed head, a broad orange bill forward and a cocked
-// tail. ~12 px wide. It floats rather than paddles.
+// A duck: a little white waterfowl sitting low on the water. A rounded body,
+// a neck up to a domed head, a broad orange bill forward and a cocked tail.
+// Nothing below the waterline - no legs, just a body floating on the surface.
 static void cine_duck(int x, int y, int frame) {
   int body = CP_WHITE, shade = CP_STONE, bill = CP_BOOTS;
-  // Body: a low rounded hull riding the surface.
+  // Body: a low rounded hull, its bottom edge sitting on the waterline.
   for (int dx = 0; dx < 9; dx++) {
     int bh = dx < 2 ? 2 : dx < 7 ? 3 : 2;
     cine_fill(x + dx, y - bh, 1, bh, body);
   }
-  cine_fill(x + 1, y - 1, 7, 1, shade);  // shadowed waterline
-  cine_fill(x, y - 3, 2, 1, body);       // cocked tail at the back
-  cine_fill(x + 7, y - 5, 2, 3, body);  // neck
-  cine_fill(x + 7, y - 7, 3, 3, body);  // domed head
-  cine_put(x + 8, y - 6, CP_OUTLINE);   // eye
+  cine_fill(x + 1, y - 1, 7, 1, shade);   // shadowed belly at the waterline
+  cine_fill(x, y - 3, 2, 1, body);        // cocked tail at the back
+  cine_fill(x + 7, y - 5, 2, 3, body);   // neck
+  cine_fill(x + 7, y - 7, 3, 3, body);   // domed head
+  cine_put(x + 8, y - 6, CP_OUTLINE);    // eye
   cine_fill(x + 10, y - 6, 2, 2, bill);  // broad flat bill
-  // Two short wake dashes trailing behind, riding with the water.
-  cine_put(x - 2, y - 1, frame ? CP_WATER_LIT : shade);
-  cine_put(x - 4, y, shade);
+  // A wake drawn on the water behind it, never below the surface.
+  cine_fill(x - 3, y - 1, 2, 1, frame ? CP_WATER_LIT : shade);
+  cine_fill(x - 6, y - 1, 2, 1, shade);
 }
 
 // The scenic creek: a water band the road crosses on a plank bridge, at a fixed
@@ -1122,12 +1136,12 @@ static void cine_draw_creek(int cam_y, int light, int frame) {
     if (dx % 9 == frame) cine_fill(dx, wy - 1, 4, 1, lit);  // shimmer dashes
     if (dx % 13 == 1 - frame) cine_fill(dx, wy + 2, 3, 1, lit);
   }
-  // A duck floats on the creek, drifting slowly across the water. It rides the
-  // surface (no up-and-down paddle) and loops the width every ~24 s.
+  // A duck floats down the creek, drifting slowly with the current. It rides
+  // the surface (no paddle, no bob) and takes about a minute to cross.
   {
-    int dt = (int)(SDL_GetTicks() / 100u);
-    int duck_x = 40 + dt % (CINE_W - 80);
-    cine_duck(duck_x, wy + 2, frame);
+    int dt = (int)(SDL_GetTicks() / 1000u);
+    int duck_x = 30 + dt % (CINE_W - 60);
+    cine_duck(duck_x, wy + 1, frame);
   }
 }
 
@@ -1673,25 +1687,21 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     int chh = (int)(22 + near * 42);   // keep height
     int base = water_y0 + 3;           // sits on the horizon
     int ccx = road_cx + 34;
-    // The castle is stone and stays stone (it never flips to the night-sky
-    // colour on approach). Far off it is hazed toward the dark dusk stone, and
-    // clears as he comes nearer; only its windows light up after dusk.
+    // The castle is one solid stone colour that lightens as he comes nearer:
+    // dark grey far off on the horizon, pale grey when he is close to it. No
+    // dithering, no palette flip - just the two tones switching over.
     (void)night;
-    int body = CP_STONE_DARK;
-    int trim = CP_STONE;
-    double dist = 1.0 - near;            // 1 far -> 0 near
-    int trimc = dist > 0.5 ? CP_STONE_DARK : trim;
+    int body = near > 0.55 ? CP_STONE : CP_STONE_DARK;
+    int trim = near > 0.55 ? CP_STONE_LIT : CP_STONE;
     // Keep.
     cine_fill(ccx - cwx / 2, base - chh, cwx, chh, body);
-    cine_dither(ccx - cwx / 2, base - chh, cwx, chh, body, CP_OUTLINE, dist * 0.6);
-    for (int b = 0; b < cwx; b += 4) cine_put(ccx - cwx / 2 + b, base - chh - 1, trimc);
+    for (int b = 0; b < cwx; b += 4) cine_put(ccx - cwx / 2 + b, base - chh - 1, trim);
     // Two flanking towers, taller, crenellated.
     for (int s = -1; s <= 1; s += 2) {
       int tw = cwx / 3 + 2, th = chh + (int)(8 + near * 16);
       int tx = s < 0 ? ccx - cwx / 2 - tw + 2 : ccx + cwx / 2 - 2;
       cine_fill(tx, base - th, tw, th, body);
-      cine_dither(tx, base - th, tw, th, body, CP_OUTLINE, dist * 0.6);
-      for (int b = 0; b < tw; b += 3) cine_put(tx + b, base - th - 1, trimc);
+      for (int b = 0; b < tw; b += 3) cine_put(tx + b, base - th - 1, trim);
       if (night) cine_put(tx + tw / 2, base - th + th / 2, CP_WINDOW_GLOW);
     }
     // Gatehouse: a black arch low at the centre.
@@ -1758,70 +1768,34 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       // A single apple ripens in the roadside orchard tree, in its crown, seen
       // through the daylight beats.
       if (side < 0 && k == 1) {
-        int ax = tx + size / 2 + 2, ay = feet - size - 4;
-        cine_put(ax, ay - 1, CP_WOOD_DARK);      // stem
-        cine_put(ax, ay, CP_FLOWER_RED);          // fruit
-        cine_put(ax + 1, ay, CP_FLOWER_RED);
-        cine_put(ax, ay + 1, CP_SHIRT_DARK);     // shaded underside
+        int ax = tx + size / 2 + 1, ay = feet - size - 4;
+        cine_put(ax, ay - 1, CP_WOOD_DARK);          // stem
+        cine_put(ax + 1, ay - 1, CP_GRASS_DARK);      // leaf
+        cine_fill(ax, ay, 2, 3, CP_FLOWER_RED);       // fruit body
+        cine_put(ax + 2, ay + 1, CP_FLOWER_RED);      // widen the shoulder
+        cine_put(ax, ay + 2, CP_SHIRT_DARK);          // shaded underside
+        cine_put(ax + 1, ay, CP_FLOWER_YELLOW);       // glint
       }
     }
   }
   cine_clip_y0 = CINE_POP_Y;  // buildings rise higher, to the sky line
-
-  // Buildings: {depth, side, gap from road centre to the near edge, w, h, style}.
-  // Depth maps one-to-one to screen rows, so same-side buildings are spaced by
-  // more than their height (>=46) to guarantee no two ever overlap; the two sides
-  // never share the road, and every gap keeps buildings clear of the tree lanes.
-  // Style 0 is a thatch cottage, 1 a red-roofed townhouse, 2 a stone building.
-  // Tambry is a real village: the first ten buildings crowd the road shoulder
-  // from both sides through the opening beats, then the route thins out into
-  // farmsteads. The door cottage (depth 156) reaches the hero's row exactly as
-  // the camera holds, so he stands at its door.
-  struct {
-    double d;
-    int side, gap, w, h, style;
-  } blds[] = {
-      {-120, -1, 44, 46, 38, 0}, {-120, 1, 46, 42, 34, 1},  // village gate pair
-      {-78, -1, 52, 40, 34, 2},  {-74, 1, 42, 46, 38, 0},
-      {-34, 1, 52, 38, 32, 2},   {-30, -1, 42, 44, 36, 1},  // crowded lane
-      {8, 1, 42, 44, 36, 0},     {12, -1, 52, 40, 34, 2},
-      {56, -1, 42, 44, 36, 0},   {60, 1, 52, 42, 34, 1},    // village street
-      {104, -1, 46, 44, 36, 1},  {108, 1, 44, 42, 34, 0},
-      {150, -1, 44, 46, 38, 2},  {156, 1, 44, 50, 40, 0},   // the chat row: stone house + door cottage
-      {200, -1, 48, 40, 44, 2},  {202, 1, 46, 42, 34, 1},   // houses side by side where you stop
-      {250, 1, 48, 44, 36, 1},  {300, -1, 44, 44, 36, 0},   // outlying farms
-      {348, 1, 48, 38, 32, 2},  {396, -1, 44, 46, 38, 1},
-      {444, 1, 44, 42, 34, 0},
-  };
-  int nb = (int)(sizeof(blds) / sizeof(blds[0]));
-  for (int b = 0; b < nb; b++) {
-    int feet = ground_y0 + (int)(scroll - blds[b].d);
-    int hy = feet - blds[b].h;
-    if (hy < CINE_POP_Y) continue;  // not fully in yet
-    if (hy >= CINE_H) continue;     // fully off the bottom
-    int hx = blds[b].side > 0 ? road_cx + blds[b].gap : road_cx - blds[b].gap - blds[b].w;
-    if (cine_in_river(blds[b].d, hx, hx + blds[b].w)) continue;  // no house in the river
-    int is_door = blds[b].d == 156;
-    int door_open = is_door && beat >= 2 && time >= 30.0;
-    int window_glow = beat >= 4 || (beat >= 2 && time >= 36.0);
-    cine_cottage(hx, hy, blds[b].w, blds[b].h, door_open, window_glow, 1, blds[b].style);
-  }
+  const int hero_feet_row = ground_y0 + 96;  // the hero's row, for depth ordering
 
   // The village lane: a cobbled side road branching off to the left between the
   // crowded houses, so the place reads as a settlement with streets, not a row
-  // along one road. It scrolls with the world like everything else.
+  // along one road. Drawn before the buildings so the houses stand on top of it.
   {
     int lane_d = -60;  // world depth of the junction
     int jy = ground_y0 + (int)(scroll - lane_d);
     if (jy > CINE_SKY_H && jy < CINE_PLAY_H + 30) {
-      for (int step = 0; step < 3; step++) {
+      for (int step = 0; step < 4; step++) {
         int py = jy - step * 4;
         if (py < CINE_SKY_H) break;
-        int x0 = road_cx - 23 - step * 12;
+        int x0 = road_cx - 25 - step * 12;
         if (x0 < 2) break;
-        cine_fill(x0, py, 12, 3, CP_STONE_DARK);
-        for (int bx = x0 + 1; bx < x0 + 11; bx += 4) {
-          cine_fill(bx, py, 3, 2, CP_STONE);
+        cine_fill(x0, py, 16, 4, CP_STONE_DARK);
+        for (int bx = x0 + 1; bx < x0 + 15; bx += 4) {
+          cine_fill(bx, py, 3, 3, CP_STONE);
           cine_put(bx, py, CP_STONE_LIT);
         }
       }
@@ -1830,8 +1804,9 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
 
   // Village life: dirt tracks branching off the cobbles, split-rail fences
   // along the verges, a well, a cart by the door cottage and haystacks at the
-  // farms, so Tambry reads as somewhere people actually live. They sit in the
-  // narrow band between the road curbs and the house fronts, so nothing overlaps.
+  // farms, so Tambry reads as somewhere people actually live. Drawn before the
+  // buildings so the houses rise in front of the tracks rather than the tracks
+  // slashing across the walls.
   {
     struct {
       double d;
@@ -1841,7 +1816,6 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
         {92, 1, 2},  {104, -1, 2}, {150, -1, 4},  // fences, cart
         {148, 1, 0}, {156, -1, 1}, {178, 1, 3},   // town-centre dirt roads + a well
         {200, 1, 1}, {204, -1, 0},                // dirt roads meeting at the square
-        {250, 1, 5}, {300, -1, 6}, {396, 1, 2},   // haystacks, fence
     };
     for (size_t p = 0; p < sizeof(props) / sizeof(props[0]); p++) {
       int feet = ground_y0 + (int)(scroll - props[p].d);
@@ -1852,13 +1826,13 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       switch (props[p].kind) {
         case 0:
         case 1: {  // a dirt track angling away from the road
-          for (int step = 0; step < 4; step++) {
+          for (int step = 0; step < 5; step++) {
             int py = feet - step * 3;
             if (py < CINE_SKY_H) break;
-            int x0 = side > 0 ? base + step * 8 : base - step * 8 - 12;
-            if (x0 < 2 || x0 > CINE_W - 14) break;
-            for (int sx = 0; sx < 12; sx++)
-              for (int sy = 0; sy < 3; sy++) {
+            int x0 = side > 0 ? base + step * 8 : base - step * 8 - 16;
+            if (x0 < 2 || x0 > CINE_W - 18) break;
+            for (int sx = 0; sx < 16; sx++)
+              for (int sy = 0; sy < 4; sy++) {
                 unsigned int hh = fx_hash((unsigned)(py * 17 + x0 + sx), 55);
                 cine_put(x0 + sx, py + sy, ((hh >> 12) & 3) ? CP_PATH : CP_PATH_DARK);
               }
@@ -1880,6 +1854,43 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     }
   }
 
+  // Buildings: {depth, side, gap from road centre to the near edge, w, h, style}.
+  // Depth maps one-to-one to screen rows, so same-side buildings are spaced by
+  // more than their height (>=46) to guarantee no two ever overlap; the two sides
+  // never share the road, and every gap keeps buildings clear of the tree lanes.
+  // Style 0 is a thatch cottage, 1 a red-roofed townhouse, 2 a stone building.
+  // Tambry is a real village: the first ten buildings crowd the road shoulder
+  // from both sides through the opening beats, then the route thins out into
+  // farmsteads. The door cottage (depth 156) reaches the hero's row exactly as
+  // the camera holds, so he stands at its door.
+  struct {
+    double d;
+    int side, gap, w, h, style;
+  } blds[] = {
+      {-120, -1, 44, 46, 38, 0}, {-120, 1, 46, 42, 34, 1},  // village gate pair
+      {-78, -1, 52, 40, 34, 2},  {-74, 1, 42, 46, 38, 0},
+      {-34, 1, 52, 38, 32, 2},   {-30, -1, 42, 44, 36, 1},  // crowded lane
+      {8, 1, 42, 44, 36, 0},     {12, -1, 52, 40, 34, 2},
+      {56, -1, 42, 44, 36, 0},   {60, 1, 52, 42, 34, 1},    // village street
+      {104, -1, 46, 44, 36, 1},  {108, 1, 44, 42, 34, 0},
+      {150, -1, 44, 46, 38, 2},  {156, 1, 44, 50, 40, 0},   // the chat row: stone house + door cottage
+      {200, -1, 48, 40, 44, 2},  {202, 1, 46, 42, 34, 1},   // the last houses, at the meeting place
+  };
+  int nb = (int)(sizeof(blds) / sizeof(blds[0]));
+  for (int b = 0; b < nb; b++) {
+    int feet = ground_y0 + (int)(scroll - blds[b].d);
+    int hy = feet - blds[b].h;
+    if (hy < CINE_POP_Y) continue;  // not fully in yet
+    if (hy >= CINE_H) continue;     // fully off the bottom
+    int hx = blds[b].side > 0 ? road_cx + blds[b].gap : road_cx - blds[b].gap - blds[b].w;
+    if (cine_in_river(blds[b].d, hx, hx + blds[b].w)) continue;  // no house in the river
+    if (feet > hero_feet_row) continue;  // nearer than the hero: drawn after him
+    int is_door = blds[b].d == 156;
+    int door_open = is_door && beat >= 2 && time >= 30.0;
+    int window_glow = beat >= 4 || (beat >= 2 && time >= 36.0);
+    cine_cottage(hx, hy, blds[b].w, blds[b].h, door_open, window_glow, 1, blds[b].style);
+  }
+
   // The north bridge: far past the village (depth 470, beyond every house) the
   // road crosses a dark moat on a stone bridge the goblins have seized. A
   // felled-log barricade and two goblins hold it, and the castle looms behind.
@@ -1889,13 +1900,11 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     int by = ground_y0 + (int)(scroll - brg_d);
     if (beat >= 4 && by > CINE_SKY_H + 6 && by < CINE_H) {
       int bx = road_cx;
-      // The moat: dark water across the road only (never the whole width, so it
-      // cannot slash over the roadside houses and trees), rippling, framed by a
-      // still outer shore that does not move with the water.
-      int m0 = bx - 40, m1 = bx + 40;
-      cine_fill(m0 - 3, by - 4, (m1 - m0) + 6, 2, CP_PATH_DARK);
-      cine_fill(m0 - 3, by + 8, (m1 - m0) + 6, 2, CP_PATH_DARK);
-      for (int mx = m0; mx < m1; mx++) {
+      // The moat: dark water across the whole width of the screen, rippling,
+      // framed by a still outer shore that does not move with the water.
+      cine_fill(0, by - 4, CINE_W, 2, CP_PATH_DARK);
+      cine_fill(0, by + 8, CINE_W, 2, CP_PATH_DARK);
+      for (int mx = 0; mx < CINE_W; mx++) {
         int wob = (int)(sin(mx * 0.2 + time * 2.0) * 1.2);
         cine_fill(mx, by + wob, 1, 8, night ? CP_WATER_DARK : CP_WATER);
         if (mx % 11 == ((int)(time * 2.0) & 1)) cine_put(mx, by + 3 + wob, CP_WATER_LIT);
@@ -1939,9 +1948,9 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   // out of his house on the right and walks to meet him. They stand face to face
   // at the middle of the road for the exchange, then the villager turns for home
   // as the hero moves on.
-  int hero_feet = ground_y0 + 96;
+  int hero_feet = hero_feet_row;
   int door_x = road_cx + 69;  // the door cottage's doorway, on the right
-  int hero_meet = road_cx - 11, vill_meet = road_cx + 11;  // the centred pair
+  int hero_meet = road_cx - 22, vill_meet = road_cx - 6;  // the pair, close together
   int road_x = road_cx - 6;
   int hero_x = road_x, vill_x = door_x;
   int hero_frame = (int)(time * 4.0) & 1;
@@ -1977,6 +1986,25 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     // A shadow under the villager too, so he is standing on something.
     for (int dx = -3; dx <= 6; dx++) cine_put(vill_x + dx, hero_feet - 2, CP_GRASS_SHADOW);
   }
+
+  // Buildings nearer than the hero (their feet are below his row) are drawn
+  // after him, so a house he passes behind occludes him rather than the other
+  // way round - he never appears to walk on top of a building.
+  cine_clip_y0 = CINE_POP_Y;
+  for (int b = 0; b < nb; b++) {
+    int feet = ground_y0 + (int)(scroll - blds[b].d);
+    if (feet <= hero_feet_row) continue;  // far ones already drawn behind him
+    int hy = feet - blds[b].h;
+    if (hy < CINE_POP_Y) continue;
+    if (hy >= CINE_H) continue;
+    int hx = blds[b].side > 0 ? road_cx + blds[b].gap : road_cx - blds[b].gap - blds[b].w;
+    if (cine_in_river(blds[b].d, hx, hx + blds[b].w)) continue;
+    int is_door = blds[b].d == 156;
+    int door_open = is_door && beat >= 2 && time >= 30.0;
+    int window_glow = beat >= 4 || (beat >= 2 && time >= 36.0);
+    cine_cottage(hx, hy, blds[b].w, blds[b].h, door_open, window_glow, 1, blds[b].style);
+  }
+  cine_clip_y0 = 0;
 
   // The text bar message per beat.
   const char *message;
