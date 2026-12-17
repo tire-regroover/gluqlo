@@ -689,7 +689,7 @@ enum { CINE_PLAY_H = CINE_H - CINE_BAR_H };
 // The 64-colour palette, matched to the reference screenshots: vivid grass
 // green with light speckle, straw roofs, grey stone, parchment UI. Every
 // pixel on screen indexes into this table.
-static Uint32 cine_palette[64];
+static Uint32 cine_palette[96];
 enum {
   CP_BLACK, CP_WHITE, CP_OUTLINE, CP_OUTLINE_SOFT,
   CP_SKY_DAY, CP_SKY_DAY_LOW, CP_SKY_AMBER, CP_SKY_AMBER_LOW,
@@ -709,6 +709,7 @@ enum {
   CP_FLOWER_RED, CP_FLOWER_YELLOW, CP_FLOWER_BLUE, CP_FLOWER_PINK, CP_BEE_GOLD,
   CP_MENU_BLUE, CP_MENU_GREEN, CP_MENU_TEXT,
   CP_CASTLE_NEAR, CP_CASTLE_MID, CP_CASTLE_FAR, CP_CASTLE_TRIM,
+  CP_SUN, CP_SUN_CORE, CP_MOON, CP_WORM, CP_CAT,
   CP_COUNT
 };
 
@@ -732,6 +733,7 @@ static void cine_build_palette(void) {
       {226, 84, 96},  {246, 220, 90},   {110, 140, 236}, {240, 150, 190}, {246, 196, 60},
       {40, 72, 200},   {40, 152, 72},   {255, 255, 255},
       {96, 94, 92}, {62, 60, 64},    {32, 30, 38},     {120, 118, 114},
+      {255, 210, 70}, {255, 244, 170}, {226, 232, 240}, {240, 150, 170}, {226, 140, 60},
   };
   for (int i = 0; i < CP_COUNT; i++) {
     /* SDL_PIXELFORMAT_RGBA8888 reads the uint32 as (R<<24)|(G<<16)|(B<<8)|A. */
@@ -1099,6 +1101,35 @@ static void cine_duck(int x, int y, int frame) {
   cine_fill(x + 11, y - 6, 2, 2, bill); // broad flat bill
 }
 
+// A cat, sitting up outside a door: an upright body, a head with two pointed
+// ears, two bright eyes, and a tail curling up behind it. Orange with a darker
+// shade, a small outlined sprite in the reference style.
+static void cine_cat(int x, int y) {
+  int fur = CP_CAT, dark = CP_SHIRT_DARK;
+  // Body: a rounded sitting haunch on the ground (base row y).
+  for (int dy = -5; dy <= 0; dy++) {
+    int span = dy < -3 ? 2 : 3;
+    cine_fill(x - span, y + dy, span * 2 + 1, 1, fur);
+  }
+  // Head above the body, with two ears.
+  cine_fill(x - 2, y - 9, 5, 4, fur);
+  cine_put(x - 2, y - 10, fur);  // left ear
+  cine_put(x + 2, y - 10, fur);  // right ear
+  cine_put(x - 3, y - 11, fur);
+  cine_put(x + 3, y - 11, fur);
+  // Eyes and a hint of a nose.
+  cine_put(x - 1, y - 8, CP_WINDOW_GLOW);
+  cine_put(x + 1, y - 8, CP_WINDOW_GLOW);
+  cine_put(x, y - 7, dark);
+  // Tail curling up along the back.
+  cine_put(x - 4, y - 1, dark);
+  cine_put(x - 4, y - 2, fur);
+  cine_put(x - 5, y - 3, fur);
+  cine_put(x - 5, y - 4, fur);
+  // A thin dark line under it so it sits on the ground.
+  for (int dx = -3; dx <= 3; dx++) cine_put(x + dx, y + 1, CP_OUTLINE);
+}
+
 // The scenic creek: a water band the road crosses on a plank bridge, at a fixed
 // world depth. The water shimmers with a 2-frame dash pattern and its banks are
 // mud. Drawn before the road so the bridge (cine_draw_bridge) can lie on top.
@@ -1227,7 +1258,7 @@ static void cine_draw_clutter(int cam_y, int light, double time, Uint32 seed) {
     int cx = (k & 1) ? road_cx + off : road_cx - off;
     if (cx < 4 || cx > CINE_W - 5) continue;
     if (cine_in_river(cd, cx - 3, cx + 3)) continue;  // no clutter in the water
-    int what = (int)((h >> 5) % 6u);
+    int what = (int)((h >> 5) % 9u);
     (void)light;
     switch (what) {
       case 0: {  // rock cluster: a grey blob with a lit top
@@ -1268,6 +1299,44 @@ static void cine_draw_clutter(int cam_y, int light, double time, Uint32 seed) {
           cine_put(fx2, fy + 1, CP_GRASS_DARK);  // stem
           cine_put(fx2, fy, petal[(h2 >> 16) % 4u]);
         }
+      } break;
+      case 5: {  // daisies: white heads with a gold centre on short stems
+        for (int f = 0; f < 4; f++) {
+          unsigned int h2 = fx_hash(h, f * 5u + 11u);
+          int fx2 = cx - 3 + (int)(h2 % 7u);
+          int fy = feet - 1 - (int)((h2 >> 8) % 2u);
+          cine_put(fx2, fy + 1, CP_GRASS_DARK);  // stem
+          cine_put(fx2, fy, CP_WHITE);
+          cine_put(fx2, fy - 1, CP_WINDOW_GLOW);  // gold centre
+        }
+      } break;
+      case 6: {  // tall weeds: thin seed-head stalks swaying a touch
+        int sway = (int)(sin(time * 1.5 + cx) * 0.9);
+        for (int s = -2; s <= 2; s += 2) {
+          int top = feet - 4 - (int)((h >> (4 + s + 2)) & 1);
+          for (int dy = feet - 1; dy >= top; dy--)
+            cine_put(cx + s + (dy < top + 2 ? sway : 0), dy, CP_GRASS_DARK);
+          cine_put(cx + s + sway, top, CP_PATH);  // seed head
+        }
+      } break;
+      case 7: {  // a gold-and-blue flower cluster
+        static const int petal[2] = {CP_BEE_GOLD, CP_FLOWER_BLUE};
+        for (int f = 0; f < 4; f++) {
+          unsigned int h2 = fx_hash(h, f * 3u + 29u);
+          int fx2 = cx - 3 + (int)(h2 % 7u);
+          int fy = feet - 1 - (int)((h2 >> 8) % 3u);
+          cine_put(fx2, fy + 1, CP_GRASS_DARK);  // stem
+          cine_put(fx2, fy, petal[f & 1]);
+        }
+      } break;
+      case 8: {  // a worm rising from a hole in the grass
+        for (int dx = -2; dx <= 2; dx++) cine_put(cx + dx, feet, CP_OUTLINE);  // hole mouth
+        cine_fill(cx - 1, feet, 3, 1, CP_OUTLINE_SOFT);
+        int wig = (int)(sin(time * 3.0 + cx) * 1.0);  // the worm wiggles
+        cine_put(cx + wig, feet - 1, CP_WORM);
+        cine_put(cx + wig, feet - 2, CP_WORM);
+        cine_put(cx + wig - 1, feet - 2, CP_WORM);
+        cine_put(cx + wig, feet - 3, CP_WORM);  // raised head
       } break;
       default: {  // grass tuft: three short blades
         cine_put(cx - 1, feet - 1, CP_GRASS_SPECK);
@@ -1719,6 +1788,33 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
 
   cine_draw_sky(light);
 
+  // The sky's light source: a sun through the day and amber dusk, a moon at
+  // night. Placed high, drifting a little with the clock.
+  if (light < 2) {
+    int sun_x = 250 + (int)(sin(time * 0.05) * 6.0), sun_y = 6;
+    for (int dy = -3; dy <= 3; dy++)
+      for (int dx = -3; dx <= 3; dx++)
+        if (dx * dx + dy * dy <= 10) cine_put(sun_x + dx, sun_y + dy, CP_SUN);
+    for (int dy = -1; dy <= 1; dy++)
+      for (int dx = -1; dx <= 1; dx++) cine_put(sun_x + dx, sun_y + dy, CP_SUN_CORE);
+    // Short rays on the four cardinal points.
+    cine_put(sun_x, sun_y - 4, CP_SUN);
+    cine_put(sun_x, sun_y + 4, CP_SUN);
+    cine_put(sun_x - 4, sun_y, CP_SUN);
+    cine_put(sun_x + 4, sun_y, CP_SUN);
+  } else {
+    int moon_x = 66 + (int)(sin(time * 0.05) * 5.0), moon_y = 6;
+    for (int dy = -3; dy <= 3; dy++)
+      for (int dx = -3; dx <= 3; dx++)
+        if (dx * dx + dy * dy <= 9) cine_put(moon_x + dx, moon_y + dy, CP_MOON);
+    cine_put(moon_x - 1, moon_y - 1, CP_STONE);  // craters
+    cine_put(moon_x + 1, moon_y + 1, CP_STONE);
+    // A bite out of the disc so it reads as a crescent-ish moon.
+    for (int dy = -3; dy <= 3; dy++)
+      for (int dx = 1; dx <= 3; dx++)
+        if (dx * dx + dy * dy <= 6) cine_put(moon_x + dx + 1, moon_y + dy, CP_SKY_INDIGO);
+  }
+
   // Stars appear once night falls.
   if (night) {
     for (int k = 0; k < 26; k++) {
@@ -2007,6 +2103,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       int door_open = is_door && beat >= 2 && time >= 30.0;
       int window_glow = beat >= 4 || (beat >= 2 && time >= 36.0);
       cine_cottage(pr->x, pr->y, pr->w, pr->h, door_open, window_glow, 1, pr->style);
+      if (is_door) cine_cat(pr->x + pr->w / 2 + pr->w / 4 + 3, pr->feet);
     }
   }
   cine_clip_y0 = CINE_POP_Y;
@@ -2087,6 +2184,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       int door_open = is_door && beat >= 2 && time >= 30.0;
       int window_glow = beat >= 4 || (beat >= 2 && time >= 36.0);
       cine_cottage(pr->x, pr->y, pr->w, pr->h, door_open, window_glow, 1, pr->style);
+      if (is_door) cine_cat(pr->x + pr->w / 2 + pr->w / 4 + 3, pr->feet);
     }
   }
   cine_clip_y0 = 0;
