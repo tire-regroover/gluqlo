@@ -45,6 +45,18 @@ L-Space is a flip clock that sits inside a night landscape. Behind the clock, th
 the weather change, rare events cross the sky, figures walk on the hills, ships fight, demoscene effects run,
 fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 
+![A rotating Menger sponge](assets/preview_menger.png)
+*The Menger sponge (`demoscene:31`) at 4:05 PM.*
+
+![The kaleidoscope](assets/preview_kaleidoscope.png)
+*The kaleidoscope (`demoscene:18`) at 4:20 PM.*
+
+![A moving checkerboard](assets/preview_checkerboard.png)
+*The checkerboard floor (`demoscene:12`) at 4:35 PM.*
+
+![The neon spectrum bars](assets/preview_spectrum.png)
+*The neon spectrum equaliser (`demoscene:38`) at 4:50 PM.*
+
 ![Game of Life behind the cards](assets/preview.png)
 *Game of Life: a tiled rule kind (kinds 86–96).*
 
@@ -60,19 +72,6 @@ fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 ![The retro cinematic: the hero talking to a villager](assets/preview_faery.png)
 *The Amiga-RPG cinematic (`retro:2`): you stop on the cobbled road to chat with a villager, framed as a game
 screen with the parchment message box, verb buttons and date.*
-
-![A rainy crossroads: the bandit and the woman](assets/preview_crossroads.png)
-*The rainy crossroads outside Elvenwood (`retro:3`): the bandit asks a woman by a dead birch for anything worth
-taking.*
-
-![The dendrite Julia set](assets/preview_dendrite.png)
-*The dendrite Julia set (`fractal:23`).*
-
-![A Julia set in rainbow colours](assets/preview_julia.png)
-*A Julia set, c = −0.4 + 0.1i (`fractal:40`).*
-
-![A fleet battle in the sky](assets/preview_battle.png)
-*A fleet battle above the clock (`fleet_battle:0`).*
 
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of
 the [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is based on
@@ -1483,8 +1482,8 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
   `date_font_more_options_chakra_bold.png`, `date_font_languages.png` and `date_style_iso_preview.png`. The nine
   full-screen captures are in `assets/`: `preview.png` (Game of Life), `preview_japanese.png`,
   `preview_french.png`, `preview_tibetan_stairs.png`, `preview_faery.png` (the retro cinematic),
-  `preview_crossroads.png` (`retro:3`), `preview_dendrite.png` (`fractal:23`), `preview_julia.png` (`fractal:40`)
-  and `preview_battle.png` (`fleet_battle:0`).
+  `preview_menger.png` (`demoscene:31`), `preview_kaleidoscope.png` (`demoscene:18`),
+  `preview_checkerboard.png` (`demoscene:12`) and `preview_spectrum.png` (`demoscene:38`).
 
 ---
 
@@ -1613,9 +1612,11 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   own. The `dev/tools` scripts that used `-w 1024 -h 768` now pass `-r 1024x768`, which does the same.
 - **Preview.** `assets/preview_faery.png` was retaken from the real app at 1920×1080 (`retro:2`, the villager
   beat), showing the wider letter spacing and the narrower button grid and text panel.
-- **New previews.** Four more 1920×1080 captures from the real app (software renderer on Xvfb, `-seed 3`):
-  `preview_crossroads.png` (`retro:3`), `preview_dendrite.png` (`fractal:23`), `preview_julia.png` (`fractal:40`)
-  and `preview_battle.png` (`fleet_battle:0`), shown in the README and section 1.
+- **New previews.** Four 1920×1080 captures from the real app (software renderer on Xvfb, `-seed 3`, `-ampm`,
+  clock faked to 4:05, 4:20, 4:35 and 4:50 PM) replace the earlier crossroads, dendrite, Julia and battle ones:
+  `preview_menger.png` (`demoscene:31`), `preview_kaleidoscope.png` (`demoscene:18`),
+  `preview_checkerboard.png` (`demoscene:12`) and `preview_spectrum.png` (`demoscene:38`), shown first in the
+  README and section 1.
 - **Retro kind 3: The Crossroads Outside Elvenwood.** A new scripted scene in `src/retro_gallery.c`
   (`draw_retro_crossroads`), built on the same 320×200 indexed framebuffer, the same 5×7 UI bar and the same
   village props as kind 2, but turned sideways: the road lies across the screen as a band of fixed rows and the
