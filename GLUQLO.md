@@ -51,8 +51,8 @@ fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 ![The kaleidoscope](assets/preview_kaleidoscope.png)
 *The kaleidoscope (`demoscene:18`) at 4:20 PM.*
 
-![The bioluminescent spirit tree](assets/preview_trees_spirit.png)
-*The spirit tree (`trees:4`) at 4:35 PM.*
+![The ancient hollow tree](assets/preview_trees_hollow.png)
+*The ancient hollow tree (`trees:7`) at 4:35 PM.*
 
 ![The 3D cherry-blossom pond](assets/preview_trees_cherry.png)
 *The 3D cherry-blossom pond (`trees:8`) at 4:50 PM.*
@@ -644,8 +644,8 @@ into a buffer of at most 720 px on the long side that is uploaded as one texture
 | 3 | Aurora pine forest: snowy pines in parallax under a per-pixel aurora, with a cabin, chimney smoke and snow |
 | 4 | Spirit tree: a bioluminescent tree with glowing roots, pulsing veins, hanging vines and fireflies |
 | 5 | Moonlit oak in 3D: the camera orbits a 3D oak on a hill, with fireflies |
-| 6 | Pine forest fly-through: fog, falling snow and shafts of moonlight |
 | 7 | Ancient hollow tree: the camera climbs the trunk past a lantern-lit hollow into the crown |
+| 6 | Pine forest fly-through: fog, falling snow and shafts of moonlight |
 | 8 | Cherry-blossom pond in 3D: a grove with a mirrored pond, lanterns and falling petals |
 | 9 | Growth time-lapse: a sapling grows branch by branch under an aurora, then the sun rises |
 
@@ -1515,7 +1515,7 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
   full-screen captures are in `assets/`: `preview.png` (Game of Life), `preview_japanese.png`,
   `preview_french.png`, `preview_tibetan_stairs.png`, `preview_faery.png` (the retro cinematic),
   `preview_menger.png` (`demoscene:31`), `preview_kaleidoscope.png` (`demoscene:18`),
-  `preview_trees_spirit.png` (`trees:4`) and `preview_trees_cherry.png` (`trees:8`).
+  `preview_trees_hollow.png` (`trees:7`) and `preview_trees_cherry.png` (`trees:8`).
 
 ---
 
@@ -1639,7 +1639,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   each on a 300 s cycle, listed in [section 6b](#6b-tree-scenes). The scenes were written by two subagents in
   parallel, one per file, and judged offscreen with the new `dev/tools/draw_trees.sh`; `test_kinds.sh trees 0 9`
   reports 10 ok through the real binary. The checkerboard and spectrum previews were replaced by 1920×1080
-  captures of `trees:4` (4:35 PM) and a randomly picked tree scene, `trees:8` (4:50 PM), taken the same way as the
+  captures of `trees:7` (4:35 PM) and a randomly picked tree scene, `trees:8` (4:50 PM), taken the same way as the
   other previews (software renderer on Xvfb, `-seed 3`, `-ampm`, faked clock). The bird flocks are hidden while a trees scene shows (`trees_event_kind()`).
 
 - **Command line cleanup and event lists.** `-effect` now takes a list: comma separated `NAME[:KINDS]` pieces
