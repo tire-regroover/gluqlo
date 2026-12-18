@@ -1,4 +1,5 @@
 #include "clock_render.h"
+#include "diagnostics.h"
 #include "gfx_primitives.h"
 #include "scene_core.h"
 #include "backdrop.h"
@@ -178,7 +179,7 @@ static SDL_Texture *get_digit_glyph_texture(char ch, int *w, int *h, int *min_y_
   if (!digit_glyph_tex[idx]) {
     SDL_Surface *surf = TTF_RenderGlyph_Blended(font_time, (Uint32)ch, FONT_COLOR);
     if (!surf) {
-      fprintf(stderr, "Unable to render clock digit '%c': %s\n", ch, SDL_GetError());
+      diagnostic_error("Unable to render clock digit '%c': %s\n", ch, SDL_GetError());
       return NULL;
     }
     if (digit_ref_surf_h <= 0) {
@@ -888,7 +889,7 @@ static bool register_date_font_for_pango(const char *path) {
   FcConfig *config = FcConfigGetCurrent();
   if (!config || !FcConfigAppFontAddFile(config, (const FcChar8 *)path) ||
       !FcConfigBuildFonts(config)) {
-    fprintf(stderr, "Unable to register date font with Fontconfig: %s\n", path);
+    diagnostic_warning("Unable to register date font with Fontconfig: %s\n", path);
     return false;
   }
   snprintf(pango_registered_date_font, sizeof(pango_registered_date_font), "%s", path);
@@ -1093,13 +1094,13 @@ static bool convert_locale_text_to_utf8(const char *source, const char *codeset,
   gsize bytes_written = 0;
   gchar *utf8 = g_convert(source, -1, "UTF-8", codeset, NULL, &bytes_written, &error);
   if (!utf8) {
-    fprintf(stderr, "Unable to convert date from %s to UTF-8: %s\n", codeset,
+    diagnostic_warning("Unable to convert date from %s to UTF-8: %s\n", codeset,
             error ? error->message : "unknown conversion error");
     if (error) g_error_free(error);
     return false;
   }
   if (bytes_written >= text_size) {
-    fprintf(stderr, "Converted date exceeds the available output buffer\n");
+    diagnostic_warning("Converted date exceeds the available output buffer\n");
     g_free(utf8);
     return false;
   }
@@ -1206,7 +1207,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
 
   time(&rawtime);
   if (!localtime_safe(&rawtime, _time)) {
-    fprintf(stderr, "Unable to convert the current time to local time\n");
+    diagnostic_error("Unable to convert the current time to local time\n");
     return;
   }
   phase = (rawtime / 300) % 8;
@@ -1221,6 +1222,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
     burnin_y = new_burnin_y;
   }
   Uint32 now = scene_time();
+  observe_effects_begin(show_effect_info);
   // Render the live backdrop every frame (including during card flips) so
   // sky, hill, weather, and battle events continue animating smoothly.
   {
@@ -1236,7 +1238,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
   bool card_drawn[2] = {false, false};
 
   // draw hours
-  {
+  if (show_clock) {
     int h = twentyfourh ? _time->tm_hour : (_time->tm_hour + 11) % 12 + 1;
     int prev_h = twentyfourh ? past_h : (past_h + 11) % 12 + 1;
     bool hour_static = redraw || _time->tm_hour == past_h;
@@ -1255,7 +1257,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
   }
 
   // draw minutes
-  {
+  if (show_clock) {
     bool min_static = redraw || _time->tm_min == past_m;
     snprintf(buffer, 3, "%02d", _time->tm_min);
     snprintf(buffer2, 3, "%02d", min_static ? _time->tm_min : past_m);
@@ -1264,7 +1266,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
     card_drawn[1] = true;
   }
 
-  if (_time->tm_yday != date_surface_yday) {
+  if (show_date && _time->tm_yday != date_surface_yday) {
     char date[256];
     char numeric_date[64];
     SDL_Surface *new_date_surface = NULL;
@@ -1272,7 +1274,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
       new_date_surface =
           render_localized_date(font_date, date, DATE_COLOR, (int)(screen->w * 0.9f));
       if (!new_date_surface) {
-        fprintf(stderr, "Unable to render localized date with available fonts; using numeric date.\n");
+        diagnostic_warning("Unable to render localized date with available fonts; using numeric date.\n");
       }
     }
     if (new_date_surface && new_date_surface->w > screen->w * 0.9f) {
@@ -1285,7 +1287,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
       new_date_surface = render_date_surface_with_spacing(font_date, numeric_date, DATE_COLOR);
     }
     if (!new_date_surface) {
-      fprintf(stderr, "Unable to render date: %s\n", SDL_GetError());
+      diagnostic_error("Unable to render date: %s\n", SDL_GetError());
     } else {
       int pad = font_date ? TTF_GetFontHeight(font_date) / 28 : 0;
       if (pad < 1) pad = 1;
@@ -1305,12 +1307,12 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
       }
     }
   }
-  // The clock cards stay through a retro scene, but the date line hides during
-  // the cinematic (kind 2): it is framed as a game screen and its own parchment
+  // The clock cards stay through a retro scene, but the date line hides during a
+  // framed cinematic (kinds 2 and 3): it is a game screen and its own parchment
   // bar already carries the text the eye wants below the horizon. The open-world
   // reference kinds keep the date.
-  bool retro_showing = retro_event_kind(now) == 2;
-  if (date_texture_cache && date_surface_yday == _time->tm_yday && !retro_showing) {
+  bool retro_showing = retro_event_kind(now) >= 2;
+  if (show_date && date_texture_cache && date_surface_yday == _time->tm_yday && !retro_showing) {
     SDL_FRect date_coords = {(float)((screen->w - date_texture_w) / 2 + burnin_x),
                              (float)(date_y + burnin_y - date_outline_pad), (float)date_texture_w,
                              (float)date_texture_h};
@@ -1348,12 +1350,13 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
   render_foreground_event(screen, now, scene_scale);
   render_rare_screen_fade(screen, now);
 
+  render_application_overlay();
   // present frame
   SDL_RenderPresent(renderer);
   if (profile_rendering) {
     Uint64 frame_elapsed = SDL_GetTicks() - frame_start;
     if (frame_elapsed >= 50 && frame_start - last_profile_report >= 1000) {
-      fprintf(stderr, "Gluqlo slow frame: %llu ms (backdrop: %llu ms)\n",
+      diagnostic_warning("Gluqlo slow frame: %llu ms (backdrop: %llu ms)\n",
               (unsigned long long)frame_elapsed, (unsigned long long)backdrop_elapsed);
       last_profile_report = frame_start;
     }
@@ -1367,7 +1370,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
 
 
 void render_animation() {
-  if (!animate) {
+  if (!animate || !show_clock) {
     render_clock(20, 19, false);
     return;
   }
@@ -1670,7 +1673,7 @@ void layout_clock(double display_scale_factor) {
   if (date_font_path) register_date_font_for_pango(date_font_path);
 #endif
   if (!font_date) {
-    fprintf(stderr, "TTF_OpenFont (date font): %s\n",
+    diagnostic_error("TTF_OpenFont (date font): %s\n",
             date_font_path ? SDL_GetError() : "no suitable date font found");
     exit(1);
   }
@@ -1696,7 +1699,7 @@ void layout_clock(double display_scale_factor) {
   font_time = clock_font_path ? TTF_OpenFont(clock_font_path, (float)(rectsize / 1.06)) : NULL;
   font_mode = clock_font_path ? TTF_OpenFont(clock_font_path, (float)(rectsize / 9.9)) : NULL;
   if (!font_time || !font_mode) {
-    fprintf(stderr, "TTF_OpenFont (clock font): %s\n",
+    diagnostic_error("TTF_OpenFont (clock font): %s\n",
             clock_font_path ? SDL_GetError() : "no suitable clock font found");
     exit(1);
   }

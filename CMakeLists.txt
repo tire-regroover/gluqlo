@@ -26,6 +26,11 @@ set(GLUQLO_SOURCES
   src/scene_gallery.c
   src/life_gallery.c
   src/retro_gallery.c
+  src/effect_info.c
+  src/menu.c
+  src/trees_2d.c
+  src/trees_3d.c
+  src/trees_gallery.c
 )
 
 # The .c files use C++ features (bool, mixed declarations), exactly as the Makefile

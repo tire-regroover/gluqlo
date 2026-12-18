@@ -5,8 +5,11 @@
 
 extern bool twentyfourh;
 extern bool leadingzero;
+extern bool show_clock;
+extern bool show_date;
 extern bool animate;
 extern bool profile_rendering;
+extern bool show_effect_info;
 
 extern int width;
 extern int height;
@@ -21,5 +24,6 @@ void destroy_clock_caches(void);
 void layout_clock(double display_scale_factor);
 void render_clock(int maxsteps, int step, bool ambient_frame);
 void render_animation(void);
+void render_application_overlay(void);
 
 #endif

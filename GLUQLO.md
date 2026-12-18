@@ -45,6 +45,18 @@ L-Space is a flip clock that sits inside a night landscape. Behind the clock, th
 the weather change, rare events cross the sky, figures walk on the hills, ships fight, demoscene effects run,
 fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 
+![A rotating Menger sponge](assets/preview_menger.png)
+*The Menger sponge (`demoscene:31`) at 4:05 PM.*
+
+![The kaleidoscope](assets/preview_kaleidoscope.png)
+*The kaleidoscope (`demoscene:18`) at 4:20 PM.*
+
+![The ancient hollow tree](assets/preview_trees_hollow.png)
+*The ancient hollow tree (`trees:7`) at 4:35 PM.*
+
+![The moonlit oak](assets/preview_trees_moonoak.png)
+*The moonlit oak (`trees:0`) at 4:50 PM.*
+
 ![Game of Life behind the cards](assets/preview.png)
 *Game of Life: a tiled rule kind (kinds 86–96).*
 
@@ -104,14 +116,40 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
     ./gluqlo -w 1024 -h 768 -ampm          windowed, 12-hour clock
     ./gluqlo -root                         fullscreen (for XScreenSaver)
     ./gluqlo -effect list                  list effect names and kind ranges
-    ./gluqlo -effect NAME                  show one effect only, each showing for its
-                                           default duration with a 4 s pause
-    ./gluqlo -effect NAME:KIND             show one kind only, same timing
-    ./gluqlo -effect NAME -sweep SECONDS   show each kind of NAME in turn, SECONDS each
+    ./gluqlo -effect NAME:KIND             show one kind only, for its default duration with a
+                                           4 s pause before it repeats
+    ./gluqlo -effect NAME                  every kind of NAME in turn
+    ./gluqlo -effect retro:0-3,hill_event:5,300-302
+                                           a list: NAME[:KINDS] pieces, KINDS = N, A-B, A- or
+                                           all; a piece starting with a digit adds kinds to the
+                                           effect before it. Shown in order, then repeated
+    ./gluqlo -effect LIST -pause SECONDS   rest SECONDS between events (default 4)
+    ./gluqlo -effect LIST -time SECONDS    cut each event off after SECONDS
+    ./gluqlo -effect LIST -shuffle         a new random order on every pass of the list
+                                           (reproducible with -seed)
+    ./gluqlo -noclock -nodate              hide the clock cards and the date
+    ./gluqlo -show-info                    show running event and kind information
     ./gluqlo -seed N                       reproducible start point
     ./gluqlo -help                         every option
 
-Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH`, `-anykeyclose`. `-sweep` needs `-effect NAME` and cannot be combined with `NAME:KIND`. Bad options exit with status 1.
+Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH` (the same as `-w` and `-h` together), `-anykeyclose`, `-window-id ID`. `-pause`, `-time` and `-shuffle` need `-effect`. Bad options exit with status 1.
+Errors and warnings are colored on supported terminals, but not when stderr is redirected,
+`TERM=dumb`, or `NO_COLOR` is set to a nonempty value.
+
+Space, a mouse click or a screen tap opens the menu. Browse the effect and kind catalogue, edit an
+effect list, and play a selection or return to normal scheduling. The menu also edits clock, display
+and playback settings; choose **Apply settings** to apply them without starting an effect. Space or
+Escape closes the menu. `-show-info` starts the event information overlay, which can also be toggled
+in the menu. `-anykeyclose` disables the menu and retains its key and mouse-motion exit behavior. Effect metadata is generated from
+these tables with `python3 dev/tools/gen_effect_info.py`; `--check` verifies it against the build.
+On touch screens, swipe vertically to scroll, tap buttons to change values, or tap a value to enter it.
+**Apply** and **Close** remain at the top while scrolling.
+Select **Play all kinds** beneath the effect selector to cycle through the selected effect's kinds.
+Pause, time, seed, scale and resolution have −/+ controls and left/right keyboard shortcuts;
+click a value or press Enter to edit it precisely. Time **default** uses each effect's normal
+duration. The kind controls also have −10/+10 buttons and Shift+left/right shortcuts. Use
+**Add kind to list** or **Add all kinds to list** to build a playlist, and **Use random seed**
+to clear a fixed seed. The header's **Apply** button applies settings without scrolling.
 
 Examples:
 
@@ -164,11 +202,11 @@ There is no state. Each launch starts at a different point in the season, weathe
 slot if a higher-priority effect of the same group runs during it.
 
 - `GROUP_TAKEOVER`: world jump and stair walk (priority 0), then alien weather (1), then long scene (2), then
-  atmosphere, demoscene, life and retro (3), then hill event (4). A lower number wins.
+  atmosphere, demoscene, life, retro and trees (3), then hill event (4). A lower number wins.
 - `GROUP_SKY`: fleet battle, then background battle, then rare sky, then dogfight, then battle flyby.
 
 **Accept predicates.** `rare_sky_accept`, `atmosphere_accept`, `demoscene_accept`, `life_accept` and
-`retro_accept` make quiet slots genuinely empty, so they do not block other effects.
+`retro_accept` and `trees_accept` make quiet slots genuinely empty, so they do not block other effects.
 
 ---
 
@@ -193,6 +231,7 @@ Times are in seconds. The duration is the base length; some effects add a random
 | `fractal` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene) |
 | `life` | 90 | every slot | 18 | takeover | 3 | Runs about 18–24 s, see [section 6](#6-conways-game-of-life) |
 | `retro` | 300 | every slot | per kind | takeover | 3 | Scripted scenes with their own lengths, see [section 6a](#6a-retro-game-scenes) |
+| `trees` | 300 | every slot | 60 | takeover | 3 | Ten whole-screen tree scenes, see [section 6b](#6b-tree-scenes) |
 | `stair_walk` | 1650 (27.5 min) | every slot | 50 | takeover | 0 | Timed walker, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `hill_event` | 120 | 1 in 2 | 36 | takeover | 4 | Runs 30 s or more, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `fleet_battle` | 240 | 1 in 6 | 60 | sky | 0 | Six scenarios, see [section 9](#9-battles-and-ships) |
@@ -220,7 +259,8 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `demoscene` | 58 |
 | `fractal` | 56 |
 | `life` | 97 |
-| `retro` | 3 |
+| `retro` | 4 |
+| `trees` | 10 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
@@ -599,6 +639,36 @@ with a gap between copies, where the source kind stretches one copy to fill the 
 
 ---
 
+## 6b. Tree scenes
+
+_Trees: 10 kinds (0–9)._
+
+[Back to contents](#contents)
+
+*Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 6a](#6a-retro-game-scenes) · [section 13](#13-development)
+
+Whole-screen tree scenes on a 300 s cycle, 60 s each (`trees_kind_duration_ms()`), drawn behind the flip cards with the
+date line kept. The bird flocks are hidden while one is showing. Each scene is a pure function of (kind, phase,
+scale, fade, seed), so the offscreen harness and `-effect trees:N` work unchanged. Kinds 0–4 are 2D scenes
+(`src/trees_2d.c`); kinds 5–9 are 3D scenes (`src/trees_3d.c`), drawn by a small software 3D pipeline in that file
+(perspective camera, z-buffered shaded cylinders and triangles, depth-sorted foliage sprites, ray-cast ground, fog)
+into a buffer of at most 720 px on the long side that is uploaded as one texture. `src/trees_gallery.c` dispatches.
+
+| Kind | Scene |
+| ---: | --- |
+| 0 | Moonlit oak: a swaying oak under a big moon, with drifting clouds, mist, falling leaves and fireflies |
+| 1 | Sakura pond: a cherry tree leaning over a still pond, with reflections, ripples, petals and rising lanterns |
+| 2 | Autumn day to dusk: a maple turns colour and sheds its leaves while the sky slides from gold to dusk |
+| 3 | Aurora pine forest: snowy pines in parallax under a per-pixel aurora, with a cabin, chimney smoke and snow |
+| 4 | Spirit tree: a bioluminescent tree with glowing roots, pulsing veins, hanging vines and fireflies |
+| 5 | Moonlit oak in 3D: the camera orbits a 3D oak on a hill, with fireflies |
+| 7 | Ancient hollow tree: the camera climbs the trunk past a lantern-lit hollow into the crown |
+| 6 | Pine forest fly-through: fog, falling snow and shafts of moonlight |
+| 8 | Cherry-blossom pond in 3D: a grove with a mirrored pond, lanterns and falling petals |
+| 9 | Growth time-lapse: a sapling grows branch by branch under an aurora, then the sun rises |
+
+---
+
 ## 6a. Retro game scenes
 
 _Retro: 3 kinds (0–2)._
@@ -624,7 +694,7 @@ thatch cottages, red-roofed townhouses and grey stone buildings — and the verg
 stumps, mud patches, wildflowers, daisies, tall weeds, grass tufts and a bee, with a creek crossed on a plank
 bridge, a cobbled lane
 branching through the village, and a felled-log barricade blocking the north road after the goblins take the
-bridge. The sky carries a sun by day and a crescent moon at night, a black cat sits outside one of the first
+bridge. The sky carries a sun by day and a half moon at night, a black cat sits outside one of the first
 houses, and a worm wiggles up from a hole in the grass. Props appear fully formed right on the horizon, with no fade or dissolve;
 buildings reach a row or two higher than trees. The horizon is softened by a dithered haze band and a pale shore
 strip. The bottom bar is laid out like the reference screens: a parchment text panel (with the stat line
@@ -633,16 +703,17 @@ the dark stone at the right, in the same format as the main date line but withou
 "17 December" on two centred lines). The narration speaks to the player as
 "you". Everything in the bar — the message, the verb buttons and the stat and date lines — is set in the
 original hand-placed 5×7 bitmap font (kept verbatim in `dev/tools/cine_font_5x7.inc`, quirks and all, with a
-descender tail drawn below the `g` in the message); no
-typeface is loaded, so the app and the offscreen harnesses render identically. While the cinematic
-(kind 2) is on screen the clock cards stay but the date line hides and the bird flocks stay off screen — the
-scene is a framed game screen; the open-world reference kinds keep both.
+descender tail drawn below the `g` in the message; letters are spaced by their inked width plus 1 px (spaces 4 px) so they never touch, and the message wraps by pixel width); no
+typeface is loaded, so the app and the offscreen harnesses render identically. While a framed cinematic
+(kind 2 or 3) is on screen the clock cards stay but the date line hides and the bird flocks stay off screen —
+those scenes are framed game screens; the open-world reference kinds keep both.
 
 | Kind | Scene | Length | What it shows |
 | ---: | --- | ---: | --- |
 | 0 | The Faery Tale Adventure | 40 s | A top-down island in the Amiga's 32-colour palette: grass, forest, mountains and water from value noise, a village of red-roofed houses, and the hero walking a loop between village, forest and mountains. A day/night cycle shifts the palette, clouds drift over the world, and a compass rose sits in the corner. |
 | 1 | The Twilight Approach to Tambry | 40 s | An oblique diamond-tile field filling the whole screen, with the hero wandering a slow figure-eight across the coastal plain toward Tambry — thatched cottages with top-down roofs and side-on walls, trees casting semi-transparent shadows, and the deep blue coast with animated ripples and bubbles. The sun sets over the scene: the sky turns orange, the greens darken, and night starts to fall. |
-| 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, narrated to the player as "you", one continuous shot down a straight grey-cobble road in six beats: you start in your crowded home village of Tambry — split-rail fences, a well, a cart and haystacks among the houses — follow the old stone road north over a plank bridge across a scenic creek (where a duck floats by) and a cobbled village lane, past smoking cottages, firs, elms, rocks, stumps, mud, wildflowers, daisies and weeds with a bee buzzing past (one tree carries a single apple, and a worm wiggles from a hole in the grass), then stop to chat on the road just left of centre, standing close to a waving villager who has come out of his house ("The road to the castle is closed. The goblins have taken the bridge."), hear the reply ("Then you must find another way north."), walk on toward a goblin-held bridge over a dark moat, felled logs and two goblins across the deck, while a big ominous castle with crenellated towers and rippling flags grows nearer on the horizon — a solid stone colour lightening from dark grey in the distance to pale grey as he approaches — and the buildings thin out to none along the final stretch, as the sky deepens to indigo, the windows glow and stars come out ("Somewhere to the north, past the dark water, the goblins wait."). A sun rides the sky by day and a crescent moon by night, and a black cat sits outside one of the first houses. Buildings and trees appear fully formed right on the horizon, never overlap, and slide off behind the bar; the creek and the moat carry a still outer shore that does not move with the water. The hero wears a black belt and carries a sword; the whole bar — message, verb buttons, stat line and the current date without the year drawn centred on the dark stone — is set in the original 5×7 bitmap font (`dev/tools/cine_font_5x7.inc`), with a descender tail drawn below the `g`. The scene eases in and out by blending over the backdrop at the scheduler's fade rather than fading through black, and while it shows the clock cards stay but the date line and bird flocks hide. Lighting is a palette swap, not per-pixel interpolation. |
+| 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, narrated to the player as "you", one continuous shot down a straight grey-cobble road in six beats: you start in your crowded home village of Tambry — split-rail fences, a well, a cart and haystacks among the houses — follow the old stone road north over a plank bridge across a scenic creek (where a duck floats by) and a cobbled village lane, past smoking cottages, firs, elms, rocks, stumps, mud, wildflowers, daisies and weeds with a bee buzzing past (one tree carries a single apple, and a worm wiggles from a hole in the grass), then stop to chat on the road just left of centre, standing close to a waving villager who has come out of his house ("The road to the castle is closed. The goblins have taken the bridge."), hear the reply ("Then you must find another way north."), walk on toward a goblin-held bridge over a dark moat, felled logs and two goblins across the deck, while a big ominous castle with crenellated towers and rippling flags grows nearer on the horizon — a solid colour that matches the sky while it is far off and turns pale grey stone as he approaches — and the buildings thin out to none along the final stretch, as the sky deepens to indigo, the windows glow and stars come out ("Somewhere to the north, past the dark water, the goblins wait."). A sun rides the sky by day and a half moon by night, and a black cat sits outside one of the first houses. Buildings and trees appear fully formed right on the horizon, never overlap, and slide off behind the bar; the creek and the moat carry a still outer shore that does not move with the water. The hero wears a black belt and carries a sword; the whole bar — message, verb buttons, stat line and the current date without the year drawn centred on the dark stone — is set in the original 5×7 bitmap font (`dev/tools/cine_font_5x7.inc`), with a descender tail drawn below the `g`. The scene eases in and out by blending over the backdrop at the scheduler's fade rather than fading through black, and while it shows the clock cards stay but the date line and bird flocks hide. Lighting is a palette swap, not per-pixel interpolation. |
+| 3 | The Crossroads Outside Elvenwood | 90 s | The same framebuffer, palette, 5×7 UI bar and village props as kind 2, but turned sideways: a rain-soaked evening at a crossroads where the road lies ACROSS the screen as a band of fixed rows of trodden mud, cart ruts, stone edging and puddles that hold the grey sky, so the camera pans along it in world x and the world streams past from the side. Six scripted beats narrated to the player as "you": a hooded bandit on foot stops ten paces off and asks, very quietly, if a woman in a mud-stained cloak — seated on an overturned cart wheel with her back against a dead birch, a spilled satchel and a cracked pocket watch at her feet — has anything worth taking; you come in from the right and draw your sword (the same hero sprite, now with the blade raised overhead); he flinches and runs off into the treeline in three strides, kicking spray out of the puddles; she does not thank you, just holds out the watch ("It is broken. I cannot fix it and I cannot throw it away. Take it."), its hands showing the current local time; then she tucks the letter away and walks up the right-hand lane toward the lamp-lit roofs of Elvenwood while the camera pans with her and you follow at a distance. Two lanes branch off the junction, a fir wall lines the far bank at half parallax, a leaning finger post names the crossroads, and a single lantern throws the only warm light. The whole scene is built from dithered palette bands: a low cloud deck with a dying amber break, two-layer rain (dim behind the cast, bright in front) on a fixed wind angle, and a wet sheen over the road. A horse snorts in the treeline after he is gone. It eases in and out over the backdrop at the scheduler's fade like kind 2, and hides the date line and birds while it shows. |
 
 ---
 
@@ -1458,9 +1529,11 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
   outline (`date_outline_surface()`) is baked around the finished date surface so it stays readable over a
   bright sky; it is applied at one point in `render_clock()` and does not affect font loading or script routing.
 - Previews are in `dev/captures/`: `date_font_choices.png`, `date_font_more_options.png`,
-  `date_font_more_options_chakra_bold.png`, `date_font_languages.png` and `date_style_iso_preview.png`. The five
+  `date_font_more_options_chakra_bold.png`, `date_font_languages.png` and `date_style_iso_preview.png`. The nine
   full-screen captures are in `assets/`: `preview.png` (Game of Life), `preview_japanese.png`,
-  `preview_french.png`, `preview_tibetan_stairs.png` and `preview_faery.png` (the retro cinematic).
+  `preview_french.png`, `preview_tibetan_stairs.png`, `preview_faery.png` (the retro cinematic),
+  `preview_menger.png` (`demoscene:31`), `preview_kaleidoscope.png` (`demoscene:18`),
+  `preview_trees_hollow.png` (`trees:7`) and `preview_trees_moonoak.png` (`trees:0`).
 
 ---
 
@@ -1504,6 +1577,9 @@ virtual display (`DISPLAY=:90`).
 - `dev/tools/draw_lineart.sh FIRST LAST`: line-art gallery kinds, with a contact sheet.
 - `dev/tools/draw_retro.sh FIRST LAST [PHASE_MS]`: retro-gallery kinds, with a contact sheet. Like
   `draw_backdrop.sh` it needs no display: it renders through a software renderer with `SDL_VIDEODRIVER=dummy`.
+- `dev/tools/draw_trees.sh FIRST LAST [PHASES_MS] [WxH]`: trees-gallery kinds at a comma list of phases, with a
+  contact sheet and the per-frame render time. It needs no display and never runs `make` (it compiles `src/trees_*.c`
+  into a temp dir and links the objects already built in `src/`), so several runs can go at once; set `OUT` to keep them apart.
 - `dev/tools/test_kinds.sh EFFECT [FIRST] [LAST] [SECONDS]`: tests every kind of any effect (the names in `./gluqlo -effect list`) through the real binary, one frame each, and writes a labelled contact sheet. It reports any kind the build rejects, any crash or early exit, and any sanitizer error (run it with `BIN=` pointing at a sanitizer build). Examples: `dev/tools/test_kinds.sh life`, `dev/tools/test_kinds.sh fractal 30 55 6`, and `BIN=/tmp/gluqlo_asan/gluqlo dev/tools/test_kinds.sh life`. The exit status is 1 if any kind failed.
 - `dev/tools/life_check.py`: simulates a Life pattern and reports its period and population.
 - `dev/tools/gen_catalogue.py`: regenerates the generated blocks in this document (`CATALOGUE`, `COUNTS`, `SEC5`, `SEC6`, the seven `BAND_*` blocks, `SKY` and `HILL`), all from the build's `-effect list` output and the sources. `--check` fails when any of them is out of date, so a count changed in the code cannot drift from the docs.
@@ -1579,6 +1655,56 @@ file, including `dev/build/`, `downloads/` and the Makefile.
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-18
+
+- **Trees effect.** A new effect type, `trees` (`EFFECT_TREES` in `scene_core.c`, `trees_accept`), with ten
+  whole-screen tree scenes: five 2D (kinds 0–4, `src/trees_2d.c`) and five 3D (kinds 5–9, `src/trees_3d.c`), 60 s
+  each on a 300 s cycle, listed in [section 6b](#6b-tree-scenes). The scenes were written by two subagents in
+  parallel, one per file, and judged offscreen with the new `dev/tools/draw_trees.sh`; `test_kinds.sh trees 0 9`
+  reports 10 ok through the real binary. The checkerboard and spectrum previews were replaced by 1920×1080
+  captures of `trees:7` (4:35 PM) and `trees:0` (4:50 PM), taken the same way as the
+  other previews (software renderer on Xvfb, `-seed 3`, `-ampm`, faked clock). The bird flocks are hidden while a trees scene shows (`trees_event_kind()`).
+
+- **Command line cleanup and event lists.** `-effect` now takes a list: comma separated `NAME[:KINDS]` pieces
+  where KINDS is `N`, `A-B` (either way round), `A-` or `all`, a piece starting with a digit adds kinds to the
+  effect before it, and a bare `NAME` means all its kinds (`-effect retro:0-3,hill_event:5,300-302`). The events
+  are shown in order, each for its own length, with `-pause SECONDS` of nothing between them (default 4), and the
+  list repeats; `-time SECONDS` cuts each event off early and squeezes its fades to fit; `-shuffle` reshuffles the
+  list into a new random order on every pass (from `-seed` if given). This replaces `-sweep`
+  and the single forced effect: `-effect NAME:KIND` is a list of one, so its timing is unchanged
+  (`set_event_sequence()` in `scene_core.c`). `-noclock` hides the flip cards and `-nodate` the date. Removed as
+  redundant: `-f` and `--fullscreen` (use `-root`), `--resolution` and `-sweep` (use `-effect NAME` with
+  `-time`/`-pause`). `-w` and `-h` were removed in the same pass and then restored, since they are needed on their
+  own. The `dev/tools` scripts that used `-w 1024 -h 768` now pass `-r 1024x768`, which does the same.
+- **Preview.** `assets/preview_faery.png` was retaken from the real app at 1920×1080 (`retro:2`, the villager
+  beat), showing the wider letter spacing and the narrower button grid and text panel.
+- **New previews.** Four 1920×1080 captures from the real app (software renderer on Xvfb, `-seed 3`, `-ampm`,
+  clock faked to 4:05, 4:20, 4:35 and 4:50 PM) replace the earlier crossroads, dendrite, Julia and battle ones:
+  `preview_menger.png` (`demoscene:31`), `preview_kaleidoscope.png` (`demoscene:18`),
+  `preview_checkerboard.png` (`demoscene:12`) and `preview_spectrum.png` (`demoscene:38`), shown first in the
+  README and section 1.
+- **Retro kind 3: The Crossroads Outside Elvenwood.** A new scripted scene in `src/retro_gallery.c`
+  (`draw_retro_crossroads`), built on the same 320×200 indexed framebuffer, the same 5×7 UI bar and the same
+  village props as kind 2, but turned sideways: the road lies across the screen as a band of fixed rows and the
+  camera pans along it in world x, so the mud, cart ruts, stone edging and puddles stream past from the side
+  instead of toward the viewer. Six beats over 90 s retell a rain-soaked evening at a crossroads — a hooded bandit
+  asks a cloaked woman for anything worth taking, you come in and draw your sword, he flinches and
+  he is gone into the treeline in three strides, she hands you a cracked pocket watch showing the current local time, then walks
+  up the lane toward the lamp-lit roofs of Elvenwood while the camera pans with her. New sprites: the woman
+  (seated/standing/offering/walking, with shaking hands and a distant silhouette), the hooded bandit on foot (standing/flinching/
+  running, a pixel-map torso with line legs), a rotting horse carcass with exposed ribs lying in the field behind her, a dead birch, an overturned cart wheel,
+  a cart wreck, an open satchel, the cracked watch (small and a large dial), a lantern, a leaning finger post and
+  the distant village. New wet-evening palette roles appended after `CP_CAT` (rain, cloud, mud, puddle, cloak,
+  leather, brass, birch, thicket, wet grass) so none of kind 2's rows move; `cine_palette` grew to 128. The
+  scene is dusk from the first frame — a low cloud deck with a dying amber break, two-layer rain, and a wet sheen
+  over the road — using dedicated muted `CP_WETGRASS` tones rather than Tambry's day-green. Shared edits:
+  `cine_hero` takes a `sword_up` flag (the drawn-blade pose) and `cine_draw_text_bar` takes a `stats` string, both
+  defaulted so kind 2 is unchanged. `RETRO_KIND_COUNT` / `RETRO_GALLERY_KIND_COUNT` go to 4 and
+  `retro_kind_duration_ms` gains a 90 s entry. Like kind 2 it is a framed game screen, so the bird flocks
+  (`backdrop.c`) and the date line (`clock_render.c`) are now suppressed for kinds 2 **and 3**
+  (`retro_event_kind() >= 2`); the clock cards stay. Verified offscreen with `dev/tools/draw_retro.sh 3 3` at each
+  beat and live under Xvfb; `test_kinds.sh retro 0 3` reports 4 ok, 0 failed, and kind 2 re-renders unchanged.
 
 ### 2026-12-17
 

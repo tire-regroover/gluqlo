@@ -1,4 +1,5 @@
 #include "scene_core.h"
+#include "diagnostics.h"
 #include "gfx_primitives.h"
 #include "scene_gallery.h"
 #include <time.h>
@@ -107,7 +108,8 @@ enum {
   FRACTAL_START = ATMOSPHERE_KINDS + DEMOSCENE_KINDS,
   LIFE_START = FRACTAL_START + FRACTAL_KIND_COUNT,
   RETRO_START = LIFE_START + LIFE_GALLERY_KIND_COUNT,
-  SCHEDULED_VISUAL_KINDS = RETRO_START + RETRO_GALLERY_KIND_COUNT
+  TREES_START = RETRO_START + RETRO_GALLERY_KIND_COUNT,
+  SCHEDULED_VISUAL_KINDS = TREES_START + TREES_GALLERY_KIND_COUNT
 };
 
 static int scheduled_visual_kind(Uint32 seed) {
@@ -148,7 +150,14 @@ static bool life_accept(Uint32 slot, Uint32 seed) {
 
 static bool retro_accept(Uint32 slot, Uint32 seed) {
   (void)slot;
-  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= RETRO_START;
+  int kind = scheduled_visual_kind(seed);
+  return accepted_visual_slot(seed) && kind >= RETRO_START && kind < TREES_START;
+}
+
+
+static bool trees_accept(Uint32 slot, Uint32 seed) {
+  (void)slot;
+  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= TREES_START;
 }
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
@@ -181,6 +190,12 @@ const EffectSpec EFFECT_RETRO = {
     "retro", 300000, 1, 0, false, 0, 90000, 30000, 9, true, 4000, 5000,
     RETRO_GALLERY_KIND_COUNT,
     GROUP_TAKEOVER, 3, retro_accept};
+/* Trees: whole-screen tree scenes, five in 2D and five in 3D. Like retro they take the
+   tail of the visual kind space and run on a slow cycle. */
+const EffectSpec EFFECT_TREES = {
+    "trees", 300000, 1, 0, false, 0, 60000, 20000, 9, true, 3000, 4000,
+    TREES_GALLERY_KIND_COUNT,
+    GROUP_TAKEOVER, 3, trees_accept};
 const EffectSpec EFFECT_FLEET_BATTLE = {"fleet_battle", 240000, 1,    6, false,     0, 60000, 0, 0,
                                         false,          1400,   2200, 6, GROUP_SKY, 0, NULL};
 const EffectSpec EFFECT_BACKGROUND_BATTLE = {
@@ -211,17 +226,48 @@ const EffectSpec EFFECT_SCREEN_FADE = {"screen_fade", 300000, 1,    4, false,   
 const EffectSpec *const effect_table[] = {
     &EFFECT_ALIEN_WEATHER,     &EFFECT_WORLD_JUMP,   &EFFECT_LONG_SCENE,  &EFFECT_RARE_SKY,
     &EFFECT_ATMOSPHERE,        &EFFECT_DEMOSCENE,    &EFFECT_FRACTAL,     &EFFECT_LIFE,
-    &EFFECT_RETRO,             &EFFECT_FOREGROUND,
+    &EFFECT_RETRO,             &EFFECT_TREES,        &EFFECT_FOREGROUND,
     &EFFECT_SCREEN_FADE,
     &EFFECT_BATTLE_FLYBY,      &EFFECT_BACKGROUND_BATTLE, &EFFECT_FLEET_BATTLE,
     &EFFECT_DOGFIGHT,          &EFFECT_HILL_EVENT,        &EFFECT_STAIR_WALK};
 const size_t effect_count = sizeof(effect_table) / sizeof(effect_table[0]);
 
+static RunningEffect running_effects[sizeof(effect_table) / sizeof(effect_table[0])];
+static bool observing_effects = false;
+
+void observe_effects_begin(bool enabled) {
+  observing_effects = enabled;
+  if (enabled) memset(running_effects, 0, sizeof(running_effects));
+}
+
+const RunningEffect *observed_effects(size_t *count) {
+  *count = effect_count;
+  return running_effects;
+}
+
+static RunningEffect *observed_effect(const EffectSpec *spec) {
+  if (!observing_effects) return NULL;
+  for (size_t i = 0; i < effect_count; i++)
+    if (effect_table[i] == spec) return &running_effects[i];
+  return NULL;
+}
+
 const EffectSpec *forced_effect = NULL;
 int forced_kind = -1;
-/* With -sweep, the forced effect steps through its kinds, each for this many
-   milliseconds. */
-Uint32 forced_sweep_ms = 0;
+
+/* -effect LIST: the events shown one after another, each for its own length
+   (cut off after sequence_limit_ms if that is set) and then a pause, looping.
+   With -shuffle each pass of the list is in a different random order. */
+static SequenceItem *sequence_items = NULL;
+static Uint32 *sequence_lengths = NULL;  // each item's time on screen plus its pause
+static size_t *sequence_order = NULL;    // the items in the order this pass shows them
+static Uint64 *sequence_starts = NULL;   // where each position of the order begins
+static size_t sequence_count = 0;
+static Uint64 sequence_total = 0;
+static Uint32 sequence_limit_ms = 0;
+static bool sequence_shuffle = false;
+static Uint32 sequence_shuffle_seed = 0;
+static Uint64 sequence_order_loop = UINT64_MAX;  // the pass the order above is for
 
 /*
  * Scene time is the clock every effect, season and weather runs on. It is the
@@ -266,14 +312,12 @@ const EffectSpec *find_effect(const char *name) {
 }
 
 
-// Returns `kind`, or the kind requested with -effect NAME:KIND for this effect.
-// With -sweep, the forced effect's kind advances in time instead, so every kind is shown in turn.
+// Returns `kind`, or the kind the running -effect item asks for.
 int effect_kind(const EffectSpec *spec, int kind) {
-  if (forced_effect != spec) return kind;
-  if (forced_kind >= 0) return forced_kind;
-  if (forced_sweep_ms > 0 && spec->kind_count > 0) {
-    return (int)((scene_time() / forced_sweep_ms) % (Uint32)spec->kind_count);
-  }
+  if (forced_effect == spec && forced_kind >= 0) kind = forced_kind;
+  RunningEffect *observed = observed_effect(spec);
+  if (observed && observed->spec)
+    observed->kind = kind >= 0 && kind < spec->kind_count ? kind : -2;
   return kind;
 }
 
@@ -287,6 +331,11 @@ static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool for
     if (kind < 0 || kind >= RETRO_GALLERY_KIND_COUNT) kind = 0;
     return retro_kind_duration_ms(kind);
   }
+  if (spec == &EFFECT_TREES) {
+    int kind = forced && forced_kind >= 0 ? forced_kind : (int)(((seed >> 16) % SCHEDULED_VISUAL_KINDS) - TREES_START);
+    if (kind < 0 || kind >= TREES_GALLERY_KIND_COUNT) kind = 0;
+    return trees_kind_duration_ms(kind);
+  }
   if (spec == &EFFECT_RARE_SKY) {
     int kind = forced && forced_kind >= 0 ? forced_kind : (seed >> 24) % RARE_SKY_KINDS;
     if (kind == FRACTAL_TORUS_SKY_KIND) return LONG_VISUAL_DURATION;
@@ -295,23 +344,118 @@ static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool for
 }
 
 
-// Slot length used by -effect NAME[:KIND]: the effect's default duration, then
-// a fixed four-second pause before it repeats. Under -sweep the old back-to-back
-// schedule (duration + jitter + a short pause) is kept, so SECONDS is the time
-// each kind is shown.
-static Uint32 effect_cycle(const EffectSpec *spec, bool forced) {
-  if (!forced) return spec->cycle;
-  Uint32 duration = (spec == &EFFECT_RARE_SKY && forced_kind < 0)
-                        ? LONG_VISUAL_DURATION
-                        : effect_base_duration(spec, 0, true);
-  if (forced_sweep_ms > 0) return duration + spec->jitter + 3000;
-  return duration + 4000;
+// How long the -effect item `spec`/`kind` is on screen.
+static Uint32 sequence_item_duration(const EffectSpec *spec, int kind) {
+  const EffectSpec *saved_effect = forced_effect;
+  int saved_kind = forced_kind;
+  forced_effect = spec;
+  forced_kind = kind;
+  Uint32 duration = effect_base_duration(spec, 0, true);
+  forced_effect = saved_effect;
+  forced_kind = saved_kind;
+  if (sequence_limit_ms && duration > sequence_limit_ms) duration = sequence_limit_ms;
+  return duration;
 }
 
 
-// Works out whether `slot` of `spec` runs, and when. Forced runs ignore gating.
+void set_event_sequence(const SequenceItem *items, size_t count, Uint32 pause_ms,
+                        Uint32 limit_ms, bool shuffle, Uint32 shuffle_seed) {
+  free(sequence_items);
+  free(sequence_lengths);
+  free(sequence_order);
+  free(sequence_starts);
+  sequence_items = (SequenceItem *)malloc(count * sizeof(SequenceItem));
+  sequence_lengths = (Uint32 *)malloc(count * sizeof(Uint32));
+  sequence_order = (size_t *)malloc(count * sizeof(size_t));
+  sequence_starts = (Uint64 *)malloc(count * sizeof(Uint64));
+  if (!sequence_items || !sequence_lengths || !sequence_order || !sequence_starts) {
+    diagnostic_error("Out of memory for the -effect list\n");
+    exit(1);
+  }
+  memcpy(sequence_items, items, count * sizeof(SequenceItem));
+  sequence_count = count;
+  configure_event_sequence(pause_ms, limit_ms, shuffle, shuffle_seed);
+  forced_effect = items[0].spec;
+  forced_kind = items[0].kind;
+}
+
+void configure_event_sequence(Uint32 pause_ms, Uint32 limit_ms, bool shuffle, Uint32 shuffle_seed) {
+  if (!sequence_count) return;
+  sequence_limit_ms = limit_ms;
+  sequence_shuffle = shuffle;
+  sequence_shuffle_seed = shuffle_seed;
+  sequence_order_loop = UINT64_MAX;
+  sequence_total = 0;
+  for (size_t i = 0; i < sequence_count; i++) {
+    sequence_lengths[i] = sequence_item_duration(sequence_items[i].spec, sequence_items[i].kind) + pause_ms;
+    sequence_total += sequence_lengths[i];
+  }
+}
+
+
+bool event_sequence_active(void) { return sequence_count > 0; }
+
+void clear_event_sequence(void) {
+  free(sequence_items);
+  free(sequence_lengths);
+  free(sequence_order);
+  free(sequence_starts);
+  sequence_items = NULL;
+  sequence_lengths = NULL;
+  sequence_order = NULL;
+  sequence_starts = NULL;
+  sequence_count = 0;
+  sequence_total = 0;
+  sequence_limit_ms = 0;
+  forced_effect = NULL;
+  forced_kind = -1;
+}
+
+
+// Works out the order and start times of pass `loop` of the list: as written,
+// or shuffled differently for every pass.
+static void sequence_layout(Uint64 loop) {
+  if (loop == sequence_order_loop) return;
+  sequence_order_loop = loop;
+  for (size_t i = 0; i < sequence_count; i++) sequence_order[i] = i;
+  if (sequence_shuffle) {
+    Uint32 state = sequence_shuffle_seed ^ ((Uint32)loop * 2654435761u) ^ (Uint32)(loop >> 32);
+    for (size_t i = sequence_count - 1; i > 0; i--) {
+      state = state * 1664525u + 1013904223u;
+      size_t j = (state >> 8) % (i + 1);
+      size_t swapped = sequence_order[i];
+      sequence_order[i] = sequence_order[j];
+      sequence_order[j] = swapped;
+    }
+  }
+  Uint64 at = 0;
+  for (size_t i = 0; i < sequence_count; i++) {
+    sequence_starts[i] = at;
+    at += sequence_lengths[sequence_order[i]];
+  }
+}
+
+
+// Points forced_effect/forced_kind at the item showing at `ticks`. Returns the
+// time since that item started, and its running number (which seeds it, so a
+// repeat of the list looks different).
+static Uint32 sequence_advance(Uint32 ticks, Uint32 *slot) {
+  Uint64 loop = ticks / sequence_total, t = ticks % sequence_total;
+  sequence_layout(loop);
+  size_t position = 0;
+  while (position + 1 < sequence_count && t >= sequence_starts[position + 1]) position++;
+  const SequenceItem *item = &sequence_items[sequence_order[position]];
+  forced_effect = item->spec;
+  forced_kind = item->kind;
+  *slot = (Uint32)(loop * sequence_count + position);
+  return (Uint32)(t - sequence_starts[position]);
+}
+
+
+// Works out whether `slot` of `spec` runs, and when. A forced run (the -effect
+// list) ignores gating and starts at time 0 of its own window.
 static bool effect_run(const EffectSpec *spec, Uint32 slot, bool forced, EffectRun *run) {
-  Uint32 cycle = effect_cycle(spec, forced);
+  Uint32 cycle = spec->cycle;
   Uint32 seed =
       spec->seed_style ? slot * 2654435761u + 0x9e3779b9u : slot * 2246822519u + 3266489917u;
   if (!forced && spec->gate && !spec->gate_after_mix && seed % spec->gate != 0) return false;
@@ -324,9 +468,8 @@ static bool effect_run(const EffectSpec *spec, Uint32 slot, bool forced, EffectR
   if (!forced && spec->accept && !spec->accept(slot, seed)) return false;
 
   Uint32 duration = effect_base_duration(spec, seed, forced);
-  // Jitter applies to normal scheduling and to -sweep's back-to-back kinds, but
-  // not to a plain forced -effect, whose run must fit exactly in default+4000.
-  if (spec->jitter && !(forced && forced_sweep_ms == 0)) {
+  if (forced && sequence_limit_ms && duration > sequence_limit_ms) duration = sequence_limit_ms;
+  if (spec->jitter && !forced) {
     duration += (seed >> spec->jitter_shift) % spec->jitter;
   }
   Uint32 start = 0;
@@ -335,7 +478,7 @@ static bool effect_run(const EffectSpec *spec, Uint32 slot, bool forced, EffectR
   }
   run->seed = seed;
   run->duration = duration;
-  run->start = (Uint64)slot * cycle + start;
+  run->start = forced ? 0 : (Uint64)slot * cycle + start;
   return true;
 }
 
@@ -365,11 +508,12 @@ static bool effect_blocked(const EffectSpec *spec, const EffectRun *run) {
 
 
 bool effect_window(const EffectSpec *spec, Uint32 ticks, EffectWindow *window) {
+  Uint32 slot = 0;
+  if (sequence_count > 0) ticks = sequence_advance(ticks, &slot);
   bool forced = forced_effect == spec;
   if (forced_effect && !forced) return false;
 
-  Uint32 cycle = effect_cycle(spec, forced);
-  Uint32 slot = ticks / cycle;
+  if (!forced) slot = ticks / spec->cycle;
   EffectRun run;
   if (!effect_run(spec, slot, forced, &run)) return false;
   if (ticks < run.start || ticks >= run.start + run.duration) return false;
@@ -381,8 +525,23 @@ bool effect_window(const EffectSpec *spec, Uint32 ticks, EffectWindow *window) {
   window->phase = phase;
   window->duration = run.duration;
   window->progress = (double)phase / run.duration;
-  window->fade = smooth_step(0.0, spec->fade_in, phase) *
-                 (1.0 - smooth_step(run.duration - spec->fade_out, run.duration, phase));
+  // An event cut short by -time keeps its fades in proportion instead of never
+  // getting to full strength.
+  double fade_in = spec->fade_in, fade_out = spec->fade_out;
+  if (forced && sequence_limit_ms && fade_in + fade_out > run.duration / 2.0) {
+    double squeeze = (run.duration / 2.0) / (fade_in + fade_out);
+    fade_in *= squeeze;
+    fade_out *= squeeze;
+  }
+  window->fade = smooth_step(0.0, fade_in, phase) *
+                 (1.0 - smooth_step(run.duration - fade_out, run.duration, phase));
+  RunningEffect *observed = observed_effect(spec);
+  if (observed) {
+    if (!observed->spec) observed->kind = spec->kind_count == 0 ? -1 :
+                                             spec == &EFFECT_STAIR_WALK ? 0 : -2;
+    observed->spec = spec;
+    observed->window = *window;
+  }
   return true;
 }
 
@@ -2447,6 +2606,27 @@ int retro_event_kind(Uint32 ticks) {
   kind = effect_kind(&EFFECT_RETRO, kind);
   if (kind < 0 || kind >= RETRO_GALLERY_KIND_COUNT) return -1;
   return kind;
+}
+
+// The kind number of the trees scene on screen right now, or -1 when none is showing.
+int trees_event_kind(Uint32 ticks) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_TREES, ticks, &window)) return -1;
+  int kind = scheduled_visual_kind(window.seed) - TREES_START;
+  if (forced_effect == &EFFECT_TREES && forced_kind < 0) {
+    kind = (window.seed >> 16) % TREES_GALLERY_KIND_COUNT;
+  }
+  kind = effect_kind(&EFFECT_TREES, kind);
+  if (kind < 0 || kind >= TREES_GALLERY_KIND_COUNT) return -1;
+  return kind;
+}
+
+void render_trees_event(RenderTarget *surface, Uint32 ticks, int scale) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_TREES, ticks, &window)) return;
+  int kind = trees_event_kind(ticks);
+  if (kind < 0) return;
+  render_trees_gallery(surface, kind, window.phase, scale, window.fade, window.seed);
 }
 
 void render_retro_event(RenderTarget *surface, Uint32 ticks, int scale) {

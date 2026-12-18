@@ -1,4 +1,5 @@
 #include "backdrop.h"
+#include "diagnostics.h"
 #include "gfx_primitives.h"
 #include "scene_core.h"
 #include "ships_battles.h"
@@ -30,7 +31,7 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
     int bh = (surface->h + 3) / 4;
     SDL_Surface *base_surf = SDL_CreateSurface(bw, bh, SDL_PIXELFORMAT_RGBA8888);
     if (!base_surf) {
-      fprintf(stderr, "Unable to allocate backdrop surface: %s\n", SDL_GetError());
+      diagnostic_error("Unable to allocate backdrop surface: %s\n", SDL_GetError());
       return;
     }
     const SDL_PixelFormatDetails *fmt = SDL_GetPixelFormatDetails(base_surf->format);
@@ -116,7 +117,7 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
       backdrop_base_w = surface->w;
       backdrop_base_h = surface->h;
     } else {
-      fprintf(stderr, "Unable to cache backdrop texture: %s\n", SDL_GetError());
+      diagnostic_error("Unable to cache backdrop texture: %s\n", SDL_GetError());
     }
   }
 
@@ -162,6 +163,7 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
   render_fractal_event(surface, ticks, scale);
   render_life_event(surface, ticks, scale);
   render_retro_event(surface, ticks, scale);
+  render_trees_event(surface, ticks, scale);
   render_weather_effects(surface, ticks, &weather, scale);
   render_alien_weather(surface, ticks, scale);
   render_world_jump(surface, ticks, scale);
@@ -191,12 +193,12 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
     if (i % 31 == 0) filledCircleRGBA(surface, sx, sy, 1, 237, 232, 222, alpha);
   }
 
-  // The bird flocks stay off screen while the retro cinematic owns the view: it
-  // is a pixel-exact game screen and loose birds would break the frame. The
-  // open-world reference kinds (0 and 1) keep the birds.
+  // The bird flocks stay off screen while a framed retro cinematic owns the view
+  // (kinds 2 and 3): they are pixel-exact game screens and loose birds would
+  // break the frame. The open-world reference kinds (0 and 1) keep the birds.
   static const int bird_group_x[] = {8, 36, 65, 91};
   static const int bird_group_y[] = {29, 43, 34, 48};
-  for (size_t group = 0; retro_event_kind(ticks) != 2 &&
+  for (size_t group = 0; retro_event_kind(ticks) < 2 && trees_event_kind(ticks) < 0 &&
                        group < sizeof(bird_group_x) / sizeof(bird_group_x[0]); group++) {
     int bird_span = scale / 85;
     if (bird_span < 4) bird_span = 4;
