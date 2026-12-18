@@ -61,6 +61,19 @@ fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 *The Amiga-RPG cinematic (`retro:2`): you stop on the cobbled road to chat with a villager, framed as a game
 screen with the parchment message box, verb buttons and date.*
 
+![A rainy crossroads: the bandit and the woman](assets/preview_crossroads.png)
+*The rainy crossroads outside Elvenwood (`retro:3`): the bandit asks a woman by a dead birch for anything worth
+taking.*
+
+![The dendrite Julia set](assets/preview_dendrite.png)
+*The dendrite Julia set (`fractal:23`).*
+
+![A Julia set in rainbow colours](assets/preview_julia.png)
+*A Julia set, c = −0.4 + 0.1i (`fractal:40`).*
+
+![A fleet battle in the sky](assets/preview_battle.png)
+*A fleet battle above the clock (`fleet_battle:0`).*
+
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of
 the [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is based on
 [noflipqlo](https://github.com/bhm/noflipqlo) by Jacek Kuźniarski. The flip cards and flip animation come from
@@ -1467,9 +1480,11 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
   outline (`date_outline_surface()`) is baked around the finished date surface so it stays readable over a
   bright sky; it is applied at one point in `render_clock()` and does not affect font loading or script routing.
 - Previews are in `dev/captures/`: `date_font_choices.png`, `date_font_more_options.png`,
-  `date_font_more_options_chakra_bold.png`, `date_font_languages.png` and `date_style_iso_preview.png`. The five
+  `date_font_more_options_chakra_bold.png`, `date_font_languages.png` and `date_style_iso_preview.png`. The nine
   full-screen captures are in `assets/`: `preview.png` (Game of Life), `preview_japanese.png`,
-  `preview_french.png`, `preview_tibetan_stairs.png` and `preview_faery.png` (the retro cinematic).
+  `preview_french.png`, `preview_tibetan_stairs.png`, `preview_faery.png` (the retro cinematic),
+  `preview_crossroads.png` (`retro:3`), `preview_dendrite.png` (`fractal:23`), `preview_julia.png` (`fractal:40`)
+  and `preview_battle.png` (`fleet_battle:0`).
 
 ---
 
@@ -1598,6 +1613,9 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   own. The `dev/tools` scripts that used `-w 1024 -h 768` now pass `-r 1024x768`, which does the same.
 - **Preview.** `assets/preview_faery.png` was retaken from the real app at 1920×1080 (`retro:2`, the villager
   beat), showing the wider letter spacing and the narrower button grid and text panel.
+- **New previews.** Four more 1920×1080 captures from the real app (software renderer on Xvfb, `-seed 3`):
+  `preview_crossroads.png` (`retro:3`), `preview_dendrite.png` (`fractal:23`), `preview_julia.png` (`fractal:40`)
+  and `preview_battle.png` (`fleet_battle:0`), shown in the README and section 1.
 - **Retro kind 3: The Crossroads Outside Elvenwood.** A new scripted scene in `src/retro_gallery.c`
   (`draw_retro_crossroads`), built on the same 320×200 indexed framebuffer, the same 5×7 UI bar and the same
   village props as kind 2, but turned sideways: the road lies across the screen as a band of fixed rows and the

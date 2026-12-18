@@ -17,6 +17,18 @@ A flip clock that sits inside a night landscape. Things happen behind it while i
 ![Gluqlo L-Space: the retro cinematic, the hero talking to a villager](assets/preview_faery.png)
 *An Amiga RPG cinematic (`retro:2`).*
 
+![Gluqlo L-Space: a rain-soaked crossroads, a bandit asking a woman for anything worth taking](assets/preview_crossroads.png)
+*A rainy crossroads outside Elvenwood (`retro:3`).*
+
+![Gluqlo L-Space: the dendrite Julia set](assets/preview_dendrite.png)
+*The dendrite Julia set (`fractal:23`).*
+
+![Gluqlo L-Space: a Julia set in rainbow colours](assets/preview_julia.png)
+*A Julia set with c = −0.4 + 0.1i (`fractal:40`).*
+
+![Gluqlo L-Space: a fleet battle in the sky](assets/preview_battle.png)
+*A fleet battle above the clock (`fleet_battle:0`).*
+
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of the
 [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is itself based on
 [noflipqlo](https://github.com/bhm/noflipqlo) (Now Open Flipqlo 2.0) by [Jacek Kuźniarski](https://github.com/bhm).
