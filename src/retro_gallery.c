@@ -2362,17 +2362,10 @@ static void cr_draw_sky(int dim, double time) {
   int top = tops[dim], low = lows[dim];
   for (int band = 0; band < 4; band++) {
     int y0 = band * CINE_SKY_H / 4, y1 = (band + 1) * CINE_SKY_H / 4;
-    cine_dither(0, y0, CINE_W, y1 - y0, top, low, (double)band / 3.0);
+    cine_fill(0, y0, CINE_W, y1 - y0, band < 2 ? top : low);
   }
-  // The amber break: the cloud lifts in a shallow window off to the right, and
-  // it is the only warmth left in the frame.
-  int glow = dim == 2 ? CP_CLOUD_LO : CP_SKY_AMBER_LOW;
-  for (int px = 0; px < CINE_W; px++) {
-    int span = 90 - abs(px - (CINE_W / 2 + 34)) / 2;
-    if (span < 0) continue;
-    if ((px & 1) == 0) cine_put(px, CINE_SKY_H - 2, glow);
-    if (span > 40) cine_put(px, CINE_SKY_H - 1, glow);
-  }
+  // No extra amber-break seam is drawn in kind 3: it was the orange dotted line
+  // that made the live horizon look broken.
   // Cloud heads: slow dark rolls drifting left, so the deck is never still.
   for (int k = 0; k < 9; k++) {
     unsigned int h = fx_hash(7717u, (unsigned)k);
@@ -2393,29 +2386,17 @@ static void cr_draw_thicket(int cam_x, int dim) {
   // A rain-soaked evening, so the wood is dark and desaturated from the first
   // frame and only deepens from there: never the bright day-green of Tambry.
   int wall = dim == 2 ? CP_GRASS_SHADOW : CP_WETGRASS_DARK;
-  int leaf = dim == 2 ? CP_BLACK : CP_WETGRASS;
+  (void)cam_x;
   cine_fill(0, CR_SKY_LINE, CINE_W, CR_ROAD_TOP - CR_SKY_LINE, wall);
-  // Canopy speckle fixed in the world, scrolling at half the camera rate: the
-  // trees are further off, so they parallax slower than the road.
-  for (int py = CR_SKY_LINE; py < CR_ROAD_TOP; py++) {
-    for (int px = 0; px < CINE_W; px++) {
-      int wx = px * 2 + cam_x;
-      unsigned int h = (unsigned int)(wx * 9 + py * 23) * 2654435761u;
-      if ((h >> 24) % 9 == 0) cine_put(px, py, leaf);
-      else if ((h >> 24) % 17 == 0) cine_put(px, py, CP_GRASS_SHADOW);
-    }
-  }
-  // Clean treeline: a flat dark canopy wall with a few fixed, rounded lobes.
-  // No sine/hash rim is allowed to cross the sky line and break into a checker seam.
+  // Flat, uninterrupted woodland from the horizon to the road.  No random
+  // canopy pixels or separate fir pass are allowed to cross CR_SKY_LINE.
+  cine_fill(0, CR_SKY_LINE, CINE_W, CR_ROAD_TOP - CR_SKY_LINE, wall);
+  // Clean treeline: a flat, single-height canopy.  The old rounded-lobe loop
+  // crossed the sky/ground boundary at every other sine phase and produced the
+  // white/blue teeth visible in the live frame.  No canopy pixel is allowed to
+  // cross CR_SKY_LINE here.
   cine_fill(0, CR_SKY_LINE - 2, CINE_W, 2, wall);
-  for (int cx = -10; cx < CINE_W + 10; cx += 18) {
-    for (int dy = -4; dy <= 2; dy++) {
-      for (int dx = -8; dx <= 8; dx++) {
-        if (dx * dx + (dy + 1) * (dy + 1) * 2 > 68) continue;
-        cine_put(cx + dx, CR_SKY_LINE + dy, wall);
-      }
-    }
-  }
+  cine_fill(0, CR_SKY_LINE, CINE_W, 3, wall);
 }
 
 // The road, running across the screen. Mud rather than cobbles: a wet brown
@@ -2848,6 +2829,111 @@ static void cr_woman(int x, int y, int pose, double t, int sz, const int *pal) {
   }
 }
 
+// Side-profile mare sprite used by kind 3.  Built as a single 36x26 silhouette,
+// with a long brown barrel, a high-arched sloping neck, a dark mane/tail, and
+// four real 3-pixel legs.  This is intentionally a pixel sprite, not a stack of
+// ellipses, so it reads as a horse at the 320x200 logical resolution.
+static void cr_mare_sprite(int x, int y, int pose, int frame, const int *pal) {
+  int coat = CRP(CP_MARE), shade = CRP(CP_MARE_SHADE), dark = CRP(CP_MARE_DARK);
+  int ink = CP_OUTLINE;
+  int cx = x, gy = y - 12;
+  if (pose == 1) gy = y - 17;
+
+  // Ground shadow first, then the horse mass.  Both are intentionally broad and
+  // flat; at 320-wide scale they read more like a proper printed sprite.
+  if (pose != 2)
+    cine_fill(cx - 17, y - 1, 38, 2, CP_MUD_DARK);
+
+  static const char horse[32][49] = {
+      "....D..b........................................",
+      "....bDb#Db......................................",
+      "....b#######b...................................",
+      "...b##########bb................................",
+      "...#############b...............................",
+      "...D#############b..............................",
+      "..bD##############b.............................",
+      "..D################b............................",
+      ".b##################b...........................",
+      "D#####DD##############b........b######b.........",
+      "#####b...D##############################bbbb....",
+      "b###b.....b#################################b...",
+      ".bbb.......##################################b..",
+      "...........###################################..",
+      "...........b##############################b###D.",
+      "............##############################.####.",
+      "............##############################.####.",
+      "............#############################D.####.",
+      "............b############################..####.",
+      "............b############################..###bb",
+      ".............b###############bb##########..###.b",
+      ".............b######bbbbbbbbb...D###bb###b.b##b.",
+      "..............##Db##b............D##b.b###..###.",
+      "..............##bb##b............b###..D##D..##.",
+      "..............##bb##b.............b##..b###...##",
+      "..............#b.b##b.............b#D...b##....b",
+      ".............b#b..D#b.............D#....D##.....",
+      ".............b#b..b#b............b#b....D##.....",
+      "..............#b..b#D...........b##.....D##.....",
+      ".............b#b..b##b..........b##.....D##.....",
+      "............##D...D#b..........b##b....b##b.....",
+      "............##b..b##b..........b##b....D##......"};
+  auto draw_horse_map = [&](int hx, int hy) {
+    for (int row = 0; row < 32; row++)
+      for (int col = 0; col < 48; col++) {
+        char ch = horse[row][col];
+        int colr = ch == '#' ? coat : ch == 'D' ? dark : ch == 'B' ? coat : ch == 'b' ? shade : -1;
+        if (colr >= 0) cine_put(hx + col, hy + row, colr);
+      }
+  };
+
+  if (pose == 0) {
+    draw_horse_map(cx - 24, gy - 22);
+  } else if (pose == 1) {
+    // Reuse the exact side-profile body, lifted and with the forelegs tucked.
+    draw_horse_map(cx - 18, gy - 28);
+    for (int s = -1; s <= 1; s += 2) {
+      int lx = cx - 9 + s * 5;
+      for (int py = gy - 1; py <= gy + 8; py++) cine_fill(lx - 2, py, 4, 1, coat);
+      cine_fill(lx - 5, gy + 7, 9, 3, shade);
+    }
+  } else {
+    // Gallop uses the same side-profile body; only the four legs and lift cycle.
+    int phase = frame & 1;
+    gy += phase ? -1 : 1;
+    draw_horse_map(cx - 18, gy - 18);
+    int reach[4] = {phase ? -10 : 12, phase ? 12 : -10,
+                    phase ? 14 : -8, phase ? -8 : 14};
+    for (int leg = 0; leg < 4; leg++) {
+      int topx = cx + (leg < 2 ? -10 + leg * 5 : 9 + (leg - 2) * 6);
+      int footx = topx + reach[leg];
+      for (int py = gy + 5; py <= y - 2; py++) {
+        int px = topx + (footx - topx) * (py - gy - 5) / (y - gy - 7);
+        cine_fill(px - 1, py, 3, 1, leg & 1 ? shade : coat);
+      }
+      cine_fill(footx - 2, y - 4, 5, 3, ink);
+    }
+  }
+
+  // Saddle and a small dark rider separate the horse from the bandit silhouette.
+  cine_fill(cx - 5, gy - 8, 12, 3, dark);
+  cine_fill(cx - 2, gy - 10, 7, 3, CP_LEATHER);
+  int ry = gy - 23;
+  cine_fill(cx - 4, ry, 8, 13, CP_CLOAK_DARK);
+  cine_fill(cx - 2, ry - 5, 5, 6, CP_SKIN);
+  cine_fill(cx - 3, ry - 7, 7, 3, CP_OUTLINE);
+  for (int dy = 0; dy < 13; dy++) {
+    cine_put(cx - 5, ry + dy, CP_OUTLINE);
+    cine_put(cx + 4, ry + dy, CP_OUTLINE);
+  }
+
+  // Bridle and lasso are thin, outlined details.
+  cr_line(cx - 28, gy - 15, cx - 23, gy - 6, ink);
+  cr_line(cx - 8, gy - 2, cx - 11, gy + 5, CRP(CP_ROOF));
+  cr_blob(cx - 11, gy + 7, 2, 2, CP_BLACK, CRP(CP_ROOF));
+}
+
+#if 0
+// Superseded ellipse-based mare implementations.
 // Solid, reference-like mare used by kind 3. It is larger and simpler than the
 // older silhouette: a long brown barrel, sloping neck, long black mane and tail,
 // and four thick legs. `pose` 0 stands, 1 rears, 2 gallops away on two frames.
@@ -2991,9 +3077,7 @@ static void cr_mare_solid(int x, int y, int pose, int frame, const int *pal) {
   cr_blob(gx - 11, gy + 7, 2, 2, CP_BLACK, CRP(CP_ROOF));
 }
 
-#if 0
-// Superseded procedural mare. Retained as a local reference; cr_mare_solid() is
-// the implementation used by the scene.
+// Superseded procedural mare; retained outside the active build.
 // The pale mare, side on and facing left, with the bandit up in the saddle.
 // `pose` 0 standing (alert, watching her), 1 rearing, 2 galloping away. She is
 // built entirely from SOLID filled shapes — barrel, chest, haunch, a thick neck
@@ -3191,6 +3275,8 @@ static void cr_draw_rain(Uint32 seed, double time, int layer, int upto) {
   }
 }
 
+#if 0
+// Superseded distant conifer renderer.
 // A distant conifer on the treeline, drawn as a dark silhouette with a lit
 // windward flank. Kind 2's cine_tree keeps its day-green foliage regardless of
 // the light, which is wrong for a wood seen through rain at dusk, so the wall
@@ -3216,6 +3302,7 @@ static void cr_fir(int x, int feet, int size, const int *pal) {
   }
   cine_put(x, top - 1, edge);  // spire tip
 }
+#endif
 
 // The wet sheen that ties the frame together: a very sparse scatter of bright
 // pixels over the road only, as though the whole surface is reflecting the
@@ -3283,20 +3370,8 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
   cr_draw_sky(dim, time);
   cr_draw_thicket(far_x, dim);
 
-  // The fir wall along the treeline, at fixed world columns so it parallaxes
-  // with the trees rather than the road. Crowns rise above the sky line, which
-  // is what a wood seen from a clearing looks like. Kept clear of the two lane
-  // mouths so no tree ever stands in a road.
-  for (int k = 0; k < 24; k++) {
-    unsigned int h = fx_hash(seed, 2200u + (unsigned)k);
-    int wx = (int)(h % 1500u) - 250;
-    int px = wx - far_x;
-    if (px < -18 || px > CINE_W + 18) continue;
-    if (abs(wx - (-80)) < 36 || abs(wx - 275) < 36) continue;
-    int size = 8 + (int)((h >> 12) % 5u);
-    int feet = CR_SKY_LINE + 2 + (int)((h >> 17) % 7u);
-    cr_fir(px, feet, size, pal);
-  }
+  // Distant treeline belongs entirely to cr_draw_thicket.  A separate fir pass
+  // here overpainted the sky line and is what caused the teeth/glitch in captures.
 
   // Elvenwood comes up the right-hand lane once you start following her.
   if (beat >= 5) cr_village(cam_x, (time - 74.0) / 16.0, dim);
@@ -3328,7 +3403,7 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
   } else {
     mare_x = -999;
   }
-  if (mare_x > -40 && beat <= 3) cr_mare_solid(mare_x, mare_y, mare_pose, mare_frame, pal);
+  if (mare_x > -40 && beat <= 3) cr_mare_sprite(mare_x, mare_y, mare_pose, mare_frame, pal);
 
   // The dead birch, the overturned wheel she sits on, and the wreck the wheel
   // came off. All world-fixed, so they slide out of frame when the camera pans.
