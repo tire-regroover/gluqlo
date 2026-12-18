@@ -1277,7 +1277,7 @@ static void draw_pine(V3 root, double H, double Rmax, Uint32 sd) {
   Uint32 rs = rseed(sd, 77);
   double trunk[3] = {70, 52, 44};
   draw_cyl(root, vadd(root, v3(0, H * 0.45, 0)), H * 0.035, H * 0.02, trunk, 1, sd * 0.01);
-  enum { NT = 9, NR = 14 };
+  static constexpr int NT = 9, NR = 14;
   double tilt = rnd(&rs) * SCENE_TAU;
   ConeCtx cc;
   cc.seedv = (sd & 255) * 0.37;

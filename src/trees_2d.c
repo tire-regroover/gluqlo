@@ -173,7 +173,7 @@ static void puff(double cx, double cy, double rx, double ry, Rgb c, double a) {
 // Lumpy flat-shaded blob (a cheap, crisp alternative to puff for foliage masses).
 static void lump_mode(double cx, double cy, double rx, double ry, Rgb c, double a, int key,
                       SDL_BlendMode mode) {
-  enum { N = 11 };
+  static constexpr int N = 11;
   if (dry_run || rx < 0.5 || ry < 0.5) return;
   cy = my(cy);
   double m = rx > ry ? rx : ry;
@@ -480,7 +480,7 @@ static TreeP tree_defaults(void) {
 
 // Stepped edge darkening (flat rect frames are far cheaper than gradients).
 static void vignette(double strength) {
-  enum { STEPS = 16 };
+  static constexpr int STEPS = 16;
   double bw = C.w * 0.2, bh = C.h * 0.2;
   SDL_Renderer *rr = C.s->renderer;
   for (int i = 0; i < STEPS; i++) {
@@ -1053,7 +1053,7 @@ static void scene_pine_aurora(void) {
 
   // aurora curtains, evaluated on a coarse grid and stretched with smooth filtering
   {
-    enum { AW = 256, AH = 72 };
+    static constexpr int AW = 256, AH = 72;
     static Uint8 px[AW * AH * 4];
     double hue = rnd(1, 1200);
     Rgb low = mixc(rgb(60, 255, 150), rgb(50, 215, 255), hue);
@@ -1379,7 +1379,7 @@ static void scene_spirit_tree(void) {
 // SCENES_END
 
 static SDL_Texture *make_blob_texture(SDL_Renderer *rr, int kind) {
-  enum { N = 64 };
+  static constexpr int N = 64;
   Uint8 px[N * N * 4];
   for (int j = 0; j < N; j++) {
     for (int i = 0; i < N; i++) {
