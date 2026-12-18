@@ -355,19 +355,27 @@ static bool handle_menu_action(MenuAction action, Uint32 wid, double *scale, boo
     return false;
   }
   ItemList list = {NULL, 0, 0};
-  if (action == MENU_ACTION_PLAY_SELECTED) {
+  if (action == MENU_ACTION_PLAY_SELECTED || action == MENU_ACTION_PLAY_ALL) {
     if (menu.effect_index >= effect_count) {
       SDL_strlcpy(menu.error, "Select an effect.", sizeof(menu.error));
       return true;
     }
     const EffectSpec *spec = effect_table[menu.effect_index];
-    long kind = -1;
-    if (spec->kind_count && !parse_int_in_range(menu.kind, 0, spec->kind_count - 1, &kind)) {
-      SDL_snprintf(menu.error, sizeof(menu.error), "%s kind must be from 0 to %d.",
-                   spec->name, spec->kind_count - 1);
-      return true;
+    bool added;
+    if (action == MENU_ACTION_PLAY_ALL && spec->kind_count) {
+      added = add_kinds(&list, spec, "all");
+    } else {
+      long kind = -1;
+      if (action == MENU_ACTION_PLAY_SELECTED && spec->kind_count &&
+          !parse_int_in_range(menu.kind, 0, spec->kind_count - 1, &kind)) {
+        SDL_snprintf(menu.error, sizeof(menu.error), "%s kind must be from 0 to %d.",
+                     spec->name, spec->kind_count - 1);
+        return true;
+      }
+      added = item_list_add(&list, spec, (int)kind);
     }
-    if (!item_list_add(&list, spec, (int)kind)) {
+    if (!added) {
+      free(list.items);
       SDL_strlcpy(menu.error, "Unable to allocate the effect list.", sizeof(menu.error));
       return true;
     }

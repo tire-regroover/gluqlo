@@ -140,6 +140,7 @@ and playback settings; choose **Apply settings** to apply them without starting 
 Escape closes the menu. `-show-info` starts the event information overlay, which can also be toggled
 in the menu. `-anykeyclose` disables the menu and retains its key and mouse-motion exit behavior. Effect metadata is generated from
 these tables with `python3 dev/tools/gen_effect_info.py`; `--check` verifies it against the build.
+Select **Play all kinds** beneath the effect selector to cycle through the selected effect's kinds.
 
 Examples:
 

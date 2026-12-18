@@ -111,6 +111,7 @@ Press Space, click, or tap to open the menu. Browse effects and kinds, play a se
 return to normal scheduling, and adjust the clock, display, and playback settings. Select **Apply settings**
 to apply edits without starting an effect; playing a selection also applies them. Space or Escape closes the
 menu. `-show-info` starts with the running event and kind information visible; the menu can toggle it.
+Choose an effect and select **Play all kinds** to cycle through its kinds without typing a list.
 Event numbers are zero-based, in the order shown by `-effect list`.
 With `-anykeyclose`, the menu is disabled and keys or mouse movement retain their screensaver exit behavior.
 

@@ -105,6 +105,26 @@ int main() {
   input.key.key = SDLK_RIGHT;
   menu_handle_event(&menu, &input);
   assert(strcmp(menu.kind, "0") == 0);
+  input.key.key = SDLK_DOWN;
+  menu_handle_event(&menu, &input);
+  input.key.key = SDLK_RETURN;
+  assert(menu_handle_event(&menu, &input) == MENU_ACTION_PLAY_ALL);
+  input = {};
+  input.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+  input.button.windowID = SDL_GetWindowID(window);
+  input.button.button = SDL_BUTTON_LEFT;
+  input.button.x = 100;
+  input.button.y = 141;
+  assert(menu_handle_event(&menu, &input) == MENU_ACTION_PLAY_ALL);
+  input = {};
+  input.type = SDL_EVENT_FINGER_DOWN;
+  input.tfinger.windowID = SDL_GetWindowID(window);
+  input.tfinger.fingerID = 2;
+  input.tfinger.x = 0.31f;
+  input.tfinger.y = 0.59f;
+  menu_handle_event(&menu, &input);
+  input.type = SDL_EVENT_FINGER_UP;
+  assert(menu_handle_event(&menu, &input) == MENU_ACTION_PLAY_ALL);
   input = {};
   input.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
   input.button.windowID = SDL_GetWindowID(window);
@@ -140,6 +160,18 @@ int main() {
   assert(!twentyfourh && !animate && event_sequence_active());
   assert(effect_window(fractal, 1500, &effect_window_state));
   assert(forced_kind == 24);
+  SDL_strlcpy(menu.kind, "invalid", sizeof(menu.kind));
+  assert(handle_menu_action(MENU_ACTION_PLAY_ALL, 0, &scale, &seed_given, &seed,
+                            &pause, &limit, &done));
+  assert(effect_window(fractal, 0, &effect_window_state) && forced_kind == 0);
+  assert(effect_window(fractal, 1000, &effect_window_state) && forced_kind == 1);
+  assert(effect_window(fractal, 55000, &effect_window_state) && forced_kind == 55);
+  assert(effect_window(fractal, 56000, &effect_window_state) && forced_kind == 0);
+  for (size_t i = 0; i < effect_count; i++)
+    if (effect_table[i] == &EFFECT_SCREEN_FADE) menu.effect_index = i;
+  assert(handle_menu_action(MENU_ACTION_PLAY_ALL, 0, &scale, &seed_given, &seed,
+                            &pause, &limit, &done));
+  assert(effect_window(&EFFECT_SCREEN_FADE, 0, &effect_window_state) && forced_kind == -1);
   assert(handle_menu_action(MENU_ACTION_RESET_SCHEDULED, 0, &scale, &seed_given, &seed,
                             &pause, &limit, &done));
   assert(!event_sequence_active());

@@ -3,7 +3,7 @@
 #include "effect_info.h"
 
 enum {
-  ROW_EFFECT, ROW_KIND, ROW_DETAIL, ROW_LIST, ROW_LIST_HINT, ROW_PAUSE, ROW_TIME, ROW_SEED,
+  ROW_EFFECT, ROW_KIND, ROW_PLAY_ALL, ROW_DETAIL, ROW_LIST, ROW_LIST_HINT, ROW_PAUSE, ROW_TIME, ROW_SEED,
   ROW_SCALE, ROW_RESOLUTION, ROW_SHUFFLE, ROW_FULLSCREEN, ROW_AMPM,
   ROW_LEADINGZERO, ROW_FLIP, ROW_CLOCK, ROW_DATE, ROW_INFO, ROW_ACTION_HINT,
   ROW_PLAY_SELECTED, ROW_PLAY_LIST, ROW_SCHEDULED, ROW_APPLY, ROW_QUIT,
@@ -18,7 +18,7 @@ typedef struct {
 static const char *const LIST_HINT =
     "List syntax: life:0-3,fractal:23  (kinds: N, A-B, A- or all)";
 static const char *const ACTION_HINT =
-    "Changes take effect when Apply settings, Play selected, Play list, or Normal scheduled mode is selected.";
+    "Changes take effect when Apply settings, Play all kinds, Play selected, Play list, or Normal scheduled mode is selected.";
 
 enum {
   LOG_FONT_COPY, LOG_FONT_PRIMARY, LOG_FONT_DATE, LOG_FONT_BUNDLED, LOG_FONT_SIZE,
@@ -265,6 +265,7 @@ static MenuAction activate(MenuState *m, int direction) {
       m->error[0] = '\0';
     } else {
       switch (m->focus) {
+        case ROW_PLAY_ALL: return MENU_ACTION_PLAY_ALL;
         case ROW_PLAY_SELECTED: return MENU_ACTION_PLAY_SELECTED;
         case ROW_PLAY_LIST: return MENU_ACTION_PLAY_LIST;
         case ROW_SCHEDULED: return MENU_ACTION_RESET_SCHEDULED;
@@ -555,7 +556,7 @@ static void ensure_font(MenuState *m, int size) {
 
 static const char *row_label(int row) {
   static const char *labels[ROW_COUNT] = {
-    "Effect", "Kind", "Details", "Effect list", "", "Pause (seconds)", "Time (0 = unlimited)",
+    "Effect", "Kind", "Play all kinds", "Details", "Effect list", "", "Pause (seconds)", "Time (0 = unlimited)",
     "Seed (blank = random)", "Scale", "Resolution (WxH)", "Shuffle", "Fullscreen",
     "AM/PM", "Leading zero", "Flip", "Clock", "Date", "Info", "",
     "Play selected kind", "Play list", "Normal scheduled mode", "Apply settings", "Quit"
@@ -663,6 +664,9 @@ void menu_render(MenuState *m) {
       if (row == m->focus)
         fill(m, (float)(l.x + 2), (float)y, (float)(l.width - 4), (float)(height - 2),
              (SDL_Color){48, 62, 82, 255});
+      else if (row == ROW_PLAY_ALL)
+        fill(m, (float)(l.x + 2), (float)y, (float)(l.width - 4), (float)(height - 2),
+             (SDL_Color){32, 57, 75, 255});
       if (row == ROW_DETAIL) {
         DetailText detail;
         detail_text(m, &detail);
@@ -684,7 +688,7 @@ void menu_render(MenuState *m) {
       int value_x = l.x + (l.width * 43) / 100;
       float ty = (float)(y + (l.row_h - l.font_size) / 2 - 2);
       SDL_Rect label_clip = {l.x + 5, l.body_y, value_x - l.x - 8, l.body_h};
-      if (row >= ROW_PLAY_SELECTED) label_clip.w = l.width - 10;
+      if (row == ROW_PLAY_ALL || row >= ROW_PLAY_SELECTED) label_clip.w = l.width - 10;
       if (label_clip.w > 0) {
         set_clip(m, &label_clip);
         char kind_label[48];
@@ -694,9 +698,10 @@ void menu_render(MenuState *m) {
           SDL_snprintf(kind_label, sizeof(kind_label), "Kind (0-%d)", spec->kind_count - 1);
           label = kind_label;
         }
-        text_at(m, m->ui_font, label, (float)(l.x + 7), ty, row == m->focus ? white : muted);
+        text_at(m, m->ui_font, label, (float)(l.x + 7), ty,
+                row == m->focus || row == ROW_PLAY_ALL ? white : muted);
       }
-      if (row >= ROW_PLAY_SELECTED) continue;
+      if (row == ROW_PLAY_ALL || row >= ROW_PLAY_SELECTED) continue;
       set_clip(m, &body);
       char value[512] = "";
       const EffectSpec *spec = selected_effect(m);
