@@ -721,7 +721,11 @@ int main(int argc, char **argv) {
     switch (event.type) {
       case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
       case SDL_EVENT_WINDOW_RESIZED:
+      case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
         layout_clock(display_scale_factor);
+        render_clock(20, 19, true);
+        break;
+      case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
         render_clock(20, 19, true);
         break;
 

@@ -142,6 +142,8 @@ and playback settings; choose **Apply settings** to apply them without starting 
 Escape closes the menu. `-show-info` starts the event information overlay, which can also be toggled
 in the menu. `-anykeyclose` disables the menu and retains its key and mouse-motion exit behavior. Effect metadata is generated from
 these tables with `python3 dev/tools/gen_effect_info.py`; `--check` verifies it against the build.
+On touch screens, swipe vertically to scroll, tap buttons to change values, or tap a value to enter it.
+**Apply** and **Close** remain at the top while scrolling.
 Select **Play all kinds** beneath the effect selector to cycle through the selected effect's kinds.
 Pause, time, seed, scale and resolution have −/+ controls and left/right keyboard shortcuts;
 click a value or press Enter to edit it precisely. Time **default** uses each effect's normal

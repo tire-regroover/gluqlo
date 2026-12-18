@@ -5,6 +5,112 @@
 
 #include <assert.h>
 
+static void check_touch_geometry(int width, int height, float scale, int safe_x = 0, int safe_y = 0) {
+  SDL_Rect safe = {safe_x, safe_y, width, height};
+  MenuLayout layout = {};
+  layout.scale = scale;
+  layout_metrics(&layout, &safe);
+  int minimum = (int)ceilf(48 * scale);
+  SDL_Rect close = close_geometry(&layout);
+  SDL_Rect apply = apply_geometry(&layout);
+  assert(close.w >= minimum && close.h >= minimum);
+  assert(apply.w >= minimum && apply.h >= minimum);
+  assert(close.y == safe.y && apply.y == safe.y);
+  assert(!SDL_HasRectIntersection(&close, &apply));
+  int rows[] = {ROW_EFFECT, ROW_KIND, ROW_TIME};
+  for (int row : rows) {
+    StepGeometry g = step_geometry(&layout, row, safe.y);
+    SDL_Rect buttons[] = {g.minus, g.plus, g.value, g.minus_fast, g.plus_fast};
+    int count = row == ROW_KIND ? 5 : 3;
+    for (int i = 0; i < count; i++) {
+      assert(buttons[i].w >= minimum && buttons[i].h >= minimum);
+      assert(buttons[i].x >= safe.x && buttons[i].x + buttons[i].w <= safe.x + safe.w);
+      assert(buttons[i].y >= safe.y && buttons[i].y + buttons[i].h <= safe.y + safe.h);
+      for (int j = 0; j < i; j++) assert(!SDL_HasRectIntersection(&buttons[i], &buttons[j]));
+    }
+  }
+}
+
+static MenuAction touch_rect(MenuState *state, const SDL_Rect *rect, SDL_FingerID finger) {
+  SDL_Event input = {};
+  input.type = SDL_EVENT_FINGER_DOWN;
+  input.tfinger.windowID = SDL_GetWindowID(window);
+  input.tfinger.fingerID = finger;
+  input.tfinger.x = (float)(rect->x + rect->w / 2) / screen->w;
+  input.tfinger.y = (float)(rect->y + rect->h / 2) / screen->h;
+  menu_handle_event(state, &input);
+  input.type = SDL_EVENT_FINGER_UP;
+  return menu_handle_event(state, &input);
+}
+
+static void check_touch_screen(int width, int height, bool split_kind) {
+  assert(SDL_SetWindowSize(window, width, height));
+  assert(SDL_SyncWindow(window));
+  layout_clock(1);
+  assert(screen->w == width && screen->h == height);
+  MenuState state;
+  menu_init(&state, window);
+  for (size_t i = 0; i < effect_count; i++)
+    if (effect_table[i] == &EFFECT_HILL_EVENT) state.effect_index = i;
+  change_focus(&state, ROW_KIND);
+  MenuLayout layout = menu_layout(&state);
+  assert(layout.split_kind == split_kind);
+  int y = layout.body_y + row_top(&layout, ROW_KIND) - state.scroll;
+  StepGeometry g = step_geometry(&layout, ROW_KIND, y);
+  touch_rect(&state, &g.plus_fast, 41);
+  assert(strcmp(state.kind, "10") == 0);
+  touch_rect(&state, &g.minus, 42);
+  assert(strcmp(state.kind, "9") == 0);
+  touch_rect(&state, &g.value, 43);
+  assert(state.editing && state.text_area_set);
+  SDL_Rect text_area;
+  assert(SDL_GetTextInputArea(window, &text_area, NULL));
+  assert(text_area.w > 0 && text_area.h > 0);
+  assert(SDL_SetWindowSize(window, width, height - 80));
+  assert(SDL_SyncWindow(window));
+  layout_clock(1);
+  menu_render(&state);
+  assert(SDL_GetTextInputArea(window, &text_area, NULL));
+  assert(text_area.y >= 0 && text_area.y + text_area.h <= height - 80);
+  assert(SDL_SetWindowSize(window, width, height));
+  assert(SDL_SyncWindow(window));
+  layout_clock(1);
+  menu_render(&state);
+  SDL_Event input = {};
+  input.type = SDL_EVENT_KEY_DOWN;
+  input.key.key = SDLK_RETURN;
+  menu_handle_event(&state, &input);
+  assert(!state.editing);
+
+  state.scroll = 0;
+  layout = menu_layout(&state);
+  input = {};
+  input.type = SDL_EVENT_FINGER_DOWN;
+  input.tfinger.windowID = SDL_GetWindowID(window);
+  input.tfinger.fingerID = 44;
+  input.tfinger.x = 0.5f;
+  input.tfinger.y = (float)(layout.body_y + layout.body_h * 4 / 5) / screen->h;
+  menu_handle_event(&state, &input);
+  input.type = SDL_EVENT_FINGER_MOTION;
+  input.tfinger.y = (float)(layout.body_y + layout.body_h / 5) / screen->h;
+  menu_handle_event(&state, &input);
+  input.type = SDL_EVENT_FINGER_UP;
+  assert(menu_handle_event(&state, &input) == MENU_ACTION_NONE);
+  assert(state.scroll > 0);
+
+  change_focus(&state, ROW_INFO);
+  layout = menu_layout(&state);
+  SDL_Rect toggle = {layout.x, layout.body_y + row_top(&layout, ROW_INFO) - state.scroll,
+                     layout.width, row_height(&layout, ROW_INFO)};
+  touch_rect(&state, &toggle, 45);
+  assert(state.info);
+  SDL_Rect apply = apply_geometry(&layout), close = close_geometry(&layout);
+  assert(touch_rect(&state, &apply, 46) == MENU_ACTION_APPLY_SETTINGS);
+  assert(touch_rect(&state, &close, 47) == MENU_ACTION_CLOSE);
+  menu_render(&state);
+  menu_destroy(&state);
+}
+
 int main() {
   Uint32 parsed;
   assert(parse_uint32("4294967295", &parsed) && parsed == UINT32_MAX);
@@ -60,6 +166,19 @@ int main() {
   renderer = SDL_CreateRenderer(window, NULL);
   assert(renderer);
   screen->renderer = renderer;
+  check_touch_geometry(320, 568, 1);
+  check_touch_geometry(568, 320, 1);
+  check_touch_geometry(240, 480, 1);
+  check_touch_geometry(640, 1136, 2);
+  check_touch_geometry(480, 960, 2);
+  check_touch_geometry(1136, 640, 2);
+  check_touch_geometry(288, 500, 1, 16, 24);
+  check_touch_geometry(1024, 768, 1);
+  check_touch_screen(320, 568, false);
+  check_touch_screen(568, 320, false);
+  check_touch_screen(240, 480, true);
+  assert(SDL_SetWindowSize(window, 320, 240));
+  assert(SDL_SyncWindow(window));
   layout_clock(1);
   menu_init(&menu, window);
   menu_render(&menu);
@@ -76,21 +195,28 @@ int main() {
   assert(strcmp(menu.kind, "1") == 0);
   input.key.key = SDLK_SPACE;
   assert(menu_handle_event(&menu, &input) == MENU_ACTION_CLOSE);
-  menu.focus = 0;
+  change_focus(&menu, ROW_EFFECT);
+  MenuLayout layout = menu_layout(&menu);
+  int row_y = layout.body_y + row_top(&layout, ROW_EFFECT) - menu.scroll;
+  StepGeometry geometry = step_geometry(&layout, ROW_EFFECT, row_y);
   input = {};
   input.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
   input.button.windowID = SDL_GetWindowID(window);
   input.button.button = SDL_BUTTON_LEFT;
-  input.button.x = 250;
-  input.button.y = 80;
+  input.button.x = (float)(geometry.plus.x + geometry.plus.w / 2);
+  input.button.y = (float)(geometry.plus.y + geometry.plus.h / 2);
   menu_handle_event(&menu, &input);
   assert(menu.effect_index == 1);
+  change_focus(&menu, ROW_KIND);
+  layout = menu_layout(&menu);
+  row_y = layout.body_y + row_top(&layout, ROW_KIND) - menu.scroll;
+  geometry = step_geometry(&layout, ROW_KIND, row_y);
   input = {};
   input.type = SDL_EVENT_FINGER_DOWN;
   input.tfinger.windowID = SDL_GetWindowID(window);
   input.tfinger.fingerID = 1;
-  input.tfinger.x = 0.92f;
-  input.tfinger.y = 0.46f;
+  input.tfinger.x = (float)(geometry.plus.x + geometry.plus.w / 2) / screen->w;
+  input.tfinger.y = (float)(geometry.plus.y + geometry.plus.h / 2) / screen->h;
   menu_handle_event(&menu, &input);
   input.type = SDL_EVENT_FINGER_UP;
   menu_handle_event(&menu, &input);
@@ -113,7 +239,7 @@ int main() {
   menu_handle_event(&menu, &input);
   input.key.key = SDLK_RETURN;
   assert(menu_handle_event(&menu, &input) == MENU_ACTION_PLAY_ALL);
-  MenuLayout layout = menu_layout(&menu);
+  layout = menu_layout(&menu);
   int play_all_y = layout.body_y + row_top(&layout, ROW_PLAY_ALL) - menu.scroll + layout.row_h / 2;
   input = {};
   input.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
@@ -217,14 +343,14 @@ int main() {
 
   change_focus(&menu, ROW_TIME);
   layout = menu_layout(&menu);
-  int minus_x, plus_x, button_w;
-  step_geometry(&layout, false, &minus_x, &plus_x, &button_w);
-  int control_y = layout.body_y + row_top(&layout, ROW_TIME) - menu.scroll + layout.row_h / 2;
+  row_y = layout.body_y + row_top(&layout, ROW_TIME) - menu.scroll;
+  geometry = step_geometry(&layout, ROW_TIME, row_y);
+  int control_y = geometry.plus.y + geometry.plus.h / 2;
   input = {};
   input.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
   input.button.windowID = SDL_GetWindowID(window);
   input.button.button = SDL_BUTTON_LEFT;
-  input.button.x = (float)(plus_x + button_w / 2);
+  input.button.x = (float)(geometry.plus.x + geometry.plus.w / 2);
   input.button.y = (float)control_y;
   menu_handle_event(&menu, &input);
   assert(strcmp(menu.time, "0.1") == 0);
@@ -232,7 +358,7 @@ int main() {
   input.type = SDL_EVENT_FINGER_DOWN;
   input.tfinger.windowID = SDL_GetWindowID(window);
   input.tfinger.fingerID = 3;
-  input.tfinger.x = (float)(plus_x + button_w / 2) / screen->w;
+  input.tfinger.x = (float)(geometry.plus.x + geometry.plus.w / 2) / screen->w;
   input.tfinger.y = (float)control_y / screen->h;
   menu_handle_event(&menu, &input);
   input.type = SDL_EVENT_FINGER_UP;
@@ -269,13 +395,14 @@ int main() {
   assert(strcmp(menu.kind, "10") == 0);
   input.key.mod = SDL_KMOD_NONE;
   layout = menu_layout(&menu);
-  step_geometry(&layout, true, &minus_x, &plus_x, &button_w);
-  control_y = layout.body_y + row_top(&layout, ROW_KIND) - menu.scroll + layout.row_h / 2;
+  row_y = layout.body_y + row_top(&layout, ROW_KIND) - menu.scroll;
+  geometry = step_geometry(&layout, ROW_KIND, row_y);
+  control_y = geometry.plus_fast.y + geometry.plus_fast.h / 2;
   input = {};
   input.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
   input.button.windowID = SDL_GetWindowID(window);
   input.button.button = SDL_BUTTON_LEFT;
-  input.button.x = (float)(plus_x - button_w / 2);
+  input.button.x = (float)(geometry.plus_fast.x + geometry.plus_fast.w / 2);
   input.button.y = (float)control_y;
   menu_handle_event(&menu, &input);
   assert(strcmp(menu.kind, "20") == 0);

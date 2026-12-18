@@ -13,7 +13,10 @@ enum {
 };
 
 typedef struct {
-  int w, h, x, y, width, body_y, body_h, row_h, font_size;
+  int w, h, x, y, width, height, body_y, body_h, row_h, font_size;
+  int padding, label_h, footer_h;
+  bool stacked, split_kind;
+  float scale;
   int heights[ROW_COUNT], offsets[ROW_COUNT + 1];
 } MenuLayout;
 
@@ -26,7 +29,8 @@ enum {
   LOG_FONT_COPY, LOG_FONT_PRIMARY, LOG_FONT_DATE, LOG_FONT_BUNDLED, LOG_FONT_SIZE,
   LOG_TEXT_SIZE, LOG_TEXT_SURFACE, LOG_TEXT_WRAPPED, LOG_TEXTURE_CREATE,
   LOG_TEXTURE_RENDER, LOG_DRAW_COLOR, LOG_DRAW_FILL, LOG_CLIP, LOG_BLEND,
-  LOG_RENDER_STATE, LOG_COORDINATES, LOG_TEXT_INPUT, LOG_NO_RENDERER
+  LOG_RENDER_STATE, LOG_COORDINATES, LOG_TEXT_INPUT, LOG_NO_RENDERER,
+  LOG_DISPLAY_SCALE, LOG_SAFE_AREA, LOG_TEXT_AREA
 };
 
 static void log_failure(MenuState *m, int operation, const char *what) {
@@ -41,6 +45,8 @@ static void log_failure(MenuState *m, int operation, const char *what) {
 
 static void ensure_font(MenuState *m, int size);
 static const EffectSpec *selected_effect(const MenuState *m);
+static bool has_stepper(int row);
+static void update_text_input_area(MenuState *m);
 
 typedef struct {
   const char *name;
@@ -86,41 +92,78 @@ static int clamp_int(int value, int lo, int hi) {
   return value;
 }
 
+static void layout_metrics(MenuLayout *l, const SDL_Rect *safe) {
+  l->padding = (int)ceilf(8 * l->scale);
+  int margin = l->padding;
+  if (2 * margin >= safe->w) margin = 0;
+  l->x = safe->x + margin;
+  l->y = safe->y;
+  l->width = safe->w - 2 * margin;
+  l->height = safe->h;
+  l->row_h = (int)ceilf(48 * l->scale);
+  l->font_size = (int)ceilf(16 * l->scale);
+  l->label_h = l->font_size + l->padding;
+  l->stacked = l->width < (int)ceilf(600 * l->scale);
+  l->split_kind = l->stacked && l->width < 5 * l->row_h;
+}
+
 static MenuLayout menu_layout(MenuState *m) {
   MenuLayout l;
   l.w = screen && screen->w > 0 ? screen->w : 1;
   l.h = screen && screen->h > 0 ? screen->h : 1;
-  int margin = clamp_int(l.w / 30, 0, 24);
-  if (2 * margin >= l.w) margin = 0;
-  l.x = margin;
-  l.y = 0;
-  l.width = l.w - 2 * margin;
-  l.row_h = clamp_int(l.w / 24, 30, 42);
-  l.font_size = clamp_int(l.w / 45, 12, 19);
+  l.scale = m->window ? SDL_GetWindowDisplayScale(m->window) : 1.0f;
+  if (!(l.scale > 0.0f)) {
+    log_failure(m, LOG_DISPLAY_SCALE, "reading display scale");
+    l.scale = 1.0f;
+  }
+  SDL_Rect safe = {0, 0, l.w, l.h};
+  if (m->window && renderer) {
+    SDL_Rect window_safe;
+    float x1, y1, x2, y2;
+    if (SDL_GetWindowSafeArea(m->window, &window_safe) &&
+        SDL_RenderCoordinatesFromWindow(renderer, (float)window_safe.x, (float)window_safe.y, &x1, &y1) &&
+        SDL_RenderCoordinatesFromWindow(renderer, (float)(window_safe.x + window_safe.w),
+                                        (float)(window_safe.y + window_safe.h), &x2, &y2)) {
+      int left = clamp_int((int)ceilf(x1), 0, l.w - 1);
+      int top = clamp_int((int)ceilf(y1), 0, l.h - 1);
+      int right = clamp_int((int)floorf(x2), left + 1, l.w);
+      int bottom = clamp_int((int)floorf(y2), top + 1, l.h);
+      safe = (SDL_Rect){left, top, right - left, bottom - top};
+    } else {
+      log_failure(m, LOG_SAFE_AREA, "reading window safe area");
+    }
+  }
+  layout_metrics(&l, &safe);
   ensure_font(m, l.font_size);
   DetailText detail;
   detail_text(m, &detail);
-  int wrap_width = l.width > 16 ? l.width - 16 : 1;
-  int detail_h = l.font_size + 12 + wrapped_height(m, detail.name, wrap_width) +
+  int wrap_width = l.width > 2 * l.padding ? l.width - 2 * l.padding : 1;
+  int detail_h = l.font_size + l.padding + wrapped_height(m, detail.name, wrap_width) +
                  wrapped_height(m, detail.description, wrap_width);
   for (int row = 0; row < ROW_COUNT; ++row) l.heights[row] = l.row_h;
+  if (l.stacked) {
+    l.heights[ROW_EFFECT] += l.label_h;
+    for (int row = 0; row < ROW_COUNT; row++)
+      if (has_stepper(row)) l.heights[row] += l.label_h;
+    if (l.split_kind) l.heights[ROW_KIND] += l.row_h;
+  }
   if (detail_h > l.row_h) l.heights[ROW_DETAIL] = detail_h;
-  int list_hint_h = wrapped_height(m, LIST_HINT, wrap_width) + 10;
-  int action_hint_h = wrapped_height(m, ACTION_HINT, wrap_width) + 10;
+  int list_hint_h = wrapped_height(m, LIST_HINT, wrap_width) + l.padding;
+  int action_hint_h = wrapped_height(m, ACTION_HINT, wrap_width) + l.padding;
   if (list_hint_h > l.row_h) l.heights[ROW_LIST_HINT] = list_hint_h;
   if (action_hint_h > l.row_h) l.heights[ROW_ACTION_HINT] = action_hint_h;
   l.offsets[0] = 0;
   for (int row = 0; row < ROW_COUNT; ++row)
     l.offsets[row + 1] = l.offsets[row] + l.heights[row];
-  int header = l.h >= 120 ? 66 : l.h / 3;
-  if (m->error[0] && l.h >= 120) {
-    int needed = 38 + wrapped_height(m, m->error, wrap_width);
+  int header = l.row_h + l.font_size + l.padding;
+  if (m->error[0]) {
+    int needed = l.row_h + l.padding + wrapped_height(m, m->error, wrap_width);
     if (needed > header) header = needed;
-    if (header > l.h / 2) header = l.h / 2;
   }
-  int footer = l.h >= 120 ? 26 : 0;
-  l.body_y = header;
-  l.body_h = l.h - header - footer;
+  if (header > l.height / 2) header = l.height / 2;
+  l.footer_h = l.height >= l.row_h * 4 ? l.font_size + l.padding : 0;
+  l.body_y = l.y + header;
+  l.body_h = l.height - header - l.footer_h;
   if (l.body_h < 1) l.body_h = 1;
   return l;
 }
@@ -177,6 +220,7 @@ static void stop_edit(MenuState *m) {
     log_failure(m, LOG_TEXT_INPUT, "stopping text input");
   m->editing = false;
   m->select_all = false;
+  m->text_area_set = false;
 }
 
 static void start_edit(MenuState *m) {
@@ -188,6 +232,7 @@ static void start_edit(MenuState *m) {
   m->cursor = strlen(text);
   m->editing = true;
   m->select_all = false;
+  update_text_input_area(m);
   if (m->window && !SDL_StartTextInput(m->window))
     log_failure(m, LOG_TEXT_INPUT, "starting text input");
 }
@@ -223,15 +268,35 @@ static void step_kind(MenuState *m, int amount) {
   m->error[0] = '\0';
 }
 
-static void step_geometry(const MenuLayout *l, bool fast, int *minus_x, int *plus_x, int *button_w) {
-  int left = l->x + l->width * 43 / 100;
-  int available = l->x + l->width - left;
-  int width = available / (fast ? 6 : 3);
-  if (width > l->row_h) width = l->row_h;
-  if (width < 1) width = 1;
-  *minus_x = left;
-  *plus_x = l->x + l->width - width;
-  *button_w = width;
+typedef struct {
+  SDL_Rect minus, plus, minus_fast, plus_fast, value;
+} StepGeometry;
+
+static StepGeometry step_geometry(const MenuLayout *l, int row, int y) {
+  StepGeometry g = {};
+  int left = l->stacked ? l->x : l->x + l->width * 43 / 100;
+  int right = l->x + l->width;
+  int available = right - left;
+  int button = l->row_h;
+  if (button * 3 > available) button = available / 3;
+  int controls_y = y + (l->stacked ? l->label_h : 0);
+  g.minus = (SDL_Rect){left, controls_y, button, l->row_h};
+  g.plus = (SDL_Rect){right - button, controls_y, button, l->row_h};
+  int value_left = left + button, value_right = right - button;
+  if (row == ROW_KIND) {
+    if (l->split_kind) {
+      int half = available / 2;
+      g.minus_fast = (SDL_Rect){left, controls_y + l->row_h, half, l->row_h};
+      g.plus_fast = (SDL_Rect){left + half, controls_y + l->row_h, available - half, l->row_h};
+    } else {
+      g.minus_fast = (SDL_Rect){value_left, controls_y, button, l->row_h};
+      g.plus_fast = (SDL_Rect){value_right - button, controls_y, button, l->row_h};
+      value_left += button;
+      value_right -= button;
+    }
+  }
+  g.value = (SDL_Rect){value_left, controls_y, value_right - value_left, l->row_h};
+  return g;
 }
 
 static bool has_stepper(int row) {
@@ -352,9 +417,9 @@ static void add_to_list(MenuState *m, bool all) {
 
 static SDL_Rect close_geometry(const MenuLayout *l) {
   int width = l->width / 3;
-  if (width > 90) width = 90;
-  int height = l->body_y < 30 ? l->body_y : 30;
-  SDL_Rect rect = {l->x + l->width - width, 0, width, height};
+  int max_width = (int)ceilf(90 * l->scale);
+  if (width > max_width) width = max_width;
+  SDL_Rect rect = {l->x + l->width - width, l->y, width, l->row_h};
   return rect;
 }
 
@@ -362,6 +427,44 @@ static SDL_Rect apply_geometry(const MenuLayout *l) {
   SDL_Rect rect = close_geometry(l);
   rect.x -= rect.w;
   return rect;
+}
+
+static bool contains(const SDL_Rect *rect, float x, float y) {
+  return rect->w > 0 && rect->h > 0 && x >= rect->x && x < rect->x + rect->w &&
+         y >= rect->y && y < rect->y + rect->h;
+}
+
+static void update_text_input_area(MenuState *m) {
+  if (!m->editing || !m->window || !renderer) return;
+  MenuLayout l = menu_layout(m);
+  int y = l.body_y + row_top(&l, m->focus) - m->scroll;
+  SDL_Rect area;
+  if (has_stepper(m->focus)) {
+    area = step_geometry(&l, m->focus, y).value;
+  } else {
+    area = (SDL_Rect){l.x + l.width * 43 / 100, y,
+                      l.width - l.width * 43 / 100, l.heights[m->focus]};
+  }
+  SDL_Rect body = {l.x, l.body_y, l.width, l.body_h};
+  SDL_Rect visible;
+  if (!SDL_GetRectIntersection(&area, &body, &visible)) return;
+  float x1, y1, x2, y2;
+  if (!SDL_RenderCoordinatesToWindow(renderer, (float)visible.x, (float)visible.y, &x1, &y1) ||
+      !SDL_RenderCoordinatesToWindow(renderer, (float)(visible.x + visible.w),
+                                     (float)(visible.y + visible.h), &x2, &y2)) {
+    log_failure(m, LOG_COORDINATES, "converting text input coordinates");
+    return;
+  }
+  SDL_Rect window_area = {(int)floorf(x1), (int)floorf(y1),
+                         (int)ceilf(x2) - (int)floorf(x1), (int)ceilf(y2) - (int)floorf(y1)};
+  if (!m->text_area_set || memcmp(&window_area, &m->text_area, sizeof(window_area)) != 0) {
+    if (!SDL_SetTextInputArea(m->window, &window_area, 0))
+      log_failure(m, LOG_TEXT_AREA, "setting text input area");
+    else {
+      m->text_area = window_area;
+      m->text_area_set = true;
+    }
+  }
 }
 
 static bool *toggle(MenuState *m, int row) {
@@ -455,12 +558,12 @@ static MenuAction click(MenuState *m, float x, float y) {
   MenuLayout l = menu_layout(m);
   clamp_scroll(m, &l);
   SDL_Rect close = close_geometry(&l);
-  if (x >= close.x && x < close.x + close.w && y >= close.y && y < close.y + close.h) {
+  if (contains(&close, x, y)) {
     stop_edit(m);
     return MENU_ACTION_CLOSE;
   }
   SDL_Rect apply = apply_geometry(&l);
-  if (x >= apply.x && x < apply.x + apply.w && y >= apply.y && y < apply.y + apply.h) {
+  if (contains(&apply, x, y)) {
     stop_edit(m);
     return MENU_ACTION_APPLY_SETTINGS;
   }
@@ -470,22 +573,19 @@ static MenuAction click(MenuState *m, float x, float y) {
   int row = 0;
   while (row < ROW_COUNT && position >= row_top(&l, row) + row_height(&l, row)) ++row;
   if (row >= ROW_COUNT) return MENU_ACTION_NONE;
-  if (has_stepper(row)) {
-    int minus_x, plus_x, button_w;
-    bool fast = row == ROW_KIND;
-    step_geometry(&l, fast, &minus_x, &plus_x, &button_w);
-    if ((x >= minus_x && x < minus_x + button_w) ||
-        (x >= plus_x && x < plus_x + button_w)) {
+  if (has_stepper(row) || row == ROW_EFFECT) {
+    int row_y = l.body_y + row_top(&l, row) - m->scroll;
+    StepGeometry g = step_geometry(&l, row, row_y);
+    int step = contains(&g.minus, x, y) ? -1 : contains(&g.plus, x, y) ? 1 :
+               contains(&g.minus_fast, x, y) ? -10 : contains(&g.plus_fast, x, y) ? 10 : 0;
+    bool value = contains(&g.value, x, y);
+    if (step || value) {
       change_focus(m, row);
-      step_field(m, row, x < plus_x ? -1 : 1);
-      return MENU_ACTION_NONE;
+      if (row == ROW_EFFECT) step_effect(m, step ? step : 1);
+      else if (step) step_field(m, row, step);
+      else start_edit(m);
     }
-    if (fast && ((x >= minus_x + button_w && x < minus_x + 2 * button_w) ||
-                 (x >= plus_x - button_w && x < plus_x))) {
-      change_focus(m, row);
-      step_field(m, row, x < plus_x - button_w ? -10 : 10);
-      return MENU_ACTION_NONE;
-    }
+    return MENU_ACTION_NONE;
   }
   change_focus(m, row);
   return activate(m, x < l.x + l.width * 0.5f ? -1 : 1);
@@ -586,16 +686,26 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
       m->touch_finger = event->tfinger.fingerID;
       m->touch_x = converted.tfinger.x;
       m->touch_y = m->touch_start_y = converted.tfinger.y;
+      m->touch_scroll_remainder = 0;
     } else if (m->touch_active && event->tfinger.fingerID == m->touch_finger) {
       if (event->type == SDL_EVENT_FINGER_MOTION) {
-        if (fabsf(converted.tfinger.y - m->touch_start_y) > 8) m->touch_dragged = true;
+        bool was_dragged = m->touch_dragged;
+        if (fabsf(converted.tfinger.y - m->touch_start_y) > 8 * l.scale ||
+            fabsf(converted.tfinger.x - m->touch_x) > 8 * l.scale)
+          m->touch_dragged = true;
         if (m->touch_dragged) {
-          m->scroll += (int)(m->touch_y - converted.tfinger.y);
+          float delta = (was_dragged ? m->touch_y : m->touch_start_y) - converted.tfinger.y +
+                        m->touch_scroll_remainder;
+          int pixels = (int)delta;
+          m->touch_scroll_remainder = delta - pixels;
+          m->scroll += pixels;
           clamp_scroll(m, &l);
         }
         m->touch_y = converted.tfinger.y;
       } else {
-        bool tap = event->type == SDL_EVENT_FINGER_UP && !m->touch_dragged;
+        bool tap = event->type == SDL_EVENT_FINGER_UP && !m->touch_dragged &&
+                   fabsf(converted.tfinger.x - m->touch_x) <= 8 * l.scale &&
+                   fabsf(converted.tfinger.y - m->touch_start_y) <= 8 * l.scale;
         m->touch_active = false;
         if (tap) return click(m, converted.tfinger.x, converted.tfinger.y);
       }
@@ -736,6 +846,24 @@ static void draw_field(MenuState *m, int row, const char *value, float x, float 
     fill(m, x + measured, y, 1, (float)(m->font_size + 4), color);
 }
 
+static void draw_button(MenuState *m, const SDL_Rect *rect, const char *label, SDL_Color color,
+                        const SDL_Rect *body, int padding) {
+  if (rect->w <= 0 || rect->h <= 0) return;
+  int inset = padding / 4;
+  fill(m, (float)(rect->x + inset), (float)(rect->y + inset),
+       (float)(rect->w - 2 * inset), (float)(rect->h - 2 * inset), color);
+  SDL_Rect clip;
+  if (SDL_GetRectIntersection(rect, body, &clip)) {
+    set_clip(m, &clip);
+    int text_w = 0, text_h = 0;
+    if (!TTF_GetStringSize(m->ui_font, label, 0, &text_w, &text_h))
+      log_failure(m, LOG_TEXT_SIZE, "measuring button text");
+    text_at(m, m->ui_font, label, (float)(rect->x + (rect->w - text_w) / 2),
+            (float)(rect->y + (rect->h - text_h) / 2), (SDL_Color){230, 235, 245, 255});
+    set_clip(m, body);
+  }
+}
+
 void menu_render(MenuState *m) {
   if (!m) return;
   if (!renderer) {
@@ -749,7 +877,15 @@ void menu_render(MenuState *m) {
     return;
   }
   MenuLayout l = menu_layout(m);
+  if (m->editing && (m->layout_w != l.w || m->layout_h != l.h ||
+                     m->layout_body_y != l.body_y || m->layout_body_h != l.body_h))
+    reveal_focus(m, &l);
+  m->layout_w = l.w;
+  m->layout_h = l.h;
+  m->layout_body_y = l.body_y;
+  m->layout_body_h = l.body_h;
   clamp_scroll(m, &l);
+  if (m->editing) update_text_input_area(m);
   Uint8 r = 0, g = 0, b = 0, a = 255;
   SDL_BlendMode blend = SDL_BLENDMODE_NONE;
   SDL_Rect old_clip = {0, 0, 0, 0};
@@ -762,18 +898,19 @@ void menu_render(MenuState *m) {
   if (!SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND))
     log_failure(m, LOG_BLEND, "setting blend mode");
   fill(m, 0, 0, (float)l.w, (float)l.h, (SDL_Color){0, 0, 0, 210});
-  fill(m, (float)l.x, 0, (float)l.width, (float)l.h, (SDL_Color){20, 24, 36, 245});
+  fill(m, (float)l.x, (float)l.y, (float)l.width, (float)l.height, (SDL_Color){20, 24, 36, 245});
   SDL_Color white = {230, 235, 245, 255}, muted = {165, 181, 202, 255};
   SDL_Color error = {255, 150, 140, 255};
   if (m->ui_font) {
-    SDL_Rect head = {l.x + 5, 0, l.width > 10 ? l.width - 10 : 0, l.body_y};
+    SDL_Rect head = {l.x, l.y, l.width, l.body_y - l.y};
     set_clip(m, &head);
     SDL_Rect close = close_geometry(&l);
     SDL_Rect apply = apply_geometry(&l);
-    SDL_Rect title_clip = {head.x, 0, apply.x - head.x, close.h};
+    SDL_Rect title_clip = {head.x, l.y, apply.x - head.x, close.h};
     if (title_clip.w > 0 && title_clip.h > 0) {
       set_clip(m, &title_clip);
-      text_at(m, m->ui_font, "GLUQLO MENU", (float)(l.x + 8), 3, white);
+      text_at(m, m->ui_font, "GLUQLO", (float)(l.x + l.padding),
+              (float)(l.y + (l.row_h - l.font_size) / 2), white);
     }
     set_clip(m, &head);
     fill(m, (float)apply.x, (float)apply.y, (float)apply.w, (float)apply.h,
@@ -783,22 +920,23 @@ void menu_render(MenuState *m) {
     SDL_Rect apply_clip;
     if (SDL_GetRectIntersection(&head, &apply, &apply_clip)) {
       set_clip(m, &apply_clip);
-      text_at(m, m->ui_font, "Apply", (float)(apply.x + 5), (float)(apply.y + 4), white);
+      text_at(m, m->ui_font, "Apply", (float)(apply.x + l.padding / 2),
+              (float)(apply.y + (apply.h - l.font_size) / 2), white);
     }
     SDL_Rect close_clip;
     if (SDL_GetRectIntersection(&head, &close, &close_clip)) {
       set_clip(m, &close_clip);
-      text_at(m, m->ui_font, "Close", (float)(close.x + 5), (float)(close.y + 4), white);
+      text_at(m, m->ui_font, "Close", (float)(close.x + l.padding / 2),
+              (float)(close.y + (close.h - l.font_size) / 2), white);
     }
     set_clip(m, &head);
-    int message_y = l.font_size + 9;
-    if (message_y < close.h + 3) message_y = close.h + 3;
+    int message_y = l.y + close.h + l.padding / 2;
     if (m->error[0])
-      wrapped_text_at(m, m->ui_font, m->error, (float)(l.x + 8), (float)message_y,
-                      l.width - 16, error);
+      wrapped_text_at(m, m->ui_font, m->error, (float)(l.x + l.padding), (float)message_y,
+                      l.width - 2 * l.padding, error);
     else
-      text_at(m, m->ui_font, "Arrows / Enter   |   Space or Esc: close",
-              (float)(l.x + 8), (float)message_y, muted);
+      text_at(m, m->ui_font, l.stacked ? "Tap a value to edit" : "Arrows / Enter   |   Space or Esc: close",
+              (float)(l.x + l.padding), (float)message_y, muted);
     SDL_Rect body = {l.x, l.body_y, l.width, l.body_h};
     for (int row = 0; row < ROW_COUNT; ++row) {
       int y = l.body_y + row_top(&l, row) - m->scroll;
@@ -814,25 +952,27 @@ void menu_render(MenuState *m) {
       if (row == ROW_DETAIL) {
         DetailText detail;
         detail_text(m, &detail);
-        float x = (float)(l.x + 7);
-        int wrap_width = l.width > 16 ? l.width - 16 : 1;
+        float x = (float)(l.x + l.padding);
+        int wrap_width = l.width > 2 * l.padding ? l.width - 2 * l.padding : 1;
         text_at(m, m->ui_font, "Details:", x, (float)(y + 3), muted);
-        float detail_y = (float)(y + l.font_size + 8);
+        float detail_y = (float)(y + l.font_size + l.padding / 2);
         wrapped_text_at(m, m->ui_font, detail.name, x, detail_y, wrap_width, white);
         detail_y += wrapped_height(m, detail.name, wrap_width);
         wrapped_text_at(m, m->ui_font, detail.description, x, detail_y, wrap_width, white);
         continue;
       }
       if (row == ROW_LIST_HINT || row == ROW_ACTION_HINT) {
-        int wrap_width = l.width > 16 ? l.width - 16 : 1;
+        int wrap_width = l.width > 2 * l.padding ? l.width - 2 * l.padding : 1;
         wrapped_text_at(m, m->ui_font, row == ROW_LIST_HINT ? LIST_HINT : ACTION_HINT,
-                        (float)(l.x + 7), (float)(y + 5), wrap_width, muted);
+                        (float)(l.x + l.padding), (float)(y + l.padding / 2), wrap_width, muted);
         continue;
       }
       int value_x = l.x + (l.width * 43) / 100;
-      float ty = (float)(y + (l.row_h - l.font_size) / 2 - 2);
-      SDL_Rect label_clip = {l.x + 5, l.body_y, value_x - l.x - 8, l.body_h};
-      if (action_row(row)) label_clip.w = l.width - 10;
+      bool stepped = has_stepper(row) || row == ROW_EFFECT;
+      bool stacked = l.stacked && stepped;
+      float ty = (float)(y + ((stacked ? l.label_h : l.row_h) - l.font_size) / 2);
+      SDL_Rect label_clip = {l.x + l.padding / 2, l.body_y, value_x - l.x - l.padding, l.body_h};
+      if (action_row(row) || stacked) label_clip.w = l.width - l.padding;
       if (label_clip.w > 0) {
         set_clip(m, &label_clip);
         char kind_label[48];
@@ -842,7 +982,7 @@ void menu_render(MenuState *m) {
           SDL_snprintf(kind_label, sizeof(kind_label), "Kind (0-%d)", spec->kind_count - 1);
           label = kind_label;
         }
-        text_at(m, m->ui_font, label, (float)(l.x + 7), ty,
+        text_at(m, m->ui_font, label, (float)(l.x + l.padding), ty,
                 row == m->focus || action_row(row) ? white : muted);
       }
       if (action_row(row)) continue;
@@ -853,34 +993,37 @@ void menu_render(MenuState *m) {
       char *editable = field(m, row, &capacity);
       bool *on = toggle(m, row);
       if (row == ROW_EFFECT)
-        SDL_snprintf(value, sizeof(value), "< %s >", spec ? spec->name : "(none)");
-      else if (on) SDL_strlcpy(value, *on ? "[ON]" : "[OFF]", sizeof(value));
+        SDL_strlcpy(value, spec ? spec->name : "(none)", sizeof(value));
+      else if (on) {
+        SDL_Rect toggle_rect = {value_x, y, l.x + l.width - value_x, l.row_h};
+        draw_button(m, &toggle_rect, *on ? "ON" : "OFF",
+                    *on ? (SDL_Color){38, 90, 92, 255} : (SDL_Color){55, 68, 89, 255},
+                    &body, l.padding);
+        continue;
+      }
+      StepGeometry geometry = {};
+      if (stepped) {
+        geometry = step_geometry(&l, row, y);
+        if (row != ROW_KIND || (spec && spec->kind_count > 0)) {
+          SDL_Color button_color = {65, 78, 99, 255};
+          SDL_Color fast_color = {55, 68, 89, 255};
+          draw_button(m, &geometry.minus, "-", button_color, &body, l.padding);
+          draw_button(m, &geometry.plus, "+", button_color, &body, l.padding);
+          draw_button(m, &geometry.minus_fast, "-10", fast_color, &body, l.padding);
+          draw_button(m, &geometry.plus_fast, "+10", fast_color, &body, l.padding);
+        }
+        value_x = geometry.value.x + l.padding / 2;
+        ty = (float)(geometry.value.y + (geometry.value.h - l.font_size) / 2);
+      }
       if (editable) {
         editable[capacity - 1] = '\0';
-        int end_x = l.x + l.width - 8;
-        if (has_stepper(row)) {
-          int minus_x, plus_x, button_w;
-          bool fast = row == ROW_KIND;
-          step_geometry(&l, fast, &minus_x, &plus_x, &button_w);
-          if (!fast || (spec && spec->kind_count > 0)) {
-            fill(m, (float)minus_x, (float)(y + 2), (float)button_w, (float)(l.row_h - 5),
-                 (SDL_Color){65, 78, 99, 255});
-            fill(m, (float)plus_x, (float)(y + 2), (float)button_w, (float)(l.row_h - 5),
-                 (SDL_Color){65, 78, 99, 255});
-            text_at(m, m->ui_font, "-", (float)(minus_x + button_w / 3), ty, white);
-            text_at(m, m->ui_font, "+", (float)(plus_x + button_w / 3), ty, white);
-            if (fast) {
-              fill(m, (float)(minus_x + button_w), (float)(y + 2), (float)button_w,
-                   (float)(l.row_h - 5), (SDL_Color){55, 68, 89, 255});
-              fill(m, (float)(plus_x - button_w), (float)(y + 2), (float)button_w,
-                   (float)(l.row_h - 5), (SDL_Color){55, 68, 89, 255});
-              text_at(m, m->ui_font, "-10", (float)(minus_x + button_w + 2), ty, white);
-              text_at(m, m->ui_font, "+10", (float)(plus_x - button_w + 2), ty, white);
-            }
-          }
-          value_x = minus_x + (fast ? 2 : 1) * button_w + 3;
-          end_x = plus_x - (fast ? button_w : 0) - 3;
-        }
+        int end_x = stepped ? geometry.value.x + geometry.value.w - l.padding / 2
+                            : l.x + l.width - l.padding;
+        SDL_Rect field_rect = stepped ? geometry.value
+                                     : (SDL_Rect){value_x, y, l.x + l.width - value_x, l.row_h};
+        fill(m, (float)(field_rect.x + l.padding / 4), (float)(field_rect.y + l.padding / 4),
+             (float)(field_rect.w - l.padding / 2), (float)(field_rect.h - l.padding / 2),
+             (SDL_Color){35, 44, 60, 255});
         const char *display = editable;
         bool editing = m->editing && m->focus == row;
         if (row == ROW_SEED && !editable[0] && !editing) {
@@ -893,7 +1036,9 @@ void menu_render(MenuState *m) {
         draw_field(m, row, display, (float)value_x, ty, (float)(end_x - value_x),
                    &body, white);
       } else {
-        SDL_Rect value_clip = {value_x, l.body_y, l.x + l.width - value_x - 5, l.body_h};
+        int end_x = stepped ? geometry.value.x + geometry.value.w - l.padding / 2
+                            : l.x + l.width - l.padding / 2;
+        SDL_Rect value_clip = {value_x, l.body_y, end_x - value_x, l.body_h};
         if (value_clip.w > 0) {
           set_clip(m, &value_clip);
           text_at(m, m->ui_font, value, (float)value_x, ty, white);
@@ -901,9 +1046,9 @@ void menu_render(MenuState *m) {
       }
     }
     set_clip(m, NULL);
-    if (l.h >= 120)
-      text_at(m, m->ui_font, "PgUp/Dn / wheel / swipe: scroll",
-              (float)(l.x + 7), (float)(l.h - 23), muted);
+    if (l.footer_h)
+      text_at(m, m->ui_font, l.stacked ? "Swipe to scroll" : "PgUp/Dn / wheel / swipe: scroll",
+              (float)(l.x + l.padding), (float)(l.y + l.height - l.footer_h + l.padding / 2), muted);
   }
   set_clip(m, clipped ? &old_clip : NULL);
   if (!SDL_SetRenderDrawBlendMode(renderer, blend)) log_failure(m, LOG_BLEND, "restoring blend mode");

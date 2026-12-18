@@ -38,8 +38,12 @@ typedef struct MenuState {
   Uint64 logged_failures;
   bool font_attempted, editing, select_all;
   bool touch_active, touch_dragged;
+  bool text_area_set;
   SDL_FingerID touch_finger;
   float touch_x, touch_y, touch_start_y;
+  float touch_scroll_remainder;
+  int layout_w, layout_h, layout_body_y, layout_body_h;
+  SDL_Rect text_area;
 } MenuState;
 
 /* Call on opening, then populate controls from the application's state.

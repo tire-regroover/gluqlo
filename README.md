@@ -113,6 +113,8 @@ Press Space, click, or tap to open the menu. Browse effects and kinds, play a se
 return to normal scheduling, and adjust the clock, display, and playback settings. Select **Apply settings**
 to apply edits without starting an effect; playing a selection also applies them. Space or Escape closes the
 menu. `-show-info` starts with the running event and kind information visible; the menu can toggle it.
+On a touch screen, swipe vertically to scroll, tap the large buttons to change values, and tap a value
+to enter it manually. **Apply** and **Close** stay at the top while scrolling.
 Choose an effect and select **Play all kinds** to cycle through its kinds without typing a list.
 Use the −/+ buttons or left/right arrows for pause, time, seed, scale, and resolution presets; select
 the value or press Enter to type a custom one. Time **default** means each effect uses its normal
