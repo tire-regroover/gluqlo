@@ -3263,7 +3263,7 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
       beat_start = 74.0;
       break;
   }
-  cine_draw_text_bar(time - beat_start, message, 0.0, "Brv:8 Lck:6 Knd:5 Vit:4 Wlth:12");
+  cine_draw_text_bar(time - beat_start, message, 0.0, "Brv:10 Lck:6 Knd:5 Vit:5 Wlth:14");
 
   // ---- Upload the framebuffer and stretch it over the whole surface --------
   SDL_Texture *tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA8888,
