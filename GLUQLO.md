@@ -51,11 +51,11 @@ fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 ![The kaleidoscope](assets/preview_kaleidoscope.png)
 *The kaleidoscope (`demoscene:18`) at 4:20 PM.*
 
-![A moving checkerboard](assets/preview_checkerboard.png)
-*The checkerboard floor (`demoscene:12`) at 4:35 PM.*
+![The bioluminescent spirit tree](assets/preview_trees_spirit.png)
+*The spirit tree (`trees:4`) at 4:35 PM.*
 
-![The neon spectrum bars](assets/preview_spectrum.png)
-*The neon spectrum equaliser (`demoscene:38`) at 4:50 PM.*
+![The 3D cherry-blossom pond](assets/preview_trees_cherry.png)
+*The 3D cherry-blossom pond (`trees:8`) at 4:50 PM.*
 
 ![Game of Life behind the cards](assets/preview.png)
 *Game of Life: a tiled rule kind (kinds 86–96).*
@@ -184,11 +184,11 @@ There is no state. Each launch starts at a different point in the season, weathe
 slot if a higher-priority effect of the same group runs during it.
 
 - `GROUP_TAKEOVER`: world jump and stair walk (priority 0), then alien weather (1), then long scene (2), then
-  atmosphere, demoscene, life and retro (3), then hill event (4). A lower number wins.
+  atmosphere, demoscene, life, retro and trees (3), then hill event (4). A lower number wins.
 - `GROUP_SKY`: fleet battle, then background battle, then rare sky, then dogfight, then battle flyby.
 
 **Accept predicates.** `rare_sky_accept`, `atmosphere_accept`, `demoscene_accept`, `life_accept` and
-`retro_accept` make quiet slots genuinely empty, so they do not block other effects.
+`retro_accept` and `trees_accept` make quiet slots genuinely empty, so they do not block other effects.
 
 ---
 
@@ -213,6 +213,7 @@ Times are in seconds. The duration is the base length; some effects add a random
 | `fractal` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene) |
 | `life` | 90 | every slot | 18 | takeover | 3 | Runs about 18–24 s, see [section 6](#6-conways-game-of-life) |
 | `retro` | 300 | every slot | per kind | takeover | 3 | Scripted scenes with their own lengths, see [section 6a](#6a-retro-game-scenes) |
+| `trees` | 300 | every slot | 60 | takeover | 3 | Ten whole-screen tree scenes, see [section 6b](#6b-tree-scenes) |
 | `stair_walk` | 1650 (27.5 min) | every slot | 50 | takeover | 0 | Timed walker, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `hill_event` | 120 | 1 in 2 | 36 | takeover | 4 | Runs 30 s or more, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `fleet_battle` | 240 | 1 in 6 | 60 | sky | 0 | Six scenarios, see [section 9](#9-battles-and-ships) |
@@ -241,6 +242,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `fractal` | 56 |
 | `life` | 97 |
 | `retro` | 4 |
+| `trees` | 10 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
@@ -616,6 +618,36 @@ with a gap between copies, where the source kind stretches one copy to fill the 
 | 94 | 17 | Tiled |
 | 95 | 30 | Tiled |
 | 96 | 31 | Tiled |
+
+---
+
+## 6b. Tree scenes
+
+_Trees: 10 kinds (0–9)._
+
+[Back to contents](#contents)
+
+*Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 6a](#6a-retro-game-scenes) · [section 13](#13-development)
+
+Whole-screen tree scenes on a 300 s cycle, 60 s each (`trees_kind_duration_ms()`), drawn behind the flip cards with the
+date line kept. The bird flocks are hidden while one is showing. Each scene is a pure function of (kind, phase,
+scale, fade, seed), so the offscreen harness and `-effect trees:N` work unchanged. Kinds 0–4 are 2D scenes
+(`src/trees_2d.c`); kinds 5–9 are 3D scenes (`src/trees_3d.c`), drawn by a small software 3D pipeline in that file
+(perspective camera, z-buffered shaded cylinders and triangles, depth-sorted foliage sprites, ray-cast ground, fog)
+into a buffer of at most 720 px on the long side that is uploaded as one texture. `src/trees_gallery.c` dispatches.
+
+| Kind | Scene |
+| ---: | --- |
+| 0 | Moonlit oak: a swaying oak under a big moon, with drifting clouds, mist, falling leaves and fireflies |
+| 1 | Sakura pond: a cherry tree leaning over a still pond, with reflections, ripples, petals and rising lanterns |
+| 2 | Autumn day to dusk: a maple turns colour and sheds its leaves while the sky slides from gold to dusk |
+| 3 | Aurora pine forest: snowy pines in parallax under a per-pixel aurora, with a cabin, chimney smoke and snow |
+| 4 | Spirit tree: a bioluminescent tree with glowing roots, pulsing veins, hanging vines and fireflies |
+| 5 | Moonlit oak in 3D: the camera orbits a 3D oak on a hill, with fireflies |
+| 6 | Pine forest fly-through: fog, falling snow and shafts of moonlight |
+| 7 | Ancient hollow tree: the camera climbs the trunk past a lantern-lit hollow into the crown |
+| 8 | Cherry-blossom pond in 3D: a grove with a mirrored pond, lanterns and falling petals |
+| 9 | Growth time-lapse: a sapling grows branch by branch under an aurora, then the sun rises |
 
 ---
 
@@ -1483,7 +1515,7 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
   full-screen captures are in `assets/`: `preview.png` (Game of Life), `preview_japanese.png`,
   `preview_french.png`, `preview_tibetan_stairs.png`, `preview_faery.png` (the retro cinematic),
   `preview_menger.png` (`demoscene:31`), `preview_kaleidoscope.png` (`demoscene:18`),
-  `preview_checkerboard.png` (`demoscene:12`) and `preview_spectrum.png` (`demoscene:38`).
+  `preview_trees_spirit.png` (`trees:4`) and `preview_trees_cherry.png` (`trees:8`).
 
 ---
 
@@ -1527,6 +1559,9 @@ virtual display (`DISPLAY=:90`).
 - `dev/tools/draw_lineart.sh FIRST LAST`: line-art gallery kinds, with a contact sheet.
 - `dev/tools/draw_retro.sh FIRST LAST [PHASE_MS]`: retro-gallery kinds, with a contact sheet. Like
   `draw_backdrop.sh` it needs no display: it renders through a software renderer with `SDL_VIDEODRIVER=dummy`.
+- `dev/tools/draw_trees.sh FIRST LAST [PHASES_MS] [WxH]`: trees-gallery kinds at a comma list of phases, with a
+  contact sheet and the per-frame render time. It needs no display and never runs `make` (it compiles `src/trees_*.c`
+  into a temp dir and links the objects already built in `src/`), so several runs can go at once; set `OUT` to keep them apart.
 - `dev/tools/test_kinds.sh EFFECT [FIRST] [LAST] [SECONDS]`: tests every kind of any effect (the names in `./gluqlo -effect list`) through the real binary, one frame each, and writes a labelled contact sheet. It reports any kind the build rejects, any crash or early exit, and any sanitizer error (run it with `BIN=` pointing at a sanitizer build). Examples: `dev/tools/test_kinds.sh life`, `dev/tools/test_kinds.sh fractal 30 55 6`, and `BIN=/tmp/gluqlo_asan/gluqlo dev/tools/test_kinds.sh life`. The exit status is 1 if any kind failed.
 - `dev/tools/life_check.py`: simulates a Life pattern and reports its period and population.
 - `dev/tools/gen_catalogue.py`: regenerates the generated blocks in this document (`CATALOGUE`, `COUNTS`, `SEC5`, `SEC6`, the seven `BAND_*` blocks, `SKY` and `HILL`), all from the build's `-effect list` output and the sources. `--check` fails when any of them is out of date, so a count changed in the code cannot drift from the docs.
@@ -1598,6 +1633,14 @@ See [section 16](#16-known-issues-and-open-items).
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
 ### 2026-12-18
+
+- **Trees effect.** A new effect type, `trees` (`EFFECT_TREES` in `scene_core.c`, `trees_accept`), with ten
+  whole-screen tree scenes: five 2D (kinds 0–4, `src/trees_2d.c`) and five 3D (kinds 5–9, `src/trees_3d.c`), 60 s
+  each on a 300 s cycle, listed in [section 6b](#6b-tree-scenes). The scenes were written by two subagents in
+  parallel, one per file, and judged offscreen with the new `dev/tools/draw_trees.sh`; `test_kinds.sh trees 0 9`
+  reports 10 ok through the real binary. The checkerboard and spectrum previews were replaced by 1920×1080
+  captures of `trees:4` (4:35 PM) and a randomly picked tree scene, `trees:8` (4:50 PM), taken the same way as the
+  other previews (software renderer on Xvfb, `-seed 3`, `-ampm`, faked clock). The bird flocks are hidden while a trees scene shows (`trees_event_kind()`).
 
 - **Command line cleanup and event lists.** `-effect` now takes a list: comma separated `NAME[:KINDS]` pieces
   where KINDS is `N`, `A-B` (either way round), `A-` or `all`, a piece starting with a digit adds kinds to the

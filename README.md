@@ -8,11 +8,11 @@ A flip clock that sits inside a night landscape. Things happen behind it while i
 ![Gluqlo L-Space: the kaleidoscope at 4:20 PM](assets/preview_kaleidoscope.png)
 *The kaleidoscope (`demoscene:18`), 4:20 PM.*
 
-![Gluqlo L-Space: a moving checkerboard at 4:35 PM](assets/preview_checkerboard.png)
-*A moving checkerboard (`demoscene:12`), 4:35 PM.*
+![Gluqlo L-Space: the bioluminescent spirit tree at 4:35 PM](assets/preview_trees_spirit.png)
+*The bioluminescent spirit tree (`trees:4`), 4:35 PM.*
 
-![Gluqlo L-Space: the neon spectrum bars at 4:50 PM](assets/preview_spectrum.png)
-*The neon spectrum equaliser (`demoscene:38`), 4:50 PM.*
+![Gluqlo L-Space: the 3D cherry-blossom pond at 4:50 PM](assets/preview_trees_cherry.png)
+*The 3D cherry-blossom pond (`trees:8`), 4:50 PM.*
 
 ![Gluqlo L-Space: the clock over a Game of Life scene](assets/preview.png)
 *Game of Life behind the cards: a tiled rule kind (kinds 86–96).*
