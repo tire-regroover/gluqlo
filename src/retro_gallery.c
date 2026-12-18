@@ -746,7 +746,7 @@ static void cine_build_palette(void) {
       {198, 214, 232}, {150, 168, 190}, {96, 96, 122},  {72, 72, 98},   {54, 52, 76},
       {104, 82, 60},  {76, 58, 42},    {138, 112, 80},  {88, 104, 128}, {150, 172, 196},
       {98, 104, 86},  {62, 68, 54},    {132, 140, 116}, {86, 52, 36},
-      {214, 210, 198}, {170, 166, 156}, {96, 92, 88},   {96, 90, 84},
+      {116, 68, 42},   {76, 44, 28},    {48, 30, 22},    {22, 18, 16},
       {124, 84, 48},  {88, 58, 34},    {196, 154, 62},  {224, 214, 188}, {168, 190, 208},
       {196, 192, 182}, {56, 50, 46},   {30, 62, 36},    {238, 234, 220}, {250, 214, 120},
       {46, 92, 52},    {74, 128, 76},  {30, 66, 40},
@@ -2382,8 +2382,8 @@ static void cr_draw_sky(int dim, double time) {
     int rx = 12 + (int)((h >> 15) % 14u);
     cr_blob(cx, cy, rx, 3, dim == 2 ? CP_SKY_INDIGO : CP_CLOUD_MID, low);
   }
-  // The cloud belly meets the woods without a hard line.
-  cine_dither(0, CR_SKY_LINE - 2, CINE_W, 2, CP_THICKET, low, 0.5);
+  // The sky/wall boundary is painted by the thicket pass, not a separate
+  // dither band, so it has no broken checker seam.
 }
 
 // The far bank: a wall of dark woodland behind the road, so the crossroads sits
@@ -2405,13 +2405,16 @@ static void cr_draw_thicket(int cam_x, int dim) {
       else if ((h >> 24) % 17 == 0) cine_put(px, py, CP_GRASS_SHADOW);
     }
   }
-  // The treeline top: an uneven silhouette along the sky line so the wall of
-  // trees never reads as a straight cut.
-  for (int px = 0; px < CINE_W; px++) {
-    int wx = px * 2 + cam_x;
-    int bump = (int)(sin(wx * 0.07) * 2.0 + sin(wx * 0.021) * 3.0);
-    for (int dy = 0; dy <= 3 - bump; dy++) cine_put(px, CR_SKY_LINE + dy, wall);
-    cine_put(px, CR_SKY_LINE + 4 - bump, leaf);
+  // Clean treeline: a flat dark canopy wall with a few fixed, rounded lobes.
+  // No sine/hash rim is allowed to cross the sky line and break into a checker seam.
+  cine_fill(0, CR_SKY_LINE - 2, CINE_W, 2, wall);
+  for (int cx = -10; cx < CINE_W + 10; cx += 18) {
+    for (int dy = -4; dy <= 2; dy++) {
+      for (int dx = -8; dx <= 8; dx++) {
+        if (dx * dx + (dy + 1) * (dy + 1) * 2 > 68) continue;
+        cine_put(cx + dx, CR_SKY_LINE + dy, wall);
+      }
+    }
   }
 }
 
@@ -2845,6 +2848,152 @@ static void cr_woman(int x, int y, int pose, double t, int sz, const int *pal) {
   }
 }
 
+// Solid, reference-like mare used by kind 3. It is larger and simpler than the
+// older silhouette: a long brown barrel, sloping neck, long black mane and tail,
+// and four thick legs. `pose` 0 stands, 1 rears, 2 gallops away on two frames.
+static void cr_mare_solid(int x, int y, int pose, int frame, const int *pal) {
+  int coat = CRP(CP_MARE), shade = CRP(CP_MARE_SHADE), dark = CRP(CP_MARE_DARK);
+  int mane = CRP(CP_MANE), ink = CP_OUTLINE;
+  int gx = x, gy = y - 12;
+  if (pose == 1) gy = y - 17;
+
+  // Ellipse outline helper: a dark silhouette filled over with the coat.  The
+  // larger/inner pair is deliberately offset, so head and barrel read as solid
+  // mass with a deliberate pixel edge rather than a line sketch.
+  auto ellipse = [&](int cx, int cy, int rx, int ry, int fill) {
+    for (int dy = -ry - 1; dy <= ry + 1; dy++)
+      for (int dx = -rx - 1; dx <= rx + 1; dx++)
+        if (dx * dx * (ry + 1) * (ry + 1) + dy * dy * (rx + 1) * (rx + 1) <= (rx + 1) * (rx + 1) * (ry + 1) * (ry + 1))
+          cine_put(cx + dx, cy + dy, ink);
+    for (int dy = -ry; dy <= ry; dy++)
+      for (int dx = -rx; dx <= rx; dx++)
+        if (dx * dx * ry * ry + dy * dy * rx * rx <= rx * rx * ry * ry)
+          cine_put(cx + dx, cy + dy, fill);
+  };
+
+  // Tail and mane sit behind the body and remain long in all poses.
+  for (int i = 0; i < 15; i++) {
+    int tx = gx + 16 + i / 2;
+    int ty = gy - 5 + i;
+    cine_fill(tx - 1, ty, 3 - (i / 8), 1, mane);
+  }
+
+  if (pose == 0) {
+    ellipse(gx, gy, 16, 7, coat);                 // barrel
+    ellipse(gx + 11, gy - 2, 8, 8, coat);         // haunch
+    ellipse(gx - 12, gy - 4, 8, 9, coat);         // chest
+    // Thick, sloping neck and a larger head/muzzle than the old version.
+    for (int dy = 0; dy < 16; dy++) {
+      int cx = gx - 16 - dy / 2;
+      int span = 5 - dy / 7;
+      for (int dx = -span; dx <= span; dx++) cine_put(cx + dx, gy - 8 - dy, coat);
+    }
+    ellipse(gx - 27, gy - 23, 7, 5, coat);
+    ellipse(gx - 32, gy - 20, 5, 3, shade);
+    cine_put(gx - 31, gy - 23, ink); cine_put(gx - 30, gy - 24, mane);
+    // Black mane down the upper neck.
+    for (int i = 0; i < 10; i++) cine_fill(gx - 19 - i / 2, gy - 11 - i, 2, 2, mane);
+
+    // Four thick legs, paired and braced. They are clearly brown solids with
+    // dark hooves rather than 1-pixel sticks.
+    for (int leg = 0; leg < 4; leg++) {
+      int topx = gx - 11 + leg * 8;
+      if (leg == 2) topx = gx + 8;
+      if (leg == 3) topx = gx + 13;
+      int footx = topx + (leg & 1 ? 2 : -1);
+      for (int py = gy + 3; py <= y; py++) {
+        int bend = py > y - 7 ? footx - topx : 0;
+        int px = topx + bend * (py - (gy + 3)) / (y - gy - 3);
+        cine_fill(px - 1, py, 3, 1, leg & 1 ? shade : coat);
+      }
+      cine_fill(footx - 2, y - 1, 5, 3, ink);
+    }
+  } else if (pose == 1) {
+    ellipse(gx, gy, 15, 7, coat);
+    ellipse(gx + 10, gy - 1, 8, 8, coat);
+    ellipse(gx - 11, gy - 5, 8, 9, coat);
+    for (int dy = 0; dy < 20; dy++) {
+      int cx = gx - 17 - dy / 3;
+      int span = 6 - dy / 9;
+      for (int dx = -span; dx <= span; dx++) cine_put(cx + dx, gy - 10 - dy, coat);
+    }
+    ellipse(gx - 22, gy - 29, 7, 5, coat);
+    ellipse(gx - 27, gy - 26, 5, 3, shade);
+    for (int i = 0; i < 12; i++) cine_fill(gx - 18 - i / 3, gy - 13 - i, 2, 2, mane);
+
+    // Rearing forelegs are thick, bent and tucked under the chest.
+    for (int s = -1; s <= 1; s += 2) {
+      int lx = gx - 10 + s * 3;
+      for (int py = gy - 2; py < gy + 9; py++) cine_fill(lx - 2, py, 4, 1, coat);
+      cine_fill(lx - 4, gy + 8, 9, 3, shade);
+    }
+    // Braced hind legs.
+    for (int leg = 0; leg < 2; leg++) {
+      int lx = gx + 7 + leg * 6;
+      for (int py = gy + 4; py <= y; py++) cine_fill(lx - 1, py, 3, 1, leg ? shade : coat);
+      cine_fill(lx - 2, y - 1, 5, 3, ink);
+    }
+  } else {
+    int bounce = (frame & 1) ? -2 : 0;
+    gy += bounce;
+    ellipse(gx, gy, 17, 6, coat);
+    ellipse(gx + 12, gy - 1, 8, 7, coat);
+    ellipse(gx - 12, gy - 3, 8, 8, coat);
+    // Forward neck and head.
+    for (int dy = 0; dy < 13; dy++) {
+      int cx = gx - 19 - dy;
+      for (int dx = -4; dx <= 4; dx++) cine_put(cx + dx, gy - 8 - dy / 3, coat);
+    }
+    ellipse(gx - 31, gy - 12, 8, 5, coat);
+    ellipse(gx - 36, gy - 10, 5, 3, shade);
+    for (int i = 0; i < 9; i++) cine_fill(gx - 20 - i, gy - 8 - i / 4, 2, 2, mane);
+
+    // Animated gallop frame: front and hind pairs swap their reach on every frame.
+    int phase = frame & 1;
+    for (int leg = 0; leg < 4; leg++) {
+      int fore = leg < 2;
+      int reach = fore ? (phase ? -13 : 13) : (phase ? 13 : -12);
+      int topx = gx + (fore ? -11 + leg * 5 : 8 + (leg - 2) * 6);
+      int footx = topx + reach;
+      for (int py = gy + 3; py <= y - (reach < 0 ? 1 : 3); py++) {
+        int px = topx + reach * (py - gy - 3) / 15;
+        cine_fill(px - 1, py, 3, 1, leg & 1 ? shade : coat);
+      }
+      cine_fill(footx - 2, y - 4, 5, 3, ink);
+      cine_put(footx - 3, y - 5, CP_PUDDLE_LIT);
+    }
+  }
+
+  // Saddle and back band sit on the solid barrel.
+  cine_fill(gx - 5, gy - 7, 12, 2, dark);
+  cine_fill(gx - 2, gy - 9, 7, 2, CP_LEATHER);
+  for (int i = 0; i < 4; i++) cine_put(gx - 8, gy - 3 + i, CRP(CP_ROOF));
+  cr_line(gx - 8, gy - 2, gx - 10, gy + 5, CRP(CP_ROOF));
+
+  // Rider stays intentionally simple: a dark jacket, pale face, and dark hood.
+  int ry = gy - 22;
+  for (int row = 0; row < 13; row++)
+    for (int col = 0; col < 8; col++) {
+      static const Uint8 map[13][8] = {
+        {0,0,1,1,1,1,0,0},{0,1,2,2,2,2,1,0},{0,1,2,3,3,2,1,0},
+        {0,1,2,2,2,1,0,0},{0,0,1,2,2,1,0,0},{0,1,2,2,2,2,1,0},
+        {0,1,2,2,2,2,1,0},{0,1,2,2,2,2,2,1},{0,0,1,2,2,2,1,0},
+        {0,0,1,2,2,1,0,0},{0,0,1,4,4,1,0,0},{0,0,1,4,1,0,1,0},
+        {0,0,1,1,0,0,1,0}};
+      int slot = map[row][col];
+      if (!slot) continue;
+      int colr = slot == 1 ? CP_OUTLINE : slot == 2 ? CP_CLOAK_DARK : slot == 3 ? CP_SKIN : CP_MARE_DARK;
+      cine_put(gx - 3 + col, ry + row, CRP(colr));
+    }
+
+  // A loose lasso hangs from the saddle horn.
+  cr_line(gx - 8, gy - 2, gx - 11, gy + 5, CRP(CP_ROOF));
+  cr_blob(gx - 11, gy + 7, 2, 2, CP_BLACK, CRP(CP_ROOF));
+}
+
+#if 0
+// Superseded procedural mare. Retained as a local reference; cr_mare_solid() is
+// the implementation used by the scene.
 // The pale mare, side on and facing left, with the bandit up in the saddle.
 // `pose` 0 standing (alert, watching her), 1 rearing, 2 galloping away. She is
 // built entirely from SOLID filled shapes — barrel, chest, haunch, a thick neck
@@ -3021,6 +3170,7 @@ static void cr_mare(int x, int y, int pose, int frame, const int *pal) {
     for (int i = 0; i < 4; i++) cine_put(rx + 7 + i, ry + 4 - i / 2, CRP(CP_CLOAK_DARK));
   }
 }
+#endif
 
 // Rain. Two layers: a dim one behind the figures and a bright fast one in
 // front, which is what gives the frame its depth. Each streak is a short slant
@@ -3178,7 +3328,7 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
   } else {
     mare_x = -999;
   }
-  if (mare_x > -40 && beat <= 3) cr_mare(mare_x, mare_y, mare_pose, mare_frame, pal);
+  if (mare_x > -40 && beat <= 3) cr_mare_solid(mare_x, mare_y, mare_pose, mare_frame, pal);
 
   // The dead birch, the overturned wheel she sits on, and the wreck the wheel
   // came off. All world-fixed, so they slide out of frame when the camera pans.
@@ -3324,7 +3474,9 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
       static char watch_message[128];
       if (localtime_safe(&raw_watch, &tm_watch)) {
         char watch_time[16];
-        strftime(watch_time, sizeof(watch_time), "%H:%M", &tm_watch);
+        int hour12 = tm_watch.tm_hour % 12;
+        if (hour12 == 0) hour12 = 12;
+        snprintf(watch_time, sizeof(watch_time), "%d:%02d", hour12, tm_watch.tm_min);
         snprintf(watch_message, sizeof(watch_message),
                  "\"It is broken. I cannot fix it and I cannot throw it away. Take it.\" The hands show %s.",
                  watch_time);
