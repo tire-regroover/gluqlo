@@ -119,7 +119,7 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
     ./gluqlo -seed N                       reproducible start point
     ./gluqlo -help                         every option
 
-Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH` (the same as `-w` and `-h` together), `-anykeyclose`, `-window-id ID`. `-pause` and `-time` need `-effect`. Bad options exit with status 1.
+Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH` (the same as `-w` and `-h` together), `-anykeyclose`, `-window-id ID`. `-pause`, `-time` and `-shuffle` need `-effect`. Bad options exit with status 1.
 
 Examples:
 
