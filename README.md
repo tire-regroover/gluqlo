@@ -114,6 +114,10 @@ return to normal scheduling, and adjust the clock, display, and playback setting
 to apply edits without starting an effect; playing a selection also applies them. Space or Escape closes the
 menu. `-show-info` starts with the running event and kind information visible; the menu can toggle it.
 Choose an effect and select **Play all kinds** to cycle through its kinds without typing a list.
+Use the −/+ buttons or left/right arrows for pause, time, seed, scale, and resolution presets; select
+the value or press Enter to type a custom one. Time **default** means each effect uses its normal
+duration. Kind −10/+10 buttons (or Shift+left/right) browse faster. **Add kind to list** and
+**Add all kinds to list** build a playlist without typing; **Use random seed** clears a fixed seed.
 Event numbers are zero-based, in the order shown by `-effect list`.
 With `-anykeyclose`, the menu is disabled and keys or mouse movement retain their screensaver exit behavior.
 

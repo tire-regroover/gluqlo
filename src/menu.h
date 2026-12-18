@@ -46,8 +46,9 @@ typedef struct MenuState {
    The parent routes events to the menu while it is open and handles actions.
    CLOSE is also returned for space/escape or the visible Close button;
    other actions do not close the menu.
-   On Kind, left/right or the -/+ buttons browse; Enter edits the number.
-   Details wrap and can be scrolled with arrows, Page Up/Down, wheel or swipe.
+   Left/right or -/+ buttons choose presets; Enter edits the value.
+   Kind also supports -10/+10 and Shift+left/right.
+   Details wrap and can be scrolled with Page Up/Down, wheel or swipe.
    Rendering failures are logged through SDL; they do not return actions. */
 void menu_init(MenuState *menu, SDL_Window *window);
 MenuAction menu_handle_event(MenuState *menu, const SDL_Event *event);

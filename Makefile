@@ -20,7 +20,7 @@ DEPS=$(OBJS:.o=.d)
 all: gluqlo
 
 test: gluqlo
-	$(CXX) $(CXXFLAGS) dev/tools/test_effect_info.cpp $(filter-out src/gluqlo.o,$(OBJS)) -o dev/tools/test_effect_info $(LDFLAGS)
+	$(CXX) $(CXXFLAGS) dev/tools/test_effect_info.cpp $(filter-out src/gluqlo.o src/menu.o,$(OBJS)) -o dev/tools/test_effect_info $(LDFLAGS)
 	SDL_VIDEODRIVER=dummy dev/tools/test_effect_info
 	python3 dev/tools/gen_effect_info.py --check
 	python3 dev/tools/test_diagnostics.py

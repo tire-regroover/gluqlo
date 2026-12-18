@@ -143,6 +143,11 @@ Escape closes the menu. `-show-info` starts the event information overlay, which
 in the menu. `-anykeyclose` disables the menu and retains its key and mouse-motion exit behavior. Effect metadata is generated from
 these tables with `python3 dev/tools/gen_effect_info.py`; `--check` verifies it against the build.
 Select **Play all kinds** beneath the effect selector to cycle through the selected effect's kinds.
+Pause, time, seed, scale and resolution have −/+ controls and left/right keyboard shortcuts;
+click a value or press Enter to edit it precisely. Time **default** uses each effect's normal
+duration. The kind controls also have −10/+10 buttons and Shift+left/right shortcuts. Use
+**Add kind to list** or **Add all kinds to list** to build a playlist, and **Use random seed**
+to clear a fixed seed. The header's **Apply** button applies settings without scrolling.
 
 Examples:
 

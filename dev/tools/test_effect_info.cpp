@@ -1,6 +1,7 @@
 #define main gluqlo_application_main
 #include "../../src/gluqlo.c"
 #undef main
+#include "../../src/menu.c"
 
 #include <assert.h>
 
@@ -107,21 +108,26 @@ int main() {
   assert(strcmp(menu.kind, "0") == 0);
   input.key.key = SDLK_DOWN;
   menu_handle_event(&menu, &input);
+  menu_handle_event(&menu, &input);
+  menu_handle_event(&menu, &input);
+  menu_handle_event(&menu, &input);
   input.key.key = SDLK_RETURN;
   assert(menu_handle_event(&menu, &input) == MENU_ACTION_PLAY_ALL);
+  MenuLayout layout = menu_layout(&menu);
+  int play_all_y = layout.body_y + row_top(&layout, ROW_PLAY_ALL) - menu.scroll + layout.row_h / 2;
   input = {};
   input.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
   input.button.windowID = SDL_GetWindowID(window);
   input.button.button = SDL_BUTTON_LEFT;
   input.button.x = 100;
-  input.button.y = 141;
+  input.button.y = (float)play_all_y;
   assert(menu_handle_event(&menu, &input) == MENU_ACTION_PLAY_ALL);
   input = {};
   input.type = SDL_EVENT_FINGER_DOWN;
   input.tfinger.windowID = SDL_GetWindowID(window);
   input.tfinger.fingerID = 2;
   input.tfinger.x = 0.31f;
-  input.tfinger.y = 0.59f;
+  input.tfinger.y = (float)play_all_y / screen->h;
   menu_handle_event(&menu, &input);
   input.type = SDL_EVENT_FINGER_UP;
   assert(menu_handle_event(&menu, &input) == MENU_ACTION_PLAY_ALL);
@@ -175,6 +181,146 @@ int main() {
   assert(handle_menu_action(MENU_ACTION_RESET_SCHEDULED, 0, &scale, &seed_given, &seed,
                             &pause, &limit, &done));
   assert(!event_sequence_active());
+  menu_destroy(&menu);
+  menu_init(&menu, window);
+  change_focus(&menu, ROW_PAUSE);
+  input = {};
+  input.type = SDL_EVENT_KEY_DOWN;
+  input.key.key = SDLK_RIGHT;
+  menu_handle_event(&menu, &input);
+  assert(strcmp(menu.pause, "5") == 0);
+  input.key.key = SDLK_RETURN;
+  menu_handle_event(&menu, &input);
+  input.key.key = SDLK_A;
+  input.key.mod = SDL_KMOD_CTRL;
+  menu_handle_event(&menu, &input);
+  input = {};
+  input.type = SDL_EVENT_TEXT_INPUT;
+  input.text.text = "3.25";
+  menu_handle_event(&menu, &input);
+  input = {};
+  input.type = SDL_EVENT_KEY_DOWN;
+  input.key.key = SDLK_RETURN;
+  menu_handle_event(&menu, &input);
+  assert(strcmp(menu.pause, "3.25") == 0);
+  input.key.key = SDLK_RIGHT;
+  menu_handle_event(&menu, &input);
+  assert(strcmp(menu.pause, "4") == 0);
+  input.key.key = SDLK_LEFT;
+  menu_handle_event(&menu, &input);
+  assert(strcmp(menu.pause, "2") == 0);
+  SDL_strlcpy(menu.pause, "bad", sizeof(menu.pause));
+  menu_handle_event(&menu, &input);
+  assert(strcmp(menu.pause, "bad") == 0 && menu.error[0]);
+  SDL_strlcpy(menu.pause, "4", sizeof(menu.pause));
+  menu.error[0] = '\0';
+
+  change_focus(&menu, ROW_TIME);
+  layout = menu_layout(&menu);
+  int minus_x, plus_x, button_w;
+  step_geometry(&layout, false, &minus_x, &plus_x, &button_w);
+  int control_y = layout.body_y + row_top(&layout, ROW_TIME) - menu.scroll + layout.row_h / 2;
+  input = {};
+  input.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+  input.button.windowID = SDL_GetWindowID(window);
+  input.button.button = SDL_BUTTON_LEFT;
+  input.button.x = (float)(plus_x + button_w / 2);
+  input.button.y = (float)control_y;
+  menu_handle_event(&menu, &input);
+  assert(strcmp(menu.time, "0.1") == 0);
+  input = {};
+  input.type = SDL_EVENT_FINGER_DOWN;
+  input.tfinger.windowID = SDL_GetWindowID(window);
+  input.tfinger.fingerID = 3;
+  input.tfinger.x = (float)(plus_x + button_w / 2) / screen->w;
+  input.tfinger.y = (float)control_y / screen->h;
+  menu_handle_event(&menu, &input);
+  input.type = SDL_EVENT_FINGER_UP;
+  menu_handle_event(&menu, &input);
+  assert(strcmp(menu.time, "0.25") == 0);
+
+  input = {};
+  input.type = SDL_EVENT_KEY_DOWN;
+  input.key.key = SDLK_RIGHT;
+  change_focus(&menu, ROW_SCALE);
+  menu_handle_event(&menu, &input);
+  assert(strcmp(menu.scale, "1.25") == 0);
+  change_focus(&menu, ROW_RESOLUTION);
+  menu_handle_event(&menu, &input);
+  assert(strcmp(menu.resolution, "1280x720") == 0);
+  change_focus(&menu, ROW_SEED);
+  menu_handle_event(&menu, &input);
+  assert(strcmp(menu.seed, "0") == 0);
+  input.key.key = SDLK_LEFT;
+  menu_handle_event(&menu, &input);
+  assert(menu.seed[0] == '\0');
+  SDL_strlcpy(menu.seed, "123456", sizeof(menu.seed));
+  change_focus(&menu, ROW_RANDOM_SEED);
+  input.key.key = SDLK_RETURN;
+  menu_handle_event(&menu, &input);
+  assert(menu.seed[0] == '\0');
+
+  for (size_t i = 0; i < effect_count; i++)
+    if (effect_table[i] == &EFFECT_HILL_EVENT) menu.effect_index = i;
+  change_focus(&menu, ROW_KIND);
+  input.key.key = SDLK_RIGHT;
+  input.key.mod = SDL_KMOD_SHIFT;
+  menu_handle_event(&menu, &input);
+  assert(strcmp(menu.kind, "10") == 0);
+  input.key.mod = SDL_KMOD_NONE;
+  layout = menu_layout(&menu);
+  step_geometry(&layout, true, &minus_x, &plus_x, &button_w);
+  control_y = layout.body_y + row_top(&layout, ROW_KIND) - menu.scroll + layout.row_h / 2;
+  input = {};
+  input.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+  input.button.windowID = SDL_GetWindowID(window);
+  input.button.button = SDL_BUTTON_LEFT;
+  input.button.x = (float)(plus_x - button_w / 2);
+  input.button.y = (float)control_y;
+  menu_handle_event(&menu, &input);
+  assert(strcmp(menu.kind, "20") == 0);
+  SDL_strlcpy(menu.kind, "bad", sizeof(menu.kind));
+  menu_handle_event(&menu, &input);
+  assert(strcmp(menu.kind, "bad") == 0 && menu.error[0]);
+  menu.error[0] = '\0';
+
+  for (size_t i = 0; i < effect_count; i++)
+    if (effect_table[i] == fractal) menu.effect_index = i;
+  SDL_strlcpy(menu.kind, "23", sizeof(menu.kind));
+  input = {};
+  input.type = SDL_EVENT_KEY_DOWN;
+  input.key.key = SDLK_RETURN;
+  change_focus(&menu, ROW_ADD_KIND);
+  menu_handle_event(&menu, &input);
+  assert(strcmp(menu.effect_list, "fractal:23") == 0);
+  for (size_t i = 0; i < effect_count; i++)
+    if (effect_table[i] == &EFFECT_HILL_EVENT) menu.effect_index = i;
+  change_focus(&menu, ROW_ADD_ALL);
+  menu_handle_event(&menu, &input);
+  assert(strcmp(menu.effect_list, "fractal:23,hill_event") == 0);
+  ItemList built = {NULL, 0, 0};
+  assert(parse_effect_list(menu.effect_list, &built) && built.count == 312);
+  free(built.items);
+  memset(menu.effect_list, 'x', sizeof(menu.effect_list) - 1);
+  menu.effect_list[sizeof(menu.effect_list) - 1] = '\0';
+  menu_handle_event(&menu, &input);
+  assert(menu.error[0] && strlen(menu.effect_list) == sizeof(menu.effect_list) - 1);
+  change_focus(&menu, ROW_CLEAR_LIST);
+  menu_handle_event(&menu, &input);
+  assert(!menu.effect_list[0] && !menu.error[0]);
+  layout = menu_layout(&menu);
+  SDL_Rect apply = apply_geometry(&layout);
+  input = {};
+  input.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+  input.button.windowID = SDL_GetWindowID(window);
+  input.button.button = SDL_BUTTON_LEFT;
+  input.button.x = (float)(apply.x + apply.w / 2);
+  input.button.y = (float)(apply.y + apply.h / 2);
+  assert(menu_handle_event(&menu, &input) == MENU_ACTION_APPLY_SETTINGS);
+  SDL_strlcpy(menu.resolution, "320x240", sizeof(menu.resolution));
+  assert(handle_menu_action(MENU_ACTION_APPLY_SETTINGS, 0, &scale, &seed_given, &seed,
+                            &pause, &limit, &done));
+  assert(pause == 4000 && limit == 250 && scale == 1.25 && !seed_given);
   menu_destroy(&menu);
   effect_info_shutdown();
   destroy_clock_caches();

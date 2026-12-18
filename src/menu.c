@@ -4,10 +4,11 @@
 #include "effect_info.h"
 
 enum {
-  ROW_EFFECT, ROW_KIND, ROW_PLAY_ALL, ROW_DETAIL, ROW_LIST, ROW_LIST_HINT, ROW_PAUSE, ROW_TIME, ROW_SEED,
-  ROW_SCALE, ROW_RESOLUTION, ROW_SHUFFLE, ROW_FULLSCREEN, ROW_AMPM,
-  ROW_LEADINGZERO, ROW_FLIP, ROW_CLOCK, ROW_DATE, ROW_INFO, ROW_ACTION_HINT,
-  ROW_PLAY_SELECTED, ROW_PLAY_LIST, ROW_SCHEDULED, ROW_APPLY, ROW_QUIT,
+  ROW_EFFECT, ROW_KIND, ROW_PAUSE, ROW_TIME, ROW_PLAY_SELECTED, ROW_PLAY_ALL,
+  ROW_DETAIL, ROW_LIST, ROW_LIST_HINT, ROW_ADD_KIND, ROW_ADD_ALL, ROW_PLAY_LIST,
+  ROW_CLEAR_LIST, ROW_SEED, ROW_RANDOM_SEED, ROW_SCALE, ROW_RESOLUTION, ROW_SHUFFLE, ROW_FULLSCREEN,
+  ROW_AMPM, ROW_LEADINGZERO, ROW_FLIP, ROW_CLOCK, ROW_DATE, ROW_INFO, ROW_ACTION_HINT,
+  ROW_SCHEDULED, ROW_APPLY, ROW_QUIT,
   ROW_COUNT
 };
 
@@ -17,7 +18,7 @@ typedef struct {
 } MenuLayout;
 
 static const char *const LIST_HINT =
-    "List syntax: life:0-3,fractal:23  (kinds: N, A-B, A- or all)";
+    "Add the selected kind or all kinds below, or enter a list such as life:0-3,fractal:23.";
 static const char *const ACTION_HINT =
     "Changes take effect when Apply settings, Play all kinds, Play selected, Play list, or Normal scheduled mode is selected.";
 
@@ -207,25 +208,25 @@ static void step_effect(MenuState *m, int direction) {
   m->error[0] = '\0';
 }
 
-static void step_kind(MenuState *m, int direction) {
+static void step_kind(MenuState *m, int amount) {
   const EffectSpec *spec = selected_effect(m);
   if (!spec || spec->kind_count <= 0) return;
   char *end = NULL;
   long kind = strtol(m->kind, &end, 10);
-  if (end == m->kind || *end != '\0' || kind < 0 || kind >= spec->kind_count)
-    kind = 0;
-  else if (direction > 0)
-    kind = (kind + 1) % spec->kind_count;
-  else
-    kind = (kind + spec->kind_count - 1) % spec->kind_count;
+  if (end == m->kind || *end != '\0' || kind < 0 || kind >= spec->kind_count) {
+    SDL_snprintf(m->error, sizeof(m->error), "%s kind must be from 0 to %d.",
+                 spec->name, spec->kind_count - 1);
+    return;
+  }
+  kind = (kind + amount % spec->kind_count + spec->kind_count) % spec->kind_count;
   SDL_snprintf(m->kind, sizeof(m->kind), "%ld", kind);
   m->error[0] = '\0';
 }
 
-static void kind_geometry(const MenuLayout *l, int *minus_x, int *plus_x, int *button_w) {
+static void step_geometry(const MenuLayout *l, bool fast, int *minus_x, int *plus_x, int *button_w) {
   int left = l->x + l->width * 43 / 100;
   int available = l->x + l->width - left;
-  int width = available / 3;
+  int width = available / (fast ? 6 : 3);
   if (width > l->row_h) width = l->row_h;
   if (width < 1) width = 1;
   *minus_x = left;
@@ -233,11 +234,133 @@ static void kind_geometry(const MenuLayout *l, int *minus_x, int *plus_x, int *b
   *button_w = width;
 }
 
+static bool has_stepper(int row) {
+  return row == ROW_KIND || row == ROW_PAUSE || row == ROW_TIME || row == ROW_SEED ||
+         row == ROW_SCALE || row == ROW_RESOLUTION;
+}
+
+static void step_preset(MenuState *m, char *text, size_t capacity, const double *presets,
+                        size_t count, double minimum, double maximum, bool zero_allowed,
+                        int direction) {
+  char *end = NULL;
+  double current = strtod(text, &end);
+  if (end == text || *end != '\0' || !isfinite(current) ||
+      current < minimum || current > maximum || (!zero_allowed && current == 0)) {
+    SDL_strlcpy(m->error, "Enter a valid value before choosing a preset.", sizeof(m->error));
+    return;
+  }
+  if (direction > 0) {
+    for (size_t i = 0; i < count; i++) {
+      if (presets[i] > current) {
+        SDL_snprintf(text, capacity, "%g", presets[i]);
+        break;
+      }
+    }
+  } else {
+    for (size_t i = count; i > 0; i--) {
+      if (presets[i - 1] < current) {
+        SDL_snprintf(text, capacity, "%g", presets[i - 1]);
+        break;
+      }
+    }
+  }
+  m->error[0] = '\0';
+}
+
+static void step_field(MenuState *m, int row, int direction) {
+  static const double pauses[] = {0, 0.1, 0.25, 0.5, 1, 2, 4, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600};
+  static const double times[] = {0, 0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600};
+  static const double scales[] = {0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4, 8, 16};
+  static const int resolutions[][2] = {
+      {640, 480}, {800, 600}, {1024, 768}, {1280, 720}, {1920, 1080},
+      {2560, 1440}, {3840, 2160}};
+  if (row == ROW_KIND) {
+    step_kind(m, direction);
+  } else if (row == ROW_PAUSE) {
+    step_preset(m, m->pause, sizeof(m->pause), pauses, sizeof(pauses) / sizeof(pauses[0]),
+                0, 3600, true, direction);
+  } else if (row == ROW_TIME) {
+    step_preset(m, m->time, sizeof(m->time), times, sizeof(times) / sizeof(times[0]),
+                0, 3600, true, direction);
+  } else if (row == ROW_SCALE) {
+    step_preset(m, m->scale, sizeof(m->scale), scales, sizeof(scales) / sizeof(scales[0]),
+                0, 16, false, direction);
+  } else if (row == ROW_SEED) {
+    char *end = NULL;
+    long long value = strtoll(m->seed, &end, 0);
+    if (!m->seed[0]) {
+      SDL_strlcpy(m->seed, "0", sizeof(m->seed));
+    } else if (end == m->seed || *end != '\0' || value < 0 || value > UINT32_MAX) {
+      SDL_strlcpy(m->error, "Seed must be an integer from 0 to 4294967295.", sizeof(m->error));
+      return;
+    } else if ((direction < 0 && value == 0) || (direction > 0 && value == UINT32_MAX)) {
+      m->seed[0] = '\0';
+    } else {
+      SDL_snprintf(m->seed, sizeof(m->seed), "%u", (unsigned)(value + direction));
+    }
+    m->error[0] = '\0';
+  } else if (row == ROW_RESOLUTION) {
+    int w, h;
+    char trailing;
+    if (sscanf(m->resolution, "%dx%d%c", &w, &h, &trailing) != 2 ||
+        w < 1 || w > 16384 || h < 1 || h > 16384) {
+      SDL_strlcpy(m->error, "Resolution must be WxH, from 1 to 16384 pixels.", sizeof(m->error));
+      return;
+    }
+    long area = (long)w * h;
+    size_t count = sizeof(resolutions) / sizeof(resolutions[0]);
+    for (size_t n = 0; n < count; n++) {
+      size_t i = direction > 0 ? n : count - n - 1;
+      long candidate = (long)resolutions[i][0] * resolutions[i][1];
+      if ((direction > 0 && candidate > area) || (direction < 0 && candidate < area)) {
+        SDL_snprintf(m->resolution, sizeof(m->resolution), "%dx%d", resolutions[i][0], resolutions[i][1]);
+        break;
+      }
+    }
+    m->error[0] = '\0';
+  }
+}
+
+static void add_to_list(MenuState *m, bool all) {
+  const EffectSpec *spec = selected_effect(m);
+  if (!spec) {
+    SDL_strlcpy(m->error, "Select an effect.", sizeof(m->error));
+    return;
+  }
+  char item[128];
+  if (!all && spec->kind_count) {
+    char *end = NULL;
+    long kind = strtol(m->kind, &end, 10);
+    if (end == m->kind || *end != '\0' || kind < 0 || kind >= spec->kind_count) {
+      SDL_snprintf(m->error, sizeof(m->error), "%s kind must be from 0 to %d.",
+                   spec->name, spec->kind_count - 1);
+      return;
+    }
+    SDL_snprintf(item, sizeof(item), "%s:%ld", spec->name, kind);
+  } else {
+    SDL_strlcpy(item, spec->name, sizeof(item));
+  }
+  size_t used = strlen(m->effect_list), length = strlen(item);
+  if (used + (used ? 1 : 0) + length >= sizeof(m->effect_list)) {
+    SDL_strlcpy(m->error, "Effect list is full.", sizeof(m->error));
+    return;
+  }
+  if (used) SDL_strlcat(m->effect_list, ",", sizeof(m->effect_list));
+  SDL_strlcat(m->effect_list, item, sizeof(m->effect_list));
+  m->error[0] = '\0';
+}
+
 static SDL_Rect close_geometry(const MenuLayout *l) {
   int width = l->width / 3;
   if (width > 90) width = 90;
   int height = l->body_y < 30 ? l->body_y : 30;
   SDL_Rect rect = {l->x + l->width - width, 0, width, height};
+  return rect;
+}
+
+static SDL_Rect apply_geometry(const MenuLayout *l) {
+  SDL_Rect rect = close_geometry(l);
+  rect.x -= rect.w;
   return rect;
 }
 
@@ -271,6 +394,10 @@ static MenuAction activate(MenuState *m, int direction) {
         case ROW_PLAY_ALL: return MENU_ACTION_PLAY_ALL;
         case ROW_PLAY_SELECTED: return MENU_ACTION_PLAY_SELECTED;
         case ROW_PLAY_LIST: return MENU_ACTION_PLAY_LIST;
+        case ROW_ADD_KIND: add_to_list(m, false); break;
+        case ROW_ADD_ALL: add_to_list(m, true); break;
+        case ROW_CLEAR_LIST: m->effect_list[0] = '\0'; m->error[0] = '\0'; break;
+        case ROW_RANDOM_SEED: m->seed[0] = '\0'; m->error[0] = '\0'; break;
         case ROW_SCHEDULED: return MENU_ACTION_RESET_SCHEDULED;
         case ROW_APPLY: return MENU_ACTION_APPLY_SETTINGS;
         case ROW_QUIT: return MENU_ACTION_QUIT;
@@ -332,19 +459,31 @@ static MenuAction click(MenuState *m, float x, float y) {
     stop_edit(m);
     return MENU_ACTION_CLOSE;
   }
+  SDL_Rect apply = apply_geometry(&l);
+  if (x >= apply.x && x < apply.x + apply.w && y >= apply.y && y < apply.y + apply.h) {
+    stop_edit(m);
+    return MENU_ACTION_APPLY_SETTINGS;
+  }
   if (x < l.x || x >= l.x + l.width || y < l.body_y || y >= l.body_y + l.body_h)
     return MENU_ACTION_NONE;
   int position = (int)y - l.body_y + m->scroll;
   int row = 0;
   while (row < ROW_COUNT && position >= row_top(&l, row) + row_height(&l, row)) ++row;
   if (row >= ROW_COUNT) return MENU_ACTION_NONE;
-  if (row == ROW_KIND) {
+  if (has_stepper(row)) {
     int minus_x, plus_x, button_w;
-    kind_geometry(&l, &minus_x, &plus_x, &button_w);
+    bool fast = row == ROW_KIND;
+    step_geometry(&l, fast, &minus_x, &plus_x, &button_w);
     if ((x >= minus_x && x < minus_x + button_w) ||
         (x >= plus_x && x < plus_x + button_w)) {
       change_focus(m, row);
-      step_kind(m, x < plus_x ? -1 : 1);
+      step_field(m, row, x < plus_x ? -1 : 1);
+      return MENU_ACTION_NONE;
+    }
+    if (fast && ((x >= minus_x + button_w && x < minus_x + 2 * button_w) ||
+                 (x >= plus_x - button_w && x < plus_x))) {
+      change_focus(m, row);
+      step_field(m, row, x < plus_x - button_w ? -10 : 10);
       return MENU_ACTION_NONE;
     }
   }
@@ -369,22 +508,6 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
     }
     if (key == SDLK_UP || key == SDLK_DOWN || key == SDLK_TAB) {
       int dir = key == SDLK_UP || (key == SDLK_TAB && (event->key.mod & SDL_KMOD_SHIFT)) ? -1 : 1;
-      if (key != SDLK_TAB && (m->focus == ROW_DETAIL || m->focus == ROW_LIST_HINT ||
-                              m->focus == ROW_ACTION_HINT)) {
-        int top = row_top(&l, m->focus);
-        int bottom = top + row_height(&l, m->focus);
-        if (dir < 0 && m->scroll > top) {
-          m->scroll -= l.row_h;
-          if (m->scroll < top) m->scroll = top;
-          return MENU_ACTION_NONE;
-        }
-        if (dir > 0 && m->scroll + l.body_h < bottom) {
-          m->scroll += l.row_h;
-          if (m->scroll + l.body_h > bottom) m->scroll = bottom - l.body_h;
-          clamp_scroll(m, &l);
-          return MENU_ACTION_NONE;
-        }
-      }
       change_focus(m, (m->focus + dir + ROW_COUNT) % ROW_COUNT);
       return MENU_ACTION_NONE;
     }
@@ -419,7 +542,8 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
       return activate(m, 1);
     } else if (key == SDLK_LEFT || key == SDLK_RIGHT) {
       int dir = key == SDLK_LEFT ? -1 : 1;
-      if (m->focus == ROW_KIND) step_kind(m, dir);
+      if (has_stepper(m->focus))
+        step_field(m, m->focus, m->focus == ROW_KIND && (event->key.mod & SDL_KMOD_SHIFT) ? dir * 10 : dir);
       else if (m->focus == ROW_EFFECT || toggle(m, m->focus)) return activate(m, dir);
     }
   } else if (event->type == SDL_EVENT_TEXT_INPUT && m->editing && event->text.text) {
@@ -559,12 +683,19 @@ static void ensure_font(MenuState *m, int size) {
 
 static const char *row_label(int row) {
   static const char *labels[ROW_COUNT] = {
-    "Effect", "Kind", "Play all kinds", "Details", "Effect list", "", "Pause (seconds)", "Time (0 = unlimited)",
-    "Seed (blank = random)", "Scale", "Resolution (WxH)", "Shuffle", "Fullscreen",
-    "AM/PM", "Leading zero", "Flip", "Clock", "Date", "Info", "",
-    "Play selected kind", "Play list", "Normal scheduled mode", "Apply settings", "Quit"
+    "Effect", "Kind", "Pause (s)", "Time (s)", "Play selected kind",
+    "Play all kinds", "Details", "Effect list", "", "Add kind to list", "Add all kinds to list",
+    "Play list", "Clear list", "Seed", "Use random seed", "Scale", "Resolution",
+    "Shuffle", "Fullscreen", "AM/PM", "Leading zero", "Flip", "Clock", "Date", "Info", "",
+    "Normal scheduled mode", "Apply settings", "Quit"
   };
   return labels[row];
+}
+
+static bool action_row(int row) {
+  return row == ROW_PLAY_SELECTED || row == ROW_PLAY_ALL || row == ROW_ADD_KIND ||
+         row == ROW_ADD_ALL || row == ROW_PLAY_LIST || row == ROW_CLEAR_LIST || row == ROW_RANDOM_SEED ||
+         row == ROW_SCHEDULED || row == ROW_APPLY || row == ROW_QUIT;
 }
 
 static void draw_field(MenuState *m, int row, const char *value, float x, float y, float width,
@@ -638,14 +769,22 @@ void menu_render(MenuState *m) {
     SDL_Rect head = {l.x + 5, 0, l.width > 10 ? l.width - 10 : 0, l.body_y};
     set_clip(m, &head);
     SDL_Rect close = close_geometry(&l);
-    SDL_Rect title_clip = {head.x, 0, close.x - head.x, close.h};
+    SDL_Rect apply = apply_geometry(&l);
+    SDL_Rect title_clip = {head.x, 0, apply.x - head.x, close.h};
     if (title_clip.w > 0 && title_clip.h > 0) {
       set_clip(m, &title_clip);
       text_at(m, m->ui_font, "GLUQLO MENU", (float)(l.x + 8), 3, white);
     }
     set_clip(m, &head);
+    fill(m, (float)apply.x, (float)apply.y, (float)apply.w, (float)apply.h,
+         (SDL_Color){38, 77, 91, 255});
     fill(m, (float)close.x, (float)close.y, (float)close.w, (float)close.h,
          (SDL_Color){72, 83, 104, 255});
+    SDL_Rect apply_clip;
+    if (SDL_GetRectIntersection(&head, &apply, &apply_clip)) {
+      set_clip(m, &apply_clip);
+      text_at(m, m->ui_font, "Apply", (float)(apply.x + 5), (float)(apply.y + 4), white);
+    }
     SDL_Rect close_clip;
     if (SDL_GetRectIntersection(&head, &close, &close_clip)) {
       set_clip(m, &close_clip);
@@ -669,7 +808,7 @@ void menu_render(MenuState *m) {
       if (row == m->focus)
         fill(m, (float)(l.x + 2), (float)y, (float)(l.width - 4), (float)(height - 2),
              (SDL_Color){48, 62, 82, 255});
-      else if (row == ROW_PLAY_ALL)
+      else if (action_row(row))
         fill(m, (float)(l.x + 2), (float)y, (float)(l.width - 4), (float)(height - 2),
              (SDL_Color){32, 57, 75, 255});
       if (row == ROW_DETAIL) {
@@ -693,7 +832,7 @@ void menu_render(MenuState *m) {
       int value_x = l.x + (l.width * 43) / 100;
       float ty = (float)(y + (l.row_h - l.font_size) / 2 - 2);
       SDL_Rect label_clip = {l.x + 5, l.body_y, value_x - l.x - 8, l.body_h};
-      if (row == ROW_PLAY_ALL || row >= ROW_PLAY_SELECTED) label_clip.w = l.width - 10;
+      if (action_row(row)) label_clip.w = l.width - 10;
       if (label_clip.w > 0) {
         set_clip(m, &label_clip);
         char kind_label[48];
@@ -704,9 +843,9 @@ void menu_render(MenuState *m) {
           label = kind_label;
         }
         text_at(m, m->ui_font, label, (float)(l.x + 7), ty,
-                row == m->focus || row == ROW_PLAY_ALL ? white : muted);
+                row == m->focus || action_row(row) ? white : muted);
       }
-      if (row == ROW_PLAY_ALL || row >= ROW_PLAY_SELECTED) continue;
+      if (action_row(row)) continue;
       set_clip(m, &body);
       char value[512] = "";
       const EffectSpec *spec = selected_effect(m);
@@ -719,21 +858,39 @@ void menu_render(MenuState *m) {
       if (editable) {
         editable[capacity - 1] = '\0';
         int end_x = l.x + l.width - 8;
-        if (row == ROW_KIND) {
+        if (has_stepper(row)) {
           int minus_x, plus_x, button_w;
-          kind_geometry(&l, &minus_x, &plus_x, &button_w);
-          if (spec && spec->kind_count > 0) {
+          bool fast = row == ROW_KIND;
+          step_geometry(&l, fast, &minus_x, &plus_x, &button_w);
+          if (!fast || (spec && spec->kind_count > 0)) {
             fill(m, (float)minus_x, (float)(y + 2), (float)button_w, (float)(l.row_h - 5),
                  (SDL_Color){65, 78, 99, 255});
             fill(m, (float)plus_x, (float)(y + 2), (float)button_w, (float)(l.row_h - 5),
                  (SDL_Color){65, 78, 99, 255});
             text_at(m, m->ui_font, "-", (float)(minus_x + button_w / 3), ty, white);
             text_at(m, m->ui_font, "+", (float)(plus_x + button_w / 3), ty, white);
+            if (fast) {
+              fill(m, (float)(minus_x + button_w), (float)(y + 2), (float)button_w,
+                   (float)(l.row_h - 5), (SDL_Color){55, 68, 89, 255});
+              fill(m, (float)(plus_x - button_w), (float)(y + 2), (float)button_w,
+                   (float)(l.row_h - 5), (SDL_Color){55, 68, 89, 255});
+              text_at(m, m->ui_font, "-10", (float)(minus_x + button_w + 2), ty, white);
+              text_at(m, m->ui_font, "+10", (float)(plus_x - button_w + 2), ty, white);
+            }
           }
-          value_x = minus_x + button_w + 3;
-          end_x = plus_x - 3;
+          value_x = minus_x + (fast ? 2 : 1) * button_w + 3;
+          end_x = plus_x - (fast ? button_w : 0) - 3;
         }
-        draw_field(m, row, editable, (float)value_x, ty, (float)(end_x - value_x),
+        const char *display = editable;
+        bool editing = m->editing && m->focus == row;
+        if (row == ROW_SEED && !editable[0] && !editing) {
+          display = "random";
+        } else if (row == ROW_TIME && !editing) {
+          char *end = NULL;
+          double seconds = strtod(editable, &end);
+          if (end != editable && *end == '\0' && seconds == 0) display = "default";
+        }
+        draw_field(m, row, display, (float)value_x, ty, (float)(end_x - value_x),
                    &body, white);
       } else {
         SDL_Rect value_clip = {value_x, l.body_y, l.x + l.width - value_x - 5, l.body_h};
