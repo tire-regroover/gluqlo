@@ -2345,18 +2345,18 @@ static void cr_draw_sky(int dim, double time) {
   static const int tops[3] = {CP_CLOUD_HI, CP_CLOUD_MID, CP_SKY_INDIGO};
   static const int lows[3] = {CP_CLOUD_LO, CP_CLOUD_LO, CP_SKY_INDIGO_LOW};
   int top = tops[dim], low = lows[dim];
+  // The sky runs all the way down to the treeline; CINE_SKY_H alone stops short.
+  const int sky_h = CR_SKY_LINE;
   for (int band = 0; band < 4; band++) {
-    int y0 = band * CINE_SKY_H / 4, y1 = (band + 1) * CINE_SKY_H / 4;
+    int y0 = band * sky_h / 4, y1 = (band + 1) * sky_h / 4;
     cine_fill(0, y0, CINE_W, y1 - y0, band < 2 ? top : low);
   }
-  // No extra amber-break seam is drawn in kind 3: it was the orange dotted line
-  // that made the live horizon look broken.
   // Cloud heads: slow dark rolls drifting left, so the deck is never still.
   for (int k = 0; k < 9; k++) {
     unsigned int h = fx_hash(7717u, (unsigned)k);
     int cx = (int)((h % (unsigned)(CINE_W + 80))) - (int)(time * 3.0) - 40;
     cx = ((cx % (CINE_W + 80)) + (CINE_W + 80)) % (CINE_W + 80) - 40;
-    int cy = 2 + (int)((h >> 9) % (unsigned)(CINE_SKY_H - 6));
+    int cy = 2 + (int)((h >> 9) % (unsigned)(sky_h - 6));
     int rx = 12 + (int)((h >> 15) % 14u);
     cr_blob(cx, cy, rx, 3, dim == 2 ? CP_SKY_INDIGO : CP_CLOUD_MID, low);
   }
@@ -3388,6 +3388,8 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
   } else {
     mare_x = -999;
   }
+  // The finger post stands on the far bank, so the bandit rides in front of it.
+  cr_signpost(26 - cam_x, CR_ROAD_TOP - 3, pal);
   if (mare_x > -40 && beat <= 3) cr_mare_sprite(mare_x, mare_y, mare_pose, mare_frame, pal);
 
   // The dead birch, the overturned wheel she sits on, and the wreck the wheel
@@ -3395,7 +3397,6 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
   cr_cart_wreck(200 - cam_x, CR_ROAD_TOP - 6, pal);
   cr_birch(152 - cam_x, CR_ROAD_TOP - 1, 34, pal);
   cr_wheel(143 - cam_x, CR_ROAD_TOP + 2, 7, pal);
-  cr_signpost(26 - cam_x, CR_ROAD_TOP - 3, pal);
   cr_lamp(300 - cam_x, CR_ROAD_TOP - 2, pal);
 
   // The woman: planted against the trunk until she gives you the watch, then
