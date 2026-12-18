@@ -1833,7 +1833,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
 
   cine_draw_sky(light);
 
-  // The sky's light source: a sun through the day and amber dusk, a crescent
+  // The sky's light source: a sun through the day and amber dusk, a half
   // moon at night. Placed high, drifting a little with the clock.
   if (light < 2) {
     int sun_x = 250 + (int)(sin(time * 0.05) * 6.0), sun_y = 7;
@@ -1848,27 +1848,12 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     cine_put(sun_x - 6, sun_y, CP_SUN);
     cine_put(sun_x + 6, sun_y, CP_SUN);
   } else {
-    // A waxing crescent: a disc with a bite circle offset across it, leaving a
-    // slim lit horn. The outer edge is picked out in a brighter tone and the
-    // inner edge a shade darker, so the crescent has volume rather than reading
-    // as a flat sliver; two faint craters sit on the lit band.
     int moon_x = 60 + (int)(sin(time * 0.05) * 5.0), moon_y = 9;
-    const int R = 9, bx = 6, by = 0, br = 9;
-    for (int dy = -R; dy <= R; dy++) {
-      for (int dx = -R; dx <= R; dx++) {
-        int d2 = dx * dx + dy * dy;
-        if (d2 > R * R) continue;                           // outside the disc
-        int ex = dx - bx, ey = dy - by;
-        if (ex * ex + ey * ey <= br * br) continue;         // inside the bite
-        int col = CP_MOON;
-        if (d2 >= (R - 1) * (R - 1)) col = CP_SUN_CORE;    // bright warm outer rim
-        else if (ex * ex + ey * ey <= (br + 1) * (br + 1)) col = CP_STONE;  // inner shade
-        cine_put(moon_x + dx, moon_y + dy, col);
-      }
-    }
-    // Faint craters on the lit crescent.
-    cine_put(moon_x - 6, moon_y - 3, CP_STONE);
-    cine_put(moon_x - 7, moon_y + 2, CP_STONE);
+    for (int dy = -4; dy <= 4; dy++)
+      for (int dx = -4; dx <= 0; dx++)
+        if (dx * dx + dy * dy <= 17) cine_put(moon_x + dx, moon_y + dy, CP_MOON);
+    for (int dy = -1; dy <= 1; dy++)
+      for (int dx = -1; dx <= 0; dx++) cine_put(moon_x + dx, moon_y + dy, CP_WHITE);
   }
 
   // Stars appear once night falls.
@@ -2479,7 +2464,7 @@ static void cr_draw_verge(int cam_x, int dim) {
   int base = dim == 2 ? CP_GRASS_SHADOW : CP_WETGRASS;
   int speck = dim == 2 ? CP_GRASS_DARK : CP_WETGRASS_LIT;
   int dark = dim == 2 ? CP_GRASS_SHADOW : CP_WETGRASS_DARK;
-  cine_fill(0, CR_ROAD_BOT + 2, CINE_W, CINE_PLAY_H - CR_ROAD_BOT - 2, base);
+  cine_fill(0, CR_ROAD_BOT + 2, CINE_W, CINE_PLAY_H - (int)CR_ROAD_BOT - 2, base);
   for (int py = CR_ROAD_BOT + 2; py < CINE_PLAY_H; py++) {
     for (int px = 0; px < CINE_W; px++) {
       int wx = px + cam_x;
