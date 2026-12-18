@@ -65,6 +65,8 @@ Then compile:
 
     $ make
 
+Run the focused menu and effect-catalogue checks with `make test`.
+
 Install:
 
     $ sudo make install
@@ -99,11 +101,18 @@ Under Wayland, XScreenSaver is not yet fully compatible. Elsewhere you can run `
 
 Options: `-root` (fullscreen), `-window-id ID`, `-w WIDTH`, `-h HEIGHT`, `-r WxH`, `-s SCALE`, `-noflip`, `-ampm`,
 `-leadingzero`,
-`-anykeyclose`, `-noclock`, `-nodate`, `-seed N` and `-effect LIST` (with `-pause SECONDS`, `-time SECONDS` and
+`-anykeyclose`, `-noclock`, `-nodate`, `-show-info`, `-seed N` and `-effect LIST` (with `-pause SECONDS`, `-time SECONDS` and
 `-shuffle`).
 `-effect` takes `NAME:KIND` for one event, `NAME` for all of its kinds in turn, or a comma separated list with
 ranges such as `retro:0-3,hill_event:5,300-302`; the events are shown in order and repeat, resting 4 seconds
 between them unless `-pause` says otherwise. Run `gluqlo -help` for the full list.
+
+Press Space, click, or tap to open the menu. Browse effects and kinds, play a selection or an effect list,
+return to normal scheduling, and adjust the clock, display, and playback settings. Select **Apply settings**
+to apply edits without starting an effect; playing a selection also applies them. Space or Escape closes the
+menu. `-show-info` starts with the running event and kind information visible; the menu can toggle it.
+Event numbers are zero-based, in the order shown by `-effect list`.
+With `-anykeyclose`, the menu is disabled and keys or mouse movement retain their screensaver exit behavior.
 
 The date follows your system's `LC_TIME` locale, and its text is converted to UTF-8. When the bundled Audiowide
 has a glyph for every character, the date is drawn with it directly, using the font's own kerning. Otherwise the

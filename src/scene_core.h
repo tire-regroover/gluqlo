@@ -64,7 +64,18 @@ typedef struct {
 // pass of the list is in a different order, drawn from shuffle_seed.
 void set_event_sequence(const SequenceItem *items, size_t count, Uint32 pause_ms,
                         Uint32 limit_ms, bool shuffle, Uint32 shuffle_seed);
+void configure_event_sequence(Uint32 pause_ms, Uint32 limit_ms, bool shuffle, Uint32 shuffle_seed);
 bool event_sequence_active(void);
+void clear_event_sequence(void);
+
+typedef struct {
+  const EffectSpec *spec;
+  int kind;
+  EffectWindow window;
+} RunningEffect;
+
+void observe_effects_begin(bool enabled);
+const RunningEffect *observed_effects(size_t *count);
 
 extern const EffectSpec EFFECT_FLEET_BATTLE;
 extern const EffectSpec EFFECT_BACKGROUND_BATTLE;

@@ -1,0 +1,57 @@
+#ifndef GLUQLO_MENU_H
+#define GLUQLO_MENU_H
+
+#include "gluqlo.h"
+
+typedef enum {
+  MENU_ACTION_NONE,
+  MENU_ACTION_CLOSE,
+  MENU_ACTION_PLAY_SELECTED,
+  MENU_ACTION_PLAY_LIST,
+  MENU_ACTION_RESET_SCHEDULED,
+  MENU_ACTION_APPLY_SETTINGS,
+  MENU_ACTION_QUIT
+} MenuAction;
+
+/* Values are editable strings so the parent can validate them before applying.
+   time "0" means no limit; an empty seed means a random seed. effect_index
+   indexes effect_table; kind is ignored for effects without kinds.
+   The parent owns validation and can write an explanation into error. */
+typedef struct MenuState {
+  size_t effect_index;
+  char kind[32];
+  char effect_list[2048];
+  char pause[32];
+  char time[32];
+  char seed[32];
+  char scale[32];
+  char resolution[32];
+  bool shuffle, fullscreen, ampm, leadingzero, flip, clock, date, info;
+  char error[512];
+
+  /* Private UI state; initialize and release through the functions below. */
+  SDL_Window *window;
+  TTF_Font *ui_font;
+  int font_size, focus, scroll;
+  size_t cursor;
+  Uint64 logged_failures;
+  bool font_attempted, editing, select_all;
+  bool touch_active, touch_dragged;
+  SDL_FingerID touch_finger;
+  float touch_x, touch_y, touch_start_y;
+} MenuState;
+
+/* Call on opening, then populate controls from the application's state.
+   The parent routes events to the menu while it is open and handles actions.
+   CLOSE is also returned for space/escape or the visible Close button;
+   other actions do not close the menu.
+   On Kind, left/right or the -/+ buttons browse; Enter edits the number.
+   Details wrap and can be scrolled with arrows, Page Up/Down, wheel or swipe.
+   Rendering failures are logged through SDL; they do not return actions. */
+void menu_init(MenuState *menu, SDL_Window *window);
+MenuAction menu_handle_event(MenuState *menu, const SDL_Event *event);
+/* Call after drawing the scene and before SDL_RenderPresent(). */
+void menu_render(MenuState *menu);
+void menu_destroy(MenuState *menu);
+
+#endif

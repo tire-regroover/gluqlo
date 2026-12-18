@@ -1,6 +1,7 @@
 *.o
 *.d
 gluqlo
+dev/tools/test_effect_info
 
 # Python bytecode from dev tools
 __pycache__/

@@ -6,9 +6,12 @@
 #include "sky_events.h"
 #include "backdrop.h"
 #include "clock_render.h"
+#include "effect_info.h"
+#include "menu.h"
 
 #include <errno.h>
 #include <locale.h>
+#include <stdarg.h>
 #include <time.h>
 
 const char *TITLE = "Gluqlo L-Space";
@@ -27,6 +30,7 @@ int width = DEFAULT_WIDTH;
 int height = DEFAULT_HEIGHT;
 static const Uint32 AMBIENT_FRAME_INTERVAL = 100;
 bool profile_rendering = false;
+bool show_effect_info = false;
 
 TTF_Font *font_time = NULL;
 TTF_Font *font_mode = NULL;
@@ -42,6 +46,14 @@ SDL_Renderer *renderer = NULL;
 static RenderTarget screen_target = {NULL, DEFAULT_WIDTH, DEFAULT_HEIGHT};
 RenderTarget *screen = &screen_target;
 static Uint32 user_event_type = 0;
+static MenuState menu;
+static bool menu_open = false;
+static bool applied_shuffle = false;
+
+void render_application_overlay(void) {
+  if (show_effect_info) effect_info_render();
+  if (menu_open) menu_render(&menu);
+}
 
 Uint32 SDLCALL update_time(void *userdata, SDL_TimerID timerID, Uint32 interval) {
   (void)userdata;
@@ -88,6 +100,15 @@ static bool parse_int_in_range(const char *text, long min, long max, long *value
   return true;
 }
 
+static bool parse_uint32(const char *text, Uint32 *value) {
+  char *end = NULL;
+  errno = 0;
+  long long parsed = strtoll(text, &end, 0);
+  if (errno != 0 || end == text || *end != '\0' || parsed < 0 || parsed > UINT32_MAX) return false;
+  *value = (Uint32)parsed;
+  return true;
+}
+
 
 static bool parse_seconds(const char *text, double max, double *seconds) {
   char *end = NULL;
@@ -104,13 +125,23 @@ typedef struct {
   size_t count, capacity;
 } ItemList;
 
+static char effect_error_message[512];
+
+static void effect_error(const char *format, ...) {
+  va_list args;
+  va_start(args, format);
+  vsnprintf(effect_error_message, sizeof(effect_error_message), format, args);
+  va_end(args);
+  fprintf(stderr, "%s\n", effect_error_message);
+}
+
 
 static bool item_list_add(ItemList *list, const EffectSpec *spec, int kind) {
   if (list->count == list->capacity) {
     size_t capacity = list->capacity ? list->capacity * 2 : 64;
     SequenceItem *grown = (SequenceItem *)realloc(list->items, capacity * sizeof(SequenceItem));
     if (!grown) {
-      fprintf(stderr, "Out of memory for the -effect list\n");
+      effect_error("Out of memory for the -effect list");
       return false;
     }
     list->items = grown;
@@ -127,7 +158,7 @@ static bool item_list_add(ItemList *list, const EffectSpec *spec, int kind) {
 // kind) or all, and adds each in order.
 static bool add_kinds(ItemList *list, const EffectSpec *spec, const char *text) {
   if (spec->kind_count == 0) {
-    fprintf(stderr, "Effect %s has no kinds\n", spec->name);
+    effect_error("Effect %s has no kinds", spec->name);
     return false;
   }
   long last = spec->kind_count - 1, first = 0, final_kind = last;
@@ -149,12 +180,12 @@ static bool add_kinds(ItemList *list, const EffectSpec *spec, const char *text) 
       valid = false;
     }
     if (!valid) {
-      fprintf(stderr, "Invalid kind -- %s (expected N, A-B, A- or all)\n", text);
+      effect_error("Invalid kind -- %s (expected N, A-B, A- or all)", text);
       return false;
     }
   }
   if (first < 0 || first > last || final_kind < 0 || final_kind > last) {
-    fprintf(stderr, "Effect %s takes kinds from 0 to %ld\n", spec->name, last);
+    effect_error("Effect %s takes kinds from 0 to %ld", spec->name, last);
     return false;
   }
   long step = first <= final_kind ? 1 : -1;
@@ -170,8 +201,12 @@ static bool add_kinds(ItemList *list, const EffectSpec *spec, const char *text) 
 // that starts with a digit adds more kinds to the effect before it
 // ("retro:0-2,5,hill_event:3"). A NAME with no kinds means all of its kinds.
 static bool parse_effect_list(const char *text, ItemList *list) {
+  effect_error_message[0] = '\0';
   char *copy = strdup(text);
-  if (!copy) return false;
+  if (!copy) {
+    effect_error("Out of memory for the -effect list");
+    return false;
+  }
   bool ok = true;
   const EffectSpec *current = NULL;  // the effect that a bare kind piece belongs to
   char *piece = copy;
@@ -180,7 +215,7 @@ static bool parse_effect_list(const char *text, ItemList *list) {
     if (comma) *comma++ = '\0';
     if (*piece >= '0' && *piece <= '9') {
       if (!current) {
-        fprintf(stderr, "Kind %s needs an effect name before it (NAME:KINDS)\n", piece);
+        effect_error("Kind %s needs an effect name before it (NAME:KINDS)", piece);
         ok = false;
       } else {
         ok = add_kinds(list, current, piece);
@@ -190,8 +225,7 @@ static bool parse_effect_list(const char *text, ItemList *list) {
       if (colon) *colon++ = '\0';
       const EffectSpec *spec = find_effect(piece);
       if (!spec) {
-        fprintf(stderr, "Unknown effect -- %s\nTry -effect list for the available effects.\n",
-                piece);
+        effect_error("Unknown effect -- %s\nTry -effect list for the available effects.", piece);
         ok = false;
       } else if (colon) {
         current = spec;
@@ -205,10 +239,161 @@ static bool parse_effect_list(const char *text, ItemList *list) {
   }
   free(copy);
   if (ok && list->count == 0) {
-    fprintf(stderr, "-effect needs at least one effect name\n");
+    effect_error("-effect needs at least one effect name");
     ok = false;
   }
   return ok;
+}
+
+static void close_menu(Uint32 wid) {
+  menu_destroy(&menu);
+  menu_open = false;
+  if (fullscreen || wid) SDL_HideCursor();
+}
+
+static void open_menu(void) {
+  if (!fullscreen) {
+    int current_width, current_height;
+    if (SDL_GetWindowSize(window, &current_width, &current_height))
+      SDL_snprintf(menu.resolution, sizeof(menu.resolution), "%dx%d", current_width, current_height);
+    else
+      fprintf(stderr, "Cannot read window size: %s\n", SDL_GetError());
+  }
+  menu_open = true;
+  SDL_ShowCursor();
+  render_clock(20, 19, true);
+}
+
+static bool apply_menu_settings(Uint32 wid, double *scale, bool *seed_given, Uint32 *seed,
+                                Uint32 *pause_ms, Uint32 *limit_ms) {
+  Uint32 parsed_seed = 0;
+  double pause, limit;
+  char *end = NULL;
+  double parsed_scale = strtod(menu.scale, &end);
+  int new_width, new_height;
+  char trailing;
+  if (end == menu.scale || *end != '\0' || !(parsed_scale > 0.0 && parsed_scale <= 16.0)) {
+    SDL_strlcpy(menu.error, "Scale must be above 0 and at most 16.", sizeof(menu.error));
+    return false;
+  }
+  if (sscanf(menu.resolution, "%dx%d%c", &new_width, &new_height, &trailing) != 2 ||
+      new_width < 1 || new_width > 16384 || new_height < 1 || new_height > 16384) {
+    SDL_strlcpy(menu.error, "Resolution must be WxH, from 1 to 16384 pixels.", sizeof(menu.error));
+    return false;
+  }
+  if (!parse_seconds(menu.pause, 3600.0, &pause) || !parse_seconds(menu.time, 3600.0, &limit)) {
+    SDL_strlcpy(menu.error, "Pause and time must be between 0 and 3600 seconds.", sizeof(menu.error));
+    return false;
+  }
+  if (menu.seed[0] && !parse_uint32(menu.seed, &parsed_seed)) {
+    SDL_strlcpy(menu.error, "Seed must be an integer from 0 to 4294967295.", sizeof(menu.error));
+    return false;
+  }
+  bool new_seed_given = menu.seed[0] != '\0';
+  bool seed_changed = new_seed_given != *seed_given ||
+                      (new_seed_given && parsed_seed != *seed);
+  Uint32 new_pause = (Uint32)(pause * 1000.0), new_limit = (Uint32)(limit * 1000.0);
+  bool sequence_changed = seed_changed || new_pause != *pause_ms || new_limit != *limit_ms ||
+                          menu.shuffle != applied_shuffle;
+  if (menu.fullscreen != fullscreen && !SDL_SetWindowFullscreen(window, menu.fullscreen)) {
+    SDL_snprintf(menu.error, sizeof(menu.error), "Cannot change fullscreen: %s", SDL_GetError());
+    fprintf(stderr, "%s\n", menu.error);
+    return false;
+  }
+  fullscreen = menu.fullscreen;
+  if (!fullscreen && !wid && !(SDL_GetWindowFlags(window) & SDL_WINDOW_RESIZABLE) &&
+      !SDL_SetWindowResizable(window, true)) {
+    SDL_snprintf(menu.error, sizeof(menu.error), "Cannot make window resizable: %s", SDL_GetError());
+    fprintf(stderr, "%s\n", menu.error);
+    return false;
+  }
+  if (!fullscreen) {
+    int current_width, current_height;
+    if (!SDL_GetWindowSize(window, &current_width, &current_height) ||
+        ((new_width != current_width || new_height != current_height) &&
+         !SDL_SetWindowSize(window, new_width, new_height))) {
+      SDL_snprintf(menu.error, sizeof(menu.error), "Cannot resize window: %s", SDL_GetError());
+      fprintf(stderr, "%s\n", menu.error);
+      return false;
+    }
+  }
+  width = new_width;
+  height = new_height;
+  *scale = parsed_scale;
+  *pause_ms = new_pause;
+  *limit_ms = new_limit;
+  *seed_given = new_seed_given;
+  if (*seed_given) *seed = parsed_seed;
+  applied_shuffle = menu.shuffle;
+  if (event_sequence_active() && sequence_changed) {
+    configure_event_sequence(*pause_ms, *limit_ms, applied_shuffle,
+                             *seed_given ? *seed : random_scene_offset());
+    scene_offset = (Uint32)(0 - SDL_GetTicks());
+  } else if (!event_sequence_active() && seed_changed) {
+    scene_offset = *seed_given ? scene_offset_from_seed(*seed) : random_scene_offset();
+  }
+  twentyfourh = !menu.ampm;
+  leadingzero = menu.leadingzero;
+  animate = menu.flip;
+  show_clock = menu.clock;
+  show_date = menu.date;
+  show_effect_info = menu.info;
+  layout_clock(*scale);
+  menu.error[0] = '\0';
+  return true;
+}
+
+static bool handle_menu_action(MenuAction action, Uint32 wid, double *scale, bool *seed_given,
+                               Uint32 *seed, Uint32 *pause_ms, Uint32 *limit_ms, bool *done) {
+  if (action == MENU_ACTION_NONE) return false;
+  if (action == MENU_ACTION_CLOSE) {
+    close_menu(wid);
+    return true;
+  }
+  if (action == MENU_ACTION_QUIT) {
+    *done = true;
+    return false;
+  }
+  ItemList list = {NULL, 0, 0};
+  if (action == MENU_ACTION_PLAY_SELECTED) {
+    if (menu.effect_index >= effect_count) {
+      SDL_strlcpy(menu.error, "Select an effect.", sizeof(menu.error));
+      return true;
+    }
+    const EffectSpec *spec = effect_table[menu.effect_index];
+    long kind = -1;
+    if (spec->kind_count && !parse_int_in_range(menu.kind, 0, spec->kind_count - 1, &kind)) {
+      SDL_snprintf(menu.error, sizeof(menu.error), "%s kind must be from 0 to %d.",
+                   spec->name, spec->kind_count - 1);
+      return true;
+    }
+    if (!item_list_add(&list, spec, (int)kind)) {
+      SDL_strlcpy(menu.error, "Unable to allocate the effect list.", sizeof(menu.error));
+      return true;
+    }
+  } else if (action == MENU_ACTION_PLAY_LIST) {
+    if (!parse_effect_list(menu.effect_list, &list)) {
+      free(list.items);
+      SDL_strlcpy(menu.error, effect_error_message, sizeof(menu.error));
+      return true;
+    }
+  }
+  if (!apply_menu_settings(wid, scale, seed_given, seed, pause_ms, limit_ms)) {
+    free(list.items);
+    return true;
+  }
+  if (list.count) {
+    set_event_sequence(list.items, list.count, *pause_ms, *limit_ms, menu.shuffle,
+                       *seed_given ? *seed : random_scene_offset());
+    scene_offset = (Uint32)(0 - SDL_GetTicks());
+    close_menu(wid);
+  } else if (action == MENU_ACTION_RESET_SCHEDULED) {
+    clear_event_sequence();
+    scene_offset = *seed_given ? scene_offset_from_seed(*seed) : random_scene_offset();
+    close_menu(wid);
+  }
+  free(list.items);
+  return true;
 }
 
 
@@ -245,6 +430,7 @@ int main(int argc, char **argv) {
       printf("  -leadingzero\tAlways display hour with two digits\n");
       printf("  -noclock\tDo not display the clock\n");
       printf("  -nodate\tDo not display the date\n");
+      printf("  -show-info\tShow the running event and kind information\n");
       printf(
           "  -seed N\tStart the scenery (season, weather, effects) at a fixed "
           "point instead of a random one\n");
@@ -271,6 +457,8 @@ int main(int argc, char **argv) {
       show_clock = false;
     } else if (strcmp("-nodate", argv[i]) == 0) {
       show_date = false;
+    } else if (strcmp("-show-info", argv[i]) == 0) {
+      show_effect_info = true;
     } else if (strcmp("-r", argv[i]) == 0) {
       const char *value = option_value(argc, argv, &i);
       if (!value) return 1;
@@ -318,12 +506,12 @@ int main(int argc, char **argv) {
     } else if (strcmp("-seed", argv[i]) == 0) {
       const char *value = option_value(argc, argv, &i);
       if (!value) return 1;
-      long parsed;
-      if (!parse_int_in_range(value, 0, 0xffffffffL, &parsed)) {
+      Uint32 parsed;
+      if (!parse_uint32(value, &parsed)) {
         fprintf(stderr, "Invalid seed -- %s (expected a number)\n", value);
         return 1;
       }
-      scene_seed = (Uint32)parsed;
+      scene_seed = parsed;
       seed_given = true;
     } else if (strcmp("-shuffle", argv[i]) == 0) {
       shuffle_events = true;
@@ -448,6 +636,26 @@ int main(int argc, char **argv) {
   }
 
   layout_clock(display_scale_factor);
+  menu_init(&menu, window);
+  menu.fullscreen = fullscreen;
+  menu.ampm = !twentyfourh;
+  menu.leadingzero = leadingzero;
+  menu.flip = animate;
+  menu.clock = show_clock;
+  menu.date = show_date;
+  menu.info = show_effect_info;
+  menu.shuffle = shuffle_events;
+  applied_shuffle = shuffle_events;
+  SDL_snprintf(menu.scale, sizeof(menu.scale), "%.17g", display_scale_factor);
+  SDL_snprintf(menu.resolution, sizeof(menu.resolution), "%dx%d", width, height);
+  SDL_snprintf(menu.pause, sizeof(menu.pause), "%.3f", event_pause_ms / 1000.0);
+  SDL_snprintf(menu.time, sizeof(menu.time), "%.3f", event_limit_ms / 1000.0);
+  if (seed_given) SDL_snprintf(menu.seed, sizeof(menu.seed), "%u", scene_seed);
+  if (effect_list && SDL_strlcpy(menu.effect_list, effect_list, sizeof(menu.effect_list)) >=
+                         sizeof(menu.effect_list)) {
+    menu.effect_list[0] = '\0';
+    SDL_strlcpy(menu.error, "The launch effect list is too long to edit here.", sizeof(menu.error));
+  }
   render_clock(20, 19, false);
 
   // main loop
@@ -456,6 +664,8 @@ int main(int argc, char **argv) {
   SDL_TimerID timer = SDL_AddTimer(AMBIENT_FRAME_INTERVAL, update_time, NULL);
   if (!timer) {
     fprintf(stderr, "Unable to start clock timer: %s\n", SDL_GetError());
+    menu_destroy(&menu);
+    effect_info_shutdown();
     destroy_clock_caches();
     if (backdrop_base) SDL_DestroyTexture(backdrop_base);
     if (date_texture_cache) SDL_DestroyTexture(date_texture_cache);
@@ -488,6 +698,17 @@ int main(int argc, char **argv) {
       }
       continue;
     }
+    if (menu_open &&
+        (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_TEXT_INPUT ||
+         event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_WHEEL ||
+         event.type == SDL_EVENT_FINGER_DOWN || event.type == SDL_EVENT_FINGER_MOTION ||
+         event.type == SDL_EVENT_FINGER_UP || event.type == SDL_EVENT_FINGER_CANCELED)) {
+      MenuAction action = menu_handle_event(&menu, &event);
+      if (handle_menu_action(action, wid, &display_scale_factor, &seed_given, &scene_seed,
+                             &event_pause_ms, &event_limit_ms, &done) && !done)
+        render_clock(20, 19, true);
+      continue;
+    }
     switch (event.type) {
       case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
       case SDL_EVENT_WINDOW_RESIZED:
@@ -501,12 +722,27 @@ int main(int argc, char **argv) {
           break;
         }
         switch (event.key.key) {
+          case SDLK_SPACE:
+            open_menu();
+            break;
           case SDLK_ESCAPE:
           case SDLK_Q:
             done = true;
             break;
           default:
             break;
+        }
+        break;
+
+      case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        if (!anykeyclose && event.button.which != SDL_TOUCH_MOUSEID) {
+          open_menu();
+        }
+        break;
+
+      case SDL_EVENT_FINGER_DOWN:
+        if (!anykeyclose) {
+          open_menu();
         }
         break;
 
@@ -527,6 +763,8 @@ int main(int argc, char **argv) {
 
   SDL_RemoveTimer(timer);
 
+  menu_destroy(&menu);
+  effect_info_shutdown();
   destroy_clock_caches();
   if (backdrop_base) SDL_DestroyTexture(backdrop_base);
   if (ship_target_tex) SDL_DestroyTexture(ship_target_tex);

@@ -231,6 +231,26 @@ const EffectSpec *const effect_table[] = {
     &EFFECT_DOGFIGHT,          &EFFECT_HILL_EVENT,        &EFFECT_STAIR_WALK};
 const size_t effect_count = sizeof(effect_table) / sizeof(effect_table[0]);
 
+static RunningEffect running_effects[sizeof(effect_table) / sizeof(effect_table[0])];
+static bool observing_effects = false;
+
+void observe_effects_begin(bool enabled) {
+  observing_effects = enabled;
+  if (enabled) memset(running_effects, 0, sizeof(running_effects));
+}
+
+const RunningEffect *observed_effects(size_t *count) {
+  *count = effect_count;
+  return running_effects;
+}
+
+static RunningEffect *observed_effect(const EffectSpec *spec) {
+  if (!observing_effects) return NULL;
+  for (size_t i = 0; i < effect_count; i++)
+    if (effect_table[i] == spec) return &running_effects[i];
+  return NULL;
+}
+
 const EffectSpec *forced_effect = NULL;
 int forced_kind = -1;
 
@@ -293,8 +313,10 @@ const EffectSpec *find_effect(const char *name) {
 
 // Returns `kind`, or the kind the running -effect item asks for.
 int effect_kind(const EffectSpec *spec, int kind) {
-  if (forced_effect != spec) return kind;
-  if (forced_kind >= 0) return forced_kind;
+  if (forced_effect == spec && forced_kind >= 0) kind = forced_kind;
+  RunningEffect *observed = observed_effect(spec);
+  if (observed && observed->spec)
+    observed->kind = kind >= 0 && kind < spec->kind_count ? kind : -2;
   return kind;
 }
 
@@ -351,21 +373,42 @@ void set_event_sequence(const SequenceItem *items, size_t count, Uint32 pause_ms
   }
   memcpy(sequence_items, items, count * sizeof(SequenceItem));
   sequence_count = count;
+  configure_event_sequence(pause_ms, limit_ms, shuffle, shuffle_seed);
+  forced_effect = items[0].spec;
+  forced_kind = items[0].kind;
+}
+
+void configure_event_sequence(Uint32 pause_ms, Uint32 limit_ms, bool shuffle, Uint32 shuffle_seed) {
+  if (!sequence_count) return;
   sequence_limit_ms = limit_ms;
   sequence_shuffle = shuffle;
   sequence_shuffle_seed = shuffle_seed;
   sequence_order_loop = UINT64_MAX;
   sequence_total = 0;
-  for (size_t i = 0; i < count; i++) {
-    sequence_lengths[i] = sequence_item_duration(items[i].spec, items[i].kind) + pause_ms;
+  for (size_t i = 0; i < sequence_count; i++) {
+    sequence_lengths[i] = sequence_item_duration(sequence_items[i].spec, sequence_items[i].kind) + pause_ms;
     sequence_total += sequence_lengths[i];
   }
-  forced_effect = items[0].spec;
-  forced_kind = items[0].kind;
 }
 
 
 bool event_sequence_active(void) { return sequence_count > 0; }
+
+void clear_event_sequence(void) {
+  free(sequence_items);
+  free(sequence_lengths);
+  free(sequence_order);
+  free(sequence_starts);
+  sequence_items = NULL;
+  sequence_lengths = NULL;
+  sequence_order = NULL;
+  sequence_starts = NULL;
+  sequence_count = 0;
+  sequence_total = 0;
+  sequence_limit_ms = 0;
+  forced_effect = NULL;
+  forced_kind = -1;
+}
 
 
 // Works out the order and start times of pass `loop` of the list: as written,
@@ -491,6 +534,13 @@ bool effect_window(const EffectSpec *spec, Uint32 ticks, EffectWindow *window) {
   }
   window->fade = smooth_step(0.0, fade_in, phase) *
                  (1.0 - smooth_step(run.duration - fade_out, run.duration, phase));
+  RunningEffect *observed = observed_effect(spec);
+  if (observed) {
+    if (!observed->spec) observed->kind = spec->kind_count == 0 ? -1 :
+                                             spec == &EFFECT_STAIR_WALK ? 0 : -2;
+    observed->spec = spec;
+    observed->window = *window;
+  }
   return true;
 }
 

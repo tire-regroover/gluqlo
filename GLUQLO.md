@@ -128,10 +128,18 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
     ./gluqlo -effect LIST -shuffle         a new random order on every pass of the list
                                            (reproducible with -seed)
     ./gluqlo -noclock -nodate              hide the clock cards and the date
+    ./gluqlo -show-info                    show running event and kind information
     ./gluqlo -seed N                       reproducible start point
     ./gluqlo -help                         every option
 
 Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH` (the same as `-w` and `-h` together), `-anykeyclose`, `-window-id ID`. `-pause`, `-time` and `-shuffle` need `-effect`. Bad options exit with status 1.
+
+Space, a mouse click or a screen tap opens the menu. Browse the effect and kind catalogue, edit an
+effect list, and play a selection or return to normal scheduling. The menu also edits clock, display
+and playback settings; choose **Apply settings** to apply them without starting an effect. Space or
+Escape closes the menu. `-show-info` starts the event information overlay, which can also be toggled
+in the menu. `-anykeyclose` disables the menu and retains its key and mouse-motion exit behavior. Effect metadata is generated from
+these tables with `python3 dev/tools/gen_effect_info.py`; `--check` verifies it against the build.
 
 Examples:
 

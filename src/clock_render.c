@@ -1187,6 +1187,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
     burnin_y = new_burnin_y;
   }
   Uint32 now = scene_time();
+  observe_effects_begin(show_effect_info);
   // Render the live backdrop every frame (including during card flips) so
   // sky, hill, weather, and battle events continue animating smoothly.
   {
@@ -1314,6 +1315,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
   render_foreground_event(screen, now, scene_scale);
   render_rare_screen_fade(screen, now);
 
+  render_application_overlay();
   // present frame
   SDL_RenderPresent(renderer);
   if (profile_rendering) {
