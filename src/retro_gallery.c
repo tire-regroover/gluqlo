@@ -689,7 +689,7 @@ enum { CINE_PLAY_H = CINE_H - CINE_BAR_H };
 // The 64-colour palette, matched to the reference screenshots: vivid grass
 // green with light speckle, straw roofs, grey stone, parchment UI. Every
 // pixel on screen indexes into this table. Kind 3 appends a block of
-// wet-evening roles (rain, mud, puddles, the pale mare, the cloak, the pocket
+// wet-evening roles (rain, mud, puddles, the cloak, the pocket
 // watch) after CP_CAT, so none of kind 2's rows ever move.
 static Uint32 cine_palette[128];
 enum {
@@ -715,7 +715,6 @@ enum {
   CP_RAIN, CP_RAIN_DIM, CP_CLOUD_HI, CP_CLOUD_MID, CP_CLOUD_LO,
   CP_MUD, CP_MUD_DARK, CP_MUD_LIT, CP_PUDDLE, CP_PUDDLE_LIT,
   CP_CLOAK, CP_CLOAK_DARK, CP_CLOAK_LIT, CP_HAIR_LONG,
-  CP_MARE, CP_MARE_DARK, CP_MARE_SHADE, CP_MANE,
   CP_LEATHER, CP_LEATHER_DARK, CP_BRASS, CP_PAPER, CP_GLASS,
   CP_BIRCH, CP_BIRCH_DARK, CP_THICKET, CP_WATCH_FACE, CP_LAMP,
   CP_WETGRASS, CP_WETGRASS_LIT, CP_WETGRASS_DARK,
@@ -746,7 +745,6 @@ static void cine_build_palette(void) {
       {198, 214, 232}, {150, 168, 190}, {96, 96, 122},  {72, 72, 98},   {54, 52, 76},
       {104, 82, 60},  {76, 58, 42},    {138, 112, 80},  {88, 104, 128}, {150, 172, 196},
       {98, 104, 86},  {62, 68, 54},    {132, 140, 116}, {86, 52, 36},
-      {116, 68, 42},   {76, 44, 28},    {48, 30, 22},    {22, 18, 16},
       {124, 84, 48},  {88, 58, 34},    {196, 154, 62},  {224, 214, 188}, {168, 190, 208},
       {196, 192, 182}, {56, 50, 46},   {30, 62, 36},    {238, 234, 220}, {250, 214, 120},
       {46, 92, 52},    {74, 128, 76},  {30, 66, 40},
@@ -2814,432 +2812,72 @@ static void cr_woman(int x, int y, int pose, double t, int sz, const int *pal) {
   }
 }
 
-// Side-profile mare sprite used by kind 3.  Built as a single 36x26 silhouette,
-// with a long brown barrel, a high-arched sloping neck, a dark mane/tail, and
-// four real 3-pixel legs.  This is intentionally a pixel sprite, not a stack of
-// ellipses, so it reads as a horse at the 320x200 logical resolution.
-static void cr_mare_sprite(int x, int y, int pose, int frame, const int *pal) {
-  int coat = CRP(CP_MARE), shade = CRP(CP_MARE_SHADE), dark = CRP(CP_MARE_DARK);
-  int ink = CP_OUTLINE;
-  int cx = x, gy = y - 12;
-  if (pose == 1) gy = y - 17;
+// The bandit on foot, drawn facing right toward the woman. `pose` 0 stands
+// (weight shifting), 1 flinches back from the blade with a hand up, 2 runs off
+// to the left. The hooded upper body is one pixel map; the legs are lines so the
+// run cycle can swap them each frame.
+static void cr_bandit(int x, int y, int pose, int frame, const int *pal) {
+  static const char *const body[16] = {
+      "...OOOO...",
+      "..OJJJJO..",
+      ".OJJJJJJO.",
+      ".OJJJSSO..",
+      ".OJJJSSO..",
+      "..OJJJSO..",
+      "...OJJO...",
+      "..OJJJJO..",
+      ".OJJLJJJO.",
+      "OJJJLJJJJO",
+      "OJJJLJJJJO",
+      "OJJJLJJJJO",
+      "OJJJBBJJJO",
+      ".OJJJJJJO.",
+      ".OJJJJJJO.",
+      ".OJJJJJJO.",
+  };
+  const int dir = pose == 2 ? -1 : 1;
+  const int bob = pose == 2 ? (frame & 1) : 0;
+  const int lean = pose == 1 ? -2 : pose == 2 ? 2 : 0;
+  const int top = y - 22 - bob;
 
-  // Ground shadow first, then the horse mass.  Both are intentionally broad and
-  // flat; at 320-wide scale they read more like a proper printed sprite.
   if (pose != 2)
-    cine_fill(cx - 17, y - 1, 38, 2, CP_MUD_DARK);
+    for (int dx = -7; dx <= 7; dx += 2) cine_put(x + dx, y, CP_MUD_DARK);
 
-  static const char horse[32][49] = {
-      "....D..b........................................",
-      "....bDb#Db......................................",
-      "....b#######b...................................",
-      "...b##########bb................................",
-      "...#############b...............................",
-      "...D#############b..............................",
-      "..bD##############b.............................",
-      "..D################b............................",
-      ".b##################b...........................",
-      "D#####DD##############b........b######b.........",
-      "#####b...D##############################bbbb....",
-      "b###b.....b#################################b...",
-      ".bbb.......##################################b..",
-      "...........###################################..",
-      "...........b##############################b###D.",
-      "............##############################.####.",
-      "............##############################.####.",
-      "............#############################D.####.",
-      "............b############################..####.",
-      "............b############################..###bb",
-      ".............b###############bb##########..###.b",
-      ".............b######bbbbbbbbb...D###bb###b.b##b.",
-      "..............##Db##b............D##b.b###..###.",
-      "..............##bb##b............b###..D##D..##.",
-      "..............##bb##b.............b##..b###...##",
-      "..............#b.b##b.............b#D...b##....b",
-      ".............b#b..D#b.............D#....D##.....",
-      ".............b#b..b#b............b#b....D##.....",
-      "..............#b..b#D...........b##.....D##.....",
-      ".............b#b..b##b..........b##.....D##.....",
-      "............##D...D#b..........b##b....b##b.....",
-      "............##b..b##b..........b##b....D##......"};
-  auto draw_horse_map = [&](int hx, int hy) {
-    for (int row = 0; row < 32; row++)
-      for (int col = 0; col < 48; col++) {
-        char ch = horse[row][col];
-        int colr = ch == '#' ? coat : ch == 'D' ? dark : ch == 'B' ? coat : ch == 'b' ? shade : -1;
-        if (colr >= 0) cine_put(hx + col, hy + row, colr);
-      }
-  };
-
-  if (pose == 0) {
-    draw_horse_map(cx - 24, gy - 22);
-  } else if (pose == 1) {
-    // Reuse the exact side-profile body, lifted and with the forelegs tucked.
-    draw_horse_map(cx - 18, gy - 28);
-    for (int s = -1; s <= 1; s += 2) {
-      int lx = cx - 9 + s * 5;
-      for (int py = gy - 1; py <= gy + 8; py++) cine_fill(lx - 2, py, 4, 1, coat);
-      cine_fill(lx - 5, gy + 7, 9, 3, shade);
-    }
-  } else {
-    // Gallop uses the same side-profile body; only the four legs and lift cycle.
-    int phase = frame & 1;
-    gy += phase ? -1 : 1;
-    draw_horse_map(cx - 18, gy - 18);
-    int reach[4] = {phase ? -10 : 12, phase ? 12 : -10,
-                    phase ? 14 : -8, phase ? -8 : 14};
-    for (int leg = 0; leg < 4; leg++) {
-      int topx = cx + (leg < 2 ? -10 + leg * 5 : 9 + (leg - 2) * 6);
-      int footx = topx + reach[leg];
-      for (int py = gy + 5; py <= y - 2; py++) {
-        int px = topx + (footx - topx) * (py - gy - 5) / (y - gy - 7);
-        cine_fill(px - 1, py, 3, 1, leg & 1 ? shade : coat);
-      }
-      cine_fill(footx - 2, y - 4, 5, 3, ink);
+  for (int row = 0; row < 16; row++) {
+    int shift = (row < 8 ? lean : lean / 2) * dir;
+    for (int col = 0; col < 10; col++) {
+      char ch = body[row][col];
+      if (ch == '.') continue;
+      int colr = ch == 'O' ? CP_OUTLINE : ch == 'J' ? CP_CLOAK_DARK : ch == 'L' ? CP_CLOAK
+               : ch == 'S' ? CP_SKIN : CP_LEATHER;
+      int mx = dir > 0 ? col : 9 - col;
+      cine_put(x - 5 + mx + shift, top + row, CRP(colr));
     }
   }
 
-  // Saddle and a small dark rider separate the horse from the bandit silhouette.
-  cine_fill(cx - 5, gy - 8, 12, 3, dark);
-  cine_fill(cx - 2, gy - 10, 7, 3, CP_LEATHER);
-  int ry = gy - 23;
-  cine_fill(cx - 4, ry, 8, 13, CP_CLOAK_DARK);
-  cine_fill(cx - 2, ry - 5, 5, 6, CP_SKIN);
-  cine_fill(cx - 3, ry - 7, 7, 3, CP_OUTLINE);
-  for (int dy = 0; dy < 13; dy++) {
-    cine_put(cx - 5, ry + dy, CP_OUTLINE);
-    cine_put(cx + 4, ry + dy, CP_OUTLINE);
+  if (pose == 1) {
+    // One hand thrown up, palm out, as the blade comes up.
+    cr_line(x + 3, top + 9, x + 7, top + 5, CRP(CP_CLOAK_DARK));
+    cine_fill(x + 7, top + 3, 2, 3, CRP(CP_SKIN));
+  } else if (pose == 2) {
+    // The cloak streams out behind him as he runs.
+    for (int i = 0; i < 5; i++) cine_put(x + 5 + i, top + 8 + i / 2, CRP(CP_CLOAK_DARK));
   }
 
-  // Bridle and lasso are thin, outlined details.
-  cr_line(cx - 28, gy - 15, cx - 23, gy - 6, ink);
-  cr_line(cx - 8, gy - 2, cx - 11, gy + 5, CRP(CP_ROOF));
-  cr_blob(cx - 11, gy + 7, 2, 2, CP_BLACK, CRP(CP_ROOF));
-}
-
-#if 0
-// Superseded ellipse-based mare implementations.
-// Solid, reference-like mare used by kind 3. It is larger and simpler than the
-// older silhouette: a long brown barrel, sloping neck, long black mane and tail,
-// and four thick legs. `pose` 0 stands, 1 rears, 2 gallops away on two frames.
-static void cr_mare_solid(int x, int y, int pose, int frame, const int *pal) {
-  int coat = CRP(CP_MARE), shade = CRP(CP_MARE_SHADE), dark = CRP(CP_MARE_DARK);
-  int mane = CRP(CP_MANE), ink = CP_OUTLINE;
-  int gx = x, gy = y - 12;
-  if (pose == 1) gy = y - 17;
-
-  // Ellipse outline helper: a dark silhouette filled over with the coat.  The
-  // larger/inner pair is deliberately offset, so head and barrel read as solid
-  // mass with a deliberate pixel edge rather than a line sketch.
-  auto ellipse = [&](int cx, int cy, int rx, int ry, int fill) {
-    for (int dy = -ry - 1; dy <= ry + 1; dy++)
-      for (int dx = -rx - 1; dx <= rx + 1; dx++)
-        if (dx * dx * (ry + 1) * (ry + 1) + dy * dy * (rx + 1) * (rx + 1) <= (rx + 1) * (rx + 1) * (ry + 1) * (ry + 1))
-          cine_put(cx + dx, cy + dy, ink);
-    for (int dy = -ry; dy <= ry; dy++)
-      for (int dx = -rx; dx <= rx; dx++)
-        if (dx * dx * ry * ry + dy * dy * rx * rx <= rx * rx * ry * ry)
-          cine_put(cx + dx, cy + dy, fill);
-  };
-
-  // Tail and mane sit behind the body and remain long in all poses.
-  for (int i = 0; i < 15; i++) {
-    int tx = gx + 16 + i / 2;
-    int ty = gy - 5 + i;
-    cine_fill(tx - 1, ty, 3 - (i / 8), 1, mane);
-  }
-
-  if (pose == 0) {
-    ellipse(gx, gy, 16, 7, coat);                 // barrel
-    ellipse(gx + 11, gy - 2, 8, 8, coat);         // haunch
-    ellipse(gx - 12, gy - 4, 8, 9, coat);         // chest
-    // Thick, sloping neck and a larger head/muzzle than the old version.
-    for (int dy = 0; dy < 16; dy++) {
-      int cx = gx - 16 - dy / 2;
-      int span = 5 - dy / 7;
-      for (int dx = -span; dx <= span; dx++) cine_put(cx + dx, gy - 8 - dy, coat);
+  const int hip = top + 16;
+  for (int k = 0; k < 2; k++) {
+    int hx = x - 2 + k * 3;
+    int fx = hx + (k ? 1 : -1) * dir, fy = y - 1;
+    if (pose == 2) {
+      int stride = (frame + k) & 1;
+      fx = hx + dir * (stride ? 5 : -5);
+      fy = stride ? y - 4 : y - 1;
     }
-    ellipse(gx - 27, gy - 23, 7, 5, coat);
-    ellipse(gx - 32, gy - 20, 5, 3, shade);
-    cine_put(gx - 31, gy - 23, ink); cine_put(gx - 30, gy - 24, mane);
-    // Black mane down the upper neck.
-    for (int i = 0; i < 10; i++) cine_fill(gx - 19 - i / 2, gy - 11 - i, 2, 2, mane);
-
-    // Four thick legs, paired and braced. They are clearly brown solids with
-    // dark hooves rather than 1-pixel sticks.
-    for (int leg = 0; leg < 4; leg++) {
-      int topx = gx - 11 + leg * 8;
-      if (leg == 2) topx = gx + 8;
-      if (leg == 3) topx = gx + 13;
-      int footx = topx + (leg & 1 ? 2 : -1);
-      for (int py = gy + 3; py <= y; py++) {
-        int bend = py > y - 7 ? footx - topx : 0;
-        int px = topx + bend * (py - (gy + 3)) / (y - gy - 3);
-        cine_fill(px - 1, py, 3, 1, leg & 1 ? shade : coat);
-      }
-      cine_fill(footx - 2, y - 1, 5, 3, ink);
-    }
-  } else if (pose == 1) {
-    ellipse(gx, gy, 15, 7, coat);
-    ellipse(gx + 10, gy - 1, 8, 8, coat);
-    ellipse(gx - 11, gy - 5, 8, 9, coat);
-    for (int dy = 0; dy < 20; dy++) {
-      int cx = gx - 17 - dy / 3;
-      int span = 6 - dy / 9;
-      for (int dx = -span; dx <= span; dx++) cine_put(cx + dx, gy - 10 - dy, coat);
-    }
-    ellipse(gx - 22, gy - 29, 7, 5, coat);
-    ellipse(gx - 27, gy - 26, 5, 3, shade);
-    for (int i = 0; i < 12; i++) cine_fill(gx - 18 - i / 3, gy - 13 - i, 2, 2, mane);
-
-    // Rearing forelegs are thick, bent and tucked under the chest.
-    for (int s = -1; s <= 1; s += 2) {
-      int lx = gx - 10 + s * 3;
-      for (int py = gy - 2; py < gy + 9; py++) cine_fill(lx - 2, py, 4, 1, coat);
-      cine_fill(lx - 4, gy + 8, 9, 3, shade);
-    }
-    // Braced hind legs.
-    for (int leg = 0; leg < 2; leg++) {
-      int lx = gx + 7 + leg * 6;
-      for (int py = gy + 4; py <= y; py++) cine_fill(lx - 1, py, 3, 1, leg ? shade : coat);
-      cine_fill(lx - 2, y - 1, 5, 3, ink);
-    }
-  } else {
-    int bounce = (frame & 1) ? -2 : 0;
-    gy += bounce;
-    ellipse(gx, gy, 17, 6, coat);
-    ellipse(gx + 12, gy - 1, 8, 7, coat);
-    ellipse(gx - 12, gy - 3, 8, 8, coat);
-    // Forward neck and head.
-    for (int dy = 0; dy < 13; dy++) {
-      int cx = gx - 19 - dy;
-      for (int dx = -4; dx <= 4; dx++) cine_put(cx + dx, gy - 8 - dy / 3, coat);
-    }
-    ellipse(gx - 31, gy - 12, 8, 5, coat);
-    ellipse(gx - 36, gy - 10, 5, 3, shade);
-    for (int i = 0; i < 9; i++) cine_fill(gx - 20 - i, gy - 8 - i / 4, 2, 2, mane);
-
-    // Animated gallop frame: front and hind pairs swap their reach on every frame.
-    int phase = frame & 1;
-    for (int leg = 0; leg < 4; leg++) {
-      int fore = leg < 2;
-      int reach = fore ? (phase ? -13 : 13) : (phase ? 13 : -12);
-      int topx = gx + (fore ? -11 + leg * 5 : 8 + (leg - 2) * 6);
-      int footx = topx + reach;
-      for (int py = gy + 3; py <= y - (reach < 0 ? 1 : 3); py++) {
-        int px = topx + reach * (py - gy - 3) / 15;
-        cine_fill(px - 1, py, 3, 1, leg & 1 ? shade : coat);
-      }
-      cine_fill(footx - 2, y - 4, 5, 3, ink);
-      cine_put(footx - 3, y - 5, CP_PUDDLE_LIT);
-    }
-  }
-
-  // Saddle and back band sit on the solid barrel.
-  cine_fill(gx - 5, gy - 7, 12, 2, dark);
-  cine_fill(gx - 2, gy - 9, 7, 2, CP_LEATHER);
-  for (int i = 0; i < 4; i++) cine_put(gx - 8, gy - 3 + i, CRP(CP_ROOF));
-  cr_line(gx - 8, gy - 2, gx - 10, gy + 5, CRP(CP_ROOF));
-
-  // Rider stays intentionally simple: a dark jacket, pale face, and dark hood.
-  int ry = gy - 22;
-  for (int row = 0; row < 13; row++)
-    for (int col = 0; col < 8; col++) {
-      static const Uint8 map[13][8] = {
-        {0,0,1,1,1,1,0,0},{0,1,2,2,2,2,1,0},{0,1,2,3,3,2,1,0},
-        {0,1,2,2,2,1,0,0},{0,0,1,2,2,1,0,0},{0,1,2,2,2,2,1,0},
-        {0,1,2,2,2,2,1,0},{0,1,2,2,2,2,2,1},{0,0,1,2,2,2,1,0},
-        {0,0,1,2,2,1,0,0},{0,0,1,4,4,1,0,0},{0,0,1,4,1,0,1,0},
-        {0,0,1,1,0,0,1,0}};
-      int slot = map[row][col];
-      if (!slot) continue;
-      int colr = slot == 1 ? CP_OUTLINE : slot == 2 ? CP_CLOAK_DARK : slot == 3 ? CP_SKIN : CP_MARE_DARK;
-      cine_put(gx - 3 + col, ry + row, CRP(colr));
-    }
-
-  // A loose lasso hangs from the saddle horn.
-  cr_line(gx - 8, gy - 2, gx - 11, gy + 5, CRP(CP_ROOF));
-  cr_blob(gx - 11, gy + 7, 2, 2, CP_BLACK, CRP(CP_ROOF));
-}
-
-// Superseded procedural mare; retained outside the active build.
-// The pale mare, side on and facing left, with the bandit up in the saddle.
-// `pose` 0 standing (alert, watching her), 1 rearing, 2 galloping away. She is
-// built entirely from SOLID filled shapes — barrel, chest, haunch, a thick neck
-// band, a solid head and two-pixel-wide legs — and the whole animal is then
-// given one contiguous dark outline derived from a coverage mask, so she reads as
-// a single solid creature rather than a sketch of thin strokes. The three poses
-// share the parts; only the barrel pitch, neck angle and leg placement change.
-static void cr_mare(int x, int y, int pose, int frame, const int *pal) {
-  int coat = CRP(CP_MARE), shade = CRP(CP_MARE_SHADE), dark = CRP(CP_MARE_DARK);
-  int mane = CRP(CP_MANE), ink = CP_OUTLINE;
-  // A coverage mask over the horse's window: every body pixel records itself, and
-  // once the mass is filled any body pixel touching an empty side is ringed in
-  // outline. That is what turns the pile of shapes into one solid, bordered animal.
-  enum { MW = 56, MH = 44 };
-  unsigned char mask[MH][MW];
-  for (int r = 0; r < MH; r++)
-    for (int c = 0; c < MW; c++) mask[r][c] = 0;
-  int ox = x - 28, oy = y - 38;  // window origin in screen space
-  // body(): draw a horse-body pixel and mark the mask so it gets outlined.
-  auto body = [&](int sx, int sy, int col) {
-    cine_put(sx, sy, col);
-    int gi = sx - ox, gj = sy - oy;
-    if (gi >= 0 && gi < MW && gj >= 0 && gj < MH) mask[gj][gi] = 1;
-  };
-  // ell(): a solid filled ellipse of body pixels.
-  auto ell = [&](int cx, int cy, int rx, int ry, int col) {
-    for (int dy = -ry; dy <= ry; dy++)
-      for (int dx = -rx; dx <= rx; dx++)
-        if (dx * dx * ry * ry + dy * dy * rx * rx <= rx * rx * ry * ry) body(cx + dx, cy + dy, col);
-  };
-  // limb(): a solid leg of `w` columns running from the barrel to the ground.
-  auto limb = [&](int x0, int y0, int x1, int y1, int w, int col) {
-    int dx = x1 - x0, dy = y1 - y0;
-    int n = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
-    if (!n) n = 1;
-    for (int i = 0; i <= n; i++) {
-      int px = x0 + dx * i / n, py = y0 + dy * i / n;
-      for (int k = 0; k < w; k++) body(px + k, py, col);
-    }
-  };
-  // band(): a solid neck of height `h`, filled along its length.
-  auto band = [&](int x0, int y0, int x1, int y1, int h, int col) {
-    int dx = x1 - x0, dy = y1 - y0;
-    int n = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
-    if (!n) n = 1;
-    for (int i = 0; i <= n; i++) {
-      int px = x0 + dx * i / n, py = y0 + dy * i / n;
-      for (int k = 0; k < h; k++) body(px, py + k, col);
-    }
-  };
-
-  int bx = x, by = y - 13;  // barrel centre
-  int air = pose == 2 && (frame & 1) ? 2 : 0;  // suspension: hooves off the ground
-  int reach = pose == 2 && (frame & 2) ? 1 : -1;
-  if (pose == 1) by = y - 16;  // haunches under him as he goes up
-
-  // The solid mass: overlapping ellipses for the barrel, chest and haunch, plus a
-  // thick neck bridged into the chest by a wither, a solid head and four legs.
-  // Everything goes through body() so it shares one outline.
-  if (pose == 0) {  // standing, alert, facing left
-    ell(bx, by, 10, 5, coat);
-    ell(bx - 7, by - 1, 4, 5, coat);
-    ell(bx + 8, by, 4, 6, coat);
-    ell(bx - 9, by - 4, 4, 4, coat);           // wither, fills the neck/body notch
-    band(bx - 8, by - 3, bx - 15, by - 10, 5, coat);  // a thick neck, not a strip
-    ell(bx - 16, by - 10, 3, 2, coat);         // head
-    limb(bx - 18, by - 9, bx - 23, by - 7, 2, coat);  // muzzle
-    limb(bx - 9, by + 3, bx - 10, y, 2, coat);
-    limb(bx - 5, by + 3, bx - 5, y, 2, coat);
-    limb(bx + 5, by + 4, bx + 5, y, 2, coat);
-    limb(bx + 9, by + 4, bx + 10, y, 2, coat);
-  } else if (pose == 1) {  // rearing: up on the hindquarters, forelegs tucked
-    ell(bx, by, 9, 5, coat);
-    ell(bx - 6, by - 3, 4, 5, coat);
-    ell(bx + 7, by + 2, 4, 6, coat);
-    ell(bx - 8, by - 8, 4, 4, coat);           // shoulder/wither
-    band(bx - 8, by - 5, bx - 11, by - 15, 5, coat);  // neck thrown up
-    ell(bx - 11, by - 17, 3, 2, coat);         // head
-    limb(bx - 13, by - 16, bx - 16, by - 13, 2, coat);  // muzzle
-    limb(bx - 8, by, bx - 12, by + 5, 2, coat);         // forelegs tucked up
-    limb(bx - 6, by + 1, bx - 9, by + 7, 2, coat);
-    limb(bx + 5, by + 5, bx + 5, y, 2, coat);           // hind legs braced
-    limb(bx + 8, by + 5, bx + 9, y, 2, coat);
-  } else {  // galloping away: stretched, neck forward, legs splayed
-    ell(bx, by, 10, 4, coat);
-    ell(bx - 8, by, 4, 4, coat);
-    ell(bx + 9, by, 4, 5, coat);
-    ell(bx - 10, by - 2, 4, 3, coat);          // wither
-    band(bx - 10, by - 1, bx - 17, by - 4, 4, coat);  // neck reaching forward
-    ell(bx - 19, by - 5, 3, 2, coat);          // head
-    limb(bx - 21, by - 4, bx - 25, by - 4, 2, coat);  // muzzle
-    limb(bx - 8, by + 3, bx - 16, y - air - reach, 2, coat);
-    limb(bx - 5, by + 3, bx - 11, y - air + reach, 2, coat);
-    limb(bx + 8, by + 3, bx + 16, y - air + reach, 2, coat);
-    limb(bx + 10, by + 3, bx + 13, y - air - reach, 2, coat);
-  }
-
-  // Outline pass: any body pixel with an empty neighbour becomes dark, giving the
-  // whole animal one clean border.
-  for (int gj = 0; gj < MH; gj++) {
-    for (int gi = 0; gi < MW; gi++) {
-      if (!mask[gj][gi]) continue;
-      int empty = gi == 0 || gj == 0 || gi == MW - 1 || gj == MH - 1 ||
-                  !mask[gj - 1][gi] || !mask[gj + 1][gi] || !mask[gj][gi - 1] ||
-                  !mask[gj][gi + 1];
-      if (empty) cine_put(ox + gi, oy + gj, ink);
-    }
-  }
-  // A shaded belly line just inside the outline, so the barrel has some volume.
-  for (int dx = -8; dx <= 8; dx++) body(bx + dx, by + 4, shade);
-
-  // Details drawn after the outline so they are not bordered: mane, ears, eye.
-  int hx = pose == 1 ? bx - 11 : pose == 2 ? bx - 19 : bx - 16;
-  int hy = pose == 1 ? by - 17 : pose == 2 ? by - 5 : by - 10;
-  cine_put(hx + 1, hy - 2, mane);  // ear
-  cine_put(hx + 2, hy - 2, ink);
-  cine_put(hx - 1, hy, ink);        // eye
-  // The mane along the crest of the neck, dark against the pale coat.
-  int nx = pose == 1 ? bx - 10 : pose == 2 ? bx - 17 : bx - 15;
-  int ny = pose == 1 ? by - 14 : pose == 2 ? by - 4 : by - 8;
-  for (int i = 0; i < 5; i++) {
-    double u = i / 4.0;
-    int mx = (int)(nx + (bx - 6 - nx) * u), my = (int)(ny + (by - 4 - ny) * u);
-    cine_put(mx, my - 1, mane);
-  }
-  // Tail: hanging and swishing at rest, lifted behind at speed.
-  int tsw = (int)(sin(SDL_GetTicks() / 260.0) * 2.0);
-  for (int i = 0; i < 7; i++) {
-    int sx = bx + 10 + i + (pose == 2 ? i / 2 : tsw / 2);
-    int sy = by - 3 + (pose == 2 ? -i / 2 : i);
-    cine_put(sx, sy, mane);
-    if (i > 1) cine_put(sx, sy + 1, mane);
-  }
-  // Hooves kicked bright where the hind legs strike the wet road at the gallop.
-  if (pose == 2) {
-    cine_put(bx + 14, y - air, CP_PUDDLE_LIT);
-    cine_put(bx + 12, y - air - 1, CP_PUDDLE_LIT);
-  }
-  // A wet shadow pooling under her at rest, so she sits on the road.
-  if (pose != 2)
-    for (int dx = -9; dx <= 9; dx++)
-      if ((dx & 1) == 0) cine_put(bx + dx, y, CP_MUD_DARK);
-  // Saddle, the coil of rope at the horn, and the lasso dangling from it.
-  cr_line(bx - 4, by - 5, bx + 4, by - 5, dark);
-  for (int i = 0; i < 3; i++) cine_put(bx - 5, by - 3 + i, CRP(CP_ROOF));
-  cr_line(bx - 6, by - 5, bx - 7, by + 1, CRP(CP_ROOF));
-  cr_blob(bx - 7, by + 3, 2, 2, CP_BLACK, CRP(CP_ROOF));
-  // The bandit: hooded, hunched, one arm loose at the saddle. 8x13.
-  enum { rO = 1, rJ = 2, rS = 3, rP = 4 };
-  static const Uint8 rider[13][8] = {
-      {0, 0, rO, rO, rO, rO, 0, 0},
-      {0, rO, rJ, rJ, rJ, rJ, rO, 0},
-      {0, rO, rJ, rS, rS, rJ, rO, 0},
-      {0, rO, rJ, rJ, rJ, rO, 0, 0},
-      {0, 0, rO, rJ, rJ, rO, 0, 0},
-      {0, rO, rJ, rJ, rJ, rJ, rO, 0},
-      {0, rO, rJ, rJ, rJ, rJ, rO, 0},
-      {0, rO, rJ, rJ, rJ, rJ, rJ, rO},
-      {0, 0, rO, rJ, rJ, rJ, rO, 0},
-      {0, 0, rO, rJ, rJ, rO, 0, 0},
-      {0, 0, rO, rP, rP, rO, 0, 0},
-      {0, 0, rO, rP, rO, 0, rO, 0},
-      {0, 0, rO, rO, 0, 0, rO, 0},
-  };
-  static const int rslots[] = {0, CP_OUTLINE, CP_CLOAK_DARK, CP_SKIN, CP_MARE_DARK};
-  int ry = by - 17, rx = bx - 3;
-  for (int row = 0; row < 13; row++)
-    for (int col = 0; col < 8; col++) {
-      int slot = rider[row][col];
-      if (slot) cine_put(rx + col, ry + row, CRP(rslots[slot]));
-    }
-  if (pose == 2) {
-    // At speed he leans into it and the cloak streams out behind him.
-    for (int i = 0; i < 4; i++) cine_put(rx + 7 + i, ry + 4 - i / 2, CRP(CP_CLOAK_DARK));
+    cr_line(hx, hip, fx, fy - 2, CRP(CP_LEATHER_DARK));
+    cr_line(hx + 1, hip, fx + 1, fy - 2, CRP(CP_LEATHER_DARK));
+    cine_fill(fx - (dir < 0 ? 1 : 0), fy - 1, 3, 2, CRP(CP_BLACK));
   }
 }
-#endif
 
 // Rain. Two layers: a dim one behind the figures and a bright fast one in
 // front, which is what gives the frame its depth. Each streak is a short slant
@@ -3330,8 +2968,6 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
   for (int i = 0; i < CP_COUNT; i++) dusk_map[i] = i;
   dusk_map[CP_CLOAK] = CP_CLOAK_DARK;
   dusk_map[CP_CLOAK_LIT] = CP_CLOAK;
-  dusk_map[CP_MARE] = CP_MARE_SHADE;
-  dusk_map[CP_MARE_SHADE] = CP_MARE_DARK;
   dusk_map[CP_SKIN] = CP_SKIN_DARK;
   dusk_map[CP_BIRCH] = CP_STONE;
   dusk_map[CP_WATCH_FACE] = CP_STONE_LIT;
@@ -3345,7 +2981,6 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
   for (int i = 0; i < CP_COUNT; i++) night_map[i] = dusk_map[i];
   night_map[CP_CLOAK] = CP_OUTLINE_SOFT;
   night_map[CP_CLOAK_LIT] = CP_CLOAK_DARK;
-  night_map[CP_MARE] = CP_MARE_DARK;
   night_map[CP_BIRCH] = CP_STONE_DARK;
   night_map[CP_BOOTS] = CP_BLACK;
   night_map[CP_GRASS] = CP_GRASS_SHADOW;
@@ -3369,28 +3004,28 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
   cr_draw_rain(seed, time, 0, CR_ROAD_BOT);
 
   // --- the cast, laid back to front along the road ------------------------
-  // The bandit and his mare hold the middle of the road, ten paces off. He
-  // shifts his weight while he waits for her answer, senses the blade, rears,
-  // and is gone to the left before the mare has settled.
-  int mare_x, mare_pose = 0;
-  int mare_y = CR_ROAD_TOP + 20;
-  int mare_frame = (int)(time * 8.0) & 3;
+  // The bandit holds the middle of the road, ten paces off. He shifts his
+  // weight while he waits for her answer, flinches from the blade, and is gone
+  // to the left before she has moved.
+  int bandit_x, bandit_pose = 0;
+  int bandit_y = CR_ROAD_TOP + 20;
+  int bandit_frame = (int)(time * 8.0) & 3;
   if (time < 28.0) {
-    mare_x = 74 + (int)(sin(time * 0.9) * 3.0);
+    bandit_x = 74 + (int)(sin(time * 0.9) * 2.0);
   } else if (time < 34.0) {
-    mare_x = 74 + (int)(sin(time * 1.6) * 5.0);  // he sees the sword come out
+    bandit_x = 74 + (int)(sin(time * 1.6) * 3.0);  // he sees the sword come out
   } else if (time < 40.0) {
-    mare_pose = 1;
-    mare_x = 70;
+    bandit_pose = 1;
+    bandit_x = 70;
   } else if (time < 52.0) {
-    mare_pose = 2;
-    mare_x = (int)(70.0 - (time - 40.0) * 34.0);  // three strides and gone
+    bandit_pose = 2;
+    bandit_x = (int)(70.0 - (time - 40.0) * 50.0);  // three strides and gone
   } else {
-    mare_x = -999;
+    bandit_x = -999;
   }
-  // The finger post stands on the far bank, so the bandit rides in front of it.
+  // The finger post stands on the far bank, so the bandit passes in front of it.
   cr_signpost(26 - cam_x, CR_ROAD_TOP - 3, pal);
-  if (mare_x > -40 && beat <= 3) cr_mare_sprite(mare_x, mare_y, mare_pose, mare_frame, pal);
+  if (bandit_x > -40 && beat <= 3) cr_bandit(bandit_x, bandit_y, bandit_pose, bandit_frame, pal);
 
   // The dead birch, the overturned wheel she sits on, and the wreck the wheel
   // came off. All world-fixed, so they slide out of frame when the camera pans.
@@ -3447,7 +3082,7 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
       hero_frame = (int)(time * 4.0) & 1;
     } else if (time < 44.0) {
       hero_x = 248;
-      sword_up = time >= 30.0;  // the blade comes up as the mare rears
+      sword_up = time >= 30.0;  // the blade comes up as he flinches
     } else if (time < 58.0) {
       hero_x = 248 - (int)((time - 44.0) * 1.5);  // you step toward her
       sword_up = time < 50.0;                     // and lower it once he is gone
@@ -3480,7 +3115,7 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
     double ft = time - 44.0;
     for (int k = 0; k < 8; k++) {
       unsigned int h = fx_hash(seed, 7700u + (unsigned)k);
-      int px = 70 - (int)(ft * 34.0) + (int)(h % 26u) - 13;
+      int px = 70 - (int)(ft * 50.0) + (int)(h % 26u) - 13;
       int py = CR_ROAD_TOP + 8 + (int)((h >> 10) % 10u);
       if (px < 0 || px > CINE_W || ((int)(time * 8.0) + k) % 6 > 2) continue;
       cine_put(px, py, CP_PUDDLE_LIT);
@@ -3488,7 +3123,7 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
     }
   }
 
-  // Somewhere in the treeline, a horse snorts, and the sound carries further
+  // Somewhere in the treeline, a branch cracks, and the sound carries further
   // than it should in the wet air.
   if (beat >= 5 && ((int)time % 7) < 3) {
     int sx = 40 - far_x;
@@ -3526,7 +3161,7 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
       beat_start = 28.0;
       break;
     case 3:
-      message = "The mare rears and he is running. Into the treeline in three strides. You do not chase.";
+      message = "He flinches and he is running. Into the treeline in three strides. You do not chase.";
       beat_start = 44.0;
       break;
     case 4: {
