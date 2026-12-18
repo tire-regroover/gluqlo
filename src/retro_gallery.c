@@ -3324,7 +3324,7 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
       static char watch_message[128];
       if (localtime_safe(&raw_watch, &tm_watch)) {
         char watch_time[16];
-        strftime(watch_time, sizeof(watch_time), "%I:%M %p", &tm_watch);
+        strftime(watch_time, sizeof(watch_time), "%H:%M", &tm_watch);
         snprintf(watch_message, sizeof(watch_message),
                  "\"It is broken. I cannot fix it and I cannot throw it away. Take it.\" The hands show %s.",
                  watch_time);
