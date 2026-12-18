@@ -2833,91 +2833,142 @@ static void cr_woman(int x, int y, int pose, double t, int sz, const int *pal) {
 }
 
 // The pale mare, side on and facing left, with the bandit up in the saddle.
-// `pose` 0 standing (head down, tail switching), 1 rearing, 2 galloping away.
-// Built from blobs and lines rather than a pixel map so the three poses share
-// one body: what changes is the pitch of the barrel, the neck angle, and where
-// the four legs land.
+// `pose` 0 standing (alert, watching her), 1 rearing, 2 galloping away. She is
+// built entirely from SOLID filled shapes — barrel, chest, haunch, a thick neck
+// band, a solid head and two-pixel-wide legs — and the whole animal is then
+// given one contiguous dark outline derived from a coverage mask, so she reads as
+// a single solid creature rather than a sketch of thin strokes. The three poses
+// share the parts; only the barrel pitch, neck angle and leg placement change.
 static void cr_mare(int x, int y, int pose, int frame, const int *pal) {
   int coat = CRP(CP_MARE), shade = CRP(CP_MARE_SHADE), dark = CRP(CP_MARE_DARK);
-  int mane = CRP(CP_MANE), hoof = CP_OUTLINE, ink = CP_OUTLINE;
-  int by = y - 13, bx = x;  // barrel centre, lifted by the leg length
-  if (pose == 1) by = y - 17;  // haunches under him as he goes up
-  // The barrel: a pale coat, but ringed in dark so it never melts into the mud
-  // or reads as a white blob. The near (lower) flank is shaded a tone down.
-  cr_blob(bx, by, 9, 5, coat, shade);
-  for (int a = 0; a < 28; a++) {  // a thin outline around the body
-    double th = a * 3.14159 / 14.0;
-    cine_put(bx + (int)(cos(th) * 9), by + (int)(sin(th) * 5), ink);
+  int mane = CRP(CP_MANE), ink = CP_OUTLINE;
+  // A coverage mask over the horse's window: every body pixel records itself, and
+  // once the mass is filled any body pixel touching an empty side is ringed in
+  // outline. That is what turns the pile of shapes into one solid, bordered animal.
+  enum { MW = 56, MH = 44 };
+  unsigned char mask[MH][MW];
+  for (int r = 0; r < MH; r++)
+    for (int c = 0; c < MW; c++) mask[r][c] = 0;
+  int ox = x - 28, oy = y - 38;  // window origin in screen space
+  // body(): draw a horse-body pixel and mark the mask so it gets outlined.
+  auto body = [&](int sx, int sy, int col) {
+    cine_put(sx, sy, col);
+    int gi = sx - ox, gj = sy - oy;
+    if (gi >= 0 && gi < MW && gj >= 0 && gj < MH) mask[gj][gi] = 1;
+  };
+  // ell(): a solid filled ellipse of body pixels.
+  auto ell = [&](int cx, int cy, int rx, int ry, int col) {
+    for (int dy = -ry; dy <= ry; dy++)
+      for (int dx = -rx; dx <= rx; dx++)
+        if (dx * dx * ry * ry + dy * dy * rx * rx <= rx * rx * ry * ry) body(cx + dx, cy + dy, col);
+  };
+  // limb(): a solid leg of `w` columns running from the barrel to the ground.
+  auto limb = [&](int x0, int y0, int x1, int y1, int w, int col) {
+    int dx = x1 - x0, dy = y1 - y0;
+    int n = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
+    if (!n) n = 1;
+    for (int i = 0; i <= n; i++) {
+      int px = x0 + dx * i / n, py = y0 + dy * i / n;
+      for (int k = 0; k < w; k++) body(px + k, py, col);
+    }
+  };
+  // band(): a solid neck of height `h`, filled along its length.
+  auto band = [&](int x0, int y0, int x1, int y1, int h, int col) {
+    int dx = x1 - x0, dy = y1 - y0;
+    int n = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
+    if (!n) n = 1;
+    for (int i = 0; i <= n; i++) {
+      int px = x0 + dx * i / n, py = y0 + dy * i / n;
+      for (int k = 0; k < h; k++) body(px, py + k, col);
+    }
+  };
+
+  int bx = x, by = y - 13;  // barrel centre
+  int air = pose == 2 && (frame & 1) ? 2 : 0;  // suspension: hooves off the ground
+  int reach = pose == 2 && (frame & 2) ? 1 : -1;
+  if (pose == 1) by = y - 16;  // haunches under him as he goes up
+
+  // The solid mass: overlapping ellipses for the barrel, chest and haunch, plus a
+  // thick neck bridged into the chest by a wither, a solid head and four legs.
+  // Everything goes through body() so it shares one outline.
+  if (pose == 0) {  // standing, alert, facing left
+    ell(bx, by, 10, 5, coat);
+    ell(bx - 7, by - 1, 4, 5, coat);
+    ell(bx + 8, by, 4, 6, coat);
+    ell(bx - 9, by - 4, 4, 4, coat);           // wither, fills the neck/body notch
+    band(bx - 8, by - 3, bx - 15, by - 10, 5, coat);  // a thick neck, not a strip
+    ell(bx - 16, by - 10, 3, 2, coat);         // head
+    limb(bx - 18, by - 9, bx - 23, by - 7, 2, coat);  // muzzle
+    limb(bx - 9, by + 3, bx - 10, y, 2, coat);
+    limb(bx - 5, by + 3, bx - 5, y, 2, coat);
+    limb(bx + 5, by + 4, bx + 5, y, 2, coat);
+    limb(bx + 9, by + 4, bx + 10, y, 2, coat);
+  } else if (pose == 1) {  // rearing: up on the hindquarters, forelegs tucked
+    ell(bx, by, 9, 5, coat);
+    ell(bx - 6, by - 3, 4, 5, coat);
+    ell(bx + 7, by + 2, 4, 6, coat);
+    ell(bx - 8, by - 8, 4, 4, coat);           // shoulder/wither
+    band(bx - 8, by - 5, bx - 11, by - 15, 5, coat);  // neck thrown up
+    ell(bx - 11, by - 17, 3, 2, coat);         // head
+    limb(bx - 13, by - 16, bx - 16, by - 13, 2, coat);  // muzzle
+    limb(bx - 8, by, bx - 12, by + 5, 2, coat);         // forelegs tucked up
+    limb(bx - 6, by + 1, bx - 9, by + 7, 2, coat);
+    limb(bx + 5, by + 5, bx + 5, y, 2, coat);           // hind legs braced
+    limb(bx + 8, by + 5, bx + 9, y, 2, coat);
+  } else {  // galloping away: stretched, neck forward, legs splayed
+    ell(bx, by, 10, 4, coat);
+    ell(bx - 8, by, 4, 4, coat);
+    ell(bx + 9, by, 4, 5, coat);
+    ell(bx - 10, by - 2, 4, 3, coat);          // wither
+    band(bx - 10, by - 1, bx - 17, by - 4, 4, coat);  // neck reaching forward
+    ell(bx - 19, by - 5, 3, 2, coat);          // head
+    limb(bx - 21, by - 4, bx - 25, by - 4, 2, coat);  // muzzle
+    limb(bx - 8, by + 3, bx - 16, y - air - reach, 2, coat);
+    limb(bx - 5, by + 3, bx - 11, y - air + reach, 2, coat);
+    limb(bx + 8, by + 3, bx + 16, y - air + reach, 2, coat);
+    limb(bx + 10, by + 3, bx + 13, y - air - reach, 2, coat);
   }
-  // Neck and head: alert and level when standing (he is watching her, not
-  // grazing), up and vertical when rearing, out and stretched at the gallop.
-  int nx, ny, hx, hy;
-  if (pose == 1) {
-    nx = bx - 7, ny = by - 8, hx = bx - 9, hy = by - 15;
-  } else if (pose == 2) {
-    nx = bx - 9, ny = by - 4, hx = bx - 15, hy = by - 7;
-  } else {
-    nx = bx - 9, ny = by - 5, hx = bx - 14, hy = by - 8;
+
+  // Outline pass: any body pixel with an empty neighbour becomes dark, giving the
+  // whole animal one clean border.
+  for (int gj = 0; gj < MH; gj++) {
+    for (int gi = 0; gi < MW; gi++) {
+      if (!mask[gj][gi]) continue;
+      int empty = gi == 0 || gj == 0 || gi == MW - 1 || gj == MH - 1 ||
+                  !mask[gj - 1][gi] || !mask[gj + 1][gi] || !mask[gj][gi - 1] ||
+                  !mask[gj][gi + 1];
+      if (empty) cine_put(ox + gi, oy + gj, ink);
+    }
   }
-  cr_line(bx - 5, by - 2, nx, ny, coat);
-  cr_line(bx - 4, by - 3, nx + 1, ny + 1, coat);
-  cr_line(bx - 6, by - 1, nx - 1, ny, shade);
-  cr_line(bx - 6, by - 3, nx, ny - 1, ink);  // neck outline, upper edge
-  cr_blob(hx, hy, 4, 2, coat, shade);        // head, longer than wide
-  cr_line(hx - 3, hy + 1, hx - 6, hy + 2, coat);  // muzzle jutting left
-  cine_put(hx - 6, hy + 2, dark);
-  cine_put(hx - 6, hy + 3, ink);
-  cine_put(hx + 2, hy - 2, mane);  // ear
-  cine_put(hx + 3, hy - 2, ink);
-  cine_put(hx - 1, hy, ink);  // eye
+  // A shaded belly line just inside the outline, so the barrel has some volume.
+  for (int dx = -8; dx <= 8; dx++) body(bx + dx, by + 4, shade);
+
+  // Details drawn after the outline so they are not bordered: mane, ears, eye.
+  int hx = pose == 1 ? bx - 11 : pose == 2 ? bx - 19 : bx - 16;
+  int hy = pose == 1 ? by - 17 : pose == 2 ? by - 5 : by - 10;
+  cine_put(hx + 1, hy - 2, mane);  // ear
+  cine_put(hx + 2, hy - 2, ink);
+  cine_put(hx - 1, hy, ink);        // eye
   // The mane along the crest of the neck, dark against the pale coat.
+  int nx = pose == 1 ? bx - 10 : pose == 2 ? bx - 17 : bx - 15;
+  int ny = pose == 1 ? by - 14 : pose == 2 ? by - 4 : by - 8;
   for (int i = 0; i < 5; i++) {
     double u = i / 4.0;
-    int mx = (int)(nx + (bx - 5 - nx) * u), my = (int)(ny + (by - 3 - ny) * u);
-    cine_put(mx, my - 2, mane);
-    if (i % 2) cine_put(mx + 1, my - 2, mane);
+    int mx = (int)(nx + (bx - 6 - nx) * u), my = (int)(ny + (by - 4 - ny) * u);
+    cine_put(mx, my - 1, mane);
   }
   // Tail: hanging and swishing at rest, lifted behind at speed.
   int tsw = (int)(sin(SDL_GetTicks() / 260.0) * 2.0);
-  for (int i = 0; i < 6; i++) {
-    int sx = bx + 9 + i + (pose == 2 ? i / 2 : tsw / 2);
-    int sy = by - 2 + (pose == 2 ? -i / 2 : i);
+  for (int i = 0; i < 7; i++) {
+    int sx = bx + 10 + i + (pose == 2 ? i / 2 : tsw / 2);
+    int sy = by - 3 + (pose == 2 ? -i / 2 : i);
     cine_put(sx, sy, mane);
     if (i > 1) cine_put(sx, sy + 1, mane);
   }
-  // Legs: two fore, two hind, phase-staggered so the pair never reads as a
-  // tripod. Each is a line from the barrel to the ground with a hoof pixel.
-  struct Leg {
-    int top_x, top_y, foot_x, foot_y;
-  } legs[4];
-  if (pose == 0) {
-    legs[0] = (struct Leg){bx - 6, by + 3, bx - 7, y};
-    legs[1] = (struct Leg){bx - 5, by + 3, bx - 4, y};
-    legs[2] = (struct Leg){bx + 5, by + 3, bx + 4, y};
-    legs[3] = (struct Leg){bx + 6, by + 3, bx + 7, y};
-  } else if (pose == 1) {
-    legs[0] = (struct Leg){bx - 6, by + 2, bx - 11, by + 5};  // tucked at the chest
-    legs[1] = (struct Leg){bx - 5, by + 3, bx - 9, by + 8};
-    legs[2] = (struct Leg){bx + 5, by + 4, bx + 5, y};        // braced
-    legs[3] = (struct Leg){bx + 7, by + 4, bx + 8, y};
-  } else {
-    int air = frame & 1 ? 2 : 0;      // the suspension frame: all four off ground
-    int reach = frame & 2 ? 1 : -1;
-    legs[0] = (struct Leg){bx - 6, by + 3, bx - 13, y - air - reach};
-    legs[1] = (struct Leg){bx - 4, by + 3, bx - 9, y - air + reach};
-    legs[2] = (struct Leg){bx + 6, by + 3, bx + 13, y - air + reach};
-    legs[3] = (struct Leg){bx + 7, by + 3, bx + 10, y - air - reach};
-  }
-  for (int l = 0; l < 4; l++) {
-    // Legs in the shaded tone, not the pale coat, so they read against the mud.
-    cr_line(legs[l].top_x, legs[l].top_y, legs[l].foot_x, legs[l].foot_y,
-            l % 2 ? dark : shade);
-    cine_put(legs[l].foot_x, legs[l].foot_y, hoof);
-    if (pose == 2 && legs[l].foot_y >= y - 1) {
-      // Hooves kicking spray out of the puddles.
-      cine_put(legs[l].foot_x - 1, legs[l].foot_y - 1, CP_PUDDLE_LIT);
-      cine_put(legs[l].foot_x + 1, legs[l].foot_y - 2, CP_PUDDLE_LIT);
-    }
+  // Hooves kicked bright where the hind legs strike the wet road at the gallop.
+  if (pose == 2) {
+    cine_put(bx + 14, y - air, CP_PUDDLE_LIT);
+    cine_put(bx + 12, y - air - 1, CP_PUDDLE_LIT);
   }
   // A wet shadow pooling under her at rest, so she sits on the road.
   if (pose != 2)
@@ -2925,7 +2976,6 @@ static void cr_mare(int x, int y, int pose, int frame, const int *pal) {
       if ((dx & 1) == 0) cine_put(bx + dx, y, CP_MUD_DARK);
   // Saddle, the coil of rope at the horn, and the lasso dangling from it.
   cr_line(bx - 4, by - 5, bx + 4, by - 5, dark);
-  cr_blob(bx - 4, by - 5, 1, 2, dark, CP_OUTLINE);
   for (int i = 0; i < 3; i++) cine_put(bx - 5, by - 3 + i, CRP(CP_ROOF));
   cr_line(bx - 6, by - 5, bx - 7, by + 1, CRP(CP_ROOF));
   cr_blob(bx - 7, by + 3, 2, 2, CP_BLACK, CRP(CP_ROOF));
