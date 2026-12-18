@@ -290,3 +290,12 @@
   with `stat` timestamps or by measuring rendered pixel sizes.
 - test_kinds.sh retro 0 1: both kinds pass. Live capture behind cards: interface bar sits below
   the clock cards, world above — composition works.
+
+## CLI event lists replace -sweep (2026-12-18)
+
+- `-sweep` and `-w`/`-h`/`-f`/`--fullscreen`/`--resolution` are gone. `-effect LIST` (NAME[:KINDS],
+  ranges A-B, A-, all; a bare NAME = all kinds) runs events in order via `set_event_sequence()` in
+  scene_core.c, with `-pause SECONDS` between them (default 4) and `-time SECONDS` to cut each short.
+  `sweep_window()`/`forced_sweep_ms` no longer exist; `effect_window()` calls `sequence_advance()` to
+  set forced_effect/forced_kind for the running item.
+- Screenshots on Xvfb need `SDL_RENDER_DRIVER=software`, otherwise `xwd -root` is black.

@@ -57,7 +57,7 @@ for ((k = FIRST; k <= LAST; k++)); do
   wait "$PID"
   RC=$?
 
-  if grep -q "takes a kind from\|has no kinds" "$LOG"; then
+  if grep -q "takes kinds from\|has no kinds" "$LOG"; then
     STATUS=REJECTED
   elif grep -q "runtime error\|AddressSanitizer" "$LOG"; then
     STATUS=SANITIZER
