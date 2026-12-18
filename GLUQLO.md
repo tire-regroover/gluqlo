@@ -48,14 +48,14 @@ fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 ![A rotating Menger sponge](assets/preview_menger.png)
 *The Menger sponge (`demoscene:31`) at 4:05 PM.*
 
-![The ancient hollow tree](assets/preview_trees_hollow.png)
-*The ancient hollow tree (`trees:7`) at 4:35 PM.*
-
 ![The kaleidoscope](assets/preview_kaleidoscope.png)
 *The kaleidoscope (`demoscene:18`) at 4:20 PM.*
 
-![The 3D cherry-blossom pond](assets/preview_trees_cherry.png)
-*The 3D cherry-blossom pond (`trees:8`) at 4:50 PM.*
+![The ancient hollow tree](assets/preview_trees_hollow.png)
+*The ancient hollow tree (`trees:7`) at 4:35 PM.*
+
+![The moonlit oak](assets/preview_trees_moonoak.png)
+*The moonlit oak (`trees:0`) at 4:50 PM.*
 
 ![Game of Life behind the cards](assets/preview.png)
 *Game of Life: a tiled rule kind (kinds 86–96).*
@@ -1515,7 +1515,7 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
   full-screen captures are in `assets/`: `preview.png` (Game of Life), `preview_japanese.png`,
   `preview_french.png`, `preview_tibetan_stairs.png`, `preview_faery.png` (the retro cinematic),
   `preview_menger.png` (`demoscene:31`), `preview_kaleidoscope.png` (`demoscene:18`),
-  `preview_trees_hollow.png` (`trees:7`) and `preview_trees_cherry.png` (`trees:8`).
+  `preview_trees_hollow.png` (`trees:7`) and `preview_trees_moonoak.png` (`trees:0`).
 
 ---
 
@@ -1639,7 +1639,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   each on a 300 s cycle, listed in [section 6b](#6b-tree-scenes). The scenes were written by two subagents in
   parallel, one per file, and judged offscreen with the new `dev/tools/draw_trees.sh`; `test_kinds.sh trees 0 9`
   reports 10 ok through the real binary. The checkerboard and spectrum previews were replaced by 1920×1080
-  captures of `trees:7` (4:35 PM) and a randomly picked tree scene, `trees:8` (4:50 PM), taken the same way as the
+  captures of `trees:7` (4:35 PM) and `trees:0` (4:50 PM), taken the same way as the
   other previews (software renderer on Xvfb, `-seed 3`, `-ampm`, faked clock). The bird flocks are hidden while a trees scene shows (`trees_event_kind()`).
 
 - **Command line cleanup and event lists.** `-effect` now takes a list: comma separated `NAME[:KINDS]` pieces
