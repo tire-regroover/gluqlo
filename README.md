@@ -5,11 +5,11 @@ A flip clock that sits inside a night landscape. Things happen behind it while i
 ![Gluqlo L-Space: a rotating Menger sponge at 4:05 PM](assets/preview_menger.png)
 *A rotating Menger sponge (`demoscene:31`), 4:05 PM.*
 
-![Gluqlo L-Space: the kaleidoscope at 4:20 PM](assets/preview_kaleidoscope.png)
-*The kaleidoscope (`demoscene:18`), 4:20 PM.*
-
 ![Gluqlo L-Space: the ancient hollow tree at 4:35 PM](assets/preview_trees_hollow.png)
 *The ancient hollow tree (`trees:7`), 4:35 PM.*
+
+![Gluqlo L-Space: the kaleidoscope at 4:20 PM](assets/preview_kaleidoscope.png)
+*The kaleidoscope (`demoscene:18`), 4:20 PM.*
 
 ![Gluqlo L-Space: the 3D cherry-blossom pond at 4:50 PM](assets/preview_trees_cherry.png)
 *The 3D cherry-blossom pond (`trees:8`), 4:50 PM.*

@@ -48,11 +48,11 @@ fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 ![A rotating Menger sponge](assets/preview_menger.png)
 *The Menger sponge (`demoscene:31`) at 4:05 PM.*
 
-![The kaleidoscope](assets/preview_kaleidoscope.png)
-*The kaleidoscope (`demoscene:18`) at 4:20 PM.*
-
 ![The ancient hollow tree](assets/preview_trees_hollow.png)
 *The ancient hollow tree (`trees:7`) at 4:35 PM.*
+
+![The kaleidoscope](assets/preview_kaleidoscope.png)
+*The kaleidoscope (`demoscene:18`) at 4:20 PM.*
 
 ![The 3D cherry-blossom pond](assets/preview_trees_cherry.png)
 *The 3D cherry-blossom pond (`trees:8`) at 4:50 PM.*
