@@ -219,9 +219,14 @@ const size_t effect_count = sizeof(effect_table) / sizeof(effect_table[0]);
 
 const EffectSpec *forced_effect = NULL;
 int forced_kind = -1;
-/* With -sweep, the forced effect steps through its kinds, each for this many
-   milliseconds. */
-Uint32 forced_sweep_ms = 0;
+
+/* -effect LIST: the events shown one after another, each for its own length
+   (cut off after sequence_limit_ms if that is set) and then a pause, looping. */
+static SequenceItem *sequence_items = NULL;
+static Uint64 *sequence_starts = NULL;
+static size_t sequence_count = 0;
+static Uint64 sequence_total = 0;
+static Uint32 sequence_limit_ms = 0;
 
 /*
  * Scene time is the clock every effect, season and weather runs on. It is the
@@ -266,14 +271,10 @@ const EffectSpec *find_effect(const char *name) {
 }
 
 
-// Returns `kind`, or the kind requested with -effect NAME:KIND for this effect.
-// With -sweep, the forced effect's kind advances in time instead, so every kind is shown in turn.
+// Returns `kind`, or the kind the running -effect item asks for.
 int effect_kind(const EffectSpec *spec, int kind) {
   if (forced_effect != spec) return kind;
   if (forced_kind >= 0) return forced_kind;
-  if (forced_sweep_ms > 0 && spec->kind_count > 0) {
-    return (int)((scene_time() / forced_sweep_ms) % (Uint32)spec->kind_count);
-  }
   return kind;
 }
 
@@ -295,23 +296,64 @@ static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool for
 }
 
 
-// Slot length used by -effect NAME[:KIND]: the effect's default duration, then
-// a fixed four-second pause before it repeats. Under -sweep the old back-to-back
-// schedule (duration + jitter + a short pause) is kept, so SECONDS is the time
-// each kind is shown.
-static Uint32 effect_cycle(const EffectSpec *spec, bool forced) {
-  if (!forced) return spec->cycle;
-  Uint32 duration = (spec == &EFFECT_RARE_SKY && forced_kind < 0)
-                        ? LONG_VISUAL_DURATION
-                        : effect_base_duration(spec, 0, true);
-  if (forced_sweep_ms > 0) return duration + spec->jitter + 3000;
-  return duration + 4000;
+// How long the -effect item `spec`/`kind` is on screen.
+static Uint32 sequence_item_duration(const EffectSpec *spec, int kind) {
+  const EffectSpec *saved_effect = forced_effect;
+  int saved_kind = forced_kind;
+  forced_effect = spec;
+  forced_kind = kind;
+  Uint32 duration = effect_base_duration(spec, 0, true);
+  forced_effect = saved_effect;
+  forced_kind = saved_kind;
+  if (sequence_limit_ms && duration > sequence_limit_ms) duration = sequence_limit_ms;
+  return duration;
 }
 
 
-// Works out whether `slot` of `spec` runs, and when. Forced runs ignore gating.
+void set_event_sequence(const SequenceItem *items, size_t count, Uint32 pause_ms,
+                        Uint32 limit_ms) {
+  free(sequence_items);
+  free(sequence_starts);
+  sequence_items = (SequenceItem *)malloc(count * sizeof(SequenceItem));
+  sequence_starts = (Uint64 *)malloc(count * sizeof(Uint64));
+  if (!sequence_items || !sequence_starts) {
+    fprintf(stderr, "Out of memory for the -effect list\n");
+    exit(1);
+  }
+  memcpy(sequence_items, items, count * sizeof(SequenceItem));
+  sequence_count = count;
+  sequence_limit_ms = limit_ms;
+  sequence_total = 0;
+  for (size_t i = 0; i < count; i++) {
+    sequence_starts[i] = sequence_total;
+    sequence_total += sequence_item_duration(items[i].spec, items[i].kind) + pause_ms;
+  }
+  forced_effect = items[0].spec;
+  forced_kind = items[0].kind;
+}
+
+
+bool event_sequence_active(void) { return sequence_count > 0; }
+
+
+// Points forced_effect/forced_kind at the item showing at `ticks`. Returns the
+// time since that item started, and its running number (which seeds it, so a
+// repeat of the list looks different).
+static Uint32 sequence_advance(Uint32 ticks, Uint32 *slot) {
+  Uint64 loop = ticks / sequence_total, t = ticks % sequence_total;
+  size_t i = 0;
+  while (i + 1 < sequence_count && t >= sequence_starts[i + 1]) i++;
+  forced_effect = sequence_items[i].spec;
+  forced_kind = sequence_items[i].kind;
+  *slot = (Uint32)(loop * sequence_count + i);
+  return (Uint32)(t - sequence_starts[i]);
+}
+
+
+// Works out whether `slot` of `spec` runs, and when. A forced run (the -effect
+// list) ignores gating and starts at time 0 of its own window.
 static bool effect_run(const EffectSpec *spec, Uint32 slot, bool forced, EffectRun *run) {
-  Uint32 cycle = effect_cycle(spec, forced);
+  Uint32 cycle = spec->cycle;
   Uint32 seed =
       spec->seed_style ? slot * 2654435761u + 0x9e3779b9u : slot * 2246822519u + 3266489917u;
   if (!forced && spec->gate && !spec->gate_after_mix && seed % spec->gate != 0) return false;
@@ -324,9 +366,8 @@ static bool effect_run(const EffectSpec *spec, Uint32 slot, bool forced, EffectR
   if (!forced && spec->accept && !spec->accept(slot, seed)) return false;
 
   Uint32 duration = effect_base_duration(spec, seed, forced);
-  // Jitter applies to normal scheduling and to -sweep's back-to-back kinds, but
-  // not to a plain forced -effect, whose run must fit exactly in default+4000.
-  if (spec->jitter && !(forced && forced_sweep_ms == 0)) {
+  if (forced && sequence_limit_ms && duration > sequence_limit_ms) duration = sequence_limit_ms;
+  if (spec->jitter && !forced) {
     duration += (seed >> spec->jitter_shift) % spec->jitter;
   }
   Uint32 start = 0;
@@ -335,7 +376,7 @@ static bool effect_run(const EffectSpec *spec, Uint32 slot, bool forced, EffectR
   }
   run->seed = seed;
   run->duration = duration;
-  run->start = (Uint64)slot * cycle + start;
+  run->start = forced ? 0 : (Uint64)slot * cycle + start;
   return true;
 }
 
@@ -365,11 +406,12 @@ static bool effect_blocked(const EffectSpec *spec, const EffectRun *run) {
 
 
 bool effect_window(const EffectSpec *spec, Uint32 ticks, EffectWindow *window) {
+  Uint32 slot = 0;
+  if (sequence_count > 0) ticks = sequence_advance(ticks, &slot);
   bool forced = forced_effect == spec;
   if (forced_effect && !forced) return false;
 
-  Uint32 cycle = effect_cycle(spec, forced);
-  Uint32 slot = ticks / cycle;
+  if (!forced) slot = ticks / spec->cycle;
   EffectRun run;
   if (!effect_run(spec, slot, forced, &run)) return false;
   if (ticks < run.start || ticks >= run.start + run.duration) return false;
@@ -381,8 +423,16 @@ bool effect_window(const EffectSpec *spec, Uint32 ticks, EffectWindow *window) {
   window->phase = phase;
   window->duration = run.duration;
   window->progress = (double)phase / run.duration;
-  window->fade = smooth_step(0.0, spec->fade_in, phase) *
-                 (1.0 - smooth_step(run.duration - spec->fade_out, run.duration, phase));
+  // An event cut short by -time keeps its fades in proportion instead of never
+  // getting to full strength.
+  double fade_in = spec->fade_in, fade_out = spec->fade_out;
+  if (forced && sequence_limit_ms && fade_in + fade_out > run.duration / 2.0) {
+    double squeeze = (run.duration / 2.0) / (fade_in + fade_out);
+    fade_in *= squeeze;
+    fade_out *= squeeze;
+  }
+  window->fade = smooth_step(0.0, fade_in, phase) *
+                 (1.0 - smooth_step(run.duration - fade_out, run.duration, phase));
   return true;
 }
 

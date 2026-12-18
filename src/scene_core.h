@@ -50,9 +50,20 @@ extern const EffectSpec *const effect_table[];
 extern const size_t effect_count;
 extern const EffectSpec *forced_effect;
 extern int forced_kind;
-extern Uint32 forced_sweep_ms;
 extern Uint32 scene_offset;
 extern Uint32 ridge_offset;
+
+// One event of the -effect list. kind is -1 for an effect that has no kinds.
+typedef struct {
+  const EffectSpec *spec;
+  int kind;
+} SequenceItem;
+
+// Show the items in order, forever: each for its own length (at most limit_ms
+// if that is not 0), then pause_ms with nothing on screen.
+void set_event_sequence(const SequenceItem *items, size_t count, Uint32 pause_ms,
+                        Uint32 limit_ms);
+bool event_sequence_active(void);
 
 extern const EffectSpec EFFECT_FLEET_BATTLE;
 extern const EffectSpec EFFECT_BACKGROUND_BATTLE;

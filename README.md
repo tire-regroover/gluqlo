@@ -85,10 +85,11 @@ see [this page](http://www.howtogeek.com/114027/how-to-add-screensavers-to-ubunt
 
 Under Wayland, XScreenSaver is not yet fully compatible. Elsewhere you can run `gluqlo` directly.
 
-Options: `-root` (fullscreen), `-noflip`, `-ampm`, `-leadingzero`, `-w`, `-h`, `-r WxH`, `-s SCALE`,
-`-anykeyclose`, `-effect NAME[:KIND]` (each showing runs for the effect's default duration, resting 4 seconds
-before it repeats), `-effect NAME -sweep SECONDS` (each kind shown for SECONDS) and `-seed N`.
-Run `gluqlo -help` for the full list.
+Options: `-root` (fullscreen), `-window-id ID`, `-r WxH`, `-s SCALE`, `-noflip`, `-ampm`, `-leadingzero`,
+`-anykeyclose`, `-noclock`, `-nodate`, `-seed N` and `-effect LIST` (with `-pause SECONDS` and `-time SECONDS`).
+`-effect` takes `NAME:KIND` for one event, `NAME` for all of its kinds in turn, or a comma separated list with
+ranges such as `retro:0-3,hill_event:5,300-302`; the events are shown in order and repeat, resting 4 seconds
+between them unless `-pause` says otherwise. Run `gluqlo -help` for the full list.
 
 The date follows your system's `LC_TIME` locale, and its text is converted to UTF-8. When the bundled Audiowide
 has a glyph for every character, the date is drawn with it directly, using the font's own kerning. Otherwise the
@@ -107,7 +108,8 @@ Use `gluqlo -effect list` to see the effects and kind ranges. Examples:
     gluqlo -effect fractal:23 -seed 3       # the dendrite Julia set (fractal)
     gluqlo -effect life:26 -seed 3          # the Pulsar seed
     gluqlo -effect hill_event:300 -seed 3   # the stair walker
-    gluqlo -effect life -sweep 2            # every Life kind, 2 seconds each
+    gluqlo -effect life -time 2 -pause 0    # every Life kind, 2 seconds each
+    gluqlo -effect retro:0-3 -noclock -nodate   # the four retro scenes, bare
 
 Scene effects scale to both windowed and fullscreen views.
 The Conway Life gallery includes a classic Gosper glider gun (`life:20`) and an

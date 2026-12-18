@@ -101,17 +101,23 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
 
 ### Run
 
-    ./gluqlo -w 1024 -h 768 -ampm          windowed, 12-hour clock
+    ./gluqlo -r 1024x768 -ampm             windowed, 12-hour clock
     ./gluqlo -root                         fullscreen (for XScreenSaver)
     ./gluqlo -effect list                  list effect names and kind ranges
-    ./gluqlo -effect NAME                  show one effect only, each showing for its
-                                           default duration with a 4 s pause
-    ./gluqlo -effect NAME:KIND             show one kind only, same timing
-    ./gluqlo -effect NAME -sweep SECONDS   show each kind of NAME in turn, SECONDS each
+    ./gluqlo -effect NAME:KIND             show one kind only, for its default duration with a
+                                           4 s pause before it repeats
+    ./gluqlo -effect NAME                  every kind of NAME in turn
+    ./gluqlo -effect retro:0-3,hill_event:5,300-302
+                                           a list: NAME[:KINDS] pieces, KINDS = N, A-B, A- or
+                                           all; a piece starting with a digit adds kinds to the
+                                           effect before it. Shown in order, then repeated
+    ./gluqlo -effect LIST -pause SECONDS   rest SECONDS between events (default 4)
+    ./gluqlo -effect LIST -time SECONDS    cut each event off after SECONDS
+    ./gluqlo -noclock -nodate              hide the clock cards and the date
     ./gluqlo -seed N                       reproducible start point
     ./gluqlo -help                         every option
 
-Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH`, `-anykeyclose`. `-sweep` needs `-effect NAME` and cannot be combined with `NAME:KIND`. Bad options exit with status 1.
+Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-anykeyclose`, `-window-id ID`. `-pause` and `-time` need `-effect`. Bad options exit with status 1.
 
 Examples:
 
@@ -1577,6 +1583,18 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-18
 
+- **Command line cleanup and event lists.** `-effect` now takes a list: comma separated `NAME[:KINDS]` pieces
+  where KINDS is `N`, `A-B` (either way round), `A-` or `all`, a piece starting with a digit adds kinds to the
+  effect before it, and a bare `NAME` means all its kinds (`-effect retro:0-3,hill_event:5,300-302`). The events
+  are shown in order, each for its own length, with `-pause SECONDS` of nothing between them (default 4), and the
+  list repeats; `-time SECONDS` cuts each event off early and squeezes its fades to fit. This replaces `-sweep`
+  and the single forced effect: `-effect NAME:KIND` is a list of one, so its timing is unchanged
+  (`set_event_sequence()` in `scene_core.c`). `-noclock` hides the flip cards and `-nodate` the date. Removed as
+  redundant: `-w` and `-h` (use `-r WxH`), `-f` and `--fullscreen` (use `-root`), `--resolution` and `-sweep`
+  (use `-effect NAME` with `-time`/`-pause`). The `dev/tools` scripts that used `-w 1024 -h 768` now pass
+  `-r 1024x768`.
+- **Preview.** `assets/preview_faery.png` was retaken from the real app at 1920×1080 (`retro:2`, the villager
+  beat), showing the wider letter spacing and the narrower button grid and text panel.
 - **Retro kind 3: The Crossroads Outside Elvenwood.** A new scripted scene in `src/retro_gallery.c`
   (`draw_retro_crossroads`), built on the same 320×200 indexed framebuffer, the same 5×7 UI bar and the same
   village props as kind 2, but turned sideways: the road lies across the screen as a band of fixed rows and the

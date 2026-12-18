@@ -5,6 +5,8 @@
 
 extern bool twentyfourh;
 extern bool leadingzero;
+extern bool show_clock;
+extern bool show_date;
 extern bool animate;
 extern bool profile_rendering;
 

@@ -23,7 +23,7 @@ if ! pgrep -f "Xvfb :$display" >/dev/null; then
 	Xvfb ":$display" -screen 0 1280x800x24 >/dev/null 2>&1 &
 	sleep 1
 fi
-DISPLAY=":$display" "$ROOT/gluqlo" -w 1024 -h 768 -effect "$effect:$kind" -seed 3 >"$OUT/$effect-$kind.log" 2>&1 &
+DISPLAY=":$display" "$ROOT/gluqlo" -r 1024x768 -effect "$effect:$kind" -seed 3 >"$OUT/$effect-$kind.log" 2>&1 &
 pid=$!
 sleep "$delay"
 if kill -0 $pid 2>/dev/null; then

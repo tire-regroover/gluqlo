@@ -20,7 +20,8 @@ bool leadingzero = false;
 bool fullscreen = false;
 bool animate = true;
 bool anykeyclose = false;
-
+bool show_clock = true;
+bool show_date = true;
 int past_h = -1, past_m = -1;
 int width = DEFAULT_WIDTH;
 int height = DEFAULT_HEIGHT;
@@ -88,10 +89,135 @@ static bool parse_int_in_range(const char *text, long min, long max, long *value
 }
 
 
+static bool parse_seconds(const char *text, double max, double *seconds) {
+  char *end = NULL;
+  errno = 0;
+  double parsed = strtod(text, &end);
+  if (errno != 0 || end == text || *end != '\0' || !(parsed >= 0.0 && parsed <= max)) return false;
+  *seconds = parsed;
+  return true;
+}
+
+
+typedef struct {
+  SequenceItem *items;
+  size_t count, capacity;
+} ItemList;
+
+
+static bool item_list_add(ItemList *list, const EffectSpec *spec, int kind) {
+  if (list->count == list->capacity) {
+    size_t capacity = list->capacity ? list->capacity * 2 : 64;
+    SequenceItem *grown = (SequenceItem *)realloc(list->items, capacity * sizeof(SequenceItem));
+    if (!grown) {
+      fprintf(stderr, "Out of memory for the -effect list\n");
+      return false;
+    }
+    list->items = grown;
+    list->capacity = capacity;
+  }
+  list->items[list->count].spec = spec;
+  list->items[list->count].kind = kind;
+  list->count++;
+  return true;
+}
+
+
+// Parses the kinds of one effect: N, A-B (either way round), A- (to the last
+// kind) or all, and adds each in order.
+static bool add_kinds(ItemList *list, const EffectSpec *spec, const char *text) {
+  if (spec->kind_count == 0) {
+    fprintf(stderr, "Effect %s has no kinds\n", spec->name);
+    return false;
+  }
+  long last = spec->kind_count - 1, first = 0, final_kind = last;
+  if (strcmp(text, "all") != 0) {
+    char *end = NULL;
+    first = strtol(text, &end, 10);
+    final_kind = first;
+    bool valid = end != text;
+    if (valid && *end == '-') {
+      const char *rest = end + 1;
+      if (*rest == '\0') {
+        final_kind = last;
+      } else {
+        char *rest_end = NULL;
+        final_kind = strtol(rest, &rest_end, 10);
+        valid = rest_end != rest && *rest_end == '\0';
+      }
+    } else if (valid && *end != '\0') {
+      valid = false;
+    }
+    if (!valid) {
+      fprintf(stderr, "Invalid kind -- %s (expected N, A-B, A- or all)\n", text);
+      return false;
+    }
+  }
+  if (first < 0 || first > last || final_kind < 0 || final_kind > last) {
+    fprintf(stderr, "Effect %s takes kinds from 0 to %ld\n", spec->name, last);
+    return false;
+  }
+  long step = first <= final_kind ? 1 : -1;
+  for (long kind = first;; kind += step) {
+    if (!item_list_add(list, spec, (int)kind)) return false;
+    if (kind == final_kind) break;
+  }
+  return true;
+}
+
+
+// Parses the -effect list: comma separated, each NAME[:KINDS], where a piece
+// that starts with a digit adds more kinds to the effect before it
+// ("retro:0-2,5,hill_event:3"). A NAME with no kinds means all of its kinds.
+static bool parse_effect_list(const char *text, ItemList *list) {
+  char *copy = strdup(text);
+  if (!copy) return false;
+  bool ok = true;
+  const EffectSpec *current = NULL;  // the effect that a bare kind piece belongs to
+  char *piece = copy;
+  while (ok && piece) {
+    char *comma = strchr(piece, ',');
+    if (comma) *comma++ = '\0';
+    if (*piece >= '0' && *piece <= '9') {
+      if (!current) {
+        fprintf(stderr, "Kind %s needs an effect name before it (NAME:KINDS)\n", piece);
+        ok = false;
+      } else {
+        ok = add_kinds(list, current, piece);
+      }
+    } else if (*piece != '\0') {
+      char *colon = strchr(piece, ':');
+      if (colon) *colon++ = '\0';
+      const EffectSpec *spec = find_effect(piece);
+      if (!spec) {
+        fprintf(stderr, "Unknown effect -- %s\nTry -effect list for the available effects.\n",
+                piece);
+        ok = false;
+      } else if (colon) {
+        current = spec;
+        ok = add_kinds(list, spec, colon);
+      } else {
+        current = NULL;
+        ok = spec->kind_count > 0 ? add_kinds(list, spec, "all") : item_list_add(list, spec, -1);
+      }
+    }
+    piece = comma;
+  }
+  free(copy);
+  if (ok && list->count == 0) {
+    fprintf(stderr, "-effect needs at least one effect name\n");
+    ok = false;
+  }
+  return ok;
+}
+
+
 int main(int argc, char **argv) {
   char *wid_env;
   double display_scale_factor = 1;
   bool seed_given = false;
+  const char *effect_list = NULL;
+  Uint32 event_pause_ms = 4000, event_limit_ms = 0;
   Uint32 scene_seed = 0;
   profile_rendering = getenv("GLUQLO_PROFILE") != NULL;
 
@@ -106,27 +232,28 @@ int main(int argc, char **argv) {
     if (strcmp("--help", argv[i]) == 0 || strcmp("-help", argv[i]) == 0) {
       printf("Usage: %s [OPTION...]\nOptions:\n", argv[0]);
       printf("  -help\t\tDisplay this\n");
-      printf("  -root, -f\tFullscreen\n");
+      printf("  -root\t\tFullscreen\n");
+      printf("  -window-id ID\tDraw into an existing window (XScreenSaver)\n");
+      printf("  -r WxH\tWindow resolution, e.g. 1280x720\n");
+      printf("  -s SCALE\tDisplay scale factor\n");
       printf("  -noflip\tDisable the flip animation (change time in one frame)\n");
       printf("  -anykeyclose\tClose app when mouse move or any key pressed\n");
       printf("  -ampm\t\tUse 12-hour clock format (AM/PM)\n");
       printf("  -leadingzero\tAlways display hour with two digits\n");
-      printf("  -w\t\tCustom width\n");
-      printf("  -h\t\tCustom height\n");
-      printf("  -r\t\tCustom resolution in WxH format\n");
-      printf("  -s\t\tCustom display scale factor\n");
-      printf(
-          "  -effect NAME[:KIND]\tShow only one scheduled effect, repeating "
-          "(NAME 'list' lists them)\n");
-      printf(
-          "  -sweep SECONDS\tWith -effect NAME, show each of its kinds in turn, "
-          "SECONDS each, from 0 up\n");
+      printf("  -noclock\tDo not display the clock\n");
+      printf("  -nodate\tDo not display the date\n");
       printf(
           "  -seed N\tStart the scenery (season, weather, effects) at a fixed "
           "point instead of a random one\n");
+      printf(
+          "  -effect LIST\tShow only these effects, in order, repeating. LIST is "
+          "NAME[:KINDS][,NAME[:KINDS]...]\n"
+          "\t\twhere KINDS is N, A-B, A- or all (NAME alone means all its kinds), e.g.\n"
+          "\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects\n");
+      printf("  -pause SECONDS\tWith -effect, the rest between events (default 4)\n");
+      printf("  -time SECONDS\tWith -effect, cut each event off after SECONDS\n");
       return 0;
-    } else if (strcmp("-root", argv[i]) == 0 || strcmp("-f", argv[i]) == 0 ||
-               strcmp("--fullscreen", argv[i]) == 0) {
+    } else if (strcmp("-root", argv[i]) == 0) {
       fullscreen = true;
     } else if (strcmp("-noflip", argv[i]) == 0) {
       animate = false;
@@ -136,7 +263,11 @@ int main(int argc, char **argv) {
       twentyfourh = false;
     } else if (strcmp("-leadingzero", argv[i]) == 0) {
       leadingzero = true;
-    } else if (strcmp("-r", argv[i]) == 0 || strcmp("--resolution", argv[i]) == 0) {
+    } else if (strcmp("-noclock", argv[i]) == 0) {
+      show_clock = false;
+    } else if (strcmp("-nodate", argv[i]) == 0) {
+      show_date = false;
+    } else if (strcmp("-r", argv[i]) == 0) {
       const char *value = option_value(argc, argv, &i);
       if (!value) return 1;
       int parsed_width, parsed_height;
@@ -148,19 +279,6 @@ int main(int argc, char **argv) {
       }
       width = parsed_width;
       height = parsed_height;
-    } else if (strcmp("-w", argv[i]) == 0 || strcmp("-h", argv[i]) == 0) {
-      bool is_width = argv[i][1] == 'w';
-      const char *value = option_value(argc, argv, &i);
-      if (!value) return 1;
-      long parsed;
-      if (!parse_int_in_range(value, 1, 16384, &parsed)) {
-        fprintf(stderr, "Invalid %s -- %s\n", is_width ? "width" : "height", value);
-        return 1;
-      }
-      if (is_width)
-        width = (int)parsed;
-      else
-        height = (int)parsed;
     } else if (strcmp("-s", argv[i]) == 0) {
       const char *value = option_value(argc, argv, &i);
       if (!value) return 1;
@@ -190,25 +308,26 @@ int main(int argc, char **argv) {
       }
       scene_seed = (Uint32)parsed;
       seed_given = true;
-    } else if (strcmp("-sweep", argv[i]) == 0) {
-      const char *sweep_value = option_value(argc, argv, &i);
-      char *sweep_end = NULL;
-      long seconds = sweep_value ? strtol(sweep_value, &sweep_end, 10) : 0;
-      if (!sweep_value || sweep_end == sweep_value || *sweep_end != '\0' || seconds < 1 ||
-          seconds > 600) {
-        fprintf(stderr, "-sweep takes a whole number of seconds from 1 to 600\n");
+    } else if (strcmp("-pause", argv[i]) == 0 || strcmp("-time", argv[i]) == 0) {
+      bool is_pause = argv[i][1] == 'p';
+      const char *value = option_value(argc, argv, &i);
+      double seconds;
+      if (!value || !parse_seconds(value, 3600.0, &seconds) || (!is_pause && seconds <= 0.0)) {
+        fprintf(stderr, "%s takes a number of seconds%s\n", is_pause ? "-pause" : "-time",
+                is_pause ? " from 0 to 3600" : " above 0, up to 3600");
         return 1;
       }
-      forced_sweep_ms = (Uint32)seconds * 1000u;
+      if (is_pause)
+        event_pause_ms = (Uint32)(seconds * 1000.0);
+      else
+        event_limit_ms = (Uint32)(seconds * 1000.0);
     } else if (strcmp("-effect", argv[i]) == 0) {
       const char *effect_value = option_value(argc, argv, &i);
       if (!effect_value) {
         fprintf(stderr, "Try -effect list for the available effects.\n");
         return 1;
       }
-      char effect_arg[64];
-      snprintf(effect_arg, sizeof(effect_arg), "%s", effect_value);
-      if (strcmp(effect_arg, "list") == 0) {
+      if (strcmp(effect_value, "list") == 0) {
         for (size_t effect = 0; effect < effect_count; effect++) {
           if (effect_table[effect]->kind_count > 0) {
             printf("%s (kinds 0-%d)\n", effect_table[effect]->name,
@@ -219,29 +338,7 @@ int main(int argc, char **argv) {
         }
         return 0;
       }
-      char *kind_separator = strchr(effect_arg, ':');
-      if (kind_separator) *kind_separator = '\0';
-      forced_effect = find_effect(effect_arg);
-      if (!forced_effect) {
-        printf("Unknown effect -- %s\n", effect_arg);
-        printf("Try -effect list for the available effects.\n");
-        return 1;
-      }
-      if (kind_separator) {
-        char *kind_end = NULL;
-        long requested = strtol(kind_separator + 1, &kind_end, 10);
-        if (kind_end == kind_separator + 1 || *kind_end != '\0' || requested < 0 ||
-            requested >= forced_effect->kind_count) {
-          if (forced_effect->kind_count > 0) {
-            printf("Effect %s takes a kind from 0 to %d\n", forced_effect->name,
-                   forced_effect->kind_count - 1);
-          } else {
-            printf("Effect %s has no kinds\n", forced_effect->name);
-          }
-          return 1;
-        }
-        forced_kind = (int)requested;
-      }
+      effect_list = effect_value;
     } else {
       fprintf(stderr, "Invalid option -- %s\n", argv[i]);
       fprintf(stderr, "Try --help for more information.\n");
@@ -249,24 +346,23 @@ int main(int argc, char **argv) {
     }
   }
 
-  if (forced_sweep_ms) {
-    if (!forced_effect) {
-      fprintf(stderr, "-sweep needs -effect NAME\n");
+  if (!effect_list && (event_pause_ms != 4000 || event_limit_ms != 0)) {
+    fprintf(stderr, "-pause and -time need -effect LIST\n");
+    return 1;
+  }
+  if (effect_list) {
+    ItemList list = {NULL, 0, 0};
+    if (!parse_effect_list(effect_list, &list)) {
+      free(list.items);
       return 1;
     }
-    if (forced_kind >= 0) {
-      fprintf(stderr, "-sweep cannot be combined with -effect NAME:KIND\n");
-      return 1;
-    }
-    if (forced_effect->kind_count == 0) {
-      fprintf(stderr, "Effect %s has no kinds to sweep\n", forced_effect->name);
-      return 1;
-    }
+    set_event_sequence(list.items, list.count, event_pause_ms, event_limit_ms);
+    free(list.items);
   }
 
   // Each launch starts at a different point of the season/weather/effect
-  // schedule. -effect starts at 0 so the chosen effect begins straight away.
-  if (forced_effect)
+  // schedule. -effect starts at 0 so the first event begins straight away.
+  if (event_sequence_active())
     scene_offset = 0;
   else if (seed_given)
     scene_offset = scene_offset_from_seed(scene_seed);

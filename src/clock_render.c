@@ -1202,7 +1202,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
   bool card_drawn[2] = {false, false};
 
   // draw hours
-  {
+  if (show_clock) {
     int h = twentyfourh ? _time->tm_hour : (_time->tm_hour + 11) % 12 + 1;
     int prev_h = twentyfourh ? past_h : (past_h + 11) % 12 + 1;
     bool hour_static = redraw || _time->tm_hour == past_h;
@@ -1221,7 +1221,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
   }
 
   // draw minutes
-  {
+  if (show_clock) {
     bool min_static = redraw || _time->tm_min == past_m;
     snprintf(buffer, 3, "%02d", _time->tm_min);
     snprintf(buffer2, 3, "%02d", min_static ? _time->tm_min : past_m);
@@ -1230,7 +1230,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
     card_drawn[1] = true;
   }
 
-  if (_time->tm_yday != date_surface_yday) {
+  if (show_date && _time->tm_yday != date_surface_yday) {
     char date[256];
     char numeric_date[64];
     SDL_Surface *new_date_surface = NULL;
@@ -1276,7 +1276,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
   // bar already carries the text the eye wants below the horizon. The open-world
   // reference kinds keep the date.
   bool retro_showing = retro_event_kind(now) >= 2;
-  if (date_texture_cache && date_surface_yday == _time->tm_yday && !retro_showing) {
+  if (show_date && date_texture_cache && date_surface_yday == _time->tm_yday && !retro_showing) {
     SDL_FRect date_coords = {(float)((screen->w - date_texture_w) / 2 + burnin_x),
                              (float)(date_y + burnin_y - date_outline_pad), (float)date_texture_w,
                              (float)date_texture_h};
@@ -1333,7 +1333,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
 
 
 void render_animation() {
-  if (!animate) {
+  if (!animate || !show_clock) {
     render_clock(20, 19, false);
     return;
   }
