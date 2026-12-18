@@ -162,6 +162,7 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
   render_fractal_event(surface, ticks, scale);
   render_life_event(surface, ticks, scale);
   render_retro_event(surface, ticks, scale);
+  render_trees_event(surface, ticks, scale);
   render_weather_effects(surface, ticks, &weather, scale);
   render_alien_weather(surface, ticks, scale);
   render_world_jump(surface, ticks, scale);
@@ -196,7 +197,7 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
   // break the frame. The open-world reference kinds (0 and 1) keep the birds.
   static const int bird_group_x[] = {8, 36, 65, 91};
   static const int bird_group_y[] = {29, 43, 34, 48};
-  for (size_t group = 0; retro_event_kind(ticks) < 2 &&
+  for (size_t group = 0; retro_event_kind(ticks) < 2 && trees_event_kind(ticks) < 0 &&
                        group < sizeof(bird_group_x) / sizeof(bird_group_x[0]); group++) {
     int bird_span = scale / 85;
     if (bird_span < 4) bird_span = 4;

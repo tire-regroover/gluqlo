@@ -107,7 +107,8 @@ enum {
   FRACTAL_START = ATMOSPHERE_KINDS + DEMOSCENE_KINDS,
   LIFE_START = FRACTAL_START + FRACTAL_KIND_COUNT,
   RETRO_START = LIFE_START + LIFE_GALLERY_KIND_COUNT,
-  SCHEDULED_VISUAL_KINDS = RETRO_START + RETRO_GALLERY_KIND_COUNT
+  TREES_START = RETRO_START + RETRO_GALLERY_KIND_COUNT,
+  SCHEDULED_VISUAL_KINDS = TREES_START + TREES_GALLERY_KIND_COUNT
 };
 
 static int scheduled_visual_kind(Uint32 seed) {
@@ -148,7 +149,14 @@ static bool life_accept(Uint32 slot, Uint32 seed) {
 
 static bool retro_accept(Uint32 slot, Uint32 seed) {
   (void)slot;
-  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= RETRO_START;
+  int kind = scheduled_visual_kind(seed);
+  return accepted_visual_slot(seed) && kind >= RETRO_START && kind < TREES_START;
+}
+
+
+static bool trees_accept(Uint32 slot, Uint32 seed) {
+  (void)slot;
+  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= TREES_START;
 }
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
@@ -181,6 +189,12 @@ const EffectSpec EFFECT_RETRO = {
     "retro", 300000, 1, 0, false, 0, 90000, 30000, 9, true, 4000, 5000,
     RETRO_GALLERY_KIND_COUNT,
     GROUP_TAKEOVER, 3, retro_accept};
+/* Trees: whole-screen tree scenes, five in 2D and five in 3D. Like retro they take the
+   tail of the visual kind space and run on a slow cycle. */
+const EffectSpec EFFECT_TREES = {
+    "trees", 300000, 1, 0, false, 0, 60000, 20000, 9, true, 3000, 4000,
+    TREES_GALLERY_KIND_COUNT,
+    GROUP_TAKEOVER, 3, trees_accept};
 const EffectSpec EFFECT_FLEET_BATTLE = {"fleet_battle", 240000, 1,    6, false,     0, 60000, 0, 0,
                                         false,          1400,   2200, 6, GROUP_SKY, 0, NULL};
 const EffectSpec EFFECT_BACKGROUND_BATTLE = {
@@ -211,7 +225,7 @@ const EffectSpec EFFECT_SCREEN_FADE = {"screen_fade", 300000, 1,    4, false,   
 const EffectSpec *const effect_table[] = {
     &EFFECT_ALIEN_WEATHER,     &EFFECT_WORLD_JUMP,   &EFFECT_LONG_SCENE,  &EFFECT_RARE_SKY,
     &EFFECT_ATMOSPHERE,        &EFFECT_DEMOSCENE,    &EFFECT_FRACTAL,     &EFFECT_LIFE,
-    &EFFECT_RETRO,             &EFFECT_FOREGROUND,
+    &EFFECT_RETRO,             &EFFECT_TREES,        &EFFECT_FOREGROUND,
     &EFFECT_SCREEN_FADE,
     &EFFECT_BATTLE_FLYBY,      &EFFECT_BACKGROUND_BATTLE, &EFFECT_FLEET_BATTLE,
     &EFFECT_DOGFIGHT,          &EFFECT_HILL_EVENT,        &EFFECT_STAIR_WALK};
@@ -293,6 +307,11 @@ static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool for
     int kind = forced && forced_kind >= 0 ? forced_kind : (int)(((seed >> 16) % SCHEDULED_VISUAL_KINDS) - RETRO_START);
     if (kind < 0 || kind >= RETRO_GALLERY_KIND_COUNT) kind = 0;
     return retro_kind_duration_ms(kind);
+  }
+  if (spec == &EFFECT_TREES) {
+    int kind = forced && forced_kind >= 0 ? forced_kind : (int)(((seed >> 16) % SCHEDULED_VISUAL_KINDS) - TREES_START);
+    if (kind < 0 || kind >= TREES_GALLERY_KIND_COUNT) kind = 0;
+    return trees_kind_duration_ms(kind);
   }
   if (spec == &EFFECT_RARE_SKY) {
     int kind = forced && forced_kind >= 0 ? forced_kind : (seed >> 24) % RARE_SKY_KINDS;
@@ -2536,6 +2555,27 @@ int retro_event_kind(Uint32 ticks) {
   kind = effect_kind(&EFFECT_RETRO, kind);
   if (kind < 0 || kind >= RETRO_GALLERY_KIND_COUNT) return -1;
   return kind;
+}
+
+// The kind number of the trees scene on screen right now, or -1 when none is showing.
+int trees_event_kind(Uint32 ticks) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_TREES, ticks, &window)) return -1;
+  int kind = scheduled_visual_kind(window.seed) - TREES_START;
+  if (forced_effect == &EFFECT_TREES && forced_kind < 0) {
+    kind = (window.seed >> 16) % TREES_GALLERY_KIND_COUNT;
+  }
+  kind = effect_kind(&EFFECT_TREES, kind);
+  if (kind < 0 || kind >= TREES_GALLERY_KIND_COUNT) return -1;
+  return kind;
+}
+
+void render_trees_event(RenderTarget *surface, Uint32 ticks, int scale) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_TREES, ticks, &window)) return;
+  int kind = trees_event_kind(ticks);
+  if (kind < 0) return;
+  render_trees_gallery(surface, kind, window.phase, scale, window.fade, window.seed);
 }
 
 void render_retro_event(RenderTarget *surface, Uint32 ticks, int scale) {
