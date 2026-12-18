@@ -806,21 +806,42 @@ static void cine_dither(int x, int y, int w, int h, int a, int b, double amount)
 // and filters it down into the 6x7 cell, so the type fits the panel better.
 #include "../dev/tools/cine_font_5x7.inc"
 
+// The used column range of a glyph (0 = leftmost of the 5-column cell).
+static void cine_glyph_span(char ch, int *lo, int *hi) {
+  if (ch < 32 || ch > 126) ch = '?';
+  const Uint8 *rows = cine_font[ch - 32];
+  Uint8 any = 0;
+  for (int row = 0; row < 7; row++) any |= rows[row];
+  *lo = 0;
+  *hi = 4;
+  while (*lo < 4 && !(any & (0x10 >> *lo))) (*lo)++;
+  while (*hi > *lo && !(any & (0x10 >> *hi))) (*hi)--;
+}
+
 // Draw one glyph of the original 5x7 face at logical pixel (x, y), crisp as
-// designed. ASCII 32-127, low 5 bits = columns, 0x10 = leftmost.
+// designed, trimmed of its blank left columns so x is where the ink starts.
+// ASCII 32-127, low 5 bits = columns, 0x10 = leftmost.
 static void cine_glyph(int x, int y, char ch, int colour) {
   if (ch < 32 || ch > 126) ch = '?';
   const Uint8 *rows = cine_font[ch - 32];
+  int lo, hi;
+  cine_glyph_span(ch, &lo, &hi);
   for (int row = 0; row < 7; row++) {
-    for (int col = 0; col < 5; col++) {
-      if (rows[row] & (0x10 >> col)) cine_put(x + col, y + row, colour);
+    for (int col = lo; col <= hi; col++) {
+      if (rows[row] & (0x10 >> col)) cine_put(x + col - lo, y + row, colour);
     }
   }
 }
 
-// Pixel advance of one character: glyphs fill their whole 5 px cell, so letters
-// get a 1 px gap, while a space stays narrow so words still read as separate.
-static inline int cine_adv(char ch) { return ch == ' ' ? 4 : 6; }
+// Pixel advance of one character: its inked width plus a 1 px gap, so narrow
+// letters sit close without ever touching; a space stays 4 px so words still
+// read as separate.
+static int cine_adv(char ch) {
+  if (ch == ' ') return 4;
+  int lo, hi;
+  cine_glyph_span(ch, &lo, &hi);
+  return hi - lo + 2;
+}
 
 // Width in pixels of the first n characters of s, without the trailing gap.
 static int cine_text_w(const char *s, int n) {
@@ -1767,9 +1788,11 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
       // The original 5x7 'g' has no descender (its bowl ends at row 6). Draw a
       // small tail hook one row below, leaving the upper part untouched.
       if (c == 'g') {
+        int lo, hi;
+        cine_glyph_span('g', &lo, &hi);
         Uint8 tail = 0x0E;  // cols 1-3, a left-sweeping hook under the bowl
         for (int col = 0; col < 5; col++)
-          if (tail & (0x10 >> col)) cine_put(tx + col, ty + 7, CP_TEXT);
+          if (tail & (0x10 >> col)) cine_put(tx + col - lo, ty + 7, CP_TEXT);
       }
       tx += cine_adv(c);
     }

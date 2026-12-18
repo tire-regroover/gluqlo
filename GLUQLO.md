@@ -633,7 +633,7 @@ the dark stone at the right, in the same format as the main date line but withou
 "17 December" on two centred lines). The narration speaks to the player as
 "you". Everything in the bar — the message, the verb buttons and the stat and date lines — is set in the
 original hand-placed 5×7 bitmap font (kept verbatim in `dev/tools/cine_font_5x7.inc`, quirks and all, with a
-descender tail drawn below the `g` in the message; letters sit on a 6 px advance, spaces on 4, and the message wraps by pixel width); no
+descender tail drawn below the `g` in the message; letters are spaced by their inked width plus 1 px (spaces 4 px) so they never touch, and the message wraps by pixel width); no
 typeface is loaded, so the app and the offscreen harnesses render identically. While a framed cinematic
 (kind 2 or 3) is on screen the clock cards stay but the date line hides and the bird flocks stay off screen —
 those scenes are framed game screens; the open-world reference kinds keep both.
