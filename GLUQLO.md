@@ -633,7 +633,7 @@ the dark stone at the right, in the same format as the main date line but withou
 "17 December" on two centred lines). The narration speaks to the player as
 "you". Everything in the bar — the message, the verb buttons and the stat and date lines — is set in the
 original hand-placed 5×7 bitmap font (kept verbatim in `dev/tools/cine_font_5x7.inc`, quirks and all, with a
-descender tail drawn below the `g` in the message); no
+descender tail drawn below the `g` in the message; letters sit on a 6 px advance, spaces on 4, and the message wraps by pixel width); no
 typeface is loaded, so the app and the offscreen harnesses render identically. While a framed cinematic
 (kind 2 or 3) is on screen the clock cards stay but the date line hides and the bird flocks stay off screen —
 those scenes are framed game screens; the open-world reference kinds keep both.
@@ -1586,7 +1586,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   he is gone into the treeline in three strides, she hands you a cracked pocket watch showing the current local time, then walks
   up the lane toward the lamp-lit roofs of Elvenwood while the camera pans with her. New sprites: the woman
   (seated/standing/offering/walking, with shaking hands and a distant silhouette), the hooded bandit on foot (standing/flinching/
-  running, a pixel-map torso with line legs), a dead birch, an overturned cart wheel,
+  running, a pixel-map torso with line legs), a rotting horse carcass with exposed ribs lying in the field behind her, a dead birch, an overturned cart wheel,
   a cart wreck, an open satchel, the cracked watch (small and a large dial), a lantern, a leaning finger post and
   the distant village. New wet-evening palette roles appended after `CP_CAT` (rain, cloud, mud, puddle, cloak,
   leather, brass, birch, thicket, wet grass) so none of kind 2's rows move; `cine_palette` grew to 128. The

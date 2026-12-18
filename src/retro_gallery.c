@@ -818,6 +818,17 @@ static void cine_glyph(int x, int y, char ch, int colour) {
   }
 }
 
+// Pixel advance of one character: glyphs fill their whole 5 px cell, so letters
+// get a 1 px gap, while a space stays narrow so words still read as separate.
+static inline int cine_adv(char ch) { return ch == ' ' ? 4 : 6; }
+
+// Width in pixels of the first n characters of s, without the trailing gap.
+static int cine_text_w(const char *s, int n) {
+  int w = 0;
+  for (int i = 0; i < n && s[i]; i++) w += cine_adv(s[i]);
+  return w > 0 ? w - 1 : 0;
+}
+
 // The hero: a front-view figure like the reference sprite — red tunic, dark
 // hair, grey trousers, tan boots, and a short sword at his side. 12x24, two
 // walk frames. When `sword_up` is set he carries the blade drawn overhead
@@ -1673,13 +1684,12 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
       cine_fill(bxx, byy, bw, 1, CP_WHITE);   // lit top edge
       cine_fill(bxx, byy + bh - 1, bw, 1, CP_BLACK);  // shadowed bottom
       const char *lab = labels[row][col];
-      int lw = 0;
-      while (lab[lw]) lw++;
-      int tx0 = bxx + (bw - (lw * 5)) / 2;  // centred, 5 px advance
+      int lw = (int)strlen(lab);
+      int tx0 = bxx + (bw - cine_text_w(lab, lw)) / 2;  // centred
       int ty0 = byy + (bh - 7) / 2;
-      for (int i = 0; lab[i]; i++) {
-        cine_glyph(tx0 + i * 5 + 1, ty0 + 1, lab[i], CP_BLACK);  // drop shadow
-        cine_glyph(tx0 + i * 5, ty0, lab[i], CP_WHITE);
+      for (int i = 0, ax = 0; lab[i]; ax += cine_adv(lab[i++])) {
+        cine_glyph(tx0 + ax + 1, ty0 + 1, lab[i], CP_BLACK);  // drop shadow
+        cine_glyph(tx0 + ax, ty0, lab[i], CP_WHITE);
       }
     }
   }
@@ -1701,10 +1711,10 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
   int blk_h = 12 + 7;  // two lines: 12px leading plus the 7px glyph height
   int ipy = y0 + (CINE_BAR_H - blk_h) / 2;
   for (int ln = 0; ln < 2; ln++) {
-    int len = 0;
-    while (dline[ln][len]) len++;
-    int sx = dx0 + (dwr - len * 5) / 2;  // centred in the region
-    for (int i = 0; dline[ln][i]; i++) cine_glyph(sx + i * 5, ipy + ln * 12, dline[ln][i], CP_PARCH);
+    int len = (int)strlen(dline[ln]);
+    int sx = dx0 + (dwr - cine_text_w(dline[ln], len)) / 2;  // centred in the region
+    for (int i = 0, ax = 0; dline[ln][i]; ax += cine_adv(dline[ln][i++]))
+      cine_glyph(sx + ax, ipy + ln * 12, dline[ln][i], CP_PARCH);
   }
   // --- parchment text panel ----------------------------------------------
   int pw = 188;
@@ -1718,27 +1728,23 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
     cine_put(pw - 3, py, CP_PARCH_EDGE);
   }
   // The message: typed out, wrapped over three lines, drawn in the 5x7 face.
-  // The advance is 5 px, so a line holds (pw - 14) / 5 characters and the wrap
-  // breaks on whole words.
+  // Lines break on whole words, by pixel width.
   const char *msg = message;
   int len = (int)strlen(msg);
   int shown = (int)(beat_time * 20.0);
   if (shown > len) shown = len;
-  int per_line = (pw - 14) / 5;
+  const int max_w = pw - 7 - 4;
   int wrap_at[3];
   int lines = 1, at = 0;
   while (at < len && lines < 3) {
-    int end = at + per_line;
+    int end = at, w = 0;
+    while (end < len && w + cine_adv(msg[end]) - 1 <= max_w) w += cine_adv(msg[end++]);
     if (end >= len) {
       end = len;
     } else {  // back off to a whole word
       int sp = end;
       while (sp > at && msg[sp - 1] != ' ') sp--;
-      if (sp > at + 1) {
-        end = sp;
-      } else {
-        end = at + per_line;  // a word longer than the line: break it
-      }
+      if (sp > at + 1) end = sp;  // else a word longer than the line: break it
     }
     wrap_at[lines - 1] = end;
     at = end;
@@ -1765,7 +1771,7 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
         for (int col = 0; col < 5; col++)
           if (tail & (0x10 >> col)) cine_put(tx + col, ty + 7, CP_TEXT);
       }
-      tx += 5;
+      tx += cine_adv(c);
     }
     // The typing cursor: a block after the last revealed character, but only on
     // the line the reveal head is on (shown within this line) so finished
@@ -1777,8 +1783,8 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
   // The status line along the bottom of the panel, like the game's stat row.
   // Each scene passes its own; Tambry's stats are the default.
   if (!stats) stats = "Brv:8 Lck:6 Knd:5 Vit:4 Wlth:12";
-  for (int i = 0; stats[i]; i++) {
-    cine_glyph(7 + i * 5, y0 + CINE_BAR_H - 9, stats[i], CP_PARCH_EDGE);
+  for (int i = 0, ax = 0; stats[i]; ax += cine_adv(stats[i++])) {
+    cine_glyph(7 + ax, y0 + CINE_BAR_H - 9, stats[i], CP_PARCH_EDGE);
   }
 }
 
@@ -2582,6 +2588,49 @@ static void cr_cart_wreck(int x, int y, const int *pal) {
   }
 }
 
+// A dead horse lying on its side in the field, facing left: weathered hide
+// still clinging to the haunch and belly, the rib cage stripped to pale bone
+// over a dark hollow, the spine and neck bare, the legs stiff.
+static void cr_horse_carcass(int x, int y, const int *pal) {
+  int bone = CRP(CP_BIRCH), bone_dk = CRP(CP_BIRCH_DARK), hide = CRP(CP_LEATHER_DARK);
+  int stain = CRP(CP_MUD_DARK), ink = CP_OUTLINE;
+  cr_blob(x, y, 21, 2, stain, stain);  // the dark ground where it has lain
+  // Far legs, lying behind the body.
+  cr_line(x + 15, y - 6, x + 26, y - 9, bone_dk);
+  cr_line(x - 7, y - 6, x - 15, y - 10, bone_dk);
+  // The hollow of the chest, then the ribs curving down from the spine.
+  cr_blob(x + 1, y - 6, 9, 4, ink, ink);
+  for (int i = 0; i < 6; i++) {
+    int rx = x - 6 + i * 3;
+    cr_line(rx, y - 10, rx + 2, y - 7, bone);
+    cr_line(rx + 2, y - 7, rx + 1, y - 2, bone);
+    cine_put(rx + 1, y - 2, bone_dk);
+  }
+  // Spine and a sagging strip of belly hide holding the ribs together.
+  cr_line(x - 8, y - 11, x + 12, y - 11, bone);
+  for (int i = 0; i < 20; i += 2) cine_put(x - 8 + i, y - 12, bone_dk);  // vertebrae
+  cr_line(x - 5, y - 1, x + 11, y - 1, hide);
+  // The haunch still wears its hide, split to show the pelvis.
+  cr_blob(x + 16, y - 6, 6, 5, hide, ink);
+  cr_line(x + 14, y - 8, x + 18, y - 4, bone);
+  cine_put(x + 19, y - 9, bone);
+  cine_put(x + 20, y - 3, CRP(CP_ROOF_RED_DARK));
+  // Near legs, stiff and angled, ending in dark hooves.
+  cr_line(x + 17, y - 2, x + 28, y, bone);
+  cine_fill(x + 28, y - 1, 2, 2, ink);
+  cr_line(x - 6, y - 3, x - 16, y - 1, bone);
+  cine_fill(x - 18, y - 2, 2, 2, ink);
+  // Neck running out along the ground to the skull, a few strands of mane left.
+  cr_line(x - 8, y - 10, x - 17, y - 5, bone);
+  cr_line(x - 8, y - 11, x - 17, y - 6, ink);
+  cr_line(x - 17, y - 5, x - 19, y - 3, bone);
+  cr_blob(x - 21, y - 3, 4, 3, bone, ink);
+  cine_fill(x - 29, y - 2, 6, 2, bone);  // the long muzzle
+  cine_fill(x - 30, y - 1, 1, 2, ink);
+  cine_put(x - 22, y - 4, ink);  // eye socket
+  cine_put(x - 20, y - 6, ink);  // ear
+}
+
 // A leaning finger post at the junction, two arrow boards pointing one way each:
 // the crossroads named.
 static void cr_signpost(int x, int y, const int *pal) {
@@ -3029,6 +3078,7 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
 
   // The dead birch, the overturned wheel she sits on, and the wreck the wheel
   // came off. All world-fixed, so they slide out of frame when the camera pans.
+  cr_horse_carcass(118 - cam_x, CR_ROAD_TOP - 5, pal);
   cr_cart_wreck(200 - cam_x, CR_ROAD_TOP - 6, pal);
   cr_birch(152 - cam_x, CR_ROAD_TOP - 1, 34, pal);
   cr_wheel(143 - cam_x, CR_ROAD_TOP + 2, 7, pal);
