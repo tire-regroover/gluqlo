@@ -1694,7 +1694,7 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
   static const char *labels[5][2] = {
       {"Item", "Magic"}, {"Talk", "Buy"}, {"Use", "Cast"}, {"Take", "Look"}, {"Give", "Help"},
   };
-  int bx0 = 190, bw = 34, bh = 8, bgap = 2, vgap = 0;
+  int bx0 = 186, bw = 28, bh = 8, bgap = 2, vgap = 0;
   for (int row = 0; row < 5; row++) {
     for (int col = 0; col < 2; col++) {
       int bxx = bx0 + col * (bw + bgap);
@@ -1719,7 +1719,9 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
   // two lines at the right of the bar, drawn straight on the dark stone in a
   // light parchment ink (no plate behind it).
   (void)heading;
-  int dx0 = 262, dwr = CINE_W - dx0;  // the right region the date is centred in
+  // The widest date ("30 September") is 69 px, so the region runs from just
+  // past the button frames to the screen edge.
+  int dx0 = bx0 + 2 * bw + bgap + 3, dwr = CINE_W - dx0;  // the region the date is centred in
   static char dline[2][24];
   static int cached_yday = -1;
   time_t raw = time(NULL);
@@ -1738,7 +1740,7 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
       cine_glyph(sx + ax, ipy + ln * 12, dline[ln][i], CP_PARCH);
   }
   // --- parchment text panel ----------------------------------------------
-  int pw = 188;
+  int pw = 184;
   cine_fill(0, y0, pw, CINE_BAR_H, CP_PARCH);
   // Chunky dark border with notched corners.
   cine_fill(0, y0, pw, 2, CP_PARCH_EDGE);
