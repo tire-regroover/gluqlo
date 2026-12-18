@@ -1,4 +1,5 @@
 #include "effect_info.h"
+#include "diagnostics.h"
 
 typedef struct {
   const char *effect;
@@ -45,12 +46,12 @@ void effect_info_render(void) {
   if (!info_font) {
     info_font = TTF_CopyFont(font_date);
     if (!info_font) {
-      fprintf(stderr, "Unable to create effect info font: %s\n", SDL_GetError());
+      diagnostic_error("Unable to create effect info font: %s\n", SDL_GetError());
       return;
     }
   }
   if (size != info_font_size && !TTF_SetFontSize(info_font, size)) {
-    fprintf(stderr, "Unable to size effect info font: %s\n", SDL_GetError());
+    diagnostic_error("Unable to size effect info font: %s\n", SDL_GetError());
     return;
   }
   info_font_size = size;
@@ -77,12 +78,12 @@ void effect_info_render(void) {
     SDL_Surface *surface = TTF_RenderText_Blended_Wrapped(info_font, text, 0,
                                                            (SDL_Color){235, 240, 255, 255}, max_w - 16);
     if (!surface) {
-      fprintf(stderr, "Unable to render effect info: %s\n", SDL_GetError());
+      diagnostic_error("Unable to render effect info: %s\n", SDL_GetError());
       break;
     }
     SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, surface);
     if (!texture) {
-      fprintf(stderr, "Unable to create effect info texture: %s\n", SDL_GetError());
+      diagnostic_error("Unable to create effect info texture: %s\n", SDL_GetError());
       SDL_DestroySurface(surface);
       break;
     }
@@ -111,11 +112,11 @@ void effect_info_render(void) {
         SDL_RenderTexture(renderer, texture, NULL, &target);
         SDL_DestroyTexture(texture);
       } else {
-        fprintf(stderr, "Unable to create effect info texture: %s\n", SDL_GetError());
+        diagnostic_error("Unable to create effect info texture: %s\n", SDL_GetError());
       }
       SDL_DestroySurface(surface);
     } else {
-      fprintf(stderr, "Unable to render effect info: %s\n", SDL_GetError());
+      diagnostic_error("Unable to render effect info: %s\n", SDL_GetError());
     }
   }
   SDL_SetRenderClipRect(renderer, NULL);

@@ -1,4 +1,5 @@
 #include "backdrop.h"
+#include "diagnostics.h"
 #include "gfx_primitives.h"
 #include "scene_core.h"
 #include "ships_battles.h"
@@ -30,7 +31,7 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
     int bh = (surface->h + 3) / 4;
     SDL_Surface *base_surf = SDL_CreateSurface(bw, bh, SDL_PIXELFORMAT_RGBA8888);
     if (!base_surf) {
-      fprintf(stderr, "Unable to allocate backdrop surface: %s\n", SDL_GetError());
+      diagnostic_error("Unable to allocate backdrop surface: %s\n", SDL_GetError());
       return;
     }
     const SDL_PixelFormatDetails *fmt = SDL_GetPixelFormatDetails(base_surf->format);
@@ -116,7 +117,7 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
       backdrop_base_w = surface->w;
       backdrop_base_h = surface->h;
     } else {
-      fprintf(stderr, "Unable to cache backdrop texture: %s\n", SDL_GetError());
+      diagnostic_error("Unable to cache backdrop texture: %s\n", SDL_GetError());
     }
   }
 

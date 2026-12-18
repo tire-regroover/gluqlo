@@ -106,6 +106,8 @@ Options: `-root` (fullscreen), `-window-id ID`, `-w WIDTH`, `-h HEIGHT`, `-r WxH
 `-effect` takes `NAME:KIND` for one event, `NAME` for all of its kinds in turn, or a comma separated list with
 ranges such as `retro:0-3,hill_event:5,300-302`; the events are shown in order and repeat, resting 4 seconds
 between them unless `-pause` says otherwise. Run `gluqlo -help` for the full list.
+Terminal diagnostics use red for errors and yellow for warnings; redirected output stays plain.
+Set `NO_COLOR` to a nonempty value to disable colors.
 
 Press Space, click, or tap to open the menu. Browse effects and kinds, play a selection or an effect list,
 return to normal scheduling, and adjust the clock, display, and playback settings. Select **Apply settings**

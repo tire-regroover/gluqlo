@@ -23,6 +23,7 @@ test: gluqlo
 	$(CXX) $(CXXFLAGS) dev/tools/test_effect_info.cpp $(filter-out src/gluqlo.o,$(OBJS)) -o dev/tools/test_effect_info $(LDFLAGS)
 	SDL_VIDEODRIVER=dummy dev/tools/test_effect_info
 	python3 dev/tools/gen_effect_info.py --check
+	python3 dev/tools/test_diagnostics.py
 
 gluqlo: $(OBJS)
 	$(CXX) -o gluqlo $(OBJS) $(LDFLAGS)

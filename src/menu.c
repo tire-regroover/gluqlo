@@ -1,4 +1,5 @@
 #include "menu.h"
+#include "diagnostics.h"
 #include "scene_core.h"
 #include "effect_info.h"
 
@@ -30,7 +31,9 @@ enum {
 static void log_failure(MenuState *m, int operation, const char *what) {
   Uint64 bit = (Uint64)1 << operation;
   if (!(m->logged_failures & bit)) {
-    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Menu: %s: %s", what, SDL_GetError());
+    bool colored = diagnostic_color_enabled();
+    SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "%sMenu: %s: %s%s",
+                 colored ? "\033[31m" : "", what, SDL_GetError(), colored ? "\033[0m" : "");
     m->logged_failures |= bit;
   }
 }
@@ -607,7 +610,9 @@ void menu_render(MenuState *m) {
   if (!renderer) {
     Uint64 bit = (Uint64)1 << LOG_NO_RENDERER;
     if (!(m->logged_failures & bit)) {
-      SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Menu: no renderer available");
+      bool colored = diagnostic_color_enabled();
+      SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "%sMenu: no renderer available%s",
+                   colored ? "\033[31m" : "", colored ? "\033[0m" : "");
       m->logged_failures |= bit;
     }
     return;

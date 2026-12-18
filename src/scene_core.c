@@ -1,4 +1,5 @@
 #include "scene_core.h"
+#include "diagnostics.h"
 #include "gfx_primitives.h"
 #include "scene_gallery.h"
 #include <time.h>
@@ -368,7 +369,7 @@ void set_event_sequence(const SequenceItem *items, size_t count, Uint32 pause_ms
   sequence_order = (size_t *)malloc(count * sizeof(size_t));
   sequence_starts = (Uint64 *)malloc(count * sizeof(Uint64));
   if (!sequence_items || !sequence_lengths || !sequence_order || !sequence_starts) {
-    fprintf(stderr, "Out of memory for the -effect list\n");
+    diagnostic_error("Out of memory for the -effect list\n");
     exit(1);
   }
   memcpy(sequence_items, items, count * sizeof(SequenceItem));

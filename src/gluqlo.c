@@ -8,6 +8,7 @@
 #include "clock_render.h"
 #include "effect_info.h"
 #include "menu.h"
+#include "diagnostics.h"
 
 #include <errno.h>
 #include <locale.h>
@@ -62,7 +63,7 @@ Uint32 SDLCALL update_time(void *userdata, SDL_TimerID timerID, Uint32 interval)
   SDL_Event pending_event;
   int pending = SDL_PeepEvents(&pending_event, 1, SDL_PEEKEVENT, user_event_type, user_event_type);
   if (pending < 0) {
-    fprintf(stderr, "Unable to check pending clock events: %s\n", SDL_GetError());
+    diagnostic_error("Unable to check pending clock events: %s\n", SDL_GetError());
     return interval;
   }
   if (pending == 0) {
@@ -72,7 +73,7 @@ Uint32 SDLCALL update_time(void *userdata, SDL_TimerID timerID, Uint32 interval)
     e.user.data1 = NULL;
     e.user.data2 = NULL;
     if (!SDL_PushEvent(&e)) {
-      fprintf(stderr, "Unable to queue clock event: %s\n", SDL_GetError());
+      diagnostic_error("Unable to queue clock event: %s\n", SDL_GetError());
     }
   }
 
@@ -84,7 +85,7 @@ Uint32 SDLCALL update_time(void *userdata, SDL_TimerID timerID, Uint32 interval)
 // a message) if it is missing.
 static const char *option_value(int argc, char **argv, int *i) {
   if (*i + 1 >= argc) {
-    fprintf(stderr, "Option %s needs a value\n", argv[*i]);
+    diagnostic_error("Option %s needs a value\n", argv[*i]);
     return NULL;
   }
   return argv[++*i];
@@ -132,7 +133,7 @@ static void effect_error(const char *format, ...) {
   va_start(args, format);
   vsnprintf(effect_error_message, sizeof(effect_error_message), format, args);
   va_end(args);
-  fprintf(stderr, "%s\n", effect_error_message);
+  diagnostic_error("%s\n", effect_error_message);
 }
 
 
@@ -257,7 +258,7 @@ static void open_menu(void) {
     if (SDL_GetWindowSize(window, &current_width, &current_height))
       SDL_snprintf(menu.resolution, sizeof(menu.resolution), "%dx%d", current_width, current_height);
     else
-      fprintf(stderr, "Cannot read window size: %s\n", SDL_GetError());
+      diagnostic_error("Cannot read window size: %s\n", SDL_GetError());
   }
   menu_open = true;
   SDL_ShowCursor();
@@ -297,14 +298,14 @@ static bool apply_menu_settings(Uint32 wid, double *scale, bool *seed_given, Uin
                           menu.shuffle != applied_shuffle;
   if (menu.fullscreen != fullscreen && !SDL_SetWindowFullscreen(window, menu.fullscreen)) {
     SDL_snprintf(menu.error, sizeof(menu.error), "Cannot change fullscreen: %s", SDL_GetError());
-    fprintf(stderr, "%s\n", menu.error);
+    diagnostic_error("%s\n", menu.error);
     return false;
   }
   fullscreen = menu.fullscreen;
   if (!fullscreen && !wid && !(SDL_GetWindowFlags(window) & SDL_WINDOW_RESIZABLE) &&
       !SDL_SetWindowResizable(window, true)) {
     SDL_snprintf(menu.error, sizeof(menu.error), "Cannot make window resizable: %s", SDL_GetError());
-    fprintf(stderr, "%s\n", menu.error);
+    diagnostic_error("%s\n", menu.error);
     return false;
   }
   if (!fullscreen) {
@@ -313,7 +314,7 @@ static bool apply_menu_settings(Uint32 wid, double *scale, bool *seed_given, Uin
         ((new_width != current_width || new_height != current_height) &&
          !SDL_SetWindowSize(window, new_width, new_height))) {
       SDL_snprintf(menu.error, sizeof(menu.error), "Cannot resize window: %s", SDL_GetError());
-      fprintf(stderr, "%s\n", menu.error);
+      diagnostic_error("%s\n", menu.error);
       return false;
     }
   }
@@ -419,7 +420,7 @@ int main(int argc, char **argv) {
   bool ctype_locale_set = setlocale(LC_CTYPE, "") != NULL;
   bool time_locale_set = setlocale(LC_TIME, "") != NULL;
   if (!ctype_locale_set || !time_locale_set) {
-    fprintf(stderr, "Unable to set the date locale; using the numeric date format.\n");
+    diagnostic_warning("Unable to set the date locale; using the numeric date format.\n");
   }
 
   for (int i = 1; i < argc; i++) {
@@ -474,7 +475,7 @@ int main(int argc, char **argv) {
       char trailing;
       if (sscanf(value, "%dx%d%c", &parsed_width, &parsed_height, &trailing) != 2 ||
           parsed_width < 1 || parsed_width > 16384 || parsed_height < 1 || parsed_height > 16384) {
-        fprintf(stderr, "Invalid resolution -- %s (expected WxH, e.g. 1280x720)\n", value);
+        diagnostic_error("Invalid resolution -- %s (expected WxH, e.g. 1280x720)\n", value);
         return 1;
       }
       width = parsed_width;
@@ -485,7 +486,7 @@ int main(int argc, char **argv) {
       if (!value) return 1;
       long parsed;
       if (!parse_int_in_range(value, 1, 16384, &parsed)) {
-        fprintf(stderr, "Invalid %s -- %s\n", is_width ? "width" : "height", value);
+        diagnostic_error("Invalid %s -- %s\n", is_width ? "width" : "height", value);
         return 1;
       }
       if (is_width)
@@ -498,7 +499,7 @@ int main(int argc, char **argv) {
       char *end = NULL;
       double parsed = strtod(value, &end);
       if (end == value || *end != '\0' || !(parsed > 0.0 && parsed <= 16.0)) {
-        fprintf(stderr, "Invalid scale factor -- %s (expected a number above 0)\n", value);
+        diagnostic_error("Invalid scale factor -- %s (expected a number above 0)\n", value);
         return 1;
       }
       display_scale_factor = parsed;
@@ -507,7 +508,7 @@ int main(int argc, char **argv) {
       if (!value) return 1;
       long parsed;
       if (!parse_int_in_range(value, 1, 0xffffffffL, &parsed)) {
-        fprintf(stderr, "Invalid window id -- %s\n", value);
+        diagnostic_error("Invalid window id -- %s\n", value);
         return 1;
       }
       wid = (Uint32)parsed;
@@ -516,7 +517,7 @@ int main(int argc, char **argv) {
       if (!value) return 1;
       Uint32 parsed;
       if (!parse_uint32(value, &parsed)) {
-        fprintf(stderr, "Invalid seed -- %s (expected a number)\n", value);
+        diagnostic_error("Invalid seed -- %s (expected a number)\n", value);
         return 1;
       }
       scene_seed = parsed;
@@ -528,7 +529,7 @@ int main(int argc, char **argv) {
       const char *value = option_value(argc, argv, &i);
       double seconds;
       if (!value || !parse_seconds(value, 3600.0, &seconds) || (!is_pause && seconds <= 0.0)) {
-        fprintf(stderr, "%s takes a number of seconds%s\n", is_pause ? "-pause" : "-time",
+        diagnostic_error("%s takes a number of seconds%s\n", is_pause ? "-pause" : "-time",
                 is_pause ? " from 0 to 3600" : " above 0, up to 3600");
         return 1;
       }
@@ -539,7 +540,7 @@ int main(int argc, char **argv) {
     } else if (strcmp("-effect", argv[i]) == 0) {
       const char *effect_value = option_value(argc, argv, &i);
       if (!effect_value) {
-        fprintf(stderr, "Try -effect list for the available effects.\n");
+        diagnostic_error("Try -effect list for the available effects.\n");
         return 1;
       }
       if (strcmp(effect_value, "list") == 0) {
@@ -555,14 +556,14 @@ int main(int argc, char **argv) {
       }
       effect_list = effect_value;
     } else {
-      fprintf(stderr, "Invalid option -- %s\n", argv[i]);
-      fprintf(stderr, "Try --help for more information.\n");
+      diagnostic_error("Invalid option -- %s\n", argv[i]);
+      diagnostic_error("Try --help for more information.\n");
       return 1;
     }
   }
 
   if (!effect_list && (event_pause_ms != 4000 || event_limit_ms != 0 || shuffle_events)) {
-    fprintf(stderr, "-pause, -time and -shuffle need -effect LIST\n");
+    diagnostic_error("-pause, -time and -shuffle need -effect LIST\n");
     return 1;
   }
   if (effect_list) {
@@ -592,13 +593,13 @@ int main(int argc, char **argv) {
   }
 
   if (!SDL_Init(SDL_INIT_VIDEO)) {
-    fprintf(stderr, "Unable to init SDL: %s\n", SDL_GetError());
+    diagnostic_error("Unable to init SDL: %s\n", SDL_GetError());
     return 1;
   }
   atexit(SDL_Quit);
 
   if (!TTF_Init()) {
-    fprintf(stderr, "Unable to init SDL_ttf: %s\n", SDL_GetError());
+    diagnostic_error("Unable to init SDL_ttf: %s\n", SDL_GetError());
     return 1;
   }
   atexit(TTF_Quit);
@@ -618,13 +619,13 @@ int main(int argc, char **argv) {
   window = SDL_CreateWindowWithProperties(props);
   SDL_DestroyProperties(props);
   if (!window) {
-    fprintf(stderr, "Unable to create window: %s\n", SDL_GetError());
+    diagnostic_error("Unable to create window: %s\n", SDL_GetError());
     return 1;
   }
 
   renderer = SDL_CreateRenderer(window, NULL);
   if (!renderer) {
-    fprintf(stderr, "Unable to create renderer: %s\n", SDL_GetError());
+    diagnostic_error("Unable to create renderer: %s\n", SDL_GetError());
     SDL_DestroyWindow(window);
     return 1;
   }
@@ -637,7 +638,7 @@ int main(int argc, char **argv) {
 
   user_event_type = SDL_RegisterEvents(1);
   if (user_event_type == 0) {
-    fprintf(stderr, "Unable to register timer event: %s\n", SDL_GetError());
+    diagnostic_error("Unable to register timer event: %s\n", SDL_GetError());
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     return 1;
@@ -671,7 +672,7 @@ int main(int argc, char **argv) {
   SDL_Event event;
   SDL_TimerID timer = SDL_AddTimer(AMBIENT_FRAME_INTERVAL, update_time, NULL);
   if (!timer) {
-    fprintf(stderr, "Unable to start clock timer: %s\n", SDL_GetError());
+    diagnostic_error("Unable to start clock timer: %s\n", SDL_GetError());
     menu_destroy(&menu);
     effect_info_shutdown();
     destroy_clock_caches();
@@ -695,7 +696,7 @@ int main(int argc, char **argv) {
       struct tm current_time;
       time(&rawtime);
       if (!localtime_safe(&rawtime, &current_time)) {
-        fprintf(stderr, "Unable to convert the current time to local time\n");
+        diagnostic_error("Unable to convert the current time to local time\n");
         continue;
       }
       bool time_changed = current_time.tm_hour != past_h || current_time.tm_min != past_m;
