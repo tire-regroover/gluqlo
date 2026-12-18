@@ -2685,8 +2685,8 @@ static void cr_village(int cam_x, double near, int dim) {
 }
 
 // The cracked pocket watch. At full size it is a brass disc with a fogged glass
-// face, a hairline crack and two hands frozen at twenty past four. `big` draws
-// it three times the size, for the moment she holds it out.
+// face and a hairline crack. Its two hands show the current local time. `big`
+// draws it three times the size, for the moment she holds it out.
 static void cr_watch(int x, int y, int big, const int *pal) {
   int r = big ? 7 : 3;
   int rim = CRP(CP_BRASS), face = CRP(CP_WATCH_FACE), glass = CRP(CP_GLASS);
@@ -2700,8 +2700,21 @@ static void cr_watch(int x, int y, int big, const int *pal) {
       cine_put(x + dx, y + dy, glass);
     }
   if (big) {
-    cr_line(x, y, x + 3, y + 2, CP_OUTLINE);  // hour hand, four o'clock
-    cr_line(x, y, x + 2, y + 5, CP_OUTLINE);  // minute hand, seventeen past
+    time_t raw = time(NULL);
+    struct tm tmn;
+    int hour = 0, minute = 0;
+    if (localtime_safe(&raw, &tmn)) {
+      hour = tmn.tm_hour;
+      minute = tmn.tm_min;
+    }
+    double hour_angle = ((hour % 12) + minute / 60.0) * 2.0 * 3.14159 / 12.0 - 3.14159 / 2.0;
+    double minute_angle = minute * 2.0 * 3.14159 / 60.0 - 3.14159 / 2.0;
+    int hx = x + (int)(cos(hour_angle) * (r * 0.55));
+    int hy = y + (int)(sin(hour_angle) * (r * 0.55));
+    int mx = x + (int)(cos(minute_angle) * (r * 0.78));
+    int my = y + (int)(sin(minute_angle) * (r * 0.78));
+    cr_line(x, y, hx, hy, CP_OUTLINE);
+    cr_line(x, y, mx, my, CP_OUTLINE);
     cine_put(x, y, rim);
     int cx = x - r, cy = y - 2;  // the crack across the crystal
     for (int i = 0; i < 9; i++) cine_put(cx + i, cy + (i > 5 ? 1 : 0), glass);
@@ -3277,7 +3290,7 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
   // When she holds the watch out, it is the watch in her hand that matters, so
   // the arm is drawn a touch higher and the little brass disc catches the last
   // of the light. No separate close-up: at this scale a big dial floating over
-  // the road reads as a stray object, not a detail. The frozen hands are in the
+  // the road reads as a stray object, not a detail. The live hands are in the
   // text bar where the eye is reading the line anyway.
 
   // The bright rain in front of the cast, and the wet sheen on the ground.
@@ -3305,10 +3318,23 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
       message = "The mare rears and he is running. Into the treeline in three strides. You do not chase.";
       beat_start = 44.0;
       break;
-    case 4:
-      message = "\"It is broken. I cannot fix it and I cannot throw it away. Take it.\" The hands are at 4:17.";
+    case 4: {
+      time_t raw_watch = ::time(NULL);
+      struct tm tm_watch;
+      static char watch_message[128];
+      if (localtime_safe(&raw_watch, &tm_watch)) {
+        char watch_time[16];
+        strftime(watch_time, sizeof(watch_time), "%I:%M %p", &tm_watch);
+        snprintf(watch_message, sizeof(watch_message),
+                 "\"It is broken. I cannot fix it and I cannot throw it away. Take it.\" The hands show %s.",
+                 watch_time);
+        message = watch_message;
+      } else {
+        message = "\"It is broken. I cannot fix it and I cannot throw it away. Take it.\"";
+      }
       beat_start = 58.0;
       break;
+    }
     default:
       message = "She tucks the letter away and walks toward Elvenwood. You follow at a distance.";
       beat_start = 74.0;
