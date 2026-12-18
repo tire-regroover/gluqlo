@@ -1917,12 +1917,21 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
     int chh = (int)(22 + near * 42);   // keep height
     int base = water_y0 + 3;           // sits on the horizon
     int ccx = road_cx + 34;
-    // The castle is one solid stone colour that lightens as he comes nearer:
-    // very dark far off on the horizon, then dark grey, then pale grey when he
-    // is close to it. No dithering, no palette flip - just the tone switching.
+    // The castle is one solid colour that changes as he comes nearer: while it
+    // is still far off (its first two stages) it takes the sky's own colours, so
+    // it is only a faint shape on the horizon; once he is close it turns pale
+    // stone grey. No dithering, no palette flip - just the tone switching.
     (void)night;
-    int body = near > 0.85 ? CP_CASTLE_NEAR : near > 0.65 ? CP_CASTLE_MID : CP_CASTLE_FAR;
-    int trim = near > 0.85 ? CP_CASTLE_TRIM : near > 0.65 ? CP_CASTLE_NEAR : CP_CASTLE_MID;
+    static const int sky_tops[3] = {CP_SKY_DAY, CP_SKY_AMBER, CP_SKY_INDIGO};
+    static const int sky_lows[3] = {CP_SKY_DAY_LOW, CP_SKY_AMBER_LOW, CP_SKY_INDIGO_LOW};
+    int body, trim;
+    if (near > 0.85) {
+      body = CP_CASTLE_NEAR;
+      trim = CP_CASTLE_TRIM;
+    } else {
+      body = sky_lows[light];
+      trim = sky_tops[light];
+    }
     // Keep.
     cine_fill(ccx - cwx / 2, base - chh, cwx, chh, body);
     for (int b = 0; b < cwx; b += 4) cine_put(ccx - cwx / 2 + b, base - chh - 1, trim);
