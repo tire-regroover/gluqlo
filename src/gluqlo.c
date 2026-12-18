@@ -234,7 +234,9 @@ int main(int argc, char **argv) {
       printf("  -help\t\tDisplay this\n");
       printf("  -root\t\tFullscreen\n");
       printf("  -window-id ID\tDraw into an existing window (XScreenSaver)\n");
-      printf("  -r WxH\tWindow resolution, e.g. 1280x720\n");
+      printf("  -w WIDTH\tWindow width\n");
+      printf("  -h HEIGHT\tWindow height\n");
+      printf("  -r WxH\tWindow resolution, e.g. 1280x720 (same as -w and -h together)\n");
       printf("  -s SCALE\tDisplay scale factor\n");
       printf("  -noflip\tDisable the flip animation (change time in one frame)\n");
       printf("  -anykeyclose\tClose app when mouse move or any key pressed\n");
@@ -279,6 +281,19 @@ int main(int argc, char **argv) {
       }
       width = parsed_width;
       height = parsed_height;
+    } else if (strcmp("-w", argv[i]) == 0 || strcmp("-h", argv[i]) == 0) {
+      bool is_width = argv[i][1] == 'w';
+      const char *value = option_value(argc, argv, &i);
+      if (!value) return 1;
+      long parsed;
+      if (!parse_int_in_range(value, 1, 16384, &parsed)) {
+        fprintf(stderr, "Invalid %s -- %s\n", is_width ? "width" : "height", value);
+        return 1;
+      }
+      if (is_width)
+        width = (int)parsed;
+      else
+        height = (int)parsed;
     } else if (strcmp("-s", argv[i]) == 0) {
       const char *value = option_value(argc, argv, &i);
       if (!value) return 1;

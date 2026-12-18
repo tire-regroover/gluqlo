@@ -101,7 +101,7 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
 
 ### Run
 
-    ./gluqlo -r 1024x768 -ampm             windowed, 12-hour clock
+    ./gluqlo -w 1024 -h 768 -ampm          windowed, 12-hour clock
     ./gluqlo -root                         fullscreen (for XScreenSaver)
     ./gluqlo -effect list                  list effect names and kind ranges
     ./gluqlo -effect NAME:KIND             show one kind only, for its default duration with a
@@ -117,7 +117,7 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
     ./gluqlo -seed N                       reproducible start point
     ./gluqlo -help                         every option
 
-Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-anykeyclose`, `-window-id ID`. `-pause` and `-time` need `-effect`. Bad options exit with status 1.
+Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH` (the same as `-w` and `-h` together), `-anykeyclose`, `-window-id ID`. `-pause` and `-time` need `-effect`. Bad options exit with status 1.
 
 Examples:
 
@@ -1590,9 +1590,9 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   list repeats; `-time SECONDS` cuts each event off early and squeezes its fades to fit. This replaces `-sweep`
   and the single forced effect: `-effect NAME:KIND` is a list of one, so its timing is unchanged
   (`set_event_sequence()` in `scene_core.c`). `-noclock` hides the flip cards and `-nodate` the date. Removed as
-  redundant: `-w` and `-h` (use `-r WxH`), `-f` and `--fullscreen` (use `-root`), `--resolution` and `-sweep`
-  (use `-effect NAME` with `-time`/`-pause`). The `dev/tools` scripts that used `-w 1024 -h 768` now pass
-  `-r 1024x768`.
+  redundant: `-f` and `--fullscreen` (use `-root`), `--resolution` and `-sweep` (use `-effect NAME` with
+  `-time`/`-pause`). `-w` and `-h` were removed in the same pass and then restored, since they are needed on their
+  own. The `dev/tools` scripts that used `-w 1024 -h 768` now pass `-r 1024x768`, which does the same.
 - **Preview.** `assets/preview_faery.png` was retaken from the real app at 1920×1080 (`retro:2`, the villager
   beat), showing the wider letter spacing and the narrower button grid and text panel.
 - **Retro kind 3: The Crossroads Outside Elvenwood.** A new scripted scene in `src/retro_gallery.c`

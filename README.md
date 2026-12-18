@@ -85,7 +85,8 @@ see [this page](http://www.howtogeek.com/114027/how-to-add-screensavers-to-ubunt
 
 Under Wayland, XScreenSaver is not yet fully compatible. Elsewhere you can run `gluqlo` directly.
 
-Options: `-root` (fullscreen), `-window-id ID`, `-r WxH`, `-s SCALE`, `-noflip`, `-ampm`, `-leadingzero`,
+Options: `-root` (fullscreen), `-window-id ID`, `-w WIDTH`, `-h HEIGHT`, `-r WxH`, `-s SCALE`, `-noflip`, `-ampm`,
+`-leadingzero`,
 `-anykeyclose`, `-noclock`, `-nodate`, `-seed N` and `-effect LIST` (with `-pause SECONDS` and `-time SECONDS`).
 `-effect` takes `NAME:KIND` for one event, `NAME` for all of its kinds in turn, or a comma separated list with
 ranges such as `retro:0-3,hill_event:5,300-302`; the events are shown in order and repeat, resting 4 seconds
