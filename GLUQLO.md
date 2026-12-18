@@ -113,6 +113,8 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
                                            effect before it. Shown in order, then repeated
     ./gluqlo -effect LIST -pause SECONDS   rest SECONDS between events (default 4)
     ./gluqlo -effect LIST -time SECONDS    cut each event off after SECONDS
+    ./gluqlo -effect LIST -shuffle         a new random order on every pass of the list
+                                           (reproducible with -seed)
     ./gluqlo -noclock -nodate              hide the clock cards and the date
     ./gluqlo -seed N                       reproducible start point
     ./gluqlo -help                         every option
@@ -1587,7 +1589,8 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   where KINDS is `N`, `A-B` (either way round), `A-` or `all`, a piece starting with a digit adds kinds to the
   effect before it, and a bare `NAME` means all its kinds (`-effect retro:0-3,hill_event:5,300-302`). The events
   are shown in order, each for its own length, with `-pause SECONDS` of nothing between them (default 4), and the
-  list repeats; `-time SECONDS` cuts each event off early and squeezes its fades to fit. This replaces `-sweep`
+  list repeats; `-time SECONDS` cuts each event off early and squeezes its fades to fit; `-shuffle` reshuffles the
+  list into a new random order on every pass (from `-seed` if given). This replaces `-sweep`
   and the single forced effect: `-effect NAME:KIND` is a list of one, so its timing is unchanged
   (`set_event_sequence()` in `scene_core.c`). `-noclock` hides the flip cards and `-nodate` the date. Removed as
   redundant: `-f` and `--fullscreen` (use `-root`), `--resolution` and `-sweep` (use `-effect NAME` with

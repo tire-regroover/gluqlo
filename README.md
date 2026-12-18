@@ -87,7 +87,8 @@ Under Wayland, XScreenSaver is not yet fully compatible. Elsewhere you can run `
 
 Options: `-root` (fullscreen), `-window-id ID`, `-w WIDTH`, `-h HEIGHT`, `-r WxH`, `-s SCALE`, `-noflip`, `-ampm`,
 `-leadingzero`,
-`-anykeyclose`, `-noclock`, `-nodate`, `-seed N` and `-effect LIST` (with `-pause SECONDS` and `-time SECONDS`).
+`-anykeyclose`, `-noclock`, `-nodate`, `-seed N` and `-effect LIST` (with `-pause SECONDS`, `-time SECONDS` and
+`-shuffle`).
 `-effect` takes `NAME:KIND` for one event, `NAME` for all of its kinds in turn, or a comma separated list with
 ranges such as `retro:0-3,hill_event:5,300-302`; the events are shown in order and repeat, resting 4 seconds
 between them unless `-pause` says otherwise. Run `gluqlo -help` for the full list.
@@ -110,6 +111,7 @@ Use `gluqlo -effect list` to see the effects and kind ranges. Examples:
     gluqlo -effect life:26 -seed 3          # the Pulsar seed
     gluqlo -effect hill_event:300 -seed 3   # the stair walker
     gluqlo -effect life -time 2 -pause 0    # every Life kind, 2 seconds each
+    gluqlo -effect life,fractal -shuffle    # every Life and fractal kind, in a new random order each pass
     gluqlo -effect retro:0-3 -noclock -nodate   # the four retro scenes, bare
 
 Scene effects scale to both windowed and fullscreen views.

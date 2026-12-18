@@ -60,9 +60,10 @@ typedef struct {
 } SequenceItem;
 
 // Show the items in order, forever: each for its own length (at most limit_ms
-// if that is not 0), then pause_ms with nothing on screen.
+// if that is not 0), then pause_ms with nothing on screen. With shuffle, every
+// pass of the list is in a different order, drawn from shuffle_seed.
 void set_event_sequence(const SequenceItem *items, size_t count, Uint32 pause_ms,
-                        Uint32 limit_ms);
+                        Uint32 limit_ms, bool shuffle, Uint32 shuffle_seed);
 bool event_sequence_active(void);
 
 extern const EffectSpec EFFECT_FLEET_BATTLE;

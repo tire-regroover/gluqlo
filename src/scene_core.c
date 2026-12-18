@@ -221,12 +221,18 @@ const EffectSpec *forced_effect = NULL;
 int forced_kind = -1;
 
 /* -effect LIST: the events shown one after another, each for its own length
-   (cut off after sequence_limit_ms if that is set) and then a pause, looping. */
+   (cut off after sequence_limit_ms if that is set) and then a pause, looping.
+   With -shuffle each pass of the list is in a different random order. */
 static SequenceItem *sequence_items = NULL;
-static Uint64 *sequence_starts = NULL;
+static Uint32 *sequence_lengths = NULL;  // each item's time on screen plus its pause
+static size_t *sequence_order = NULL;    // the items in the order this pass shows them
+static Uint64 *sequence_starts = NULL;   // where each position of the order begins
 static size_t sequence_count = 0;
 static Uint64 sequence_total = 0;
 static Uint32 sequence_limit_ms = 0;
+static bool sequence_shuffle = false;
+static Uint32 sequence_shuffle_seed = 0;
+static Uint64 sequence_order_loop = UINT64_MAX;  // the pass the order above is for
 
 /*
  * Scene time is the clock every effect, season and weather runs on. It is the
@@ -311,22 +317,29 @@ static Uint32 sequence_item_duration(const EffectSpec *spec, int kind) {
 
 
 void set_event_sequence(const SequenceItem *items, size_t count, Uint32 pause_ms,
-                        Uint32 limit_ms) {
+                        Uint32 limit_ms, bool shuffle, Uint32 shuffle_seed) {
   free(sequence_items);
+  free(sequence_lengths);
+  free(sequence_order);
   free(sequence_starts);
   sequence_items = (SequenceItem *)malloc(count * sizeof(SequenceItem));
+  sequence_lengths = (Uint32 *)malloc(count * sizeof(Uint32));
+  sequence_order = (size_t *)malloc(count * sizeof(size_t));
   sequence_starts = (Uint64 *)malloc(count * sizeof(Uint64));
-  if (!sequence_items || !sequence_starts) {
+  if (!sequence_items || !sequence_lengths || !sequence_order || !sequence_starts) {
     fprintf(stderr, "Out of memory for the -effect list\n");
     exit(1);
   }
   memcpy(sequence_items, items, count * sizeof(SequenceItem));
   sequence_count = count;
   sequence_limit_ms = limit_ms;
+  sequence_shuffle = shuffle;
+  sequence_shuffle_seed = shuffle_seed;
+  sequence_order_loop = UINT64_MAX;
   sequence_total = 0;
   for (size_t i = 0; i < count; i++) {
-    sequence_starts[i] = sequence_total;
-    sequence_total += sequence_item_duration(items[i].spec, items[i].kind) + pause_ms;
+    sequence_lengths[i] = sequence_item_duration(items[i].spec, items[i].kind) + pause_ms;
+    sequence_total += sequence_lengths[i];
   }
   forced_effect = items[0].spec;
   forced_kind = items[0].kind;
@@ -336,17 +349,43 @@ void set_event_sequence(const SequenceItem *items, size_t count, Uint32 pause_ms
 bool event_sequence_active(void) { return sequence_count > 0; }
 
 
+// Works out the order and start times of pass `loop` of the list: as written,
+// or shuffled differently for every pass.
+static void sequence_layout(Uint64 loop) {
+  if (loop == sequence_order_loop) return;
+  sequence_order_loop = loop;
+  for (size_t i = 0; i < sequence_count; i++) sequence_order[i] = i;
+  if (sequence_shuffle) {
+    Uint32 state = sequence_shuffle_seed ^ ((Uint32)loop * 2654435761u) ^ (Uint32)(loop >> 32);
+    for (size_t i = sequence_count - 1; i > 0; i--) {
+      state = state * 1664525u + 1013904223u;
+      size_t j = (state >> 8) % (i + 1);
+      size_t swapped = sequence_order[i];
+      sequence_order[i] = sequence_order[j];
+      sequence_order[j] = swapped;
+    }
+  }
+  Uint64 at = 0;
+  for (size_t i = 0; i < sequence_count; i++) {
+    sequence_starts[i] = at;
+    at += sequence_lengths[sequence_order[i]];
+  }
+}
+
+
 // Points forced_effect/forced_kind at the item showing at `ticks`. Returns the
 // time since that item started, and its running number (which seeds it, so a
 // repeat of the list looks different).
 static Uint32 sequence_advance(Uint32 ticks, Uint32 *slot) {
   Uint64 loop = ticks / sequence_total, t = ticks % sequence_total;
-  size_t i = 0;
-  while (i + 1 < sequence_count && t >= sequence_starts[i + 1]) i++;
-  forced_effect = sequence_items[i].spec;
-  forced_kind = sequence_items[i].kind;
-  *slot = (Uint32)(loop * sequence_count + i);
-  return (Uint32)(t - sequence_starts[i]);
+  sequence_layout(loop);
+  size_t position = 0;
+  while (position + 1 < sequence_count && t >= sequence_starts[position + 1]) position++;
+  const SequenceItem *item = &sequence_items[sequence_order[position]];
+  forced_effect = item->spec;
+  forced_kind = item->kind;
+  *slot = (Uint32)(loop * sequence_count + position);
+  return (Uint32)(t - sequence_starts[position]);
 }
 
 

@@ -218,6 +218,7 @@ int main(int argc, char **argv) {
   bool seed_given = false;
   const char *effect_list = NULL;
   Uint32 event_pause_ms = 4000, event_limit_ms = 0;
+  bool shuffle_events = false;
   Uint32 scene_seed = 0;
   profile_rendering = getenv("GLUQLO_PROFILE") != NULL;
 
@@ -254,6 +255,7 @@ int main(int argc, char **argv) {
           "\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects\n");
       printf("  -pause SECONDS\tWith -effect, the rest between events (default 4)\n");
       printf("  -time SECONDS\tWith -effect, cut each event off after SECONDS\n");
+      printf("  -shuffle\tWith -effect, show the events in a new random order each pass\n");
       return 0;
     } else if (strcmp("-root", argv[i]) == 0) {
       fullscreen = true;
@@ -323,6 +325,8 @@ int main(int argc, char **argv) {
       }
       scene_seed = (Uint32)parsed;
       seed_given = true;
+    } else if (strcmp("-shuffle", argv[i]) == 0) {
+      shuffle_events = true;
     } else if (strcmp("-pause", argv[i]) == 0 || strcmp("-time", argv[i]) == 0) {
       bool is_pause = argv[i][1] == 'p';
       const char *value = option_value(argc, argv, &i);
@@ -361,8 +365,8 @@ int main(int argc, char **argv) {
     }
   }
 
-  if (!effect_list && (event_pause_ms != 4000 || event_limit_ms != 0)) {
-    fprintf(stderr, "-pause and -time need -effect LIST\n");
+  if (!effect_list && (event_pause_ms != 4000 || event_limit_ms != 0 || shuffle_events)) {
+    fprintf(stderr, "-pause, -time and -shuffle need -effect LIST\n");
     return 1;
   }
   if (effect_list) {
@@ -371,7 +375,8 @@ int main(int argc, char **argv) {
       free(list.items);
       return 1;
     }
-    set_event_sequence(list.items, list.count, event_pause_ms, event_limit_ms);
+    set_event_sequence(list.items, list.count, event_pause_ms, event_limit_ms, shuffle_events,
+                       seed_given ? scene_seed : random_scene_offset());
     free(list.items);
   }
 
