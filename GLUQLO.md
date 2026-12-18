@@ -1658,13 +1658,22 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-18
 
-- **Trees effect.** A new effect type, `trees` (`EFFECT_TREES` in `scene_core.c`, `trees_accept`), with ten
-  whole-screen tree scenes: five 2D (kinds 0–4, `src/trees_2d.c`) and five 3D (kinds 5–9, `src/trees_3d.c`), 60 s
-  each on a 300 s cycle, listed in [section 6b](#6b-tree-scenes). The scenes were written by two subagents in
-  parallel, one per file, and judged offscreen with the new `dev/tools/draw_trees.sh`; `test_kinds.sh trees 0 9`
-  reports 10 ok through the real binary. The checkerboard and spectrum previews were replaced by 1920×1080
-  captures of `trees:7` (4:35 PM) and `trees:0` (4:50 PM), taken the same way as the
-  other previews (software renderer on Xvfb, `-seed 3`, `-ampm`, faked clock). The bird flocks are hidden while a trees scene shows (`trees_event_kind()`).
+- **Release v0.0.3 "Make menu controls touch friendly Android".** 41 desktop commits merged from `l-space` (the APK was
+  built from `2ac9164`; the tag `v0.0.3` is on the same commit) and shipped as `gluqlo-v0.0.3-android-arm64-v8a-debug.apk`,
+  3,916,727 bytes, SHA-256 `a6f28073…`, `versionCode 3` / `versionName 0.0.3-android`. The headline features are the new `trees`
+  effect (ten tree scenes, 2D and 3D), the interactive effect browser, and touch-friendly menu controls. The trees effect
+  (`src/trees_2d.c`, `src/trees_3d.c`, `src/trees_gallery.c`) adds 60-second scenes scheduled across a 300-second cycle.
+  The menu system (`src/menu.c`, `src/menu.h`) and the effect browser (`src/effect_info.c`, `src/effect_info.h`) were merged
+  from `l-space`. The command line was cleaned up to accept effect lists with range syntax (`-effect retro:0-3,trees:5-9`),
+  and `-shuffle` now reorders the playlist randomly on every pass. Desktop-only tool files are removed per the protocol.
+  Fonts are confirmed in the APK, no captures are bundled, and the orphan-bytes check passes (clean 20 entries, no stranded bytes).
+
+- **Trees preview captures.** `assets/preview_trees_hollow.png` and `assets/preview_trees_moonoak.png` (1920×1080,
+  `trees:7` and `trees:0` at 4:35 PM and 4:50 PM respectively, `-seed 3`, `-ampm`, faked clock) replace the earlier
+  checkerboard and spectrum previews. The kaleidoscope and Menger sponge previews (`preview_kaleidoscope.png`,
+  `preview_menger.png`) were also added from `l-space`.
+
+
 
 - **Command line cleanup and event lists.** `-effect` now takes a list: comma separated `NAME[:KINDS]` pieces
   where KINDS is `N`, `A-B` (either way round), `A-` or `all`, a piece starting with a digit adds kinds to the
