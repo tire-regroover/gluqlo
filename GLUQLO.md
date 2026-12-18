@@ -220,7 +220,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `demoscene` | 58 |
 | `fractal` | 56 |
 | `life` | 97 |
-| `retro` | 3 |
+| `retro` | 4 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
@@ -634,15 +634,16 @@ the dark stone at the right, in the same format as the main date line but withou
 "you". Everything in the bar — the message, the verb buttons and the stat and date lines — is set in the
 original hand-placed 5×7 bitmap font (kept verbatim in `dev/tools/cine_font_5x7.inc`, quirks and all, with a
 descender tail drawn below the `g` in the message); no
-typeface is loaded, so the app and the offscreen harnesses render identically. While the cinematic
-(kind 2) is on screen the clock cards stay but the date line hides and the bird flocks stay off screen — the
-scene is a framed game screen; the open-world reference kinds keep both.
+typeface is loaded, so the app and the offscreen harnesses render identically. While a framed cinematic
+(kind 2 or 3) is on screen the clock cards stay but the date line hides and the bird flocks stay off screen —
+those scenes are framed game screens; the open-world reference kinds keep both.
 
 | Kind | Scene | Length | What it shows |
 | ---: | --- | ---: | --- |
 | 0 | The Faery Tale Adventure | 40 s | A top-down island in the Amiga's 32-colour palette: grass, forest, mountains and water from value noise, a village of red-roofed houses, and the hero walking a loop between village, forest and mountains. A day/night cycle shifts the palette, clouds drift over the world, and a compass rose sits in the corner. |
 | 1 | The Twilight Approach to Tambry | 40 s | An oblique diamond-tile field filling the whole screen, with the hero wandering a slow figure-eight across the coastal plain toward Tambry — thatched cottages with top-down roofs and side-on walls, trees casting semi-transparent shadows, and the deep blue coast with animated ripples and bubbles. The sun sets over the scene: the sky turns orange, the greens darken, and night starts to fall. |
 | 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, narrated to the player as "you", one continuous shot down a straight grey-cobble road in six beats: you start in your crowded home village of Tambry — split-rail fences, a well, a cart and haystacks among the houses — follow the old stone road north over a plank bridge across a scenic creek (where a duck floats by) and a cobbled village lane, past smoking cottages, firs, elms, rocks, stumps, mud, wildflowers, daisies and weeds with a bee buzzing past (one tree carries a single apple, and a worm wiggles from a hole in the grass), then stop to chat on the road just left of centre, standing close to a waving villager who has come out of his house ("The road to the castle is closed. The goblins have taken the bridge."), hear the reply ("Then you must find another way north."), walk on toward a goblin-held bridge over a dark moat, felled logs and two goblins across the deck, while a big ominous castle with crenellated towers and rippling flags grows nearer on the horizon — a solid stone colour lightening from dark grey in the distance to pale grey as he approaches — and the buildings thin out to none along the final stretch, as the sky deepens to indigo, the windows glow and stars come out ("Somewhere to the north, past the dark water, the goblins wait."). A sun rides the sky by day and a crescent moon by night, and a black cat sits outside one of the first houses. Buildings and trees appear fully formed right on the horizon, never overlap, and slide off behind the bar; the creek and the moat carry a still outer shore that does not move with the water. The hero wears a black belt and carries a sword; the whole bar — message, verb buttons, stat line and the current date without the year drawn centred on the dark stone — is set in the original 5×7 bitmap font (`dev/tools/cine_font_5x7.inc`), with a descender tail drawn below the `g`. The scene eases in and out by blending over the backdrop at the scheduler's fade rather than fading through black, and while it shows the clock cards stay but the date line and bird flocks hide. Lighting is a palette swap, not per-pixel interpolation. |
+| 3 | The Crossroads Outside Elvenwood | 90 s | The same framebuffer, palette, 5×7 UI bar and village props as kind 2, but turned sideways: a rain-soaked evening at a crossroads where the road lies ACROSS the screen as a band of fixed rows of trodden mud, cart ruts, stone edging and puddles that hold the grey sky, so the camera pans along it in world x and the world streams past from the side. Six scripted beats narrated to the player as "you": a bandit on a pale mare with a dangling lasso stops ten paces off and asks, very quietly, if a woman in a mud-stained cloak — seated on an overturned cart wheel with her back against a dead birch, a spilled satchel and a cracked pocket watch at her feet — has anything worth taking; you come in from the right and draw your sword (the same hero sprite, now with the blade raised overhead); the mare rears and he is gone into the treeline in three strides, kicking spray out of the puddles; she does not thank you, just holds out the watch ("It is broken. I cannot fix it and I cannot throw it away. Take it."), its hands frozen at 4:17; then she tucks the letter away and walks up the right-hand lane toward the lamp-lit roofs of Elvenwood while the camera pans with her and you follow at a distance. Two lanes branch off the junction, a fir wall lines the far bank at half parallax, a leaning finger post names the crossroads, and a single lantern throws the only warm light. The whole scene is built from dithered palette bands: a low cloud deck with a dying amber break, two-layer rain (dim behind the cast, bright in front) on a fixed wind angle, and a wet sheen over the road. A horse snorts in the treeline after he is gone. It eases in and out over the backdrop at the scheduler's fade like kind 2, and hides the date line and birds while it shows. |
 
 ---
 
@@ -1573,6 +1574,30 @@ See [section 16](#16-known-issues-and-open-items).
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-18
+
+- **Retro kind 3: The Crossroads Outside Elvenwood.** A new scripted scene in `src/retro_gallery.c`
+  (`draw_retro_crossroads`), built on the same 320×200 indexed framebuffer, the same 5×7 UI bar and the same
+  village props as kind 2, but turned sideways: the road lies across the screen as a band of fixed rows and the
+  camera pans along it in world x, so the mud, cart ruts, stone edging and puddles stream past from the side
+  instead of toward the viewer. Six beats over 90 s retell a rain-soaked evening at a crossroads — a bandit on a
+  pale mare asks a cloaked woman for anything worth taking, you come in and draw your sword, the mare rears and
+  he is gone into the treeline in three strides, she hands you a cracked pocket watch frozen at 4:17, then walks
+  up the lane toward the lamp-lit roofs of Elvenwood while the camera pans with her. New sprites: the woman
+  (seated/standing/offering/walking, with shaking hands and a distant silhouette), the pale mare (standing/rearing/
+  galloping, built from blobs and lines so the three poses share a body), a dead birch, an overturned cart wheel,
+  a cart wreck, an open satchel, the cracked watch (small and a large dial), a lantern, a leaning finger post and
+  the distant village. New wet-evening palette roles appended after `CP_CAT` (rain, cloud, mud, puddle, cloak,
+  mare, leather, brass, birch, thicket, wet grass) so none of kind 2's rows move; `cine_palette` grew to 128. The
+  scene is dusk from the first frame — a low cloud deck with a dying amber break, two-layer rain, and a wet sheen
+  over the road — using dedicated muted `CP_WETGRASS` tones rather than Tambry's day-green. Shared edits:
+  `cine_hero` takes a `sword_up` flag (the drawn-blade pose) and `cine_draw_text_bar` takes a `stats` string, both
+  defaulted so kind 2 is unchanged. `RETRO_KIND_COUNT` / `RETRO_GALLERY_KIND_COUNT` go to 4 and
+  `retro_kind_duration_ms` gains a 90 s entry. Like kind 2 it is a framed game screen, so the bird flocks
+  (`backdrop.c`) and the date line (`clock_render.c`) are now suppressed for kinds 2 **and 3**
+  (`retro_event_kind() >= 2`); the clock cards stay. Verified offscreen with `dev/tools/draw_retro.sh 3 3` at each
+  beat and live under Xvfb; `test_kinds.sh retro 0 3` reports 4 ok, 0 failed, and kind 2 re-renders unchanged.
 
 ### 2026-12-17
 

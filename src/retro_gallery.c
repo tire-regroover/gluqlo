@@ -15,14 +15,14 @@
  * galleries, so the offscreen harnesses and -sweep work unchanged.
  */
 
-enum { RETRO_FAERY_TALE = 0, RETRO_TAMBRY = 1, RETRO_CINEMATIC = 2 };
-#define RETRO_KIND_COUNT 3
+enum { RETRO_FAERY_TALE = 0, RETRO_TAMBRY = 1, RETRO_CINEMATIC = 2, RETRO_CROSSROADS = 3 };
+#define RETRO_KIND_COUNT 4
 
 /* Length of one retro kind in milliseconds. The two reference scenes run for
    40 s, the scripted cinematic plays its scripted 90 s length, and kinds added
    later default to the retro type length until they get an entry here. */
 Uint32 retro_kind_duration_ms(int kind) {
-  static const Uint32 durations[] = {40000, 40000, 90000};
+  static const Uint32 durations[] = {40000, 40000, 90000, 90000};
   int count = (int)(sizeof(durations) / sizeof(durations[0]));
   if (kind < 0 || kind >= count) return 90000;
   return durations[kind];
@@ -688,8 +688,10 @@ enum { CINE_PLAY_H = CINE_H - CINE_BAR_H };
 
 // The 64-colour palette, matched to the reference screenshots: vivid grass
 // green with light speckle, straw roofs, grey stone, parchment UI. Every
-// pixel on screen indexes into this table.
-static Uint32 cine_palette[96];
+// pixel on screen indexes into this table. Kind 3 appends a block of
+// wet-evening roles (rain, mud, puddles, the pale mare, the cloak, the pocket
+// watch) after CP_CAT, so none of kind 2's rows ever move.
+static Uint32 cine_palette[128];
 enum {
   CP_BLACK, CP_WHITE, CP_OUTLINE, CP_OUTLINE_SOFT,
   CP_SKY_DAY, CP_SKY_DAY_LOW, CP_SKY_AMBER, CP_SKY_AMBER_LOW,
@@ -710,6 +712,13 @@ enum {
   CP_MENU_BLUE, CP_MENU_GREEN, CP_MENU_TEXT,
   CP_CASTLE_NEAR, CP_CASTLE_MID, CP_CASTLE_FAR, CP_CASTLE_TRIM,
   CP_SUN, CP_SUN_CORE, CP_MOON, CP_WORM, CP_CAT,
+  CP_RAIN, CP_RAIN_DIM, CP_CLOUD_HI, CP_CLOUD_MID, CP_CLOUD_LO,
+  CP_MUD, CP_MUD_DARK, CP_MUD_LIT, CP_PUDDLE, CP_PUDDLE_LIT,
+  CP_CLOAK, CP_CLOAK_DARK, CP_CLOAK_LIT, CP_HAIR_LONG,
+  CP_MARE, CP_MARE_DARK, CP_MARE_SHADE, CP_MANE,
+  CP_LEATHER, CP_LEATHER_DARK, CP_BRASS, CP_PAPER, CP_GLASS,
+  CP_BIRCH, CP_BIRCH_DARK, CP_THICKET, CP_WATCH_FACE, CP_LAMP,
+  CP_WETGRASS, CP_WETGRASS_LIT, CP_WETGRASS_DARK,
   CP_COUNT
 };
 
@@ -734,6 +743,13 @@ static void cine_build_palette(void) {
       {40, 72, 200},   {40, 152, 72},   {255, 255, 255},
       {96, 94, 92}, {62, 60, 64},    {32, 30, 38},     {120, 118, 114},
       {255, 210, 70}, {255, 244, 170}, {238, 226, 166}, {240, 150, 170}, {46, 44, 54},
+      {198, 214, 232}, {150, 168, 190}, {96, 96, 122},  {72, 72, 98},   {54, 52, 76},
+      {104, 82, 60},  {76, 58, 42},    {138, 112, 80},  {88, 104, 128}, {150, 172, 196},
+      {98, 104, 86},  {62, 68, 54},    {132, 140, 116}, {86, 52, 36},
+      {214, 210, 198}, {170, 166, 156}, {96, 92, 88},   {96, 90, 84},
+      {124, 84, 48},  {88, 58, 34},    {196, 154, 62},  {224, 214, 188}, {168, 190, 208},
+      {196, 192, 182}, {56, 50, 46},   {30, 62, 36},    {238, 234, 220}, {250, 214, 120},
+      {46, 92, 52},    {74, 128, 76},  {30, 66, 40},
   };
   for (int i = 0; i < CP_COUNT; i++) {
     /* SDL_PIXELFORMAT_RGBA8888 reads the uint32 as (R<<24)|(G<<16)|(B<<8)|A. */
@@ -806,8 +822,9 @@ static void cine_glyph(int x, int y, char ch, int colour) {
 
 // The hero: a front-view figure like the reference sprite — red tunic, dark
 // hair, grey trousers, tan boots, and a short sword at his side. 12x24, two
-// walk frames.
-static void cine_hero(int x, int y, int frame, const int *palette) {
+// walk frames. When `sword_up` is set he carries the blade drawn overhead
+// instead of sheathed, which is how kind 3's traveller appears.
+static void cine_hero(int x, int y, int frame, const int *palette, int sword_up) {
   // O = outline, H = hair, S = skin, R = shirt, P = pants, B = boots.
   enum { _ = 0, O = 1, H = 2, S = 3, R = 4, P = 5, B = 6 };
   static const Uint8 frames[2][24][12] = {
@@ -877,14 +894,35 @@ static void cine_hero(int x, int y, int frame, const int *palette) {
   cine_fill(x + 5, y + 14, 3, 1, CP_BLACK);
   cine_fill(x + 6, y + 15, 2, 1, CP_BLACK);
   cine_put(x + 6, y + 14, palette ? palette[CP_WINDOW_GLOW] : CP_WINDOW_GLOW);
-  // The sword he carries point-down at his left side. A wide brass crossguard,
-  // a pommel and a two-pixel steel blade with a bright edge and a dark back are
-  // what make it read as a weapon rather than a walking stick. Drawn after the
-  // body so it sits out from him, and outlined so it separates from the grass.
   int gold = palette ? palette[CP_WINDOW_GLOW] : CP_WINDOW_GLOW;
   int steel = palette ? palette[CP_WHITE] : CP_WHITE;
   int back = palette ? palette[CP_STONE] : CP_STONE;
   int gripc = palette ? palette[CP_WOOD] : CP_WOOD;
+  if (sword_up) {
+    // The blade drawn: his sword arm goes straight up off his right shoulder
+    // and the steel runs from the fist to above his head. The same three-tone
+    // blade as the sheathed version — bright edge, shaded back, dark outline —
+    // so the weapon reads as the same object, not a walking stick.
+    int ax = x + 1;  // the raised arm hangs just off his right side
+    for (int i = 0; i < 5; i++)
+      cine_put(ax, y + 7 - i, palette ? palette[CP_SKIN] : CP_SKIN);  // forearm
+    for (int c = ax - 2; c <= ax + 2; c++) cine_put(c, y + 2, gold);  // crossguard
+    cine_put(ax - 2, y + 2, CP_OUTLINE);
+    cine_put(ax + 2, y + 2, CP_OUTLINE);
+    for (int i = 0; i < 10; i++) {  // the blade, rising above the head
+      int by = y - 9 - i;
+      cine_put(ax, by, steel);
+      cine_put(ax + 1, by, back);
+      cine_put(ax + 2, by, CP_OUTLINE);
+    }
+    cine_put(ax, y - 19, steel);  // the point
+    cine_put(ax, y - 20, CP_OUTLINE);
+    return;
+  }
+  // The sword he carries point-down at his left side. A wide brass crossguard,
+  // a pommel and a two-pixel steel blade with a bright edge and a dark back are
+  // what make it read as a weapon rather than a walking stick. Drawn after the
+  // body so it sits out from him, and outlined so it separates from the grass.
   int sx = x + 12;  // hangs just off his left side
   // Pommel, grip and the guard plate under the grip.
   cine_put(sx, y + 6, gold);
@@ -1611,7 +1649,8 @@ static void cine_draw_path(int cam_x, int cam_y) {
 // the left with a chunky dark border, a two-column grid of blue and green
 // verb buttons in the middle, and a stone compass rose at the right edge. `heading` is which way the hero faces (0 = north up the road,
 // 90 = east at the door), and the compass needle turns to point the way he goes.
-static void cine_draw_text_bar(double beat_time, const char *message, double heading) {
+static void cine_draw_text_bar(double beat_time, const char *message, double heading,
+                               const char *stats) {
   int y0 = CINE_H - CINE_BAR_H;
   // A solid stone frame behind the whole bar, so roadside props that have slid
   // down this far are hidden behind it instead of peeking through the gaps.
@@ -1738,7 +1777,8 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
     ty += 10;
   }
   // The status line along the bottom of the panel, like the game's stat row.
-  const char *stats = "Brv:8 Lck:6 Knd:5 Vit:4 Wlth:12";
+  // Each scene passes its own; Tambry's stats are the default.
+  if (!stats) stats = "Brv:8 Lck:6 Knd:5 Vit:4 Wlth:12";
   for (int i = 0; stats[i]; i++) {
     cine_glyph(7 + i * 5, y0 + CINE_BAR_H - 9, stats[i], CP_PARCH_EDGE);
   }
@@ -2164,7 +2204,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       cine_put(hero_x + 5 + dx, hero_feet + dy, CP_OUTLINE);
     }
   }
-  cine_hero(hero_x, hero_feet - 24, hero_frame, sprite_map);
+  cine_hero(hero_x, hero_feet - 24, hero_frame, sprite_map, 0);
 
   // The villager walks in from his door and back out of the scene. He keeps his
   // arm up waving/pointing for both his line (beat 2) and the beat where he
@@ -2237,7 +2277,7 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
       beat_start = 76.0;
       break;
   }
-  cine_draw_text_bar(time - beat_start, message, heading);
+  cine_draw_text_bar(time - beat_start, message, heading, NULL);
 
   // ---- Upload the framebuffer and stretch it over the play area ------------
   // The logical 320x200 screen maps onto the whole surface; the text bar sits
@@ -2258,6 +2298,991 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   SDL_DestroyTexture(tex);
 }
 
+// ===========================================================================
+// Kind 3: The Crossroads Outside Elvenwood
+// ---------------------------------------------------------------------------
+// A rain-soaked evening on the road, built from the same 320x200 indexed
+// framebuffer, the same 5x7 UI face and the same village props as kind 2, but
+// turned sideways. Where Tambry's camera tracks a road running away from the
+// viewer, this one lies ACROSS the screen: the road is a band of fixed rows and
+// the camera pans along it in world x, so the ruts, puddles and verges stream
+// past from the side. Six scripted beats over 90 s: the bandit asks, you draw,
+// he runs, she hands you the cracked watch, and walks off toward Elvenwood.
+// ===========================================================================
+
+// Remap a palette index through an optional dusk table, so every sprite in this
+// scene can be pushed a tone darker without duplicating its pixel maps.
+#define CRP(i) (pal ? pal[i] : (i))
+
+// The road's geometry, shared by every band function below.
+enum { CR_SKY_LINE = 30, CR_ROAD_TOP = 76, CR_ROAD_BOT = 112 };
+
+// A filled ellipse with an optional outline ring. Integer test only, so it
+// lands on exact pixel boundaries like the rest of the framebuffer.
+static void cr_blob(int cx, int cy, int rx, int ry, int fill, int edge) {
+  if (rx < 1 || ry < 1) return;
+  int lim = rx * rx * ry * ry;
+  for (int dy = -ry; dy <= ry; dy++) {
+    for (int dx = -rx; dx <= rx; dx++) {
+      int v = dx * dx * ry * ry + dy * dy * rx * rx;
+      if (v > lim) continue;
+      cine_put(cx + dx, cy + dy, (edge && v > lim * 7 / 10) ? edge : fill);
+    }
+  }
+}
+
+// A one-pixel line, for legs, branches, reins and the spokes of a tipped wheel.
+static void cr_line(int x0, int y0, int x1, int y1, int colour) {
+  int dx = abs(x1 - x0), dy = abs(y1 - y0);
+  int n = dx > dy ? dx : dy;
+  if (!n) {
+    cine_put(x0, y0, colour);
+    return;
+  }
+  for (int i = 0; i <= n; i++) {
+    cine_put(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, colour);
+  }
+}
+
+// The cracked pocket watch, defined below; the woman holds it out.
+static void cr_watch(int x, int y, int big, const int *pal);
+
+// The rain-ring clock: each surface ring pops on its own offset cycle so the
+// puddles never blink in unison. Returns seconds into a 0.9 s cycle.
+static double cr_ring_time(double time, unsigned int h) {
+  return fmod(time * 1.1 + (double)(h % 100u) * 0.13, 0.9);
+}
+
+// The wet evening sky: no sun, only a low cloud deck with a dying amber break
+// along the horizon and heavy cloud heads rolling slowly across it. Dithered
+// bands, never a gradient. `dim` 0 = dusk, 1 = closing, 2 = full dark.
+static void cr_draw_sky(int dim, double time) {
+  static const int tops[3] = {CP_CLOUD_HI, CP_CLOUD_MID, CP_SKY_INDIGO};
+  static const int lows[3] = {CP_CLOUD_LO, CP_CLOUD_LO, CP_SKY_INDIGO_LOW};
+  int top = tops[dim], low = lows[dim];
+  for (int band = 0; band < 4; band++) {
+    int y0 = band * CINE_SKY_H / 4, y1 = (band + 1) * CINE_SKY_H / 4;
+    cine_dither(0, y0, CINE_W, y1 - y0, top, low, (double)band / 3.0);
+  }
+  // The amber break: the cloud lifts in a shallow window off to the right, and
+  // it is the only warmth left in the frame.
+  int glow = dim == 2 ? CP_CLOUD_LO : CP_SKY_AMBER_LOW;
+  for (int px = 0; px < CINE_W; px++) {
+    int span = 90 - abs(px - (CINE_W / 2 + 34)) / 2;
+    if (span < 0) continue;
+    if ((px & 1) == 0) cine_put(px, CINE_SKY_H - 2, glow);
+    if (span > 40) cine_put(px, CINE_SKY_H - 1, glow);
+  }
+  // Cloud heads: slow dark rolls drifting left, so the deck is never still.
+  for (int k = 0; k < 9; k++) {
+    unsigned int h = fx_hash(7717u, (unsigned)k);
+    int cx = (int)((h % (unsigned)(CINE_W + 80))) - (int)(time * 3.0) - 40;
+    cx = ((cx % (CINE_W + 80)) + (CINE_W + 80)) % (CINE_W + 80) - 40;
+    int cy = 2 + (int)((h >> 9) % (unsigned)(CINE_SKY_H - 6));
+    int rx = 12 + (int)((h >> 15) % 14u);
+    cr_blob(cx, cy, rx, 3, dim == 2 ? CP_SKY_INDIGO : CP_CLOUD_MID, low);
+  }
+  // The cloud belly meets the woods without a hard line.
+  cine_dither(0, CR_SKY_LINE - 2, CINE_W, 2, CP_THICKET, low, 0.5);
+}
+
+// The far bank: a wall of dark woodland behind the road, so the crossroads sits
+// in a clearing rather than in open country. A solid thicket field with a
+// speckled canopy and an uneven top edge.
+static void cr_draw_thicket(int cam_x, int dim) {
+  // A rain-soaked evening, so the wood is dark and desaturated from the first
+  // frame and only deepens from there: never the bright day-green of Tambry.
+  int wall = dim == 2 ? CP_GRASS_SHADOW : CP_WETGRASS_DARK;
+  int leaf = dim == 2 ? CP_BLACK : CP_WETGRASS;
+  cine_fill(0, CR_SKY_LINE, CINE_W, CR_ROAD_TOP - CR_SKY_LINE, wall);
+  // Canopy speckle fixed in the world, scrolling at half the camera rate: the
+  // trees are further off, so they parallax slower than the road.
+  for (int py = CR_SKY_LINE; py < CR_ROAD_TOP; py++) {
+    for (int px = 0; px < CINE_W; px++) {
+      int wx = px * 2 + cam_x;
+      unsigned int h = (unsigned int)(wx * 9 + py * 23) * 2654435761u;
+      if ((h >> 24) % 9 == 0) cine_put(px, py, leaf);
+      else if ((h >> 24) % 17 == 0) cine_put(px, py, CP_GRASS_SHADOW);
+    }
+  }
+  // The treeline top: an uneven silhouette along the sky line so the wall of
+  // trees never reads as a straight cut.
+  for (int px = 0; px < CINE_W; px++) {
+    int wx = px * 2 + cam_x;
+    int bump = (int)(sin(wx * 0.07) * 2.0 + sin(wx * 0.021) * 3.0);
+    for (int dy = 0; dy <= 3 - bump; dy++) cine_put(px, CR_SKY_LINE + dy, wall);
+    cine_put(px, CR_SKY_LINE + 4 - bump, leaf);
+  }
+}
+
+// The road, running across the screen. Mud rather than cobbles: a wet brown
+// bed with two cart ruts, stone edging along both sides, and puddles that hold
+// the grey sky. Everything is fixed in world x, so panning the camera slides it
+// past the viewer exactly as kind 2's cobbles stream downward.
+static void cr_draw_road(int cam_x, int dim, double time) {
+  int bed = CP_MUD, bed_dark = CP_MUD_DARK, lit = dim == 2 ? CP_MUD : CP_MUD_LIT;
+  cine_fill(0, CR_ROAD_TOP, CINE_W, CR_ROAD_BOT - CR_ROAD_TOP, bed);
+  // The near edge lies wetter and darker than the far one.
+  cine_fill(0, CR_ROAD_BOT - 4, CINE_W, 4, bed_dark);
+  // Two cart ruts: dark grooves with a raised crown between them, dashed by the
+  // world lattice so they are worn rather than perfect.
+  for (int px = 0; px < CINE_W; px++) {
+    int wx = px + cam_x;
+    int w = ((wx % 16) + 16) % 16;
+    if (w < 3) continue;  // rut gaps let the bed show through
+    for (int r = 0; r < 2; r++) {
+      int ry = CR_ROAD_TOP + (r ? 20 : 8);
+      cine_put(px, ry, bed_dark);
+      cine_put(px, ry + 1, bed_dark);
+      cine_put(px, ry + 2, r ? bed_dark : lit);
+    }
+    if (w == 8) cine_put(px, CR_ROAD_TOP + 14, lit);  // the crown between them
+  }
+  // Trodden mud texture: darker and lighter speckle on a world lattice.
+  for (int py = CR_ROAD_TOP; py < CR_ROAD_BOT; py++) {
+    for (int px = 0; px < CINE_W; px++) {
+      int wx = px + cam_x;
+      unsigned int h = (unsigned int)(wx * 11 + py * 19) * 2654435761u;
+      if ((h >> 24) % 13 == 0) cine_put(px, py, bed_dark);
+      else if ((h >> 24) % 29 == 0) cine_put(px, py, lit);
+    }
+  }
+  // Stone edging on both sides, block joints on a 6 px world pitch — the curbs
+  // of the Tambry road turned on their side.
+  for (int side = 0; side < 2; side++) {
+    int ey = side ? CR_ROAD_BOT : CR_ROAD_TOP - 2;
+    for (int px = 0; px < CINE_W; px++) {
+      int wx = px + cam_x;
+      int joint = (((wx % 6) + 6) % 6) == 0;
+      cine_put(px, ey, joint ? CP_STONE_DARK : dim ? CP_STONE : CP_STONE_LIT);
+      cine_put(px, ey + 1, dim == 2 ? CP_STONE_DARK : CP_STONE);
+    }
+  }
+  // Puddles: flat grey ellipses holding the sky, each ringed by rain. Fixed in
+  // world x, so they slide past as the camera pans.
+  for (int k = 0; k < 14; k++) {
+    unsigned int h = fx_hash(4409u, (unsigned)k);
+    int wx = (int)(h % 900u);
+    int px = wx - cam_x;
+    if (px < -20 || px > CINE_W + 20) continue;
+    int py = CR_ROAD_TOP + 7 + (int)((h >> 12) % (unsigned)(CR_ROAD_BOT - CR_ROAD_TOP - 14));
+    int rx = 6 + (int)((h >> 20) % 9u);
+    cr_blob(px, py, rx, 2, dim == 2 ? CP_WATER_DARK : CP_PUDDLE, bed_dark);
+    for (int dx = -rx + 1; dx < rx - 1; dx += 2) cine_put(px + dx, py - 1, CP_PUDDLE_LIT);
+    // Rain rings popping on the surface.
+    for (int ring = 0; ring < 3; ring++) {
+      unsigned int hr = fx_hash(h, 31u + (unsigned)ring);
+      double rt = cr_ring_time(time, hr);
+      if (rt < 0.15) continue;
+      int rr = (int)(rt * 3.6);
+      int cx = px - rx / 2 + (int)(hr % (unsigned)(rx + 1));
+      int cy = py + (int)((hr >> 8) % 3u) - 1;
+      cine_put(cx - rr, cy, CP_PUDDLE_LIT);
+      cine_put(cx + rr, cy, CP_PUDDLE_LIT);
+      if (rr > 1) {
+        cine_put(cx, cy - 1, CP_PUDDLE_LIT);
+        cine_put(cx, cy + 1, CP_PUDDLE_LIT);
+      }
+    }
+  }
+}
+
+// The near verge: wet grass below the road, going darker toward the bottom of
+// the frame, with the mud of the crossing smeared over its edge.
+static void cr_draw_verge(int cam_x, int dim) {
+  // Wet grass at dusk: a muted, darkened green rather than Tambry's vivid
+  // day-grass, so the whole lower field sits in the evening from the start.
+  int base = dim == 2 ? CP_GRASS_SHADOW : CP_WETGRASS;
+  int speck = dim == 2 ? CP_GRASS_DARK : CP_WETGRASS_LIT;
+  int dark = dim == 2 ? CP_GRASS_SHADOW : CP_WETGRASS_DARK;
+  cine_fill(0, CR_ROAD_BOT + 2, CINE_W, CINE_PLAY_H - CR_ROAD_BOT - 2, base);
+  for (int py = CR_ROAD_BOT + 2; py < CINE_PLAY_H; py++) {
+    for (int px = 0; px < CINE_W; px++) {
+      int wx = px + cam_x;
+      unsigned int h = (unsigned int)(wx * 7 + py * 13) * 2654435761u;
+      if ((h >> 24) % 11 == 0) cine_put(px, py, speck);
+      else if ((h >> 24) % 23 == 0) cine_put(px, py, dark);
+    }
+  }
+  // Soaked where the road drains, so a dithered mud fringe lies along the
+  // edging rather than a hard line.
+  cine_dither(0, CR_ROAD_BOT + 1, CINE_W, 3, base, CP_MUD_DARK, 0.45);
+  // Runoff channels cutting down from the road into the grass.
+  for (int c = 0; c < 4; c++) {
+    int wx = 90 + c * 210;
+    int px = wx - cam_x;
+    if (px < 0 || px > CINE_W - 4) continue;
+    for (int dy = 0; dy < 9; dy++)
+      cine_put(px + dy / 4, CR_ROAD_BOT + 2 + dy, dy & 1 ? CP_PUDDLE : CP_MUD_DARK);
+  }
+}
+
+// The two lanes that branch off the crossroads and climb away into the trees,
+// drawn as wedges narrowing toward the treeline. The right-hand one is the road
+// to Elvenwood, so the village lights sit at its mouth; the left one goes down
+// toward the swamp and stays bare.
+static void cr_draw_lanes(int cam_x, int dim) {
+  struct Lane {
+    int wx;    // world column where the lane leaves the main road
+    int top;   // world column where it reaches the treeline
+    int wide;  // half-width where it meets the road
+  };
+  static const struct Lane lanes[2] = {{-40, -120, 13}, {250, 300, 12}};
+  for (int l = 0; l < 2; l++) {
+    int x0 = lanes[l].wx - cam_x, x1 = lanes[l].top - cam_x;
+    if ((x0 < -40 && x1 < -40) || (x0 > CINE_W + 40 && x1 > CINE_W + 40)) continue;
+    for (int row = CR_SKY_LINE; row < CR_ROAD_TOP; row++) {
+      double u = (double)(CR_ROAD_TOP - row) / (double)(CR_ROAD_TOP - CR_SKY_LINE);
+      double cx = x0 + (x1 - x0) * u;
+      int half = (int)(lanes[l].wide * (1.0 - u * 0.72)) + 1;
+      int mud = row < CR_SKY_LINE + 5 ? CP_MUD_DARK : dim == 2 ? CP_MUD_DARK : CP_MUD;
+      for (int dx = -half; dx <= half; dx++) {
+        int px = (int)(cx + dx);
+        cine_put(px, row, mud);
+        if (abs(dx) == half) cine_put(px, row, dim == 2 ? CP_STONE_DARK : CP_STONE);
+      }
+      // Water lies in the ruts of a lane too, since it climbs and drains.
+      if (row % 5 == ((cam_x + row) & 3)) cine_put((int)cx, row, CP_PUDDLE_LIT);
+    }
+  }
+}
+
+// A dead birch: a pale leaning trunk with the dark horizontal eyes of the
+// species and bare forked branches reaching up. Black with age on the lower
+// half, which is what standing water does to birch.
+static void cr_birch(int x, int y, int h, const int *pal) {
+  int bark = CRP(CP_BIRCH), dark = CRP(CP_BIRCH_DARK), ink = CP_OUTLINE;
+  for (int i = 0; i < h; i++) {
+    int w = i > h - 6 ? 1 : 2;
+    int tx = x - i / 14;  // leans as it rises
+    for (int dx = 0; dx < w; dx++) cine_put(tx + dx, y - i, i > h * 2 / 3 ? dark : bark);
+    cine_put(tx - 1, y - i, ink);
+    if ((i % 7) == 3) cine_put(tx + w, y - i, ink);  // bark eyes
+    if ((i % 11) == 5) cine_put(tx, y - i, dark);
+  }
+  // Bare branches: five forks off the upper trunk, each forking once more.
+  int top = y - h;
+  struct Tip {
+    int dx, dy;
+  };
+  static const struct Tip tips[5] = {{-9, -7}, {-4, -12}, {5, -10}, {10, -5}, {2, -15}};
+  for (int b = 0; b < 5; b++) {
+    int bx = x - (h - 6) / 14 + (b < 2 ? -1 : 1), by = top + 3 + b * 2;
+    cr_line(bx, by, bx + tips[b].dx, by + tips[b].dy, dark);
+    cr_line(bx + tips[b].dx * 2 / 3, by + tips[b].dy * 2 / 3,
+            bx + tips[b].dx * 2 / 3 + (tips[b].dx > 0 ? 3 : -3),
+            by + tips[b].dy * 2 / 3 - 3, dark);
+  }
+}
+
+// An overturned cart wheel, which is what she is sitting on: a hoop of spokes
+// tipped onto its side, hub up, one edge dug into the mud.
+static void cr_wheel(int x, int y, int r, const int *pal) {
+  int wood = CRP(CP_WOOD), dark = CRP(CP_WOOD_DARK);
+  for (int a = 0; a < 24; a++) {
+    double th = a * 3.14159 / 12.0;
+    int px = x + (int)(cos(th) * r);
+    int py = y - (int)(sin(th) * r * 0.45) - 1;
+    cine_put(px, py, wood);
+    cine_put(px, py + 1, dark);
+    cr_line(x, y - 1, px, py, dark);  // spoke
+  }
+  cr_blob(x, y - 1, 2, 1, wood, dark);  // hub
+  cine_put(x - r, y, dark);
+  cine_put(x + r, y, dark);
+}
+
+// The wreck of the cart that wheel came off, a few paces down the road: a
+// tilted bed, a snapped shaft dragging in the mud, and spilled hay.
+static void cr_cart_wreck(int x, int y, const int *pal) {
+  int wood = CRP(CP_WOOD), dark = CRP(CP_WOOD_DARK), ink = CP_OUTLINE;
+  for (int i = 0; i < 16; i++) {
+    int py = y - 8 + i / 5;
+    cine_fill(x - 8 + i, py, 1, 3, i % 4 == 0 ? dark : wood);
+    cine_put(x - 8 + i, py - 1, ink);
+  }
+  cr_line(x + 8, y - 7, x + 17, y - 2, dark);
+  cr_line(x + 8, y - 6, x + 16, y - 1, wood);
+  cr_line(x + 16, y - 2, x + 19, y + 1, ink);
+  cine_fill(x - 14, y - 1, 8, 1, wood);  // a plank fallen off
+  cine_fill(x - 13, y, 6, 1, dark);
+  for (int k = 0; k < 7; k++) {  // spilled hay
+    unsigned int h = fx_hash(991u, (unsigned)k);
+    int sx = x - 10 + (int)(h % 22u);
+    int sy = y - (int)((h >> 9) % 3u);
+    cine_put(sx, sy, CRP(CP_ROOF));
+    cine_put(sx + 1, sy + 1, CRP(CP_PATH));
+  }
+}
+
+// A leaning finger post at the junction, two arrow boards pointing one way each:
+// the crossroads named.
+static void cr_signpost(int x, int y, const int *pal) {
+  (void)pal;
+  cine_fill(x - 1, y - 16, 2, 16, CP_WOOD);
+  cine_fill(x - 1, y - 16, 1, 16, CP_WOOD_DARK);
+  for (int b = 0; b < 2; b++) {
+    int by = y - 15 + b * 6;
+    cine_fill(x - 9, by, 10, 3, CP_ROOF_LIT);
+    cine_fill(x - 9, by, 10, 1, CP_ROOF);
+    cine_put(x - 10, by + 1, CP_ROOF);  // arrow point, left
+    cine_fill(x + 1, by + 1, 8, 3, CP_ROOF);
+    cine_fill(x + 1, by + 1, 8, 1, CP_ROOF_LIT);
+    cine_put(x + 9, by + 2, CP_ROOF);  // arrow point, right
+  }
+  cine_put(x - 1, y, CP_OUTLINE);
+  cine_put(x, y, CP_OUTLINE);
+}
+
+// A lantern on a post at the crossing — the only warm light for a mile. Its
+// flame flickers on two frames and the glow lies wet in the rain.
+static void cr_lamp(int x, int y, const int *pal) {
+  (void)pal;
+  cine_fill(x - 1, y - 22, 2, 22, CP_WOOD_DARK);
+  cine_put(x - 1, y, CP_OUTLINE);
+  cine_put(x, y, CP_OUTLINE);
+  cine_fill(x - 3, y - 29, 6, 1, CP_STONE_DARK);  // the lantern, on its post
+  cine_fill(x - 2, y - 28, 5, 6, CP_STONE_DARK);
+  int flick = ((int)(SDL_GetTicks() / 170.0) & 1) ? CP_LAMP : CP_WINDOW_GLOW;
+  cine_fill(x - 1, y - 27, 3, 4, flick);
+  cine_fill(x - 1, y - 26, 1, 2, CP_WINDOW_GLOW_DIM);
+  // The glow: a dithered halo wider than the lamp, broken up by the rain.
+  for (int dy = -3; dy <= 3; dy++)
+    for (int dx = -4; dx <= 4; dx++) {
+      if (dx * dx + dy * dy > 16 || ((dx + dy) & 1) == 0) continue;
+      cine_put(x + dx, y - 25 + dy, CP_LAMP);
+    }
+  // Light pooling on the wet ground below it.
+  for (int dx = -6; dx <= 6; dx++)
+    if ((dx & 1) == 0) cine_put(x + dx, y + 1, CP_MUD_LIT);
+}
+
+// Elvenwood, seen through the rain up the right-hand lane: a low ridge of dark
+// roofs with a chapel spire and a scatter of lamp-lit windows. It only comes
+// into frame during the last beat, as the camera pans toward it.
+static void cr_village(int cam_x, double near, int dim) {
+  (void)dim;
+  int vx = 300 - cam_x;
+  if (vx < -70 || vx > CINE_W + 70) return;
+  int w = (int)(26 + near * 34);
+  for (int i = 0; i < 7; i++) {
+    int rx = vx - w / 2 + i * (w / 7);
+    int rh = 4 + (i % 3) * 2;
+    for (int dy = 0; dy < rh; dy++) {
+      int span = (rh - dy) / 2 + 1;
+      cine_fill(rx - span, CR_SKY_LINE - rh + dy, span * 2, 1, CP_STONE_DARK);
+    }
+    for (int dy = 0; dy < rh; dy++)
+      cine_put(rx - (rh - dy) / 2 - 1, CR_SKY_LINE - rh + dy, CP_OUTLINE);
+    // A lit window in each roofline, flickering independently.
+    if (((int)(SDL_GetTicks() / 400.0) + i) % 4) cine_put(rx, CR_SKY_LINE - 2, CP_WINDOW_GLOW);
+  }
+  // The spire: two pixels wide, taller than everything, with a lit cap.
+  int sx = vx + w / 2 - 4;
+  for (int dy = 0; dy < 14; dy++) cine_put(sx, CR_SKY_LINE - 6 - dy, CP_STONE);
+  cine_put(sx, CR_SKY_LINE - 20, CP_STONE_LIT);
+  cine_put(sx - 1, CR_SKY_LINE - 12, CP_WINDOW_GLOW);
+}
+
+// The cracked pocket watch. At full size it is a brass disc with a fogged glass
+// face, a hairline crack and two hands frozen at twenty past four. `big` draws
+// it three times the size, for the moment she holds it out.
+static void cr_watch(int x, int y, int big, const int *pal) {
+  int r = big ? 7 : 3;
+  int rim = CRP(CP_BRASS), face = CRP(CP_WATCH_FACE), glass = CRP(CP_GLASS);
+  cr_blob(x, y, r, r, face, rim);
+  cine_put(x, y - r - 1, rim);  // the crown at twelve
+  if (big) cine_put(x, y - r - 2, rim);
+  // Condensation fogging the glass: a dithered ring inside the rim.
+  for (int dy = -r + 1; dy <= r - 1; dy++)
+    for (int dx = -r + 1; dx <= r - 1; dx++) {
+      if (dx * dx + dy * dy < (r - 1) * (r - 1) || ((dx + dy) & 1)) continue;
+      cine_put(x + dx, y + dy, glass);
+    }
+  if (big) {
+    cr_line(x, y, x + 3, y + 2, CP_OUTLINE);  // hour hand, four o'clock
+    cr_line(x, y, x + 2, y + 5, CP_OUTLINE);  // minute hand, seventeen past
+    cine_put(x, y, rim);
+    int cx = x - r, cy = y - 2;  // the crack across the crystal
+    for (int i = 0; i < 9; i++) cine_put(cx + i, cy + (i > 5 ? 1 : 0), glass);
+    cine_put(cx + 4, cy + 1, glass);
+  } else {
+    cine_put(x, y + 1, CP_OUTLINE);
+    cine_put(x + 1, y + 1, CP_OUTLINE);
+  }
+}
+
+// Her satchel, open at her feet: a leather bag with the flap thrown back, a
+// folded letter showing, and the watch lying out of it in the mud.
+static void cr_satchel(int x, int y, int letter, int watch, const int *pal) {
+  int lea = CRP(CP_LEATHER), dark = CRP(CP_LEATHER_DARK), strap = CRP(CP_WOOD_DARK);
+  cine_fill(x, y - 6, 10, 6, lea);
+  cine_fill(x, y - 6, 10, 1, strap);
+  cine_fill(x, y - 1, 10, 1, dark);
+  for (int dy = 0; dy < 6; dy++) cine_put(x - 1, y - 6 + dy, CP_OUTLINE);
+  for (int dx = 0; dx < 10; dx++) cine_put(x + dx, y - 7, CP_OUTLINE);
+  cine_fill(x + 1, y - 8, 8, 2, dark);  // the flap, thrown back
+  cine_fill(x + 2, y - 8, 6, 1, strap);
+  if (letter) {
+    cine_fill(x + 6, y - 9, 4, 3, CRP(CP_PAPER));
+    cine_put(x + 7, y - 8, CP_OUTLINE);
+    cine_put(x + 9, y - 7, CP_OUTLINE);
+  }
+  if (watch) cr_watch(x + 12, y - 1, 0, pal);
+  cine_put(x + 4, y - 4, CRP(CP_BRASS));  // buckle
+}
+
+// The woman in the mud-stained travelling cloak. `pose` 0 seated on the
+// overturned wheel with her back against the birch, 1 standing, 2 standing with
+// one arm out holding the watch, 3 walking away seen from behind. `sz` 1 is the
+// small distant silhouette she becomes up the lane. She is not crying, but her
+// hands will not hold still.
+static void cr_woman(int x, int y, int pose, double t, int sz, const int *pal) {
+  enum { _O0 = 0, O = 1, C = 2, D = 3, L = 4, S = 5, H = 6, B = 7, M = 8 };
+  static const int slots[] = {0, CP_OUTLINE, CP_CLOAK, CP_CLOAK_DARK, CP_CLOAK_LIT,
+                              CP_SKIN, CP_HAIR_LONG, CP_BOOTS, CP_MUD_DARK};
+  int tremble = pose == 0 ? ((int)(t * 9.0) & 1) : 0;  // the shaking hands
+  if (sz) {
+    // Distant: a hood and a cloak, no face. Reads as a walking shape.
+    static const Uint8 tiny[13][6] = {
+        {0, 0, O, O, O, 0}, {0, O, C, C, O, 0}, {0, O, C, C, O, 0}, {0, O, C, O, 0, 0},
+        {O, C, C, C, O, 0}, {O, C, C, C, O, 0}, {O, C, C, C, O, 0}, {O, C, C, C, O, 0},
+        {O, C, C, C, O, 0}, {O, C, C, C, O, 0}, {O, C, D, D, C, O}, {0, O, B, B, O, 0},
+        {0, O, O, O, O, 0},
+    };
+    for (int row = 0; row < 13; row++)
+      for (int col = 0; col < 6; col++) {
+        int slot = tiny[row][col];
+        if (slot) cine_put(x + col, y - 13 + row, CRP(slots[slot]));
+      }
+    return;
+  }
+  if (pose == 0) {
+    // Seated: back against the trunk, knees up, boots flat, cloak pooling.
+    static const Uint8 sit[16][14] = {
+        {0, 0, 0, 0, 0, O, O, O, 0, 0, 0, 0, 0, 0},
+        {0, 0, 0, 0, O, C, C, C, O, 0, 0, 0, 0, 0},
+        {0, 0, 0, 0, O, C, S, H, O, 0, 0, 0, 0, 0},
+        {0, 0, 0, O, C, C, S, H, O, 0, 0, 0, 0, 0},
+        {0, 0, 0, O, C, C, C, O, 0, 0, 0, 0, 0, 0},
+        {0, 0, O, C, L, C, C, O, 0, 0, 0, 0, 0, 0},
+        {0, 0, O, C, C, C, C, C, O, 0, 0, 0, 0, 0},
+        {0, 0, O, C, C, C, C, C, O, 0, 0, 0, 0, 0},
+        {0, 0, O, C, C, C, C, C, C, O, 0, 0, 0, 0},
+        {0, 0, O, C, C, C, C, C, C, C, C, C, O, 0},
+        {0, 0, O, C, C, C, C, C, C, C, C, C, O, 0},
+        {0, 0, O, C, C, C, C, D, C, C, C, O, 0, 0},
+        {0, 0, 0, O, C, C, C, C, C, C, O, 0, 0, 0},
+        {0, 0, 0, 0, O, M, M, M, O, S, S, O, 0, 0},
+        {0, 0, 0, 0, 0, O, O, O, 0, O, B, B, O, 0},
+        {0, 0, 0, 0, 0, 0, 0, 0, 0, O, O, O, O, 0},
+    };
+    for (int row = 0; row < 16; row++)
+      for (int col = 0; col < 14; col++) {
+        int slot = sit[row][col];
+        if (!slot) continue;
+        int dx = (row >= 13 && col >= 9) ? tremble : 0;  // only the hands shake
+        cine_put(x + col + dx, y - 16 + row, CRP(slots[slot]));
+      }
+    return;
+  }
+  // Standing, offering, or walking away: one 10x22 map, three variants.
+  static const Uint8 stand[22][10] = {
+      {0, 0, 0, O, O, O, O, 0, 0, 0},
+      {0, 0, O, C, C, C, C, O, 0, 0},
+      {0, 0, O, C, S, S, H, O, 0, 0},
+      {0, 0, O, C, C, C, H, O, 0, 0},
+      {0, 0, O, C, C, C, C, O, 0, 0},
+      {0, O, C, L, C, C, C, C, O, 0},
+      {0, O, C, C, C, C, C, C, O, 0},
+      {0, O, C, C, C, C, C, C, O, 0},
+      {0, O, C, C, C, C, C, C, O, 0},
+      {0, O, C, C, C, C, C, C, O, 0},
+      {O, C, C, C, C, C, C, C, C, O},
+      {O, C, C, C, C, C, C, C, C, O},
+      {O, C, C, C, C, C, C, C, C, O},
+      {O, C, C, C, C, C, C, C, C, O},
+      {O, C, C, C, C, C, C, C, C, O},
+      {O, C, D, C, C, C, C, D, C, O},
+      {O, C, C, C, C, C, C, C, C, O},
+      {O, C, C, D, C, C, D, C, C, O},
+      {O, C, C, C, D, D, C, C, C, O},
+      {M, M, C, C, C, C, C, C, M, M},
+      {0, O, B, B, O, O, B, B, O, 0},
+      {0, O, O, O, O, O, O, O, O, 0},
+  };
+  for (int row = 0; row < 22; row++)
+    for (int col = 0; col < 10; col++) {
+      int slot = stand[row][col];
+      if (!slot) continue;
+      if (pose == 3 && (row == 2 || row == 3)) slot = C;  // no face from behind
+      // Walking: one boot in stride, then the other.
+      if (pose == 3 && row == 20 && ((col < 4) == (((int)(t * 3.0) & 1) == 0))) continue;
+      cine_put(x + col, y - 22 + row, CRP(slots[slot]));
+    }
+  if (pose == 2) {
+    // The arm held out: a cloak sleeve, a hand, and the watch resting in it.
+    int ay = y - 13 + ((int)(t * 2.0) & 1);  // steady, but barely
+    for (int i = 0; i < 5; i++) cine_put(x + 9 + i, ay, CRP(CP_CLOAK));
+    cine_put(x + 10, ay + 1, CRP(CP_CLOAK_DARK));
+    cine_put(x + 14, ay, CRP(CP_SKIN));
+    cine_put(x + 15, ay, CRP(CP_SKIN));
+    cine_put(x + 14, ay - 1, CRP(CP_SKIN));
+    cr_watch(x + 17, ay - 4, 1, pal);  // the cracked watch, held out
+  }
+}
+
+// The pale mare, side on and facing left, with the bandit up in the saddle.
+// `pose` 0 standing (head down, tail switching), 1 rearing, 2 galloping away.
+// Built from blobs and lines rather than a pixel map so the three poses share
+// one body: what changes is the pitch of the barrel, the neck angle, and where
+// the four legs land.
+static void cr_mare(int x, int y, int pose, int frame, const int *pal) {
+  int coat = CRP(CP_MARE), shade = CRP(CP_MARE_SHADE), dark = CRP(CP_MARE_DARK);
+  int mane = CRP(CP_MANE), hoof = CP_OUTLINE, ink = CP_OUTLINE;
+  int by = y - 13, bx = x;  // barrel centre, lifted by the leg length
+  if (pose == 1) by = y - 17;  // haunches under him as he goes up
+  // The barrel: a pale coat, but ringed in dark so it never melts into the mud
+  // or reads as a white blob. The near (lower) flank is shaded a tone down.
+  cr_blob(bx, by, 9, 5, coat, shade);
+  for (int a = 0; a < 28; a++) {  // a thin outline around the body
+    double th = a * 3.14159 / 14.0;
+    cine_put(bx + (int)(cos(th) * 9), by + (int)(sin(th) * 5), ink);
+  }
+  // Neck and head: alert and level when standing (he is watching her, not
+  // grazing), up and vertical when rearing, out and stretched at the gallop.
+  int nx, ny, hx, hy;
+  if (pose == 1) {
+    nx = bx - 7, ny = by - 8, hx = bx - 9, hy = by - 15;
+  } else if (pose == 2) {
+    nx = bx - 9, ny = by - 4, hx = bx - 15, hy = by - 7;
+  } else {
+    nx = bx - 9, ny = by - 5, hx = bx - 14, hy = by - 8;
+  }
+  cr_line(bx - 5, by - 2, nx, ny, coat);
+  cr_line(bx - 4, by - 3, nx + 1, ny + 1, coat);
+  cr_line(bx - 6, by - 1, nx - 1, ny, shade);
+  cr_line(bx - 6, by - 3, nx, ny - 1, ink);  // neck outline, upper edge
+  cr_blob(hx, hy, 4, 2, coat, shade);        // head, longer than wide
+  cr_line(hx - 3, hy + 1, hx - 6, hy + 2, coat);  // muzzle jutting left
+  cine_put(hx - 6, hy + 2, dark);
+  cine_put(hx - 6, hy + 3, ink);
+  cine_put(hx + 2, hy - 2, mane);  // ear
+  cine_put(hx + 3, hy - 2, ink);
+  cine_put(hx - 1, hy, ink);  // eye
+  // The mane along the crest of the neck, dark against the pale coat.
+  for (int i = 0; i < 5; i++) {
+    double u = i / 4.0;
+    int mx = (int)(nx + (bx - 5 - nx) * u), my = (int)(ny + (by - 3 - ny) * u);
+    cine_put(mx, my - 2, mane);
+    if (i % 2) cine_put(mx + 1, my - 2, mane);
+  }
+  // Tail: hanging and swishing at rest, lifted behind at speed.
+  int tsw = (int)(sin(SDL_GetTicks() / 260.0) * 2.0);
+  for (int i = 0; i < 6; i++) {
+    int sx = bx + 9 + i + (pose == 2 ? i / 2 : tsw / 2);
+    int sy = by - 2 + (pose == 2 ? -i / 2 : i);
+    cine_put(sx, sy, mane);
+    if (i > 1) cine_put(sx, sy + 1, mane);
+  }
+  // Legs: two fore, two hind, phase-staggered so the pair never reads as a
+  // tripod. Each is a line from the barrel to the ground with a hoof pixel.
+  struct Leg {
+    int top_x, top_y, foot_x, foot_y;
+  } legs[4];
+  if (pose == 0) {
+    legs[0] = (struct Leg){bx - 6, by + 3, bx - 7, y};
+    legs[1] = (struct Leg){bx - 5, by + 3, bx - 4, y};
+    legs[2] = (struct Leg){bx + 5, by + 3, bx + 4, y};
+    legs[3] = (struct Leg){bx + 6, by + 3, bx + 7, y};
+  } else if (pose == 1) {
+    legs[0] = (struct Leg){bx - 6, by + 2, bx - 11, by + 5};  // tucked at the chest
+    legs[1] = (struct Leg){bx - 5, by + 3, bx - 9, by + 8};
+    legs[2] = (struct Leg){bx + 5, by + 4, bx + 5, y};        // braced
+    legs[3] = (struct Leg){bx + 7, by + 4, bx + 8, y};
+  } else {
+    int air = frame & 1 ? 2 : 0;      // the suspension frame: all four off ground
+    int reach = frame & 2 ? 1 : -1;
+    legs[0] = (struct Leg){bx - 6, by + 3, bx - 13, y - air - reach};
+    legs[1] = (struct Leg){bx - 4, by + 3, bx - 9, y - air + reach};
+    legs[2] = (struct Leg){bx + 6, by + 3, bx + 13, y - air + reach};
+    legs[3] = (struct Leg){bx + 7, by + 3, bx + 10, y - air - reach};
+  }
+  for (int l = 0; l < 4; l++) {
+    // Legs in the shaded tone, not the pale coat, so they read against the mud.
+    cr_line(legs[l].top_x, legs[l].top_y, legs[l].foot_x, legs[l].foot_y,
+            l % 2 ? dark : shade);
+    cine_put(legs[l].foot_x, legs[l].foot_y, hoof);
+    if (pose == 2 && legs[l].foot_y >= y - 1) {
+      // Hooves kicking spray out of the puddles.
+      cine_put(legs[l].foot_x - 1, legs[l].foot_y - 1, CP_PUDDLE_LIT);
+      cine_put(legs[l].foot_x + 1, legs[l].foot_y - 2, CP_PUDDLE_LIT);
+    }
+  }
+  // A wet shadow pooling under her at rest, so she sits on the road.
+  if (pose != 2)
+    for (int dx = -9; dx <= 9; dx++)
+      if ((dx & 1) == 0) cine_put(bx + dx, y, CP_MUD_DARK);
+  // Saddle, the coil of rope at the horn, and the lasso dangling from it.
+  cr_line(bx - 4, by - 5, bx + 4, by - 5, dark);
+  cr_blob(bx - 4, by - 5, 1, 2, dark, CP_OUTLINE);
+  for (int i = 0; i < 3; i++) cine_put(bx - 5, by - 3 + i, CRP(CP_ROOF));
+  cr_line(bx - 6, by - 5, bx - 7, by + 1, CRP(CP_ROOF));
+  cr_blob(bx - 7, by + 3, 2, 2, CP_BLACK, CRP(CP_ROOF));
+  // The bandit: hooded, hunched, one arm loose at the saddle. 8x13.
+  enum { rO = 1, rJ = 2, rS = 3, rP = 4 };
+  static const Uint8 rider[13][8] = {
+      {0, 0, rO, rO, rO, rO, 0, 0},
+      {0, rO, rJ, rJ, rJ, rJ, rO, 0},
+      {0, rO, rJ, rS, rS, rJ, rO, 0},
+      {0, rO, rJ, rJ, rJ, rO, 0, 0},
+      {0, 0, rO, rJ, rJ, rO, 0, 0},
+      {0, rO, rJ, rJ, rJ, rJ, rO, 0},
+      {0, rO, rJ, rJ, rJ, rJ, rO, 0},
+      {0, rO, rJ, rJ, rJ, rJ, rJ, rO},
+      {0, 0, rO, rJ, rJ, rJ, rO, 0},
+      {0, 0, rO, rJ, rJ, rO, 0, 0},
+      {0, 0, rO, rP, rP, rO, 0, 0},
+      {0, 0, rO, rP, rO, 0, rO, 0},
+      {0, 0, rO, rO, 0, 0, rO, 0},
+  };
+  static const int rslots[] = {0, CP_OUTLINE, CP_CLOAK_DARK, CP_SKIN, CP_MARE_DARK};
+  int ry = by - 17, rx = bx - 3;
+  for (int row = 0; row < 13; row++)
+    for (int col = 0; col < 8; col++) {
+      int slot = rider[row][col];
+      if (slot) cine_put(rx + col, ry + row, CRP(rslots[slot]));
+    }
+  if (pose == 2) {
+    // At speed he leans into it and the cloak streams out behind him.
+    for (int i = 0; i < 4; i++) cine_put(rx + 7 + i, ry + 4 - i / 2, CRP(CP_CLOAK_DARK));
+  }
+}
+
+// Rain. Two layers: a dim one behind the figures and a bright fast one in
+// front, which is what gives the frame its depth. Each streak is a short slant
+// on a fixed wind angle, wrapping from the top of the play area so the shower
+// never visibly loops.
+static void cr_draw_rain(Uint32 seed, double time, int layer, int upto) {
+  int streaks = layer ? 64 : 40;
+  int col = layer ? CP_RAIN : CP_RAIN_DIM;
+  int speed = layer ? 420 : 300;  // logical pixels per second
+  for (int i = 0; i < streaks; i++) {
+    unsigned int h = fx_hash(seed, 3000u + (unsigned)i * 13u + (unsigned)layer * 991u);
+    int span = upto + 24;
+    int y = (int)(((h >> 8) % (unsigned)span) + (unsigned)(time * speed + i * 7)) % (unsigned)span -
+            24;
+    int x = (int)(h % (unsigned)(CINE_W + 30)) - 15 - y / 5;  // the wind leans it
+    int len = (layer ? 4 : 3) + (int)((h >> 22) % 2u);
+    for (int k = 0; k < len; k++) cine_put(x - k / 5, y + k, col);
+  }
+}
+
+// A distant conifer on the treeline, drawn as a dark silhouette with a lit
+// windward flank. Kind 2's cine_tree keeps its day-green foliage regardless of
+// the light, which is wrong for a wood seen through rain at dusk, so the wall
+// of firs gets its own shape here: three stacked triangles on a hidden trunk,
+// every colour taken from the remap so the whole ridge sinks with the scene.
+static void cr_fir(int x, int feet, int size, const int *pal) {
+  int body = CRP(CP_THICKET), edge = CRP(CP_GRASS_SHADOW), lit = CRP(CP_MUD_DARK);
+  (void)lit;
+  int h = size + size / 2;
+  int top = feet - h;
+  for (int tier = 0; tier < 3; tier++) {
+    int t_top = top + tier * (h / 3);
+    int t_h = h / 3 + 3;
+    int t_base = size * (tier + 1) / 3;
+    for (int dy = 0; dy < t_h; dy++) {
+      int span = t_base * (dy + 1) / t_h;
+      for (int dx = -span; dx <= span; dx++) {
+        int ex = x + dx, ey = t_top + dy;
+        int edge_row = (dx == -span || dx == span || dy == t_h - 1);
+        cine_put(ex, ey, edge_row ? edge : body);
+      }
+    }
+  }
+  cine_put(x, top - 1, edge);  // spire tip
+}
+
+// The wet sheen that ties the frame together: a very sparse scatter of bright
+// pixels over the road only, as though the whole surface is reflecting the
+// cloud. Drawn after the props so figures get a sparkle at their feet too.
+static void cr_draw_sheen(int cam_x, Uint32 seed, double time) {
+  for (int px = 0; px < CINE_W; px++) {
+    int wx = px + cam_x;
+    unsigned int h = fx_hash(seed, 6000u + (unsigned)wx);
+    if ((h >> 20) % 7u) continue;
+    int py = CR_ROAD_TOP + (int)((h >> 8) % (unsigned)(CR_ROAD_BOT - CR_ROAD_TOP));
+    if (((int)(time * 6.0) + (int)(h >> 4)) % 5) cine_put(px, py, CP_PUDDLE_LIT);
+  }
+}
+
+// The scripted scene. One continuous shot from a planted camera through the
+// first four beats, then the camera pans right along the road as she walks
+// toward Elvenwood, so the whole crossroads slides out of frame behind her.
+static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale, double fade,
+                                  Uint32 seed) {
+  (void)scale;
+  double time = phase / 1000.0;
+  if (time > 90.0) time = fmod(time, 90.0);  // the scene loops
+
+  cine_build_palette();
+
+  // Beat clock: 0-14 the crossroads, 14-28 he asks, 28-44 you draw, 44-58 he
+  // runs, 58-74 she gives you the watch, 74-90 she walks off and you follow.
+  int beat = time < 14 ? 0 : time < 28 ? 1 : time < 44 ? 2 : time < 58 ? 3 : time < 74 ? 4 : 5;
+  // The rain-heavy evening closes down as the scene runs: dusk, closing, dark.
+  int dim = time < 44 ? 0 : time < 74 ? 1 : 2;
+
+  // Camera along the road. The pan is tied to how far she walks, so the pair
+  // stay in frame while the crossroads slides away to the left.
+  int cam_x = time >= 74.0 ? (int)((time - 74.0) * 7.5) : 0;
+  int far_x = cam_x / 2;  // the treeline parallaxes at half rate
+
+  // Dusk remaps for the sprites, so the cast sinks with the weather instead of
+  // staying day-bright over a darkening world.
+  int dusk_map[CP_COUNT];
+  for (int i = 0; i < CP_COUNT; i++) dusk_map[i] = i;
+  dusk_map[CP_CLOAK] = CP_CLOAK_DARK;
+  dusk_map[CP_CLOAK_LIT] = CP_CLOAK;
+  dusk_map[CP_MARE] = CP_MARE_SHADE;
+  dusk_map[CP_MARE_SHADE] = CP_MARE_DARK;
+  dusk_map[CP_SKIN] = CP_SKIN_DARK;
+  dusk_map[CP_BIRCH] = CP_STONE;
+  dusk_map[CP_WATCH_FACE] = CP_STONE_LIT;
+  dusk_map[CP_WOOD] = CP_WOOD_DARK;
+  dusk_map[CP_ROOF] = CP_PATH_DARK;
+  dusk_map[CP_ROOF_LIT] = CP_PATH;
+  dusk_map[CP_PAPER] = CP_PARCH_EDGE;
+  dusk_map[CP_GRASS] = CP_GRASS_DARK;
+  dusk_map[CP_GRASS_SPECK] = CP_GRASS;
+  int night_map[CP_COUNT];
+  for (int i = 0; i < CP_COUNT; i++) night_map[i] = dusk_map[i];
+  night_map[CP_CLOAK] = CP_OUTLINE_SOFT;
+  night_map[CP_CLOAK_LIT] = CP_CLOAK_DARK;
+  night_map[CP_MARE] = CP_MARE_DARK;
+  night_map[CP_BIRCH] = CP_STONE_DARK;
+  night_map[CP_BOOTS] = CP_BLACK;
+  night_map[CP_GRASS] = CP_GRASS_SHADOW;
+  night_map[CP_GRASS_SPECK] = CP_GRASS_DARK;
+  const int *pal = dim == 2 ? night_map : dim == 1 ? dusk_map : NULL;
+
+  cr_draw_sky(dim, time);
+  cr_draw_thicket(far_x, dim);
+
+  // The fir wall along the treeline, at fixed world columns so it parallaxes
+  // with the trees rather than the road. Crowns rise above the sky line, which
+  // is what a wood seen from a clearing looks like. Kept clear of the two lane
+  // mouths so no tree ever stands in a road.
+  for (int k = 0; k < 24; k++) {
+    unsigned int h = fx_hash(seed, 2200u + (unsigned)k);
+    int wx = (int)(h % 1500u) - 250;
+    int px = wx - far_x;
+    if (px < -18 || px > CINE_W + 18) continue;
+    if (abs(wx - (-80)) < 36 || abs(wx - 275) < 36) continue;
+    int size = 8 + (int)((h >> 12) % 5u);
+    int feet = CR_SKY_LINE + 2 + (int)((h >> 17) % 7u);
+    cr_fir(px, feet, size, pal);
+  }
+
+  // Elvenwood comes up the right-hand lane once you start following her.
+  if (beat >= 5) cr_village(cam_x, (time - 74.0) / 16.0, dim);
+
+  cr_draw_lanes(cam_x, dim);
+  cr_draw_road(cam_x, dim, time);
+  cr_draw_verge(cam_x, dim);
+
+  // The dim rain, behind everything standing.
+  cr_draw_rain(seed, time, 0, CR_ROAD_BOT);
+
+  // --- the cast, laid back to front along the road ------------------------
+  // The bandit and his mare hold the middle of the road, ten paces off. He
+  // shifts his weight while he waits for her answer, senses the blade, rears,
+  // and is gone to the left before the mare has settled.
+  int mare_x, mare_pose = 0;
+  int mare_y = CR_ROAD_TOP + 20;
+  int mare_frame = (int)(time * 8.0) & 3;
+  if (time < 28.0) {
+    mare_x = 74 + (int)(sin(time * 0.9) * 3.0);
+  } else if (time < 34.0) {
+    mare_x = 74 + (int)(sin(time * 1.6) * 5.0);  // he sees the sword come out
+  } else if (time < 40.0) {
+    mare_pose = 1;
+    mare_x = 70;
+  } else if (time < 52.0) {
+    mare_pose = 2;
+    mare_x = (int)(70.0 - (time - 40.0) * 34.0);  // three strides and gone
+  } else {
+    mare_x = -999;
+  }
+  if (mare_x > -40 && beat <= 3) cr_mare(mare_x, mare_y, mare_pose, mare_frame, pal);
+
+  // The dead birch, the overturned wheel she sits on, and the wreck the wheel
+  // came off. All world-fixed, so they slide out of frame when the camera pans.
+  cr_cart_wreck(200 - cam_x, CR_ROAD_TOP - 6, pal);
+  cr_birch(152 - cam_x, CR_ROAD_TOP - 1, 34, pal);
+  cr_wheel(143 - cam_x, CR_ROAD_TOP + 2, 7, pal);
+  cr_signpost(26 - cam_x, CR_ROAD_TOP - 3, pal);
+  cr_lamp(300 - cam_x, CR_ROAD_TOP - 2, pal);
+
+  // The woman: planted against the trunk until she gives you the watch, then
+  // standing, then up the lane toward the village.
+  int woman_x = 136 - cam_x, woman_pose = 0, woman_sz = 0;
+  int woman_y = CR_ROAD_TOP + 3;
+  if (beat >= 4 && time < 74.0) {
+    woman_pose = time < 62.0 ? 1 : 2;  // stands, then holds the watch out
+    woman_y = CR_ROAD_TOP + 8;
+  } else if (time >= 74.0) {
+    // First across the road to the lane mouth, then up the lane toward the
+    // lights: her ground row climbs toward the treeline while the world slides
+    // past, and she shrinks to the distant silhouette.
+    if (time < 78.0) {
+      double u = (time - 74.0) / 4.0;
+      woman_x = (int)(136.0 + u * 114.0) - cam_x;
+      woman_y = CR_ROAD_TOP + 8;
+      woman_pose = 3;
+    } else {
+      double v = (time - 78.0) / 12.0;
+      if (v > 1.0) v = 1.0;
+      woman_x = (int)(250.0 + v * 50.0) - cam_x;
+      woman_y = (int)(CR_ROAD_TOP + 8 - v * 46.0);
+      woman_pose = 3;
+      woman_sz = v > 0.40 ? 1 : 0;
+    }
+  }
+  if (woman_x > -20 && woman_x < CINE_W + 20) {
+    cr_woman(woman_x, woman_y, woman_pose, time, woman_sz, pal);
+    // Her shadow hugging the wet ground under her.
+    for (int dx = 0; dx < (woman_sz ? 5 : 9); dx++) cine_put(woman_x + dx, woman_y + 1, CP_OUTLINE);
+  }
+
+  // The satchel at her feet, spilling. The letter goes back into it and the
+  // watch comes up out of the mud before she stands.
+  if (time < 76.0) {
+    cr_satchel(154 - cam_x, CR_ROAD_TOP + 10, time < 58.0 ? 1 : 0, 0, pal);
+    if (time < 58.0) cr_watch(168 - cam_x, CR_ROAD_TOP + 9, 0, pal);  // in the mud
+  }
+
+  // You. You come in from the right when the blade goes up, stand between the
+  // two of them for the rest, and finally follow at a distance.
+  if (time >= 26.0) {
+    int hero_x, hero_frame = 0, sword_up = 0;
+    if (time < 30.0) {
+      double ct = (time - 26.0) / 4.0;  // walking in from off the right edge
+      hero_x = (int)(CINE_W + 12 - ct * 96.0);
+      hero_frame = (int)(time * 4.0) & 1;
+    } else if (time < 44.0) {
+      hero_x = 248;
+      sword_up = time >= 30.0;  // the blade comes up as the mare rears
+    } else if (time < 58.0) {
+      hero_x = 248 - (int)((time - 44.0) * 1.5);  // you step toward her
+      sword_up = time < 50.0;                     // and lower it once he is gone
+    } else {
+      hero_x = 226;
+    }
+    if (time >= 74.0) {
+      // Following: you keep your distance on the road as the camera pans, while
+      // she goes small up the lane ahead of you.
+      double v = (time - 74.0) / 16.0;
+      hero_x = (int)(226.0 + v * 46.0) - cam_x;
+      hero_frame = (int)(time * 4.0) & 1;
+    }
+    int hy = CR_ROAD_BOT - 4;  // you stand on the near side of the road
+    for (int dx = -5; dx < 6; dx++)
+      for (int dy = 0; dy < 2; dy++) {
+        if (abs(dy) * 3 + abs(dx) / 2 > 4) continue;
+        cine_put(hero_x + 5 + dx, hy + dy, CP_OUTLINE);
+      }
+    cine_hero(hero_x, hy - 24, hero_frame, pal, sword_up);
+    // Your reflection, smeared down into the wet mud under your boots.
+    for (int dy = 1; dy <= 3; dy++)
+      for (int dx = 0; dx < 12; dx++)
+        if ((dx & 1) == (dy & 1)) cine_put(hero_x + dx, hy + dy, CP_PUDDLE);
+  }
+
+  // After the gallop, the splash he leaves behind: droplets settling along the
+  // road and fading out.
+  if (time >= 44.0 && time < 50.0) {
+    double ft = time - 44.0;
+    for (int k = 0; k < 8; k++) {
+      unsigned int h = fx_hash(seed, 7700u + (unsigned)k);
+      int px = 70 - (int)(ft * 34.0) + (int)(h % 26u) - 13;
+      int py = CR_ROAD_TOP + 8 + (int)((h >> 10) % 10u);
+      if (px < 0 || px > CINE_W || ((int)(time * 8.0) + k) % 6 > 2) continue;
+      cine_put(px, py, CP_PUDDLE_LIT);
+      cine_put(px + 1, py - 1, CP_RAIN);
+    }
+  }
+
+  // Somewhere in the treeline, a horse snorts, and the sound carries further
+  // than it should in the wet air.
+  if (beat >= 5 && ((int)time % 7) < 3) {
+    int sx = 40 - far_x;
+    for (int k = 0; k < 5; k++) {
+      unsigned int h = fx_hash(seed, 8800u + (unsigned)k);
+      cine_put(sx + (int)(h % 9u) - 4, CR_SKY_LINE + 2 + (int)((h >> 9) % 4u), CP_RAIN);
+    }
+  }
+
+  // When she holds the watch out, it is the watch in her hand that matters, so
+  // the arm is drawn a touch higher and the little brass disc catches the last
+  // of the light. No separate close-up: at this scale a big dial floating over
+  // the road reads as a stray object, not a detail. The frozen hands are in the
+  // text bar where the eye is reading the line anyway.
+
+  // The bright rain in front of the cast, and the wet sheen on the ground.
+  cr_draw_sheen(cam_x, seed, time);
+  cr_draw_rain(seed, time, 1, CINE_PLAY_H);
+
+  // The UI bar: the same parchment panel, verb grid and date readout as the
+  // Tambry cinematic, carrying this scene's narration.
+  const char *message;
+  double beat_start;
+  switch (beat) {
+    case 0:
+      message = "Rain soaks through everything in about four minutes. You find them at the crossroads.";
+      beat_start = 0.0;
+      break;
+    case 1:
+      message = "He asks, very quietly, if she has anything worth taking. She is only looking at the watch.";
+      beat_start = 14.0;
+      break;
+    case 2:
+      message = "You draw your sword. He sees the blade, and he does not wait.";
+      beat_start = 28.0;
+      break;
+    case 3:
+      message = "The mare rears and he is running. Into the treeline in three strides. You do not chase.";
+      beat_start = 44.0;
+      break;
+    case 4:
+      message = "\"It is broken. I cannot fix it and I cannot throw it away. Take it.\" The hands are at 4:17.";
+      beat_start = 58.0;
+      break;
+    default:
+      message = "She tucks the letter away and walks toward Elvenwood. You follow at a distance.";
+      beat_start = 74.0;
+      break;
+  }
+  cine_draw_text_bar(time - beat_start, message, 0.0, "Brv:8 Lck:6 Knd:5 Vit:4 Wlth:12");
+
+  // ---- Upload the framebuffer and stretch it over the whole surface --------
+  SDL_Texture *tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA8888,
+                                       SDL_TEXTUREACCESS_STREAMING, CINE_W, CINE_H);
+  if (!tex) return;
+  SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_NEAREST);
+  SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+  SDL_UpdateTexture(tex, NULL, cine_framebuffer, CINE_W * 4);
+  // Like kind 2, the scene hands back to the landscape rather than fading
+  // through black: the whole frame blends over the backdrop at the scheduler's
+  // fade.
+  SDL_SetTextureAlphaMod(tex, (Uint8)(255.0 * fade));
+  SDL_FRect src_f = {0, 0, (float)CINE_W, (float)CINE_H};
+  SDL_FRect dst_f = {0, 0, (float)surface->w, (float)surface->h};
+  SDL_RenderTexture(surface->renderer, tex, &src_f, &dst_f);
+  SDL_DestroyTexture(tex);
+}
+
 void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                           Uint32 seed) {
   if (kind < 0 || kind >= RETRO_KIND_COUNT || surface->w <= 0 || surface->h <= 0) return;
@@ -2267,5 +3292,7 @@ void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int sca
     draw_retro_tambry(surface, phase, scale, fade, seed);
   } else if (kind == RETRO_CINEMATIC) {
     draw_retro_cinematic(surface, phase, scale, fade, seed);
+  } else if (kind == RETRO_CROSSROADS) {
+    draw_retro_crossroads(surface, phase, scale, fade, seed);
   }
 }
