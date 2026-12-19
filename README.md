@@ -49,7 +49,7 @@ It is not affiliated with, nor endorsed by, the upstream project.
 - Conway's Game of Life, including the Gosper guns, the famous Sir Robin knightship and Snark reflector, and seeds such as Pentadecathlon, a spaceship, Acorn and Pulsar.
 - Rare sky events, hill events, battles, autumn leaves and cherry blossoms.
 
-The full documentation is in [GLUQLO.md](GLUQLO.md): how it works, every effect, the release process and the change history.
+The full documentation is in [GLUQLO.md](GLUQLO.md): how it works, every effect, the release process and the AI-generated change history with lots missing.
 
 ## Requirements
 
