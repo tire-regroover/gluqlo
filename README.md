@@ -43,7 +43,7 @@ It is not affiliated with, nor endorsed by, the upstream project.
 
 - A landscape behind the cards that changes with the seasons, the weather and the time of day.
 - A stair walker on a hill that walks down a stairway on a timed schedule
-- Plus the regular hill events
+- Regular hill events
 - Demoscene effects, including classic effects and a line-art gallery.
 - Fractals (Julia sets, Mandelbrot variants, Newton basins), scheduled as their own effect.
 - Conway's Game of Life, including the Gosper guns, the famous Sir Robin knightship and Snark reflector, and seeds such as Pentadecathlon, a spaceship, Acorn and Pulsar.
