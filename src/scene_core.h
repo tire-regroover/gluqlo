@@ -83,6 +83,7 @@ extern const EffectSpec EFFECT_RARE_SKY;
 extern const EffectSpec EFFECT_BATTLE_FLYBY;
 extern const EffectSpec EFFECT_DOGFIGHT;
 extern const EffectSpec EFFECT_HILL_EVENT;
+extern const EffectSpec EFFECT_INSECTS;
 extern const EffectSpec EFFECT_STAIR_WALK;
 extern const EffectSpec EFFECT_FOREGROUND;
 extern const EffectSpec EFFECT_SCREEN_FADE;

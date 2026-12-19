@@ -25,6 +25,7 @@ sections = {
     "long_scene": ("### Long scene", "### World jump"),
     "world_jump": ("### World jump", "### Alien weather"),
     "alien_weather": ("### Alien weather", "### Screen fade"),
+    "insects": ("### Insect scenes", "## 13. Development"),
 }
 
 

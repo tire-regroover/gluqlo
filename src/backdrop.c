@@ -228,6 +228,7 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
   render_rare_sky_event(surface, ticks, scale);
   render_long_scene(surface, ticks, scale);
   render_hill_event(surface, ticks, scale);
+  render_insect_event(surface, ticks, scale);
   render_stair_walk(surface, ticks, scale);
 
   // Autumn leaves: 40 at the height of the season, drifting down with a sideways sway.

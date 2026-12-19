@@ -217,6 +217,9 @@ const EffectSpec EFFECT_STAIR_WALK = {
 const EffectSpec EFFECT_HILL_EVENT = {
     "hill_event",     120000,         0, 2,   false, 2654435761u, 36000, 22000, 8, true, 4000, 5000,
     HILL_EVENT_KINDS, GROUP_TAKEOVER, 4, NULL};
+const EffectSpec EFFECT_INSECTS = {
+    "insects", 180000, 0, 3, false, 2246822519u, 36000, 12000, 8, true, 4000, 5000,
+    INSECT_EVENT_KINDS, GROUP_TAKEOVER, 5, NULL};
 const EffectSpec EFFECT_FOREGROUND = {
     "foreground", 180000, 1,   2, false,      2246822519u, 6500, 0, 0,
     false,        650,    900, 4, GROUP_NONE, 0,           NULL};
@@ -229,7 +232,7 @@ const EffectSpec *const effect_table[] = {
     &EFFECT_RETRO,             &EFFECT_TREES,        &EFFECT_FOREGROUND,
     &EFFECT_SCREEN_FADE,
     &EFFECT_BATTLE_FLYBY,      &EFFECT_BACKGROUND_BATTLE, &EFFECT_FLEET_BATTLE,
-    &EFFECT_DOGFIGHT,          &EFFECT_HILL_EVENT,        &EFFECT_STAIR_WALK};
+    &EFFECT_DOGFIGHT,          &EFFECT_HILL_EVENT,        &EFFECT_STAIR_WALK, &EFFECT_INSECTS};
 const size_t effect_count = sizeof(effect_table) / sizeof(effect_table[0]);
 
 static RunningEffect running_effects[sizeof(effect_table) / sizeof(effect_table[0])];
