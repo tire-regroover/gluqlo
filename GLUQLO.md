@@ -270,7 +270,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `dogfight` | 6 |
 | `hill_event` | 311 |
 | `stair_walk` | 1 |
-| `insects` | 9 |
+| `insects` | 16 |
 <!-- CATALOGUE:END -->
 
 ---
@@ -1545,6 +1545,8 @@ The `insects` effect contains spiders, moths, centipedes and ants (the name is a
 convenient gallery label, not a taxonomic classification). Select the category
 or a single scene with `-effect insects` or `-effect insects:4`.
 
+The ant scenes added as kinds 9–15 were created with GitHub Copilot.
+
 | Kind | Name | What it shows |
 | ---: | --- | --- |
 | 0 | Spider web | A spider descends on a thread across a moonlit web. |
@@ -1556,6 +1558,13 @@ or a single scene with `-effect insects` or `-effect insects:4`.
 | 6 | Feynman's ants | Ants follow a trail to sugar beside a stylized portrait of Richard Feynman, recalling his observations of ants. |
 | 7 | Busy anthill | Ants enter and leave an earthen mound. |
 | 8 | Ant nest | A cutaway reveals chambers, eggs and ants moving through their nest. |
+| 9 | Leafcutter trail | Leafcutter ants carry green fragments from a plant back to their nest. |
+| 10 | Living bridge | Ants link together across a stream while others cross above. |
+| 11 | Ant nursery | Nurse ants move among eggs and larvae in an underground chamber. |
+| 12 | Aphid tending | Ants visit aphids on a gently swaying plant. |
+| 13 | Fungus garden | Ants tend a pale fungus garden within their nest. |
+| 14 | Seed harvest | Harvester ants carry seeds through dry grass. |
+| 15 | Ant raft | A floating raft of interlocked ants carries nestmates across a pond. |
 
 ---
 

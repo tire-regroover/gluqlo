@@ -153,6 +153,25 @@ static void check_insect_scenes() {
       }
     }
     assert(colored > 20);
+    if (kind >= 9) {
+      SDL_Surface *earlier = SDL_DuplicateSurface(surface);
+      assert(earlier);
+      assert(SDL_SetRenderDrawColor(software, 0, 0, 0, 255));
+      assert(SDL_RenderClear(software));
+      render_insect_event(&target, 14000, 480);
+      assert(SDL_RenderPresent(software));
+      int changed = 0;
+      for (int y = 0; y < surface->h; y++) {
+        for (int x = 0; x < surface->w; x++) {
+          Uint8 r1, g1, b1, a1, r2, g2, b2, a2;
+          assert(SDL_ReadSurfacePixel(earlier, x, y, &r1, &g1, &b1, &a1));
+          assert(SDL_ReadSurfacePixel(surface, x, y, &r2, &g2, &b2, &a2));
+          if (r1 != r2 || g1 != g2 || b1 != b2) changed++;
+        }
+      }
+      assert(changed > 20);
+      SDL_DestroySurface(earlier);
+    }
   }
   clear_event_sequence();
   observe_effects_begin(false);

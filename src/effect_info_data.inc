@@ -903,6 +903,13 @@ static const KindInfo kind_info[] = {
   {"insects", 6, "Feynman's ants", "Ants follow a trail to sugar beside a stylized portrait of Richard Feynman, recalling his observations of ants."},
   {"insects", 7, "Busy anthill", "Ants enter and leave an earthen mound."},
   {"insects", 8, "Ant nest", "A cutaway reveals chambers, eggs and ants moving through their nest."},
+  {"insects", 9, "Leafcutter trail", "Leafcutter ants carry green fragments from a plant back to their nest."},
+  {"insects", 10, "Living bridge", "Ants link together across a stream while others cross above."},
+  {"insects", 11, "Ant nursery", "Nurse ants move among eggs and larvae in an underground chamber."},
+  {"insects", 12, "Aphid tending", "Ants visit aphids on a gently swaying plant."},
+  {"insects", 13, "Fungus garden", "Ants tend a pale fungus garden within their nest."},
+  {"insects", 14, "Seed harvest", "Harvester ants carry seeds through dry grass."},
+  {"insects", 15, "Ant raft", "A floating raft of interlocked ants carries nestmates across a pond."},
   {"stair_walk", 0, "Stair walker", "A charcoal figure in one of 20 hats walks down a stairway; see section 7."},
   {"screen_fade", -1, "Screen fade", "A full-screen fade in and out."},
 };
