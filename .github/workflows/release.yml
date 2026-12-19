@@ -1,0 +1,218 @@
+name: Release binaries
+
+# Runs only when started by hand. Pushes and tags never start a build.
+# To make a release: push the tag yourself, then start this workflow on it:
+#   gh workflow run release.yml -R tire-regroover/gluqlo --ref v1.2.0
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            package: linux-x86_64
+          - runner: ubuntu-22.04
+            package: steamdeck-x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build pkg-config git \
+            libfontconfig-dev libpango1.0-dev libcairo2-dev libglib2.0-dev \
+            libfreetype6-dev libharfbuzz-dev patchelf \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
+            libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev \
+            libdecor-0-dev
+      - name: Build SDL dependencies
+        run: |
+          git clone --depth 1 --branch release-3.4.22 https://github.com/libsdl-org/SDL.git /tmp/SDL
+          cmake -S /tmp/SDL -B /tmp/SDL-build -G Ninja \
+            -DCMAKE_INSTALL_PREFIX=/usr/local -DSDL_SHARED=ON -DSDL_STATIC=OFF
+          cmake --build /tmp/SDL-build --parallel
+          sudo cmake --install /tmp/SDL-build
+          git clone --depth 1 --branch release-3.2.2 https://github.com/libsdl-org/SDL_ttf.git /tmp/SDL_ttf
+          cmake -S /tmp/SDL_ttf -B /tmp/SDL_ttf-build -G Ninja \
+            -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_PREFIX_PATH=/usr/local \
+            -DSDLTTF_VENDORED=OFF -DSDLTTF_STRICT=ON -DSDLTTF_PLUTOSVG=OFF
+          cmake --build /tmp/SDL_ttf-build --parallel
+          sudo cmake --install /tmp/SDL_ttf-build
+      - name: Build
+        run: make
+      - name: Package
+        run: |
+          package="gluqlo-${{ matrix.package }}"
+          mkdir -p "dist/$package/assets" "dist/$package/lib"
+          cp gluqlo "dist/$package/"
+          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf assets/Audiowide-Regular.ttf \
+             assets/ChakraPetch-OFL.txt assets/Audiowide-OFL.txt "dist/$package/assets/"
+          cp README.md LICENSE "dist/$package/"
+          sdl_libdir="$(pkg-config --variable=libdir sdl3)"
+          cp -L "$sdl_libdir"/libSDL3.so* "$sdl_libdir"/libSDL3_ttf.so* "dist/$package/lib/"
+          patchelf --set-rpath '$ORIGIN/lib' "dist/$package/gluqlo"
+          for library in "dist/$package"/lib/libSDL3*.so*; do
+            patchelf --set-rpath '$ORIGIN' "$library"
+          done
+          tar -C dist -czf "$package.tar.gz" "$package"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gluqlo-${{ matrix.package }}
+          path: gluqlo-${{ matrix.package }}.tar.gz
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            base-devel
+            git
+            zip
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-freetype
+            mingw-w64-ucrt-x86_64-harfbuzz
+            mingw-w64-ucrt-x86_64-fontconfig
+            mingw-w64-ucrt-x86_64-pango
+            mingw-w64-ucrt-x86_64-cairo
+            mingw-w64-ucrt-x86_64-glib2
+      - name: Build SDL dependencies
+        run: |
+          git clone --depth 1 --branch release-3.4.22 https://github.com/libsdl-org/SDL.git /tmp/SDL
+          cmake -S /tmp/SDL -B /tmp/SDL-build -G Ninja \
+            -DCMAKE_INSTALL_PREFIX="$MINGW_PREFIX" -DSDL_SHARED=ON -DSDL_STATIC=OFF
+          cmake --build /tmp/SDL-build --parallel
+          cmake --install /tmp/SDL-build
+          git clone --depth 1 --branch release-3.2.2 https://github.com/libsdl-org/SDL_ttf.git /tmp/SDL_ttf
+          cmake -S /tmp/SDL_ttf -B /tmp/SDL_ttf-build -G Ninja \
+            -DCMAKE_INSTALL_PREFIX="$MINGW_PREFIX" -DCMAKE_PREFIX_PATH="$MINGW_PREFIX" \
+            -DSDLTTF_VENDORED=OFF -DSDLTTF_STRICT=ON -DSDLTTF_PLUTOSVG=OFF
+          cmake --build /tmp/SDL_ttf-build --parallel
+          cmake --install /tmp/SDL_ttf-build
+      - name: Build
+        run: make clean && make
+      - name: Package
+        run: |
+          mkdir -p dist/gluqlo-windows-x86_64/assets
+          cp gluqlo.exe dist/gluqlo-windows-x86_64/
+          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf assets/Audiowide-Regular.ttf \
+             assets/ChakraPetch-OFL.txt assets/Audiowide-OFL.txt dist/gluqlo-windows-x86_64/assets/
+          cp README.md LICENSE dist/gluqlo-windows-x86_64/
+          for dll in $(ldd gluqlo.exe | awk '/mingw64|ucrt64/ { print $3 }'); do
+            cp "$dll" dist/gluqlo-windows-x86_64/
+          done
+          cd dist
+          zip -rq ../gluqlo-windows-x86_64.zip gluqlo-windows-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gluqlo-windows-x86_64
+          path: gluqlo-windows-x86_64.zip
+
+  # macOS runs last and never blocks the release.
+  # The Intel (macos-x86_64) job was removed: Homebrew no longer supports
+  # macOS x86_64 (no bottles; gobject-introspection build fails), and GitHub
+  # drops macOS Intel runners in 2027.
+  macos-arm64:
+    needs: [linux, windows]
+    if: always() && needs.linux.result == 'success' && needs.windows.result == 'success'
+    continue-on-error: true
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          brew install pkg-config cmake ninja fontconfig pango glib cairo freetype harfbuzz
+      - name: Build SDL dependencies
+        run: |
+          prefix="$(brew --prefix)"
+          git clone --depth 1 --branch release-3.4.22 https://github.com/libsdl-org/SDL.git "$RUNNER_TEMP/SDL"
+          cmake -S "$RUNNER_TEMP/SDL" -B "$RUNNER_TEMP/SDL-build" -G Ninja \
+            -DCMAKE_INSTALL_PREFIX="$prefix" -DSDL_SHARED=ON -DSDL_STATIC=OFF
+          cmake --build "$RUNNER_TEMP/SDL-build" --parallel
+          cmake --install "$RUNNER_TEMP/SDL-build"
+          git clone --depth 1 --branch release-3.2.2 https://github.com/libsdl-org/SDL_ttf.git "$RUNNER_TEMP/SDL_ttf"
+          cmake -S "$RUNNER_TEMP/SDL_ttf" -B "$RUNNER_TEMP/SDL_ttf-build" -G Ninja \
+            -DCMAKE_INSTALL_PREFIX="$prefix" -DCMAKE_PREFIX_PATH="$prefix" \
+            -DSDLTTF_VENDORED=OFF -DSDLTTF_STRICT=ON -DSDLTTF_PLUTOSVG=OFF
+          cmake --build "$RUNNER_TEMP/SDL_ttf-build" --parallel
+          cmake --install "$RUNNER_TEMP/SDL_ttf-build"
+      - name: Build
+        run: make clean && make
+      - name: Package
+        run: |
+          mkdir -p dist/gluqlo-macos-arm64/assets
+          cp gluqlo dist/gluqlo-macos-arm64/
+          cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf assets/Audiowide-Regular.ttf \
+             assets/ChakraPetch-OFL.txt assets/Audiowide-OFL.txt dist/gluqlo-macos-arm64/assets/
+          cp README.md LICENSE dist/gluqlo-macos-arm64/
+          tar -C dist -czf gluqlo-macos-arm64.tar.gz gluqlo-macos-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gluqlo-macos-arm64
+          path: gluqlo-macos-arm64.tar.gz
+
+  release:
+    needs: [linux, windows, macos-arm64]
+    runs-on: ubuntu-24.04
+    # Runs even if a macOS job fails, as long as linux and windows succeeded.
+    if: >-
+      always() && needs.linux.result == 'success' && needs.windows.result == 'success' &&
+      (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/'))
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: l-space
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Add binaries to l-space branch
+        shell: bash
+        run: |
+          mkdir -p "downloads/${GITHUB_REF_NAME}"
+          cp artifacts/gluqlo-linux-x86_64.tar.gz "downloads/${GITHUB_REF_NAME}/"
+          cp artifacts/gluqlo-steamdeck-x86_64.tar.gz "downloads/${GITHUB_REF_NAME}/"
+          cp artifacts/gluqlo-windows-x86_64.zip "downloads/${GITHUB_REF_NAME}/"
+          # The macOS archive is copied only if its job produced it.
+          for f in artifacts/gluqlo-macos-arm64.tar.gz; do
+            if [ -f "$f" ]; then cp "$f" "downloads/${GITHUB_REF_NAME}/"; else echo "skipped missing $f"; fi
+          done
+      - name: Commit binaries to l-space
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "downloads/${GITHUB_REF_NAME}"
+          git diff --cached --quiet || git commit -m "Add ${GITHUB_REF_NAME} release binaries"
+          git push origin l-space
+      - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: false
+          files: |
+            artifacts/**/gluqlo-linux-x86_64.tar.gz
+            artifacts/**/gluqlo-steamdeck-x86_64.tar.gz
+            artifacts/**/gluqlo-windows-x86_64.zip
+            artifacts/**/gluqlo-macos-arm64.tar.gz

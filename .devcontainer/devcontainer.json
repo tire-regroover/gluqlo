@@ -1,0 +1,28 @@
+{
+  "name": "gluqlo android port",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "21",
+      "installGradle": "true"
+    },
+    "ghcr.io/devcontainers/features/desktop-lite:1": {},
+    "ghcr.io/devcontainers/features/sshd:1": {
+      "version": "latest"
+    }
+  },
+  "mounts": [
+    "source=gluqlo-android-sdk,target=/usr/local/android-sdk,type=volume"
+  ],
+  "remoteEnv": {
+    "ANDROID_SDK_ROOT": "/usr/local/android-sdk",
+    "ANDROID_HOME": "/usr/local/android-sdk",
+    "GLUQLO_NDK": "27.2.12479018"
+  },
+  "postCreateCommand": "dev/android/provision.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-vscode.cmake-tools", "twxs.cmake", "redhat.vscode-xml"]
+    }
+  }
+}

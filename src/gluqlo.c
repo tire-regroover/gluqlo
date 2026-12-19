@@ -1,0 +1,865 @@
+#include "gluqlo.h"
+#include "gfx_primitives.h"
+#include "scene_core.h"
+#include "ships_battles.h"
+#include "hill_events.h"
+#include "sky_events.h"
+#include "backdrop.h"
+#include "clock_render.h"
+#include "effect_info.h"
+#include "menu.h"
+#include "diagnostics.h"
+
+#include <errno.h>
+#include <locale.h>
+#include <stdarg.h>
+#include <time.h>
+#ifdef __ANDROID__
+// SDL.h deliberately does not pull in SDL_main.h, and on Android the header renames
+// main() to SDL_main(), which is what SDLActivity's native thread calls.
+#include <SDL3/SDL_main.h>
+#endif
+
+const char *TITLE = "Gluqlo L-Space";
+const int DEFAULT_WIDTH = 1024;
+const int DEFAULT_HEIGHT = 768;
+
+bool twentyfourh = true;
+bool leadingzero = false;
+bool fullscreen = false;
+bool animate = true;
+bool anykeyclose = false;
+bool show_clock = true;
+bool show_date = true;
+int past_h = -1, past_m = -1;
+int width = DEFAULT_WIDTH;
+int height = DEFAULT_HEIGHT;
+static const Uint32 AMBIENT_FRAME_INTERVAL = 100;
+bool profile_rendering = false;
+bool show_effect_info = false;
+
+TTF_Font *font_time = NULL;
+TTF_Font *font_mode = NULL;
+TTF_Font *font_date = NULL;
+
+const SDL_Color FONT_COLOR = {0xda, 0xda, 0xe2, 255};
+const SDL_Color DATE_COLOR = {0xb9, 0xc6, 0xdf, 255};
+const SDL_Color BACKGROUND_COLOR = {0x12, 0x14, 0x1d, 255};
+const SDL_Color CARD_BORDER_COLOR = {0x37, 0x3d, 0x4e, 255};
+
+static SDL_Window *window = NULL;
+SDL_Renderer *renderer = NULL;
+static RenderTarget screen_target = {NULL, DEFAULT_WIDTH, DEFAULT_HEIGHT};
+RenderTarget *screen = &screen_target;
+static Uint32 user_event_type = 0;
+static MenuState menu;
+static bool menu_open = false;
+static bool applied_shuffle = false;
+
+void render_application_overlay(void) {
+  if (show_effect_info) effect_info_render();
+  if (menu_open) menu_render(&menu);
+}
+
+Uint32 SDLCALL update_time(void *userdata, SDL_TimerID timerID, Uint32 interval) {
+  (void)userdata;
+  (void)timerID;
+  SDL_Event e;
+  SDL_Event pending_event;
+  int pending = SDL_PeepEvents(&pending_event, 1, SDL_PEEKEVENT, user_event_type, user_event_type);
+  if (pending < 0) {
+    diagnostic_error("Unable to check pending clock events: %s\n", SDL_GetError());
+    return interval;
+  }
+  if (pending == 0) {
+    SDL_zero(e);
+    e.type = user_event_type;
+    e.user.code = 0;
+    e.user.data1 = NULL;
+    e.user.data2 = NULL;
+    if (!SDL_PushEvent(&e)) {
+      diagnostic_error("Unable to queue clock event: %s\n", SDL_GetError());
+    }
+  }
+
+  return interval;
+}
+
+
+// Returns the value that follows option argv[*i] and advances *i, or NULL (with
+// a message) if it is missing.
+static const char *option_value(int argc, char **argv, int *i) {
+  if (*i + 1 >= argc) {
+    diagnostic_error("Option %s needs a value\n", argv[*i]);
+    return NULL;
+  }
+  return argv[++*i];
+}
+
+
+static bool parse_int_in_range(const char *text, long min, long max, long *value) {
+  char *end = NULL;
+  errno = 0;
+  long parsed = strtol(text, &end, 0);
+  if (errno != 0 || end == text || *end != '\0' || parsed < min || parsed > max) return false;
+  *value = parsed;
+  return true;
+}
+
+static bool parse_uint32(const char *text, Uint32 *value) {
+  char *end = NULL;
+  errno = 0;
+  long long parsed = strtoll(text, &end, 0);
+  if (errno != 0 || end == text || *end != '\0' || parsed < 0 || parsed > UINT32_MAX) return false;
+  *value = (Uint32)parsed;
+  return true;
+}
+
+
+static bool parse_seconds(const char *text, double max, double *seconds) {
+  char *end = NULL;
+  errno = 0;
+  double parsed = strtod(text, &end);
+  if (errno != 0 || end == text || *end != '\0' || !(parsed >= 0.0 && parsed <= max)) return false;
+  *seconds = parsed;
+  return true;
+}
+
+
+typedef struct {
+  SequenceItem *items;
+  size_t count, capacity;
+} ItemList;
+
+static char effect_error_message[512];
+
+static void effect_error(const char *format, ...) {
+  va_list args;
+  va_start(args, format);
+  vsnprintf(effect_error_message, sizeof(effect_error_message), format, args);
+  va_end(args);
+  diagnostic_error("%s\n", effect_error_message);
+}
+
+
+static bool item_list_add(ItemList *list, const EffectSpec *spec, int kind) {
+  if (list->count == list->capacity) {
+    size_t capacity = list->capacity ? list->capacity * 2 : 64;
+    SequenceItem *grown = (SequenceItem *)realloc(list->items, capacity * sizeof(SequenceItem));
+    if (!grown) {
+      effect_error("Out of memory for the -effect list");
+      return false;
+    }
+    list->items = grown;
+    list->capacity = capacity;
+  }
+  list->items[list->count].spec = spec;
+  list->items[list->count].kind = kind;
+  list->count++;
+  return true;
+}
+
+
+// Parses the kinds of one effect: N, A-B (either way round), A- (to the last
+// kind) or all, and adds each in order.
+static bool add_kinds(ItemList *list, const EffectSpec *spec, const char *text) {
+  if (spec->kind_count == 0) {
+    effect_error("Effect %s has no kinds", spec->name);
+    return false;
+  }
+  long last = spec->kind_count - 1, first = 0, final_kind = last;
+  if (strcmp(text, "all") != 0) {
+    char *end = NULL;
+    first = strtol(text, &end, 10);
+    final_kind = first;
+    bool valid = end != text;
+    if (valid && *end == '-') {
+      const char *rest = end + 1;
+      if (*rest == '\0') {
+        final_kind = last;
+      } else {
+        char *rest_end = NULL;
+        final_kind = strtol(rest, &rest_end, 10);
+        valid = rest_end != rest && *rest_end == '\0';
+      }
+    } else if (valid && *end != '\0') {
+      valid = false;
+    }
+    if (!valid) {
+      effect_error("Invalid kind -- %s (expected N, A-B, A- or all)", text);
+      return false;
+    }
+  }
+  if (first < 0 || first > last || final_kind < 0 || final_kind > last) {
+    effect_error("Effect %s takes kinds from 0 to %ld", spec->name, last);
+    return false;
+  }
+  long step = first <= final_kind ? 1 : -1;
+  for (long kind = first;; kind += step) {
+    if (!item_list_add(list, spec, (int)kind)) return false;
+    if (kind == final_kind) break;
+  }
+  return true;
+}
+
+
+// Parses the -effect list: comma separated, each NAME[:KINDS], where a piece
+// that starts with a digit adds more kinds to the effect before it
+// ("retro:0-2,5,hill_event:3"). A NAME with no kinds means all of its kinds.
+static bool parse_effect_list(const char *text, ItemList *list) {
+  effect_error_message[0] = '\0';
+  char *copy = strdup(text);
+  if (!copy) {
+    effect_error("Out of memory for the -effect list");
+    return false;
+  }
+  bool ok = true;
+  const EffectSpec *current = NULL;  // the effect that a bare kind piece belongs to
+  char *piece = copy;
+  while (ok && piece) {
+    char *comma = strchr(piece, ',');
+    if (comma) *comma++ = '\0';
+    if (*piece >= '0' && *piece <= '9') {
+      if (!current) {
+        effect_error("Kind %s needs an effect name before it (NAME:KINDS)", piece);
+        ok = false;
+      } else {
+        ok = add_kinds(list, current, piece);
+      }
+    } else if (*piece != '\0') {
+      char *colon = strchr(piece, ':');
+      if (colon) *colon++ = '\0';
+      const EffectSpec *spec = find_effect(piece);
+      if (!spec) {
+        effect_error("Unknown effect -- %s\nTry -effect list for the available effects.", piece);
+        ok = false;
+      } else if (colon) {
+        current = spec;
+        ok = add_kinds(list, spec, colon);
+      } else {
+        current = NULL;
+        ok = spec->kind_count > 0 ? add_kinds(list, spec, "all") : item_list_add(list, spec, -1);
+      }
+    }
+    piece = comma;
+  }
+  free(copy);
+  if (ok && list->count == 0) {
+    effect_error("-effect needs at least one effect name");
+    ok = false;
+  }
+  return ok;
+}
+
+static void close_menu(Uint32 wid) {
+  menu_destroy(&menu);
+  menu_open = false;
+  if (fullscreen || wid) SDL_HideCursor();
+}
+
+static void open_menu(void) {
+  if (!fullscreen) {
+    int current_width, current_height;
+    if (SDL_GetWindowSize(window, &current_width, &current_height))
+      SDL_snprintf(menu.resolution, sizeof(menu.resolution), "%dx%d", current_width, current_height);
+    else
+      diagnostic_error("Cannot read window size: %s\n", SDL_GetError());
+  }
+  menu_open = true;
+  SDL_ShowCursor();
+  render_clock(20, 19, true);
+}
+
+static bool apply_menu_settings(Uint32 wid, double *scale, bool *seed_given, Uint32 *seed,
+                                Uint32 *pause_ms, Uint32 *limit_ms) {
+  Uint32 parsed_seed = 0;
+  double pause, limit;
+  char *end = NULL;
+  double parsed_scale = strtod(menu.scale, &end);
+  int new_width, new_height;
+  char trailing;
+  if (end == menu.scale || *end != '\0' || !(parsed_scale > 0.0 && parsed_scale <= 16.0)) {
+    SDL_strlcpy(menu.error, "Scale must be above 0 and at most 16.", sizeof(menu.error));
+    return false;
+  }
+  if (sscanf(menu.resolution, "%dx%d%c", &new_width, &new_height, &trailing) != 2 ||
+      new_width < 1 || new_width > 16384 || new_height < 1 || new_height > 16384) {
+    SDL_strlcpy(menu.error, "Resolution must be WxH, from 1 to 16384 pixels.", sizeof(menu.error));
+    return false;
+  }
+  if (!parse_seconds(menu.pause, 3600.0, &pause) || !parse_seconds(menu.time, 3600.0, &limit)) {
+    SDL_strlcpy(menu.error, "Pause and time must be between 0 and 3600 seconds.", sizeof(menu.error));
+    return false;
+  }
+  if (menu.seed[0] && !parse_uint32(menu.seed, &parsed_seed)) {
+    SDL_strlcpy(menu.error, "Seed must be an integer from 0 to 4294967295.", sizeof(menu.error));
+    return false;
+  }
+  bool new_seed_given = menu.seed[0] != '\0';
+  bool seed_changed = new_seed_given != *seed_given ||
+                      (new_seed_given && parsed_seed != *seed);
+  Uint32 new_pause = (Uint32)(pause * 1000.0), new_limit = (Uint32)(limit * 1000.0);
+  bool sequence_changed = seed_changed || new_pause != *pause_ms || new_limit != *limit_ms ||
+                          menu.shuffle != applied_shuffle;
+  if (menu.fullscreen != fullscreen && !SDL_SetWindowFullscreen(window, menu.fullscreen)) {
+    SDL_snprintf(menu.error, sizeof(menu.error), "Cannot change fullscreen: %s", SDL_GetError());
+    diagnostic_error("%s\n", menu.error);
+    return false;
+  }
+  fullscreen = menu.fullscreen;
+  if (!fullscreen && !wid && !(SDL_GetWindowFlags(window) & SDL_WINDOW_RESIZABLE) &&
+      !SDL_SetWindowResizable(window, true)) {
+    SDL_snprintf(menu.error, sizeof(menu.error), "Cannot make window resizable: %s", SDL_GetError());
+    diagnostic_error("%s\n", menu.error);
+    return false;
+  }
+  if (!fullscreen) {
+    int current_width, current_height;
+    if (!SDL_GetWindowSize(window, &current_width, &current_height) ||
+        ((new_width != current_width || new_height != current_height) &&
+         !SDL_SetWindowSize(window, new_width, new_height))) {
+      SDL_snprintf(menu.error, sizeof(menu.error), "Cannot resize window: %s", SDL_GetError());
+      diagnostic_error("%s\n", menu.error);
+      return false;
+    }
+  }
+  width = new_width;
+  height = new_height;
+  *scale = parsed_scale;
+  *pause_ms = new_pause;
+  *limit_ms = new_limit;
+  *seed_given = new_seed_given;
+  if (*seed_given) *seed = parsed_seed;
+  applied_shuffle = menu.shuffle;
+  if (event_sequence_active() && sequence_changed) {
+    configure_event_sequence(*pause_ms, *limit_ms, applied_shuffle,
+                             *seed_given ? *seed : random_scene_offset());
+    scene_offset = (Uint32)(0 - SDL_GetTicks());
+  } else if (!event_sequence_active() && seed_changed) {
+    scene_offset = *seed_given ? scene_offset_from_seed(*seed) : random_scene_offset();
+  }
+  twentyfourh = !menu.ampm;
+  leadingzero = menu.leadingzero;
+  animate = menu.flip;
+  show_clock = menu.clock;
+  show_date = menu.date;
+  show_effect_info = menu.info;
+  layout_clock(*scale);
+  menu.error[0] = '\0';
+  return true;
+}
+
+static bool handle_menu_action(MenuAction action, Uint32 wid, double *scale, bool *seed_given,
+                               Uint32 *seed, Uint32 *pause_ms, Uint32 *limit_ms, bool *done) {
+  if (action == MENU_ACTION_NONE) return false;
+  if (action == MENU_ACTION_CLOSE) {
+    close_menu(wid);
+    return true;
+  }
+  if (action == MENU_ACTION_QUIT) {
+    *done = true;
+    return false;
+  }
+  ItemList list = {NULL, 0, 0};
+  if (action == MENU_ACTION_PLAY_SELECTED || action == MENU_ACTION_PLAY_ALL) {
+    if (menu.effect_index >= effect_count) {
+      SDL_strlcpy(menu.error, "Select an effect.", sizeof(menu.error));
+      return true;
+    }
+    const EffectSpec *spec = effect_table[menu.effect_index];
+    bool added;
+    if (action == MENU_ACTION_PLAY_ALL && spec->kind_count) {
+      added = add_kinds(&list, spec, "all");
+    } else {
+      long kind = -1;
+      if (action == MENU_ACTION_PLAY_SELECTED && spec->kind_count &&
+          !parse_int_in_range(menu.kind, 0, spec->kind_count - 1, &kind)) {
+        SDL_snprintf(menu.error, sizeof(menu.error), "%s kind must be from 0 to %d.",
+                     spec->name, spec->kind_count - 1);
+        return true;
+      }
+      added = item_list_add(&list, spec, (int)kind);
+    }
+    if (!added) {
+      free(list.items);
+      SDL_strlcpy(menu.error, "Unable to allocate the effect list.", sizeof(menu.error));
+      return true;
+    }
+  } else if (action == MENU_ACTION_PLAY_LIST) {
+    if (!parse_effect_list(menu.effect_list, &list)) {
+      free(list.items);
+      SDL_strlcpy(menu.error, effect_error_message, sizeof(menu.error));
+      return true;
+    }
+  }
+  if (!apply_menu_settings(wid, scale, seed_given, seed, pause_ms, limit_ms)) {
+    free(list.items);
+    return true;
+  }
+  if (list.count) {
+    set_event_sequence(list.items, list.count, *pause_ms, *limit_ms, menu.shuffle,
+                       *seed_given ? *seed : random_scene_offset());
+    scene_offset = (Uint32)(0 - SDL_GetTicks());
+    close_menu(wid);
+  } else if (action == MENU_ACTION_RESET_SCHEDULED) {
+    clear_event_sequence();
+    scene_offset = *seed_given ? scene_offset_from_seed(*seed) : random_scene_offset();
+    close_menu(wid);
+  }
+  free(list.items);
+  return true;
+}
+
+
+int main(int argc, char **argv) {
+  char *wid_env;
+  double display_scale_factor = 1;
+  bool seed_given = false;
+  const char *effect_list = NULL;
+  Uint32 event_pause_ms = 4000, event_limit_ms = 0;
+  bool shuffle_events = false;
+  Uint32 scene_seed = 0;
+  profile_rendering = getenv("GLUQLO_PROFILE") != NULL;
+
+  Uint32 wid = 0;
+  bool ctype_locale_set = setlocale(LC_CTYPE, "") != NULL;
+  bool time_locale_set = setlocale(LC_TIME, "") != NULL;
+  if (!ctype_locale_set || !time_locale_set) {
+    diagnostic_warning("Unable to set the date locale; using the numeric date format.\n");
+  }
+
+  for (int i = 1; i < argc; i++) {
+    if (strcmp("--help", argv[i]) == 0 || strcmp("-help", argv[i]) == 0) {
+      printf("Usage: %s [OPTION...]\nOptions:\n", argv[0]);
+      printf("  -help\t\tDisplay this\n");
+      printf("  -root\t\tFullscreen\n");
+      printf("  -window-id ID\tDraw into an existing window (XScreenSaver)\n");
+      printf("  -w WIDTH\tWindow width\n");
+      printf("  -h HEIGHT\tWindow height\n");
+      printf("  -r WxH\tWindow resolution, e.g. 1280x720 (same as -w and -h together)\n");
+      printf("  -s SCALE\tDisplay scale factor\n");
+      printf("  -noflip\tDisable the flip animation (change time in one frame)\n");
+      printf("  -anykeyclose\tClose app when mouse move or any key pressed\n");
+      printf("  -ampm\t\tUse 12-hour clock format (AM/PM)\n");
+      printf("  -leadingzero\tAlways display hour with two digits\n");
+      printf("  -noclock\tDo not display the clock\n");
+      printf("  -nodate\tDo not display the date\n");
+      printf("  -show-info\tShow the running event and kind information\n");
+      printf(
+          "  -seed N\tStart the scenery (season, weather, effects) at a fixed "
+          "point instead of a random one\n");
+      printf(
+          "  -effect LIST\tShow only these effects, in order, repeating. LIST is "
+          "NAME[:KINDS][,NAME[:KINDS]...]\n"
+          "\t\twhere KINDS is N, A-B, A- or all (NAME alone means all its kinds), e.g.\n"
+          "\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects\n");
+      printf("  -pause SECONDS\tWith -effect, the rest between events (default 4)\n");
+      printf("  -time SECONDS\tWith -effect, cut each event off after SECONDS\n");
+      printf("  -shuffle\tWith -effect, show the events in a new random order each pass\n");
+      return 0;
+    } else if (strcmp("-root", argv[i]) == 0) {
+      fullscreen = true;
+    } else if (strcmp("-noflip", argv[i]) == 0) {
+      animate = false;
+    } else if (strcmp("-anykeyclose", argv[i]) == 0) {
+      anykeyclose = true;
+    } else if (strcmp("-ampm", argv[i]) == 0) {
+      twentyfourh = false;
+    } else if (strcmp("-leadingzero", argv[i]) == 0) {
+      leadingzero = true;
+    } else if (strcmp("-noclock", argv[i]) == 0) {
+      show_clock = false;
+    } else if (strcmp("-nodate", argv[i]) == 0) {
+      show_date = false;
+    } else if (strcmp("-show-info", argv[i]) == 0) {
+      show_effect_info = true;
+    } else if (strcmp("-r", argv[i]) == 0) {
+      const char *value = option_value(argc, argv, &i);
+      if (!value) return 1;
+      int parsed_width, parsed_height;
+      char trailing;
+      if (sscanf(value, "%dx%d%c", &parsed_width, &parsed_height, &trailing) != 2 ||
+          parsed_width < 1 || parsed_width > 16384 || parsed_height < 1 || parsed_height > 16384) {
+        diagnostic_error("Invalid resolution -- %s (expected WxH, e.g. 1280x720)\n", value);
+        return 1;
+      }
+      width = parsed_width;
+      height = parsed_height;
+    } else if (strcmp("-w", argv[i]) == 0 || strcmp("-h", argv[i]) == 0) {
+      bool is_width = argv[i][1] == 'w';
+      const char *value = option_value(argc, argv, &i);
+      if (!value) return 1;
+      long parsed;
+      if (!parse_int_in_range(value, 1, 16384, &parsed)) {
+        diagnostic_error("Invalid %s -- %s\n", is_width ? "width" : "height", value);
+        return 1;
+      }
+      if (is_width)
+        width = (int)parsed;
+      else
+        height = (int)parsed;
+    } else if (strcmp("-s", argv[i]) == 0) {
+      const char *value = option_value(argc, argv, &i);
+      if (!value) return 1;
+      char *end = NULL;
+      double parsed = strtod(value, &end);
+      if (end == value || *end != '\0' || !(parsed > 0.0 && parsed <= 16.0)) {
+        diagnostic_error("Invalid scale factor -- %s (expected a number above 0)\n", value);
+        return 1;
+      }
+      display_scale_factor = parsed;
+    } else if (strcmp("-window-id", argv[i]) == 0) {
+      const char *value = option_value(argc, argv, &i);
+      if (!value) return 1;
+      long parsed;
+      if (!parse_int_in_range(value, 1, 0xffffffffL, &parsed)) {
+        diagnostic_error("Invalid window id -- %s\n", value);
+        return 1;
+      }
+      wid = (Uint32)parsed;
+    } else if (strcmp("-seed", argv[i]) == 0) {
+      const char *value = option_value(argc, argv, &i);
+      if (!value) return 1;
+      Uint32 parsed;
+      if (!parse_uint32(value, &parsed)) {
+        diagnostic_error("Invalid seed -- %s (expected a number)\n", value);
+        return 1;
+      }
+      scene_seed = parsed;
+      seed_given = true;
+    } else if (strcmp("-shuffle", argv[i]) == 0) {
+      shuffle_events = true;
+    } else if (strcmp("-pause", argv[i]) == 0 || strcmp("-time", argv[i]) == 0) {
+      bool is_pause = argv[i][1] == 'p';
+      const char *value = option_value(argc, argv, &i);
+      double seconds;
+      if (!value || !parse_seconds(value, 3600.0, &seconds) || (!is_pause && seconds <= 0.0)) {
+        diagnostic_error("%s takes a number of seconds%s\n", is_pause ? "-pause" : "-time",
+                is_pause ? " from 0 to 3600" : " above 0, up to 3600");
+        return 1;
+      }
+      if (is_pause)
+        event_pause_ms = (Uint32)(seconds * 1000.0);
+      else
+        event_limit_ms = (Uint32)(seconds * 1000.0);
+    } else if (strcmp("-effect", argv[i]) == 0) {
+      const char *effect_value = option_value(argc, argv, &i);
+      if (!effect_value) {
+        diagnostic_error("Try -effect list for the available effects.\n");
+        return 1;
+      }
+      if (strcmp(effect_value, "list") == 0) {
+        for (size_t effect = 0; effect < effect_count; effect++) {
+          if (effect_table[effect]->kind_count > 0) {
+            printf("%s (kinds 0-%d)\n", effect_table[effect]->name,
+                   effect_table[effect]->kind_count - 1);
+          } else {
+            printf("%s\n", effect_table[effect]->name);
+          }
+        }
+        return 0;
+      }
+      effect_list = effect_value;
+    } else {
+      diagnostic_error("Invalid option -- %s\n", argv[i]);
+      diagnostic_error("Try --help for more information.\n");
+      return 1;
+    }
+  }
+
+  if (!effect_list && (event_pause_ms != 4000 || event_limit_ms != 0 || shuffle_events)) {
+    diagnostic_error("-pause, -time and -shuffle need -effect LIST\n");
+    return 1;
+  }
+  if (effect_list) {
+    ItemList list = {NULL, 0, 0};
+    if (!parse_effect_list(effect_list, &list)) {
+      free(list.items);
+      return 1;
+    }
+    set_event_sequence(list.items, list.count, event_pause_ms, event_limit_ms, shuffle_events,
+                       seed_given ? scene_seed : random_scene_offset());
+    free(list.items);
+  }
+
+  // Each launch starts at a different point of the season/weather/effect
+  // schedule. -effect starts at 0 so the first event begins straight away.
+  if (event_sequence_active())
+    scene_offset = 0;
+  else if (seed_given)
+    scene_offset = scene_offset_from_seed(scene_seed);
+  else
+    scene_offset = random_scene_offset();
+
+  if (wid == 0) {
+    if ((wid_env = getenv("XSCREENSAVER_WINDOW")) != NULL) {
+      wid = (Uint32)strtol(wid_env, NULL, 0);
+    }
+  }
+
+#ifdef __ANDROID__
+  // SDL_HINT_ORIENTATIONS is read at window creation but documented as "set before SDL is
+  // initialized", so it is set here rather than next to the window properties below. Naming
+  // all four axes is what lets the activity rotate: SDLActivity.setOrientationBis() promotes a
+  // hint that allows both landscape and portrait to SCREEN_ORIENTATION_FULL_USER when the
+  // window is resizable, which follows the device and still honours the user's own orientation
+  // lock. With no hint at all SDL locks the activity to the aspect ratio of the requested
+  // window size instead, which is why the first device runs stayed portrait on a phone and
+  // landscape on a tablet.
+  //
+  // Trap the back key so it reaches the event loop as SDLK_AC_BACK rather than being handled
+  // by the system. SDLActivity.onBackPressed() returns without calling super when this hint is
+  // set, so the activity is not torn down behind the native loop's back; it quits through the
+  // done flag instead, and SDLMain.run() finishes the activity once SDL_main() returns.
+  SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown");
+  SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+#endif
+
+  if (!SDL_Init(SDL_INIT_VIDEO)) {
+    diagnostic_error("Unable to init SDL: %s\n", SDL_GetError());
+    return 1;
+  }
+  atexit(SDL_Quit);
+
+  if (!TTF_Init()) {
+    diagnostic_error("Unable to init SDL_ttf: %s\n", SDL_GetError());
+    return 1;
+  }
+  atexit(TTF_Quit);
+
+#ifdef __ANDROID__
+  // There is no windowed mode and no X11 window to embed in: the SDL surface fills the
+  // activity, and fullscreen is forced. Ask for the real display size so the first frame has
+  // the right render resolution. The requested size is not cosmetic on Android: SDL passes it
+  // to SDLActivity.setOrientationBis(), which for a fixed window derives the locked
+  // orientation from its aspect ratio (w > h means SENSOR_LANDSCAPE). Rotation is unlocked by
+  // the SDL_HINT_ORIENTATIONS set above plus the resizable flag below, not by changing this.
+  fullscreen = true;
+  int android_display_count = 0;
+  SDL_DisplayID *android_displays = SDL_GetDisplays(&android_display_count);
+  if (android_displays) {
+    SDL_Rect android_bounds;
+    if (android_display_count > 0 && SDL_GetDisplayBounds(android_displays[0], &android_bounds)) {
+      width = android_bounds.w;
+      height = android_bounds.h;
+    }
+    SDL_free(android_displays);
+  }
+  if (width <= 1 || height <= 1) {
+    width = DEFAULT_WIDTH;
+    height = DEFAULT_HEIGHT;
+  }
+#endif
+
+  SDL_PropertiesID props = SDL_CreateProperties();
+  SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, TITLE);
+  SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, width);
+  SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, height);
+#ifdef __ANDROID__
+  // The hint alone is not enough. SDLActivity.setOrientationBis() only promotes to
+  // SCREEN_ORIENTATION_FULL_USER when the window is resizable *and* the hint allows both
+  // landscape and portrait; a fixed window picks one axis from the requested aspect ratio no
+  // matter what the hint says. Here the flag is purely that lever: the Android backend
+  // overwrites window->w/h with the surface size at creation and there are no decorations to
+  // drag, so nothing about the window actually becomes user-resizable.
+  SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true);
+#else
+  SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, !fullscreen && wid == 0);
+#endif
+  SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, true);
+  if (fullscreen && wid == 0) {
+    SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, true);
+  }
+  if (wid != 0) {
+    SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X11_WINDOW_NUMBER, (Sint64)wid);
+  }
+  window = SDL_CreateWindowWithProperties(props);
+  SDL_DestroyProperties(props);
+  if (!window) {
+    diagnostic_error("Unable to create window: %s\n", SDL_GetError());
+    return 1;
+  }
+
+  renderer = SDL_CreateRenderer(window, NULL);
+  if (!renderer) {
+    diagnostic_error("Unable to create renderer: %s\n", SDL_GetError());
+    SDL_DestroyWindow(window);
+    return 1;
+  }
+  SDL_SetRenderVSync(renderer, 1);
+  screen_target.renderer = renderer;
+
+  // A screensaver that lets the display blank is useless. SDL only inhibits the
+  // screen saver when asked, and the Android driver routes this to FLAG_KEEP_SCREEN_ON.
+  if (!SDL_DisableScreenSaver()) {
+    fprintf(stderr, "Unable to keep the display awake: %s\n", SDL_GetError());
+  }
+
+  if (fullscreen || wid) {
+    SDL_HideCursor();
+  }
+
+  user_event_type = SDL_RegisterEvents(1);
+  if (user_event_type == 0) {
+    diagnostic_error("Unable to register timer event: %s\n", SDL_GetError());
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    return 1;
+  }
+
+  layout_clock(display_scale_factor);
+  menu_init(&menu, window);
+  menu.fullscreen = fullscreen;
+  menu.ampm = !twentyfourh;
+  menu.leadingzero = leadingzero;
+  menu.flip = animate;
+  menu.clock = show_clock;
+  menu.date = show_date;
+  menu.info = show_effect_info;
+  menu.shuffle = shuffle_events;
+  applied_shuffle = shuffle_events;
+  SDL_snprintf(menu.scale, sizeof(menu.scale), "%.17g", display_scale_factor);
+  SDL_snprintf(menu.resolution, sizeof(menu.resolution), "%dx%d", width, height);
+  SDL_snprintf(menu.pause, sizeof(menu.pause), "%.3f", event_pause_ms / 1000.0);
+  SDL_snprintf(menu.time, sizeof(menu.time), "%.3f", event_limit_ms / 1000.0);
+  if (seed_given) SDL_snprintf(menu.seed, sizeof(menu.seed), "%u", scene_seed);
+  if (effect_list && SDL_strlcpy(menu.effect_list, effect_list, sizeof(menu.effect_list)) >=
+                         sizeof(menu.effect_list)) {
+    menu.effect_list[0] = '\0';
+    SDL_strlcpy(menu.error, "The launch effect list is too long to edit here.", sizeof(menu.error));
+  }
+  render_clock(20, 19, false);
+
+  // main loop
+  bool done = false;
+  SDL_Event event;
+  SDL_TimerID timer = SDL_AddTimer(AMBIENT_FRAME_INTERVAL, update_time, NULL);
+  if (!timer) {
+    diagnostic_error("Unable to start clock timer: %s\n", SDL_GetError());
+    menu_destroy(&menu);
+    effect_info_shutdown();
+    destroy_clock_caches();
+    if (backdrop_base) SDL_DestroyTexture(backdrop_base);
+    if (date_texture_cache) SDL_DestroyTexture(date_texture_cache);
+    if (ship_target_tex) SDL_DestroyTexture(ship_target_tex);
+    TTF_CloseFont(font_time);
+    TTF_CloseFont(font_mode);
+    TTF_CloseFont(font_date);
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    return 1;
+  }
+
+  float mouse_x = -1.0f;
+  float mouse_y = -1.0f;
+
+  while (!done && SDL_WaitEvent(&event)) {
+    if (event.type == user_event_type) {
+      time_t rawtime;
+      struct tm current_time;
+      time(&rawtime);
+      if (!localtime_safe(&rawtime, &current_time)) {
+        diagnostic_error("Unable to convert the current time to local time\n");
+        continue;
+      }
+      bool time_changed = current_time.tm_hour != past_h || current_time.tm_min != past_m;
+      if (time_changed) {
+        render_animation();
+      } else {
+        render_clock(20, 19, true);
+      }
+      continue;
+    }
+    if (menu_open &&
+        (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_TEXT_INPUT ||
+         event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_WHEEL ||
+         event.type == SDL_EVENT_FINGER_DOWN || event.type == SDL_EVENT_FINGER_MOTION ||
+         event.type == SDL_EVENT_FINGER_UP || event.type == SDL_EVENT_FINGER_CANCELED)) {
+      MenuAction action = menu_handle_event(&menu, &event);
+      if (handle_menu_action(action, wid, &display_scale_factor, &seed_given, &scene_seed,
+                             &event_pause_ms, &event_limit_ms, &done) && !done)
+        render_clock(20, 19, true);
+      continue;
+    }
+    switch (event.type) {
+      case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+      case SDL_EVENT_WINDOW_RESIZED:
+      case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+        layout_clock(display_scale_factor);
+        render_clock(20, 19, true);
+        break;
+      case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
+        render_clock(20, 19, true);
+        break;
+
+      case SDL_EVENT_KEY_DOWN:
+        if (anykeyclose) {
+          done = true;
+          break;
+        }
+        switch (event.key.key) {
+          case SDLK_SPACE:
+            open_menu();
+            break;
+          case SDLK_ESCAPE:
+          case SDLK_Q:
+            done = true;
+            break;
+#ifdef __ANDROID__
+          case SDLK_AC_BACK:
+            // Only reachable because SDL_HINT_ANDROID_TRAP_BACK_BUTTON is set above; without
+            // it SDLActivity.onBackPressed() would finish the activity from the Java thread
+            // while SDL_main() was still rendering. Quitting here instead unwinds the normal
+            // cleanup path, and SDLMain.run() calls finish() once SDL_main() returns.
+            done = true;
+            break;
+#endif
+          default:
+            break;
+        }
+        break;
+
+      case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        if (!anykeyclose && event.button.which != SDL_TOUCH_MOUSEID) {
+          open_menu();
+        }
+        break;
+
+      case SDL_EVENT_FINGER_DOWN:
+        if (!anykeyclose) {
+          open_menu();
+        }
+        break;
+
+      case SDL_EVENT_MOUSE_MOTION:
+        if ((mouse_x < 0.0f) || (mouse_y < 0.0f)) {
+          mouse_x = event.motion.x;
+          mouse_y = event.motion.y;
+        }
+        if (((mouse_x != event.motion.x) || (mouse_y != event.motion.y)) && anykeyclose)
+          done = true;
+        break;
+
+      case SDL_EVENT_QUIT:
+        done = true;
+        break;
+    }
+  }
+
+  SDL_RemoveTimer(timer);
+
+  menu_destroy(&menu);
+  effect_info_shutdown();
+  destroy_clock_caches();
+  if (backdrop_base) SDL_DestroyTexture(backdrop_base);
+  if (ship_target_tex) SDL_DestroyTexture(ship_target_tex);
+  if (date_texture_cache) SDL_DestroyTexture(date_texture_cache);
+
+  TTF_CloseFont(font_time);
+  TTF_CloseFont(font_mode);
+  TTF_CloseFont(font_date);
+  SDL_DestroyRenderer(renderer);
+  SDL_DestroyWindow(window);
+
+  return 0;
+}

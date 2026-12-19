@@ -1,0 +1,45 @@
+#ifndef GLUQLO_SCENE_GALLERY_H
+#define GLUQLO_SCENE_GALLERY_H
+
+#include "gluqlo.h"
+
+enum {
+  LIFE_RULE_KIND_COUNT = 20,  /* kinds 0-19: rule variations */
+  LIFE_SEED_KIND_COUNT = 7,   /* kinds 20-26: seed patterns */
+  LIFE_EXTRA_FIRST = LIFE_RULE_KIND_COUNT + LIFE_SEED_KIND_COUNT,  /* 27 */
+  LIFE_EXTRA_RULE_KIND_COUNT = 10,  /* kinds 27-36: more rule variations, appended */
+  LIFE_LATE_SEED_FIRST = LIFE_EXTRA_FIRST + LIFE_EXTRA_RULE_KIND_COUNT, /* 37 */
+  LIFE_LATE_SEED_KIND_COUNT = 2,  /* kinds 37-38: famous seeds, appended */
+  LIFE_B2S_FIRST = LIFE_LATE_SEED_FIRST + LIFE_LATE_SEED_KIND_COUNT, /* 39 */
+  LIFE_B2S_SEED_KIND_COUNT = 6,  /* kinds 39-44: seeds of the B2/S (Seeds) rule */
+  LIFE_MIRROR_FIRST = LIFE_B2S_FIRST + LIFE_B2S_SEED_KIND_COUNT, /* 45 */
+  LIFE_MIRROR_SEED_KIND_COUNT = 16, /* kinds 45-60: famous patterns in other two-state rules */
+  LIFE_LIB_FIRST = LIFE_MIRROR_FIRST + LIFE_MIRROR_SEED_KIND_COUNT, /* 61 */
+  LIFE_LIB_SEED_KIND_COUNT = 25, /* kinds 61-85: famous Conway-rule patterns from all.zip */
+  LIFE_TILED_FIRST = LIFE_LIB_FIRST + LIFE_LIB_SEED_KIND_COUNT, /* 86 */
+  LIFE_TILED_KIND_COUNT = 11, /* kinds 86-96: tiled copies of the curated rule kinds, appended */
+  LIFE_GALLERY_KIND_COUNT = LIFE_TILED_FIRST + LIFE_TILED_KIND_COUNT,
+  DEMOSCENE_GALLERY_KIND_COUNT = 26, /* line-art gallery, shown as demoscene kinds 32-57 */
+  FRACTAL_KIND_COUNT = 56, /* fractal effect kinds 0-55 */
+  RETRO_GALLERY_KIND_COUNT = 4, /* retro effect kinds: classic game scenes, appended */
+  TREES_2D_KIND_COUNT = 5,      /* trees kinds 0-4: 2D scenes */
+  TREES_3D_KIND_COUNT = 5,      /* trees kinds 5-9: 3D scenes */
+  TREES_GALLERY_KIND_COUNT = TREES_2D_KIND_COUNT + TREES_3D_KIND_COUNT
+};
+
+void render_fractal_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
+                            Uint32 seed);
+void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale,
+                              double fade, Uint32 seed);
+void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
+                         Uint32 seed);
+void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
+                          Uint32 seed);
+void render_trees_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
+                          Uint32 seed);
+/* Length of one trees kind in milliseconds. */
+Uint32 trees_kind_duration_ms(int kind);
+/* Length of one retro kind in milliseconds; kinds without an entry get the retro type length. */
+Uint32 retro_kind_duration_ms(int kind);
+
+#endif
