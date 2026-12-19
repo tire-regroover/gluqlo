@@ -234,7 +234,6 @@ Times are in seconds. The duration is the base length; some effects add a random
 | `trees` | 300 | every slot | 60 | takeover | 3 | Ten whole-screen tree scenes, see [section 6b](#6b-tree-scenes) |
 | `stair_walk` | 1650 (27.5 min) | every slot | 50 | takeover | 0 | Timed walker, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `hill_event` | 120 | 1 in 2 | 36 | takeover | 4 | Runs 30 s or more, see [section 7](#7-hill-events-and-the-stair-walker) |
-| `insects` | 180 | 1 in 3 | 36 | takeover | 5 | Spider, moth, centipede and ant scenes |
 | `fleet_battle` | 240 | 1 in 6 | 60 | sky | 0 | Six scenarios, see [section 9](#9-battles-and-ships) |
 | `background_battle` | 90 | 1 in 9 | 32 | sky | 1 | Five scenarios, see [section 9](#9-battles-and-ships) |
 | `rare_sky` | 48 | 1 in 3 | 4.2 | sky | 2 | Short sky events, see [section 8](#8-rare-sky-events) |
@@ -270,7 +269,6 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `dogfight` | 6 |
 | `hill_event` | 311 |
 | `stair_walk` | 1 |
-| `insects` | 9 |
 <!-- CATALOGUE:END -->
 
 ---
@@ -1536,26 +1534,6 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
   `preview_french.png`, `preview_tibetan_stairs.png`, `preview_faery.png` (the retro cinematic),
   `preview_menger.png` (`demoscene:31`), `preview_kaleidoscope.png` (`demoscene:18`),
   `preview_trees_hollow.png` (`trees:7`) and `preview_trees_moonoak.png` (`trees:0`).
-
----
-
-### Insect scenes
-
-The `insects` effect contains spiders, moths, centipedes and ants (the name is a
-convenient gallery label, not a taxonomic classification). Select the category
-or a single scene with `-effect insects` or `-effect insects:4`.
-
-| Kind | Name | What it shows |
-| ---: | --- | --- |
-| 0 | Spider web | A spider descends on a thread across a moonlit web. |
-| 1 | Moonlit moth swarm | Nine broad-winged moths weave through the air above the ridge. |
-| 2 | Centipede wanderer | A centipede crawls through the grass. |
-| 3 | Centipede colony | A colony wanders among mushrooms and leaf litter. |
-| 4 | Washed-up giant | A giant centipede rests on a moonlit shore as waves wash around it. |
-| 5 | Gothic centipede | A giant centipede crosses beneath a storm-lit castle and a crimson moon. |
-| 6 | Feynman's ants | Ants follow a trail to sugar beside a stylized portrait of Richard Feynman, recalling his observations of ants. |
-| 7 | Busy anthill | Ants enter and leave an earthen mound. |
-| 8 | Ant nest | A cutaway reveals chambers, eggs and ants moving through their nest. |
 
 ---
 

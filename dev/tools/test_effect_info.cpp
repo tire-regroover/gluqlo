@@ -111,55 +111,6 @@ static void check_touch_screen(int width, int height, bool split_kind) {
   menu_destroy(&state);
 }
 
-static void check_insect_scenes() {
-  const EffectSpec *spec = find_effect("insects");
-  assert(spec && spec->kind_count == INSECT_EVENT_KINDS);
-  ItemList list = {NULL, 0, 0};
-  assert(parse_effect_list("insects", &list) && list.count == INSECT_EVENT_KINDS);
-  for (int kind = 0; kind < spec->kind_count; kind++) {
-    assert(list.items[kind].spec == spec && list.items[kind].kind == kind);
-  }
-  free(list.items);
-
-  SDL_Surface *surface = SDL_CreateSurface(640, 480, SDL_PIXELFORMAT_RGBA8888);
-  assert(surface);
-  SDL_Renderer *software = SDL_CreateSoftwareRenderer(surface);
-  assert(software);
-  RenderTarget target = {software, 640, 480};
-  for (int kind = 0; kind < spec->kind_count; kind++) {
-    SequenceItem item = {spec, kind};
-    set_event_sequence(&item, 1, 0, 0, false, 1);
-    observe_effects_begin(true);
-    assert(SDL_SetRenderDrawColor(software, 0, 0, 0, 255));
-    assert(SDL_RenderClear(software));
-    render_insect_event(&target, 10000, 480);
-    assert(SDL_RenderPresent(software));
-    size_t count;
-    const RunningEffect *effects = observed_effects(&count);
-    bool found = false;
-    for (size_t i = 0; i < count; i++) {
-      if (effects[i].spec == spec) {
-        assert(effects[i].kind == kind);
-        found = true;
-      }
-    }
-    assert(found);
-    int colored = 0;
-    for (int y = 0; y < surface->h; y++) {
-      for (int x = 0; x < surface->w; x++) {
-        Uint8 r, g, b, a;
-        assert(SDL_ReadSurfacePixel(surface, x, y, &r, &g, &b, &a));
-        if (r || g || b) colored++;
-      }
-    }
-    assert(colored > 20);
-  }
-  clear_event_sequence();
-  observe_effects_begin(false);
-  SDL_DestroyRenderer(software);
-  SDL_DestroySurface(surface);
-}
-
 int main() {
   Uint32 parsed;
   assert(parse_uint32("4294967295", &parsed) && parsed == UINT32_MAX);
@@ -210,7 +161,6 @@ int main() {
 
   assert(SDL_Init(SDL_INIT_VIDEO));
   assert(TTF_Init());
-  check_insect_scenes();
   window = SDL_CreateWindow("menu test", 320, 240, SDL_WINDOW_RESIZABLE);
   assert(window);
   renderer = SDL_CreateRenderer(window, NULL);
