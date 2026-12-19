@@ -1658,7 +1658,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-18
 
-- **Release v0.0.3 "An Menu is You Android".** 41 desktop commits merged from `l-space` (the APK was
+- **Release v0.0.3 "Make menu controls touch friendly Android".** 41 desktop commits merged from `l-space` (the APK was
   built from `2ac9164`; the tag `v0.0.3` is on the same commit) and shipped as `gluqlo-v0.0.3-android-arm64-v8a-debug.apk`,
   3,916,727 bytes, SHA-256 `a6f28073…`, `versionCode 3` / `versionName 0.0.3-android`. The headline features are the new `trees`
   effect (ten tree scenes, 2D and 3D), the interactive effect browser, and touch-friendly menu controls. The trees effect
