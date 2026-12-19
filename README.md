@@ -35,6 +35,9 @@ below are desktop captures of the same scene the Android app renders.
 ![Gluqlo L-Space: the retro cinematic, the hero talking to a villager](assets/preview_faery.png)
 *An Amiga RPG cinematic (`retro:2`).*
 
+![Gluqlo L-Space: the menu](assets/preview_menu.png)
+*Space menu.*
+
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of the
 [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is itself based on
 [noflipqlo](https://github.com/bhm/noflipqlo) (Now Open Flipqlo 2.0) by [Jacek Kuźniarski](https://github.com/bhm).
