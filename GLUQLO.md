@@ -1633,12 +1633,18 @@ See [section 16](#16-known-issues-and-open-items).
       gh workflow run release.yml -R tire-regroover/gluqlo --ref vX.Y.Z
 
   or use **Run workflow** on the Actions page and choose the tag.
+- **Android is not in this workflow.** There is no Android job. Android releases are built in the Android
+  codespace by `dev/android/build_apk.sh`, verified by `dev/android/check_apk.sh`, and uploaded to the
+  release by hand, with the tag pushed separately. The whole procedure is documented in the Android
+  branch's `README.md` §**Cutting a release**. Do not start this workflow on an Android tag: it would
+  rebuild and re-ship the desktop packages from `l-space`.
 
 ### Local Linux package
 
 `dev/build/build_linux.sh` builds and packages the Linux archive locally, using a launcher script in place of
 `patchelf`. `dev/build/build_all.sh` runs it and lists the packages that need CI. Notes are in
-`dev/build/README.md`.
+`dev/build/README.md`. **Neither exists on the `android` branch** — that branch purges every desktop-only
+file, including `dev/build/`, `downloads/` and the Makefile.
 
 ---
 
@@ -1652,13 +1658,22 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-18
 
-- **Trees effect.** A new effect type, `trees` (`EFFECT_TREES` in `scene_core.c`, `trees_accept`), with ten
-  whole-screen tree scenes: five 2D (kinds 0–4, `src/trees_2d.c`) and five 3D (kinds 5–9, `src/trees_3d.c`), 60 s
-  each on a 300 s cycle, listed in [section 6b](#6b-tree-scenes). The scenes were written by two subagents in
-  parallel, one per file, and judged offscreen with the new `dev/tools/draw_trees.sh`; `test_kinds.sh trees 0 9`
-  reports 10 ok through the real binary. The checkerboard and spectrum previews were replaced by 1920×1080
-  captures of `trees:7` (4:35 PM) and `trees:0` (4:50 PM), taken the same way as the
-  other previews (software renderer on Xvfb, `-seed 3`, `-ampm`, faked clock). The bird flocks are hidden while a trees scene shows (`trees_event_kind()`).
+- **Release v0.0.3 "Make menu controls touch friendly Android".** 41 desktop commits merged from `l-space` (the APK was
+  built from `2ac9164`; the tag `v0.0.3` is on the same commit) and shipped as `gluqlo-v0.0.3-android-arm64-v8a-debug.apk`,
+  3,916,727 bytes, SHA-256 `a6f28073…`, `versionCode 3` / `versionName 0.0.3-android`. The headline features are the new `trees`
+  effect (ten tree scenes, 2D and 3D), the interactive effect browser, and touch-friendly menu controls. The trees effect
+  (`src/trees_2d.c`, `src/trees_3d.c`, `src/trees_gallery.c`) adds 60-second scenes scheduled across a 300-second cycle.
+  The menu system (`src/menu.c`, `src/menu.h`) and the effect browser (`src/effect_info.c`, `src/effect_info.h`) were merged
+  from `l-space`. The command line was cleaned up to accept effect lists with range syntax (`-effect retro:0-3,trees:5-9`),
+  and `-shuffle` now reorders the playlist randomly on every pass. Desktop-only tool files are removed per the protocol.
+  Fonts are confirmed in the APK, no captures are bundled, and the orphan-bytes check passes (clean 20 entries, no stranded bytes).
+
+- **Trees preview captures.** `assets/preview_trees_hollow.png` and `assets/preview_trees_moonoak.png` (1920×1080,
+  `trees:7` and `trees:0` at 4:35 PM and 4:50 PM respectively, `-seed 3`, `-ampm`, faked clock) replace the earlier
+  checkerboard and spectrum previews. The kaleidoscope and Menger sponge previews (`preview_kaleidoscope.png`,
+  `preview_menger.png`) were also added from `l-space`.
+
+
 
 - **Command line cleanup and event lists.** `-effect` now takes a list: comma separated `NAME[:KINDS]` pieces
   where KINDS is `N`, `A-B` (either way round), `A-` or `all`, a piece starting with a digit adds kinds to the
@@ -1702,6 +1717,50 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-17
 
+- **The release process is written down.** `README.md` gains a §**Cutting a release**: eight steps from
+  dry-running the merge to proving the published bytes equal the built ones, with the traps that actually
+  bit on this branch — the desktop-only files a merge silently restores, `GLUQLO_SOURCES` going stale
+  because `l-space` has no `CMakeLists.txt`, the orphan-bytes APK, and `[skip ci]` on an Android tag. The
+  mechanical part of the verification moved into `dev/android/check_apk.sh` (read-only, exits non-zero):
+  orphan-byte scan, version fields, static-SDL check, undefined-gallery-symbol check, `SDL_main` export,
+  and the asset inclusions/exclusions. Prose goes stale; a script that fails loudly does not.
+- **`refs/heads/android`, not `android`.** The repository has an `android/` directory, so the bare branch
+  name is ambiguous — `git diff --name-only android...origin/l-space` refuses it. Every documented command
+  uses the qualified ref.
+
+- **Release v0.0.2 "An Adventurer is You Android".** 83 desktop commits merged from `l-space` (the APK was
+  built from `dd3bb32`; the tag `v0.0.2` is the docs-only commit `0e187af` on top of it, so the changelog
+  entry describing the release exists at the tag) and shipped as `gluqlo-v0.0.2-android-arm64-v8a-debug.apk`,
+  3,730,717 bytes, SHA-256 `bff98aad…`, `versionCode 2` / `versionName 0.0.2-android`. The headline is the
+  new `retro` effect: three whole-screen classic-game homages, with kind 2 a scripted cinematic where the
+  hero stops on the cobbled road of Tambry to chat with a villager, framed as an Amiga game screen. The sky
+  and hills also move to the bluer/darker-green palette from the desktop passes. `src/retro_gallery.c` is the
+  largest source addition (2,271 lines).
+- **A new `src/` file from `l-space` must be added to `GLUQLO_SOURCES` by hand.** `l-space` has no
+  `CMakeLists.txt` — it builds from the `Makefile`, which listed `src/retro_gallery.c` — so the merge brought
+  the file in but left the Android source list untouched, and `render_retro_gallery()` and
+  `retro_kind_duration_ms()` would have been undefined at link time. The Android branch is the only consumer
+  of the CMake list; after any merge that adds a source, grep `GLUQLO_SOURCES` against `ls src/*.c*`.
+- **`dev/tools/cine_font_5x7.inc` is not a desktop-only tool file.** `src/retro_gallery.c` `#include`s it, so
+  it survives the branch purge, unlike the `draw_retro.{sh,cpp}` harness beside it (removed here: it runs
+  `make`, which this branch does not have).
+- **Docs kept Android-shaped through the merge.** `README.md` took the desktop XScreenSaver/package prose out
+  and gained the `retro:2` note (the date line hides while that cinematic runs, the clock cards stay — shared
+  code in `clock_render.c`, not a guarded path). `GLUQLO.md` §15 keeps the Android entries above the desktop
+  block, and the preview-capture count moved to five with `assets/preview_faery.png`.
+
+- **Release v0.0.1b "Audiowide Blue".** The night-blue default backdrop merged from `l-space`
+  (`af0f5c7`, which the tag points at) shipped as `gluqlo-v0.0.1b-android-arm64-v8a-debug.apk`,
+  3,700,591 bytes, SHA-256 `c7b9c48e…`. `src/backdrop.c` is the only source change; the Android
+  line keeps the desktop sky.
+- **Gradle can emit an APK with 3.5 MB of orphan bytes.** The first v0.0.1b APK was 7,223,591
+  bytes — double the norm. The zip's central directory listed 20 entries and every one verified
+  clean, but bytes `62285..3582220` were referenced by nothing: a stranded copy of `libmain.so`'s
+  compressed payload left by incremental packaging over a stale output. It installed and ran
+  correctly, so nothing else flagged it — the cost was purely download size. Detect it by walking
+  local headers and summing uncovered spans, not with `unzip -t`. Fix: `rm -rf
+  android/app/build/outputs/apk` and rebuild (10 s, everything else up-to-date). Compare the byte
+  count against the previous release's asset before uploading.
 - **Hills: a touch less brown.** After the revert, the ridges still read a little warm, so red was dropped a
   small amount on each layer — far 20→18, middle 20→15, near 9→6 (with the noise term trimmed to match) — while
   the green and blue channels stayed exactly as the bluer-sky pass set them. Green now leads red enough that the
@@ -1841,6 +1900,32 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-16
 
+- **v0.0.1 verified on hardware.** The released phase-2 APK (SHA-256 `a6013ca7…`, the same artifact
+  attached to the release) was run on the phase-1 phone and tablet. Rotation re-lays out in both
+  directions on both devices, a non-Latin locale prints a real localized long date through the
+  `java.text` + `Paint` JNI path, back exits via the native cleanup path, and the generated launcher
+  icon shows. That closes every item that had been reasoned from the SDL source rather than observed.
+  Remaining unknowns are the ones two short runs cannot answer: a locale whose system font lacks the
+  script, API 21–22, Android TV, other ABIs, and endurance (sleep, heat, battery).
+- **Release v0.0.1-android-preview.** The Android line restarts at 0.0.1 rather than continuing the desktop
+  sequence, and the tag now matches the APK's own `versionName`. It supersedes the `v1.1.5-android` prerelease,
+  whose tag and release were deleted. Phase 1 plus phase 2: the whole scene runs fullscreen through SDL3 and
+  SDL3_ttf linked statically into `libmain.so`, fonts open out of the APK, and **localized long dates work** —
+  desktop's `%A, %d %B %Y` in the device's language, via JNI into `java.text.DateFormatSymbols` for the names
+  and `android.graphics.Paint` for the system-font glyph fallback, since the NDK ships no Pango and bionic has
+  no locale-switching libc. Latin locales keep the bundled Audiowide path and are pixel-identical to desktop;
+  unsupported scripts fall back to the numeric date. Orientation now follows the device (SDL had been locking
+  the activity to the requested window's aspect ratio — see `dev/android/README.md` for the source citations),
+  and the back button exits. A generated launcher icon replaces the stock SDL one. arm64-v8a only, debug-signed,
+  sideload-only, and **device-verified on a phone and a tablet the day it was cut**: rotation re-lays out in both
+  directions, a non-Latin locale prints a real localized date, back exits cleanly, and the launcher icon shows.
+  Endurance (sleep, heat, battery) is still unmeasured. No desktop source changed. Notes in
+  `dev/notes/notes_v0.0.1-android.md`.
+- **Android branch purge.** Every desktop-only file was removed from `android`: the Makefile, the XScreenSaver
+  assets (`gluqlo.desktop`, `gluqlo.xml`), `downloads/` (all release packages), `dev/build/`, `dev/kindtest/`,
+  `dev/logs/`, `dev/design-sheets/`, most of `dev/captures/` and all but `dev/tools/draw_icon_candidates.py`.
+  680 files. What remains builds the APK and documents the port. `src/` is untouched, so the back-merge to
+  `l-space` is still just `src/` plus `CMakeLists.txt`.
 - **Default sky: night blue, not purple.** The base gradient in `render_backdrop()` leaned violet because the nebula
   band carried red 62–151 against blue 145–226. Nebula red is down to 24–62 with green raised to 58–104, the gradient
   is 3–18 / 8–38 / 24–76 (was 5–35 / 8–37 / 21–67), the cloud band is 74/104/152 (was 123/139/174) and the far ridge
@@ -1970,7 +2055,8 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   An Intel package would need MacPorts, which Homebrew's message suggests.
 - The macOS arm64 build passed on v1.1.5 (2026-12-16).
 - The macOS job runs only when the release workflow is started by hand.
-- Everything has been checked on a virtual display (Xvfb) and offscreen only, not on a real screen.
+- Desktop has been checked on a virtual display (Xvfb) and offscreen only, not on a real screen. The Android
+  line is the exception: its phase-2 APK was run on two real devices (2026-12-16).
 - Rule-kind starts: only 11 of the 30 rule kinds (0, 1, 3, 6, 10, 13, 14, 15, 17, 30, 31) got a curated start that
   survives under its rule. Kinds 86–96 are tiled copies of those 11. The other 19 still start from random soup. Each curated start is stretched to fill the whole grid, so
   it covers the screen edge to edge. The stretch changes the pattern's scale, so the rule no longer runs on the exact
@@ -1981,5 +2067,6 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   sanitizer error. This is a check that they run and draw, not a judgement of how each one looks. Kinds 49 and 53 are
   still known to be sparse.
 - The five `assets/preview*.png` captures are 1920×1080 frames from the virtual display, not a real screen. The
-  Japanese and Tibetan dates were checked under generated locales on this machine only; other locales and other
-  platforms' font fallback are untested.
+  Japanese and Tibetan dates were checked under generated locales on this machine only; other locales are untested
+  on desktop. On Android the system-font fallback was confirmed on a phone and tablet in a non-Latin locale
+  (2026-12-16), but not for every script.

@@ -1,0 +1,11 @@
+// Top-level build file. The Android Gradle Plugin version matches the one in SDL
+// 3.4.22's own android-project template, so the vendored Java sources stay compatible.
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.9.1'
+    }
+}

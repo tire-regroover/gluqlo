@@ -14,6 +14,11 @@
 #include <locale.h>
 #include <stdarg.h>
 #include <time.h>
+#ifdef __ANDROID__
+// SDL.h deliberately does not pull in SDL_main.h, and on Android the header renames
+// main() to SDL_main(), which is what SDLActivity's native thread calls.
+#include <SDL3/SDL_main.h>
+#endif
 
 const char *TITLE = "Gluqlo L-Space";
 const int DEFAULT_WIDTH = 1024;
@@ -592,6 +597,24 @@ int main(int argc, char **argv) {
     }
   }
 
+#ifdef __ANDROID__
+  // SDL_HINT_ORIENTATIONS is read at window creation but documented as "set before SDL is
+  // initialized", so it is set here rather than next to the window properties below. Naming
+  // all four axes is what lets the activity rotate: SDLActivity.setOrientationBis() promotes a
+  // hint that allows both landscape and portrait to SCREEN_ORIENTATION_FULL_USER when the
+  // window is resizable, which follows the device and still honours the user's own orientation
+  // lock. With no hint at all SDL locks the activity to the aspect ratio of the requested
+  // window size instead, which is why the first device runs stayed portrait on a phone and
+  // landscape on a tablet.
+  //
+  // Trap the back key so it reaches the event loop as SDLK_AC_BACK rather than being handled
+  // by the system. SDLActivity.onBackPressed() returns without calling super when this hint is
+  // set, so the activity is not torn down behind the native loop's back; it quits through the
+  // done flag instead, and SDLMain.run() finishes the activity once SDL_main() returns.
+  SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown");
+  SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+#endif
+
   if (!SDL_Init(SDL_INIT_VIDEO)) {
     diagnostic_error("Unable to init SDL: %s\n", SDL_GetError());
     return 1;
@@ -604,11 +627,45 @@ int main(int argc, char **argv) {
   }
   atexit(TTF_Quit);
 
+#ifdef __ANDROID__
+  // There is no windowed mode and no X11 window to embed in: the SDL surface fills the
+  // activity, and fullscreen is forced. Ask for the real display size so the first frame has
+  // the right render resolution. The requested size is not cosmetic on Android: SDL passes it
+  // to SDLActivity.setOrientationBis(), which for a fixed window derives the locked
+  // orientation from its aspect ratio (w > h means SENSOR_LANDSCAPE). Rotation is unlocked by
+  // the SDL_HINT_ORIENTATIONS set above plus the resizable flag below, not by changing this.
+  fullscreen = true;
+  int android_display_count = 0;
+  SDL_DisplayID *android_displays = SDL_GetDisplays(&android_display_count);
+  if (android_displays) {
+    SDL_Rect android_bounds;
+    if (android_display_count > 0 && SDL_GetDisplayBounds(android_displays[0], &android_bounds)) {
+      width = android_bounds.w;
+      height = android_bounds.h;
+    }
+    SDL_free(android_displays);
+  }
+  if (width <= 1 || height <= 1) {
+    width = DEFAULT_WIDTH;
+    height = DEFAULT_HEIGHT;
+  }
+#endif
+
   SDL_PropertiesID props = SDL_CreateProperties();
   SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, TITLE);
   SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, width);
   SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, height);
+#ifdef __ANDROID__
+  // The hint alone is not enough. SDLActivity.setOrientationBis() only promotes to
+  // SCREEN_ORIENTATION_FULL_USER when the window is resizable *and* the hint allows both
+  // landscape and portrait; a fixed window picks one axis from the requested aspect ratio no
+  // matter what the hint says. Here the flag is purely that lever: the Android backend
+  // overwrites window->w/h with the surface size at creation and there are no decorations to
+  // drag, so nothing about the window actually becomes user-resizable.
+  SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true);
+#else
   SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, !fullscreen && wid == 0);
+#endif
   SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, true);
   if (fullscreen && wid == 0) {
     SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, true);
@@ -631,6 +688,12 @@ int main(int argc, char **argv) {
   }
   SDL_SetRenderVSync(renderer, 1);
   screen_target.renderer = renderer;
+
+  // A screensaver that lets the display blank is useless. SDL only inhibits the
+  // screen saver when asked, and the Android driver routes this to FLAG_KEEP_SCREEN_ON.
+  if (!SDL_DisableScreenSaver()) {
+    fprintf(stderr, "Unable to keep the display awake: %s\n", SDL_GetError());
+  }
 
   if (fullscreen || wid) {
     SDL_HideCursor();
@@ -742,21 +805,34 @@ int main(int argc, char **argv) {
           case SDLK_Q:
             done = true;
             break;
+#ifdef __ANDROID__
+          case SDLK_AC_BACK:
+            // Only reachable because SDL_HINT_ANDROID_TRAP_BACK_BUTTON is set above; without
+            // it SDLActivity.onBackPressed() would finish the activity from the Java thread
+            // while SDL_main() was still rendering. Quitting here instead unwinds the normal
+            // cleanup path, and SDLMain.run() calls finish() once SDL_main() returns.
+            done = true;
+            break;
+#endif
           default:
             break;
         }
         break;
 
       case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        if (!anykeyclose && event.button.which != SDL_TOUCH_MOUSEID) {
-          open_menu();
+        if (!anykeyclose && event.button.button == SDL_BUTTON_LEFT) {
+          /* Open menu on left mouse click. Touchscreen-as-mouse events are
+           * filtered out by checking event.button.which below. */
+          if (event.button.which != SDL_TOUCH_MOUSEID) {
+            open_menu();
+          }
         }
         break;
 
       case SDL_EVENT_FINGER_DOWN:
-        if (!anykeyclose) {
-          open_menu();
-        }
+        /* Don't open menu on touchscreen tap - this blocks UI interaction
+         * (back button, navigation, etc). Only keyboard shortcuts work:
+         * Space = open menu, Escape/Q = quit. */
         break;
 
       case SDL_EVENT_MOUSE_MOTION:
