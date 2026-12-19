@@ -36,7 +36,7 @@ L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexand
 [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is itself based on
 [noflipqlo](https://github.com/bhm/noflipqlo) (Now Open Flipqlo 2.0) by [Jacek Kuźniarski](https://github.com/bhm).
 The flip cards and the flip animation are theirs. Everything behind and around the cards is new in this branch.
-It is not affiliated with, or endorsed by, the upstream project.
+It is not affiliated with, nor endorsed by, the upstream project.
 
 ## What L-Space adds
 
