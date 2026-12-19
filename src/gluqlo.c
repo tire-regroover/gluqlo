@@ -689,6 +689,8 @@ int main(int argc, char **argv) {
 
   float mouse_x = -1.0f;
   float mouse_y = -1.0f;
+  Uint64 finger_down_time = 0;
+  const Uint32 LONG_PRESS_MS = 500;
 
   while (!done && SDL_WaitEvent(&event)) {
     if (event.type == user_event_type) {
@@ -749,14 +751,31 @@ int main(int argc, char **argv) {
 
       case SDL_EVENT_MOUSE_BUTTON_DOWN:
         if (!anykeyclose && event.button.which != SDL_TOUCH_MOUSEID) {
-          open_menu();
+          // Right-click opens menu
+          if (event.button.button == SDL_BUTTON_RIGHT) {
+            open_menu();
+          }
         }
         break;
 
       case SDL_EVENT_FINGER_DOWN:
-        if (!anykeyclose) {
-          open_menu();
+        finger_down_time = SDL_GetTicks();
+        break;
+
+      case SDL_EVENT_FINGER_UP:
+        // Long press opens menu (held for 500ms+)
+        if (finger_down_time > 0) {
+          Uint64 press_duration = SDL_GetTicks() - finger_down_time;
+          if (press_duration >= LONG_PRESS_MS) {
+            open_menu();
+          }
+          finger_down_time = 0;
         }
+        break;
+
+      case SDL_EVENT_FINGER_MOTION:
+        // Cancel long press if finger moves significantly
+        finger_down_time = 0;
         break;
 
       case SDL_EVENT_MOUSE_MOTION:
