@@ -1171,8 +1171,9 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
                 /* All orientations are allowed, respecting user orientation lock setting */
                 req = ActivityInfo.SCREEN_ORIENTATION_FULL_USER;
             } else {
-                /* Fixed window and nothing specified. Get orientation from w/h of created window */
-                req = (w > h ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT);
+                /* Fixed window and nothing specified. Get orientation from w/h of created window.
+                 * Use USER_LANDSCAPE/PORTRAIT instead of SENSOR_* to prevent warbling during rotation. */
+                req = (w > h ? ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT);
             }
         } else {
             /* At least one orientation is allowed */

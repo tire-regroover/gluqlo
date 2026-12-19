@@ -820,15 +820,19 @@ int main(int argc, char **argv) {
         break;
 
       case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        if (!anykeyclose && event.button.which != SDL_TOUCH_MOUSEID) {
-          open_menu();
+        if (!anykeyclose && event.button.button == SDL_BUTTON_LEFT) {
+          /* Open menu on left mouse click. Touchscreen-as-mouse events are
+           * filtered out by checking event.button.which below. */
+          if (event.button.which != SDL_TOUCH_MOUSEID) {
+            open_menu();
+          }
         }
         break;
 
       case SDL_EVENT_FINGER_DOWN:
-        if (!anykeyclose) {
-          open_menu();
-        }
+        /* Don't open menu on touchscreen tap - this blocks UI interaction
+         * (back button, navigation, etc). Only keyboard shortcuts work:
+         * Space = open menu, Escape/Q = quit. */
         break;
 
       case SDL_EVENT_MOUSE_MOTION:
