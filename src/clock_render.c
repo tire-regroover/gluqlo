@@ -83,6 +83,115 @@ static SDL_Texture *card_cache_tex[2] = {NULL, NULL};
 static char card_cache_digits[2][3] = {"", ""};
 static SDL_Texture *flip_card_tex = NULL;
 
+// Smooth orientation/resize transition: the last composed frame is copied into
+// a texture just before present, and after a resize it is letterboxed at its
+// old aspect while the relaid-out scene shows through as it fades out. Without
+// this, a device rotation snaps instantly to the new layout. The copy is armed
+// only while the window is visible, so the steady-state clock pays one readback
+// per frame only when a rotation could actually be seen coming.
+static SDL_Texture *orientation_tex = NULL;
+static int orientation_tex_w = 0, orientation_tex_h = 0;
+static Uint64 orientation_start = 0;
+static bool orientation_capture_armed = false;
+static bool orientation_visible = false;
+static bool orientation_logged_readback = false;
+#define ORIENTATION_FADE_MS 300
+
+void orientation_transition_arm(void) {
+#ifdef __ANDROID__
+  // Rotation only happens on Android; desktop resizes keep the instant switch
+  // and pay no readback cost. While the window is visible every frame keeps a
+  // fresh snapshot, so a rotation at any moment can fade from what was on
+  // screen. One glReadPixels per frame is the price; at the clock's 10 fps it
+  // is a few milliseconds, and the fade itself runs at 60 fps only briefly.
+  orientation_visible = true;
+  orientation_capture_armed = true;
+#else
+  // Desktop: no continuous capture (a manual window resize would pay readback
+  // on every idle frame). The transition still works if a snapshot exists.
+  orientation_capture_armed = true;
+#endif
+}
+
+void orientation_transition_pause(void) {
+  // Window hidden/minimized: stop capturing; the stale snapshot is dropped so
+  // the next visible frame arms a fresh one.
+  orientation_visible = false;
+  orientation_capture_armed = false;
+  orientation_transition_end();
+}
+
+// Runs at the end of render_clock(), before SDL_RenderPresent(): the backbuffer
+// still holds the fully composed frame here, the one moment a readback is
+// guaranteed to see the right pixels on every driver (after present the
+// backbuffer is undefined).
+static void orientation_capture_frame(void) {
+  if (!orientation_capture_armed || !renderer) return;
+  orientation_capture_armed = false;
+  SDL_Surface *shot = SDL_RenderReadPixels(renderer, NULL);
+  if (!shot) {
+    if (!orientation_logged_readback) {
+      diagnostic_warning("Orientation transition: frame readback unavailable (%s); "
+                         "rotation will switch instantly.\n", SDL_GetError());
+      orientation_logged_readback = true;
+    }
+    return;
+  }
+  SDL_Texture *tex = SDL_CreateTextureFromSurface(renderer, shot);
+  if (tex) {
+    if (orientation_tex) SDL_DestroyTexture(orientation_tex);
+    orientation_tex = tex;
+    orientation_tex_w = shot->w;
+    orientation_tex_h = shot->h;
+    SDL_SetTextureBlendMode(orientation_tex, SDL_BLENDMODE_BLEND);
+    SDL_SetTextureScaleMode(orientation_tex, SDL_SCALEMODE_LINEAR);
+  }
+  SDL_DestroySurface(shot);
+#ifdef __ANDROID__
+  if (orientation_visible) orientation_capture_armed = true;
+#endif
+}
+
+void orientation_transition_begin(void) {
+  if (!orientation_tex) return;  // no snapshot: fall back to the instant switch
+  orientation_start = SDL_GetTicks();
+}
+
+bool orientation_transition_active(void) {
+  // orientation_start is 0 until begin() runs; a snapshot alone is not a fade.
+  return orientation_tex != NULL && orientation_start != 0 &&
+         SDL_GetTicks() - orientation_start < ORIENTATION_FADE_MS;
+}
+
+void orientation_transition_end(void) {
+  if (orientation_tex) SDL_DestroyTexture(orientation_tex);
+  orientation_tex = NULL;
+  orientation_tex_w = orientation_tex_h = 0;
+  orientation_start = 0;
+}
+
+// Draw the crossfade after the new frame is composed. The old frame is scaled
+// to fit (letterbox) inside the new output, so the picture never stretches; it
+// fades out over the new layout with a smoothstep curve.
+static void render_orientation_transition(void) {
+  Uint64 elapsed = SDL_GetTicks() - orientation_start;
+  if (elapsed >= ORIENTATION_FADE_MS) {
+    orientation_transition_end();
+    return;
+  }
+  float t = (float)elapsed / (float)ORIENTATION_FADE_MS;
+  float eased = t * t * (3.0f - 2.0f * t);  // smoothstep
+  int out_w = screen->w, out_h = screen->h;
+  float scale = (float)out_w / orientation_tex_w;
+  if ((float)out_h / orientation_tex_h < scale) scale = (float)out_h / orientation_tex_h;
+  SDL_FRect dst = {0, 0, orientation_tex_w * scale, orientation_tex_h * scale};
+  dst.x = (out_w - dst.w) * 0.5f;
+  dst.y = (out_h - dst.h) * 0.5f;
+  SDL_SetRenderClipRect(renderer, NULL);
+  SDL_SetTextureAlphaMod(orientation_tex, (Uint8)(255 * (1.0f - eased)));
+  SDL_RenderTexture(renderer, orientation_tex, NULL, &dst);
+}
+
 // draw rounded box onto an SDL_Surface (used once at startup for the card
 // texture) see
 // http://lists.libsdl.org/pipermail/sdl-libsdl.org/2006-December/058868.html
@@ -1351,6 +1460,14 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
   render_rare_screen_fade(screen, now);
 
   render_application_overlay();
+  // Orientation crossfade: the old frame fades out over the newly laid-out
+  // scene. While it runs, keep snapshotting the composited result so a second
+  // rotation mid-fade starts from what is actually on screen.
+  if (orientation_transition_active()) {
+    render_orientation_transition();
+    orientation_transition_arm();
+  }
+  orientation_capture_frame();
   // present frame
   SDL_RenderPresent(renderer);
   if (profile_rendering) {
