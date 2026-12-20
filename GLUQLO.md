@@ -1701,6 +1701,14 @@ See [section 16](#16-known-issues-and-open-items).
       gh workflow run release.yml -R tire-regroover/gluqlo --ref vX.Y.Z
 
   or use **Run workflow** on the Actions page and choose the tag.
+- **From a codespace** the built-in token cannot `workflow_dispatch` (HTTP 403), and its pushes never
+  trigger workflows — but `repository_dispatch` works. Point the tag at the `l-space` tip, then:
+
+      gh api -X POST repos/tire-regroover/gluqlo/dispatches \
+        -f event_type=release-build -f 'client_payload[tag]=vX.Y.Z'
+
+  That builds the branch tip and names the release and `downloads/` folder from `client_payload.tag`
+  (`RELEASE_NAME` in the workflow). This is how v1.2.0 was built.
 
 ### Local Linux package
 
@@ -1740,6 +1748,10 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   (`RARE_SKY_NEW_KINDS`/`HILL_EVENT_NEW_KINDS` now equal the totals, `FISH_NEW_KINDS` = 20). Families with
   nothing new are left out of the list; with everything shipped the flag exits with
   "nothing new since the last release".
+- **Release binaries built and published** (Linux, Steam Deck, Windows, macOS arm64) via the new
+  `repository_dispatch` path in [section 14](#14-build-release-and-repository-workflow) — the codespace token cannot
+  `workflow_dispatch`, so the workflow gained a `release-build` dispatch event that names the release
+  from `client_payload.tag`. Archives are in `downloads/v1.2.0/` and on the GitHub release.
 
 ### 2026-12-18
 

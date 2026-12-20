@@ -31,3 +31,721 @@ JOBS
   * Package
   * Run actions/upload-artifact@v4
   * Post Run actions/checkout@v4
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* l-space Release binaries · 50622599306
+Triggered via repository_dispatch less than a minute ago
+
+JOBS
+* windows (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  * Run msys2/setup-msys2@v2
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+* linux (ubuntu-22.04, steamdeck-x86_64) (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+* linux (ubuntu-24.04, linux-x86_64) (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* l-space Release binaries · 50622599306
+Triggered via repository_dispatch about 1 minute ago
+
+JOBS
+* windows (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  * Run msys2/setup-msys2@v2
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+* linux (ubuntu-22.04, steamdeck-x86_64) (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+* linux (ubuntu-24.04, linux-x86_64) (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* l-space Release binaries · 50622599306
+Triggered via repository_dispatch about 1 minute ago
+
+JOBS
+* windows (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Run msys2/setup-msys2@v2
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+* linux (ubuntu-22.04, steamdeck-x86_64) (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+✓ linux (ubuntu-24.04, linux-x86_64) in 1m48s (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+linux (ubuntu-24.04, linux-x86_64): .github#2
+
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* l-space Release binaries · 50622599306
+Triggered via repository_dispatch about 2 minutes ago
+
+JOBS
+* windows (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Run msys2/setup-msys2@v2
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+✓ linux (ubuntu-22.04, steamdeck-x86_64) in 1m48s (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-24.04, linux-x86_64) in 1m48s (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+linux (ubuntu-24.04, linux-x86_64): .github#2
+
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* l-space Release binaries · 50622599306
+Triggered via repository_dispatch about 2 minutes ago
+
+JOBS
+* windows (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Run msys2/setup-msys2@v2
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+✓ linux (ubuntu-22.04, steamdeck-x86_64) in 1m48s (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-24.04, linux-x86_64) in 1m48s (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+linux (ubuntu-24.04, linux-x86_64): .github#2
+
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* l-space Release binaries · 50622599306
+Triggered via repository_dispatch about 3 minutes ago
+
+JOBS
+* windows (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Run msys2/setup-msys2@v2
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+✓ linux (ubuntu-22.04, steamdeck-x86_64) in 1m48s (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-24.04, linux-x86_64) in 1m48s (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+linux (ubuntu-24.04, linux-x86_64): .github#2
+
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* l-space Release binaries · 50622599306
+Triggered via repository_dispatch about 3 minutes ago
+
+JOBS
+* windows (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Run msys2/setup-msys2@v2
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+✓ linux (ubuntu-22.04, steamdeck-x86_64) in 1m48s (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-24.04, linux-x86_64) in 1m48s (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+linux (ubuntu-24.04, linux-x86_64): .github#2
+
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* l-space Release binaries · 50622599306
+Triggered via repository_dispatch about 4 minutes ago
+
+JOBS
+* windows (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Run msys2/setup-msys2@v2
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+✓ linux (ubuntu-22.04, steamdeck-x86_64) in 1m48s (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-24.04, linux-x86_64) in 1m48s (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+linux (ubuntu-24.04, linux-x86_64): .github#2
+
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* l-space Release binaries · 50622599306
+Triggered via repository_dispatch about 4 minutes ago
+
+JOBS
+* windows (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Run msys2/setup-msys2@v2
+  ✓ Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+✓ linux (ubuntu-22.04, steamdeck-x86_64) in 1m48s (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-24.04, linux-x86_64) in 1m48s (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+linux (ubuntu-24.04, linux-x86_64): .github#2
+
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* l-space Release binaries · 50622599306
+Triggered via repository_dispatch about 5 minutes ago
+
+JOBS
+* windows (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Run msys2/setup-msys2@v2
+  ✓ Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+✓ linux (ubuntu-22.04, steamdeck-x86_64) in 1m48s (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-24.04, linux-x86_64) in 1m48s (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+linux (ubuntu-24.04, linux-x86_64): .github#2
+
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* l-space Release binaries · 50622599306
+Triggered via repository_dispatch about 6 minutes ago
+
+JOBS
+✓ windows in 5m39s (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Run msys2/setup-msys2@v2
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-22.04, steamdeck-x86_64) in 1m48s (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-24.04, linux-x86_64) in 1m48s (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+* macos-arm64 (ID 156205186110)
+  ✓ Set up job
+  * Run actions/checkout@v4
+  * Install build dependencies
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+linux (ubuntu-24.04, linux-x86_64): .github#2
+
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* l-space Release binaries · 50622599306
+Triggered via repository_dispatch about 6 minutes ago
+
+JOBS
+✓ windows in 5m39s (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Run msys2/setup-msys2@v2
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-22.04, steamdeck-x86_64) in 1m48s (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-24.04, linux-x86_64) in 1m48s (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+* macos-arm64 (ID 156205186110)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+linux (ubuntu-24.04, linux-x86_64): .github#2
+
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* l-space Release binaries · 50622599306
+Triggered via repository_dispatch about 7 minutes ago
+
+JOBS
+✓ windows in 5m39s (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Run msys2/setup-msys2@v2
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-22.04, steamdeck-x86_64) in 1m48s (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-24.04, linux-x86_64) in 1m48s (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+* macos-arm64 (ID 156205186110)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+linux (ubuntu-24.04, linux-x86_64): .github#2
+
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* l-space Release binaries · 50622599306
+Triggered via repository_dispatch about 7 minutes ago
+
+JOBS
+✓ windows in 5m39s (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Run msys2/setup-msys2@v2
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-22.04, steamdeck-x86_64) in 1m48s (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-24.04, linux-x86_64) in 1m48s (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+* macos-arm64 (ID 156205186110)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+linux (ubuntu-24.04, linux-x86_64): .github#2
+
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* l-space Release binaries · 50622599306
+Triggered via repository_dispatch about 8 minutes ago
+
+JOBS
+✓ windows in 5m39s (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Run msys2/setup-msys2@v2
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-22.04, steamdeck-x86_64) in 1m48s (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-24.04, linux-x86_64) in 1m48s (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ macos-arm64 in 2m0s (ID 156205186110)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+* release (ID 156205845096)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  * Run actions/download-artifact@v4
+  * Add binaries to l-space branch
+  * Commit binaries to l-space
+  * Create GitHub release
+  * Post Run actions/checkout@v4
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+linux (ubuntu-24.04, linux-x86_64): .github#2
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+macos-arm64: .github#2
+
+- Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.
+macos-arm64: .github#1
+
+✓ l-space Release binaries · 50622599306
+Triggered via repository_dispatch about 8 minutes ago
+
+JOBS
+✓ windows in 5m39s (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Run msys2/setup-msys2@v2
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-22.04, steamdeck-x86_64) in 1m48s (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ linux (ubuntu-24.04, linux-x86_64) in 1m48s (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ macos-arm64 in 2m0s (ID 156205186110)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Install build dependencies
+  ✓ Build SDL dependencies
+  ✓ Build
+  ✓ Package
+  ✓ Run actions/upload-artifact@v4
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+✓ release in 37s (ID 156205845096)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  ✓ Run actions/download-artifact@v4
+  ✓ Add binaries to l-space branch
+  ✓ Commit binaries to l-space
+  ✓ Create GitHub release
+  ✓ Post Run actions/checkout@v4
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+linux (ubuntu-24.04, linux-x86_64): .github#2
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+macos-arm64: .github#2
+
+- Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.
+macos-arm64: .github#1
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/download-artifact@v4, softprops/action-gh-release@v2. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+release: .github#2
+
+watch exit=0

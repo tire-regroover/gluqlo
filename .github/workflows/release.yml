@@ -3,8 +3,11 @@ name: Release binaries
 # Runs only when started by hand. Pushes and tags never start a build.
 # To make a release: push the tag yourself, then start this workflow on it:
 #   gh workflow run release.yml -R tire-regroover/gluqlo --ref v1.2.0
-# TEMPORARY: repository_dispatch also starts a build on the branch tip, naming
-# the release from client_payload.tag (Codespaces token cannot workflow_dispatch).
+# From a codespace (whose token cannot workflow_dispatch), start it instead with:
+#   gh api -X POST repos/OWNER/REPO/dispatches -f event_type=release-build \
+#     -f 'client_payload[tag]=v1.2.0'
+# That builds the l-space tip and names the release from client_payload.tag,
+# so the tag must point at the tip.
 on:
   workflow_dispatch:
   repository_dispatch:
