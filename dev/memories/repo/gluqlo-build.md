@@ -1,8 +1,11 @@
 # gluqlo build facts (master codespace)
 - **NEVER push to master** (user rule, 2026-12-20). Work goes to `android` (or `l-space`
   for desktop). Committing locally on master is fine; pushing is not. On 2026-12-20 master
-  pushes were undone by force-pushing back to 9ed9c61; the user's own "k" commit was
-  cherry-picked onto android (18b94ae) and backed up at local branch backup/master-k.
+  pushes were undone; the user's own "k" commit was cherry-picked onto android (18b94ae)
+  and backed up at local branch backup/master-k. Later the user explicitly authorized ONE
+  force-push: master (local + origin) now equals upstream alexanderk23/gluqlo master
+  324e2cd (the fork point); local master tracks upstream/master. The rule stands for
+  future work — only push master when explicitly told, like this once.
 - No system SDL3 dev package here, but prebuilt desktop libs exist:
   `~/.copilot/session-state/8394c092-*/gluqlo-linux-x86_64/lib` (SDL3 3.4.22 + ttf 0.2.2).
   Compile with headers from `android/app/jni/SDL/include` + `SDL_ttf/include` (same 3.4.22),
