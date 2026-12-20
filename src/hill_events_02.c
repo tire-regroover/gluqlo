@@ -6157,6 +6157,315 @@ static void hill_star_picnic(const HillEvent *event) {
 }
 
 
+// A night bakery: a low stone oven breathing warm light, a baker sliding a
+// peel of loaves in and out, and a row of finished bread cooling on a rack.
+static void hill_bakery(const HillEvent *event) {
+  RenderTarget *surface = event->surface;
+  double s = event->scale, cx = surface->w * (0.26 + 0.48 * hill_random(event, 1315, 1421));
+  double g = hill_ground(event, cx), up = smooth_step(0.0, 0.18, event->progress);
+  double w = s * 0.042 * up, h = s * 0.034 * up;
+  Uint8 a = weapon_alpha(220.0 * event->fade);
+  double t = event->t;
+  // Stone oven dome with a glowing mouth.
+  filledEllipseRGBA(surface, (int)cx, (int)(g - h * 0.3), (int)w, (int)(h * 0.85), 84, 68, 58, a);
+  boxRGBA(surface, (int)(cx - w), (int)(g - h * 0.3), (int)(cx + w), (int)g, 84, 68, 58, a);
+  double breathe = 0.75 + 0.25 * sin(t * 1.1);
+  filledEllipseRGBA(surface, (int)cx, (int)(g - h * 0.2), (int)(w * 0.34), (int)(h * 0.3),
+                    255, 150 + (int)(35 * breathe), 70, weapon_alpha(235.0 * event->fade * up));
+  weapon_glow(surface, cx, g - h * 0.2, 2.6, (const Uint8[]){255, 160, 70},
+              70.0 * breathe * event->fade * up);
+  // Chimney smoke.
+  thickLineRGBA(surface, (int)(cx + w * 0.55), (int)(g - h * 0.95),
+                (int)(cx + w * 0.55), (int)(g - h * 1.3), 3, 66, 54, 48, a);
+  for (int puff = 0; puff < 4; puff++) {
+    double f = fmod(t * 0.14 + puff / 4.0, 1.0);
+    filledCircleRGBA(surface, (int)(cx + w * 0.55 + sin(f * 5.0 + puff) * s * 0.004),
+                     (int)(g - h * 1.33 - f * s * 0.032), 1 + (int)(f * 2), 172, 168, 164,
+                     weapon_alpha(80.0 * (1.0 - f) * event->fade * up));
+  }
+  // The peel sliding in and out on a slow cycle.
+  double slide = 0.5 + 0.5 * sin(t * 0.5);
+  double px = cx + w * (0.4 + slide * 1.1);
+  thickLineRGBA(surface, (int)(px + s * 0.02), (int)(g - h * 0.24), (int)px, (int)(g - h * 0.22),
+                1, 140, 116, 84, a);
+  filledEllipseRGBA(surface, (int)px, (int)(g - h * 0.22), (int)(s * 0.006), 2,
+                    196, 150, 96, a);
+  // Cooling rack with three loaves.
+  double rx = cx - w * 1.7, rg = hill_ground(event, rx);
+  thickLineRGBA(surface, (int)(rx - s * 0.014), (int)(rg - s * 0.01),
+                (int)(rx + s * 0.014), (int)(rg - s * 0.01), 2, 92, 72, 54, a);
+  for (int loaf = 0; loaf < 3; loaf++) {
+    double lx = rx - s * 0.01 + loaf * s * 0.01;
+    filledEllipseRGBA(surface, (int)lx, (int)(rg - s * 0.013), (int)(s * 0.004),
+                      (int)(s * 0.003), 198, 148, 92, a);
+    double steam = fmod(t * 0.2 + loaf / 3.0, 1.0);
+    pixelRGBA(surface, (int)lx, (int)(rg - s * 0.017 - steam * s * 0.008), 210, 206, 200,
+              weapon_alpha(90.0 * (1.0 - steam) * event->fade * up));
+  }
+}
+
+
+// A ridge-top carousel of lanterns: a small canopy on a centre pole turning
+// slowly, four paper lantern-horses rising and falling on brass rods.
+static void hill_lantern_carousel(const HillEvent *event) {
+  RenderTarget *surface = event->surface;
+  double s = event->scale, cx = surface->w * (0.26 + 0.48 * hill_random(event, 1316, 1422));
+  double g = hill_ground(event, cx), up = smooth_step(0.0, 0.18, event->progress);
+  double w = s * 0.045 * up, h = s * 0.055 * up;
+  Uint8 a = weapon_alpha(215.0 * event->fade);
+  double t = event->t;
+  // Base disc and centre pole.
+  filledEllipseRGBA(surface, (int)cx, (int)g, (int)w, (int)(s * 0.006), 72, 56, 46, a);
+  thickLineRGBA(surface, (int)cx, (int)g, (int)cx, (int)(g - h), 2, 120, 96, 64, a);
+  // Canopy: a shallow striped cone.
+  filledTrigonRGBA(surface, (int)(cx - w * 1.1), (int)(g - h * 0.82),
+                   (int)(cx + w * 1.1), (int)(g - h * 0.82), (int)cx, (int)(g - h * 1.12),
+                   96, 52, 66, a);
+  for (int stripe = 0; stripe < 4; stripe++) {
+    double f = stripe / 3.0 - 0.5;
+    lineRGBA(surface, (int)(cx + f * w * 2.0), (int)(g - h * 0.82), (int)cx, (int)(g - h * 1.1),
+             140, 84, 96, weapon_alpha(140.0 * event->fade * up));
+  }
+  filledCircleRGBA(surface, (int)cx, (int)(g - h * 1.14), 1, 255, 214, 140,
+                   weapon_alpha(230.0 * event->fade * up));
+  // Four lantern-horses on the turn.
+  for (int horse = 0; horse < 4; horse++) {
+    double ang = t * 0.45 + horse * SCENE_TAU / 4.0;
+    double depth = sin(ang);  // front/back shading
+    int hx = (int)(cx + cos(ang) * w * 0.8);
+    int hy = (int)(g - h * 0.4 + sin(t * 1.6 + horse * 1.5) * s * 0.006);
+    Uint8 ha = weapon_alpha((150.0 + 60.0 * (depth * 0.5 + 0.5)) * event->fade * up);
+    thickLineRGBA(surface, hx, (int)(g - h * 0.8), hx, hy, 1, 150, 126, 88, ha);
+    filledEllipseRGBA(surface, hx, hy, (int)(s * 0.006), (int)(s * 0.004),
+                      255, 190 + horse * 10, 110, ha);
+    weapon_glow(surface, hx, hy, 1.2, (const Uint8[]){255, 190, 110},
+                35.0 * (depth * 0.5 + 0.5) * event->fade * up);
+  }
+  weapon_glow(surface, cx, g - h * 0.5, 2.0, (const Uint8[]){255, 186, 110},
+              35.0 * event->fade * up);
+}
+
+
+// A hedgehog orchard watch: a tiny lantern on a crook among three round
+// fruit trees, windfalls dropping now and then with a soft bounce.
+static void hill_orchard_watch(const HillEvent *event) {
+  RenderTarget *surface = event->surface;
+  double s = event->scale, cx = surface->w * (0.26 + 0.48 * hill_random(event, 1317, 1423));
+  double up = smooth_step(0.0, 0.18, event->progress);
+  Uint8 a = weapon_alpha(210.0 * event->fade);
+  double t = event->t;
+  double span = s * 0.055 * up;
+  for (int tree = 0; tree < 3; tree++) {
+    double tx = cx + (tree - 1) * span;
+    double tg = hill_ground(event, tx);
+    double th = s * (0.03 + 0.006 * (tree % 2)) * up;
+    thickLineRGBA(surface, (int)tx, (int)tg, (int)(tx + s * 0.002), (int)(tg - th * 0.55),
+                  2, 74, 56, 44, a);
+    filledCircleRGBA(surface, (int)(tx + s * 0.002), (int)(tg - th * 0.75),
+                     (int)(th * 0.42), 44, 66, 48, a);
+    // A few ripe fruits glinting in the canopy.
+    for (int fruit = 0; fruit < 3; fruit++) {
+      unsigned int h = fx_hash(event->seed, (unsigned int)(tree * 7 + fruit) + 13170);
+      double fa = (h % 100) / 100.0 * SCENE_TAU;
+      double fr = th * 0.3 * ((h >> 8) % 100) / 100.0;
+      pixelRGBA(surface, (int)(tx + s * 0.002 + cos(fa) * fr),
+                (int)(tg - th * 0.75 + sin(fa) * fr), 226, 120, 80,
+                weapon_alpha(170.0 * event->fade * up));
+    }
+    // A windfall on a slow cycle: drop, bounce, rest.
+    double f = fmod(t * 0.08 + tree / 3.0, 1.0);
+    if (f < 0.5) {
+      double drop = f / 0.5;
+      double fy = tg - th * 0.7 + drop * drop * th * 0.7;
+      double bounce = f > 0.4 ? sin((f - 0.4) / 0.1 * SCENE_PI) * s * 0.004 : 0.0;
+      filledCircleRGBA(surface, (int)(tx + s * 0.008), (int)(fy - bounce), 1, 226, 120, 80,
+                       weapon_alpha(200.0 * event->fade * up));
+    } else {
+      filledCircleRGBA(surface, (int)(tx + s * 0.008), (int)(tg - 1), 1, 200, 106, 70,
+                       weapon_alpha(160.0 * event->fade * up));
+    }
+  }
+  // The watch lantern on its crook.
+  double lx = cx + span * 1.6, lg = hill_ground(event, lx);
+  thickLineRGBA(surface, (int)lx, (int)lg, (int)lx, (int)(lg - s * 0.026 * up), 2, 80, 62, 48, a);
+  thickLineRGBA(surface, (int)lx, (int)(lg - s * 0.026 * up),
+                (int)(lx - s * 0.006), (int)(lg - s * 0.028 * up), 2, 80, 62, 48, a);
+  int lamp_x = (int)(lx - s * 0.006), lamp_y = (int)(lg - s * 0.024 * up);
+  filledCircleRGBA(surface, lamp_x, lamp_y, 1, 255, 201, 130,
+                   weapon_alpha((190.0 + 40.0 * sin(t * 2.1)) * event->fade * up));
+  weapon_glow(surface, lamp_x, lamp_y, 1.6, (const Uint8[]){255, 181, 108},
+              55.0 * event->fade * up);
+}
+
+
+// A paper-lantern regatta on a ridge pool: five tiny candle-boats drifting in
+// a slow circle, their flames doubled in the dark water below.
+static void hill_lantern_regatta(const HillEvent *event) {
+  RenderTarget *surface = event->surface;
+  double s = event->scale, cx = surface->w * (0.26 + 0.48 * hill_random(event, 1318, 1424));
+  double g = hill_ground(event, cx), up = smooth_step(0.0, 0.18, event->progress);
+  Uint8 a = weapon_alpha(200.0 * event->fade);
+  double t = event->t;
+  double pw = s * 0.06 * up;
+  // The pool: a dark ellipse with a faint rim light.
+  filledEllipseRGBA(surface, (int)cx, (int)(g + s * 0.004), (int)pw, (int)(s * 0.012 * up),
+                    18, 24, 38, weapon_alpha(220.0 * event->fade * up));
+  ellipseRGBA(surface, (int)cx, (int)(g + s * 0.004), (int)pw, (int)(s * 0.012 * up),
+              90, 110, 130, weapon_alpha(90.0 * event->fade * up));
+  for (int boat = 0; boat < 5; boat++) {
+    double ang = t * 0.16 + boat * SCENE_TAU / 5.0;
+    double bx = cx + cos(ang) * pw * 0.62;
+    double by = g + s * 0.004 + sin(ang) * s * 0.007 * up;
+    double flicker = 0.8 + 0.2 * sin(t * 3.1 + boat * 2.0);
+    // Paper hull and candle.
+    filledTrigonRGBA(surface, (int)(bx - s * 0.005), (int)by, (int)(bx + s * 0.005), (int)by,
+                     (int)bx, (int)(by - s * 0.004), 226, 196, 150, a);
+    filledCircleRGBA(surface, (int)bx, (int)(by - s * 0.006), 1, 255, 214, 140,
+                     weapon_alpha(235.0 * flicker * event->fade * up));
+    weapon_glow(surface, bx, by - s * 0.006, 1.3, (const Uint8[]){255, 196, 120},
+                45.0 * flicker * event->fade * up);
+    // Reflection: a wavering vertical smear.
+    for (int seg = 1; seg <= 3; seg++) {
+      pixelRGBA(surface, (int)(bx + sin(t * 2.0 + seg + boat) * 1.5),
+                (int)(by + seg * s * 0.003), 255, 200, 120,
+                weapon_alpha((110.0 - seg * 28.0) * flicker * event->fade * up));
+    }
+  }
+}
+
+
+// A sleeping stone giant: a mossy boulder figure curled on the ridge, its
+// chest rising and falling slowly, one rune on its shoulder glowing faintly
+// brighter with each breath.
+static void hill_sleeping_giant(const HillEvent *event) {
+  RenderTarget *surface = event->surface;
+  double s = event->scale, cx = surface->w * (0.26 + 0.48 * hill_random(event, 1319, 1425));
+  double g = hill_ground(event, cx), up = smooth_step(0.0, 0.18, event->progress);
+  Uint8 a = weapon_alpha(215.0 * event->fade);
+  double breath = 0.5 + 0.5 * sin(event->t * 0.35);
+  double w = s * 0.07 * up;
+  // Curled body: overlapping mossy boulders.
+  filledEllipseRGBA(surface, (int)cx, (int)(g - s * 0.012 * up), (int)w,
+                    (int)(s * (0.02 + breath * 0.003) * up), 66, 74, 62, a);
+  filledEllipseRGBA(surface, (int)(cx - w * 0.7), (int)(g - s * 0.014 * up),
+                    (int)(w * 0.45), (int)(s * 0.016 * up), 72, 80, 66, a);
+  // Head resting on folded arms.
+  filledCircleRGBA(surface, (int)(cx + w * 0.75), (int)(g - s * 0.016 * up),
+                   (int)(s * 0.014 * up), 78, 84, 70, a);
+  filledEllipseRGBA(surface, (int)(cx + w * 0.5), (int)(g - s * 0.006 * up),
+                    (int)(s * 0.016 * up), (int)(s * 0.006 * up), 62, 70, 58, a);
+  // Moss patches.
+  for (int moss = 0; moss < 5; moss++) {
+    unsigned int h = fx_hash(event->seed, (unsigned int)moss + 13190);
+    double mx = cx + (((h % 100) / 100.0) - 0.5) * w * 1.6;
+    double my = g - s * 0.012 * up - ((h >> 8) % 40) / 40.0 * s * 0.012 * up;
+    filledEllipseRGBA(surface, (int)mx, (int)my, (int)(s * 0.005), 2, 58, 84, 54,
+                      weapon_alpha(140.0 * event->fade * up));
+  }
+  // The shoulder rune, breathing with the giant.
+  int rx = (int)(cx - w * 0.35), ry = (int)(g - s * 0.026 * up);
+  Uint8 ra = weapon_alpha((60.0 + 130.0 * breath) * event->fade * up);
+  lineRGBA(surface, rx - 2, ry + 2, rx, ry - 3, 150, 220, 190, ra);
+  lineRGBA(surface, rx, ry - 3, rx + 2, ry + 2, 150, 220, 190, ra);
+  lineRGBA(surface, rx - 1, ry, rx + 1, ry, 150, 220, 190, ra);
+  weapon_glow(surface, rx, ry, 1.6, (const Uint8[]){130, 210, 180},
+              40.0 * breath * event->fade * up);
+  // A slow breath-mist from the sleeper.
+  double f = fmod(event->t * 0.35 / SCENE_TAU, 1.0);
+  if (f < 0.4) {
+    filledCircleRGBA(surface, (int)(cx + w * 0.95 + f * s * 0.01),
+                     (int)(g - s * 0.018 * up - f * s * 0.008), 1 + (int)(f * 3),
+                     180, 190, 196, weapon_alpha(70.0 * (1.0 - f / 0.4) * event->fade * up));
+  }
+}
+
+
+// We could plant a house, we could build a tree: a gardener sets a tiny house
+// seed in the soil, and a cottage grows up a leafy trunk — walls budding from
+// branches, a roof of overlapping leaves, windows glowing like ripe fruit.
+static void hill_planted_house(const HillEvent *event) {
+  RenderTarget *surface = event->surface;
+  double s = event->scale, cx = surface->w * (0.26 + 0.48 * hill_random(event, 1320, 1426));
+  double g = hill_ground(event, cx), up = smooth_step(0.0, 0.18, event->progress);
+  Uint8 a = weapon_alpha(215.0 * event->fade);
+  double t = event->t;
+  // Growth happens over the first third of the event, then it sways.
+  double grow = smooth_step(0.05, 0.35, event->progress);
+  double sway = sin(t * 0.6) * s * 0.002 * grow;
+  double th = s * 0.075 * up * grow;  // trunk height
+  // The mound and the planted seed.
+  filledEllipseRGBA(surface, (int)cx, (int)g, (int)(s * 0.014 * up), (int)(s * 0.004 * up),
+                    70, 56, 44, a);
+  if (grow < 0.15) {
+    filledCircleRGBA(surface, (int)cx, (int)(g - s * 0.003), 1, 196, 150, 96,
+                     weapon_alpha(220.0 * event->fade * up));
+  }
+  // Trunk: a gently tapering curve of living wood.
+  int tx = (int)(cx + sway), ty = (int)(g - th);
+  thickLineRGBA(surface, (int)cx, (int)g, tx, ty, 3, 84, 64, 48, a);
+  thickLineRGBA(surface, (int)(cx + sway * 0.5), (int)(g - th * 0.5),
+                (int)(cx - s * 0.008 * grow + sway), (int)(g - th * 0.72), 2, 84, 64, 48, a);
+  // Branches that will hold the cottage.
+  for (int side = -1; side <= 1; side += 2) {
+    thickLineRGBA(surface, tx, (int)(g - th * 0.8),
+                  (int)(tx + side * s * 0.02 * grow + sway), (int)(g - th * 0.95),
+                  2, 78, 60, 46, a);
+  }
+  // The cottage budding at the crown: walls first, then the leaf roof.
+  double cw = s * 0.026 * up * smooth_step(0.4, 0.75, grow);
+  double ch = s * 0.02 * up * smooth_step(0.45, 0.8, grow);
+  double cy = g - th;
+  if (cw > 1.0) {
+    boxRGBA(surface, (int)(tx - cw + sway), (int)(cy - ch), (int)(tx + cw + sway), (int)cy,
+            168, 138, 100, a);
+    // Timber lines like veins in a leaf.
+    lineRGBA(surface, (int)(tx - cw + sway), (int)(cy - ch * 0.5), (int)(tx + cw + sway),
+             (int)(cy - ch * 0.5), 120, 96, 70, weapon_alpha(140.0 * event->fade * up));
+    // Door.
+    boxRGBA(surface, (int)(tx - cw * 0.2 + sway), (int)(cy - ch * 0.55),
+            (int)(tx + cw * 0.2 + sway), (int)cy, 92, 70, 52, a);
+    // Windows glowing like ripe fruit, warming as the house matures.
+    double ripe = smooth_step(0.7, 1.0, grow);
+    for (int side = -1; side <= 1; side += 2) {
+      int wx = (int)(tx + side * cw * 0.55 + sway), wy = (int)(cy - ch * 0.6);
+      filledCircleRGBA(surface, wx, wy, 1 + (int)ripe, 255, 201, 130,
+                       weapon_alpha((80.0 + 160.0 * ripe) * event->fade * up));
+      weapon_glow(surface, wx, wy, 1.4, (const Uint8[]){255, 186, 110},
+                  45.0 * ripe * event->fade * up);
+    }
+    // Roof of overlapping leaves.
+    double roof = smooth_step(0.6, 1.0, grow);
+    for (int leaf = 0; leaf < 5; leaf++) {
+      double f = leaf / 4.0 - 0.5;
+      double lx = tx + f * cw * 2.2 + sway;
+      double ly = cy - ch - (1.0 - fabs(f) * 2.0) * ch * 0.7 * roof;
+      filledEllipseRGBA(surface, (int)lx, (int)ly, (int)(cw * 0.5), (int)(ch * 0.32),
+                        52 + leaf * 4, 84 + leaf * 3, 52, weapon_alpha(200.0 * event->fade * up * roof));
+    }
+    // A chimney sprig with a curl of smoke once it is home.
+    if (roof > 0.8) {
+      thickLineRGBA(surface, (int)(tx + cw * 0.5 + sway), (int)(cy - ch * 1.3),
+                    (int)(tx + cw * 0.5 + sway), (int)(cy - ch * 1.7), 2, 78, 60, 46, a);
+      double f = fmod(t * 0.18, 1.0);
+      filledCircleRGBA(surface, (int)(tx + cw * 0.5 + sway + sin(f * 6.0) * s * 0.003),
+                       (int)(cy - ch * 1.75 - f * s * 0.02), 1 + (int)(f * 2), 180, 180, 176,
+                       weapon_alpha(80.0 * (1.0 - f) * event->fade * up));
+    }
+  }
+  // Falling leaf-sparks while it grows.
+  for (int leaf = 0; leaf < 4; leaf++) {
+    double f = fmod(t * 0.1 + leaf / 4.0, 1.0);
+    unsigned int h = fx_hash(event->seed, (unsigned int)leaf + 13200);
+    int lx = (int)(cx + (((h % 100) / 100.0) - 0.5) * s * 0.06 + sin(f * 7.0 + leaf) * s * 0.004);
+    int ly = (int)(g - th + f * th);
+    pixelRGBA(surface, lx, ly, 140, 180, 110,
+              weapon_alpha(140.0 * (1.0 - f) * event->fade * up * grow));
+  }
+  weapon_glow(surface, cx, g - th * 0.5, 2.0, (const Uint8[]){150, 200, 120},
+              25.0 * grow * event->fade * up);
+}
+
+
 // NEW_HILL_EVENTS_ABOVE (new hill_xxx() functions go above this line)
 
 void (*const hill_event_kinds[])(const HillEvent *) = {
@@ -6475,6 +6784,12 @@ void (*const hill_event_kinds[])(const HillEvent *) = {
     hill_glassblower,
     hill_apiary,
     hill_star_picnic,
+    hill_bakery,
+    hill_lantern_carousel,
+    hill_orchard_watch,
+    hill_lantern_regatta,
+    hill_sleeping_giant,
+    hill_planted_house,
     // NEW_HILL_KINDS_ABOVE
 };
 static_assert(sizeof(hill_event_kinds) / sizeof(hill_event_kinds[0]) == HILL_EVENT_KINDS,

@@ -257,7 +257,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `alien_weather` | 5 |
 | `world_jump` | 4 |
 | `long_scene` | 7 |
-| `rare_sky` | 315 |
+| `rare_sky` | 321 |
 | `atmosphere` | 4 |
 | `demoscene` | 58 |
 | `fractal` | 56 |
@@ -270,7 +270,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `background_battle` | 5 |
 | `fleet_battle` | 6 |
 | `dogfight` | 6 |
-| `hill_event` | 315 |
+| `hill_event` | 321 |
 | `stair_walk` | 1 |
 <!-- CATALOGUE:END -->
 
@@ -743,7 +743,7 @@ those scenes are framed game screens; the open-world reference kinds keep both.
 ### 7a. Hill event kinds (generated)
 
 <!-- HILL:START -->
-Kinds 0-314, in the order of `hill_event_kinds[]` (`src/hill_events_02.c`). Kind 300 is the stair walker. Total: 315 kinds.
+Kinds 0-320, in the order of `hill_event_kinds[]` (`src/hill_events_02.c`). Kind 300 is the stair walker. Total: 321 kinds.
 
 | Kind | Name | What it shows |
 | ---: | --- | --- |
@@ -1062,6 +1062,12 @@ Kinds 0-314, in the order of `hill_event_kinds[]` (`src/hill_events_02.c`). Kind
 | 312 | Glassblower | A glassblower's hut on the ridge: the furnace mouth breathes orange, a gather of molten glass glows on the pipe, and the blowpipe turns slowly as the piece swells and cools from amber to sea-green. |
 | 313 | Apiary | A night apiary: three straw skeps on a low bench, each entrance lamp-warm, with slow arcs of tiny bees tracing figure-eights between the hives and a drift of pollen-gold motes above. |
 | 314 | Star picnic | A quiet observatory picnic: a small blanket on the ridge, a telescope on a tripod aimed at the zenith, a shuttered lantern, and a chart weighted with a stone while a faint star-glint travels the telescope tube. |
+| 315 | Bakery | A night bakery: a low stone oven breathing warm light, a baker sliding a peel of loaves in and out, and a row of finished bread cooling on a rack. |
+| 316 | Lantern carousel | A ridge-top carousel of lanterns: a small canopy on a centre pole turning slowly, four paper lantern-horses rising and falling on brass rods. |
+| 317 | Orchard watch | A hedgehog orchard watch: a tiny lantern on a crook among three round fruit trees, windfalls dropping now and then with a soft bounce. |
+| 318 | Lantern regatta | A paper-lantern regatta on a ridge pool: five tiny candle-boats drifting in a slow circle, their flames doubled in the dark water below. |
+| 319 | Sleeping giant | A sleeping stone giant: a mossy boulder figure curled on the ridge, its chest rising and falling slowly, one rune on its shoulder glowing faintly brighter with each breath. |
+| 320 | Planted house | We could plant a house, we could build a tree: a gardener sets a tiny house seed in the soil, and a cottage grows up a leafy trunk — walls budding from branches, a roof of overlapping leaves, windows glowing like ripe fruit. |
 <!-- HILL:END -->
 
 ---
@@ -1077,7 +1083,7 @@ Kinds 0–22 each draw one of three classic rare-sky visuals. Kinds 23–310 are
 ### 8a. Rare sky kinds (generated)
 
 <!-- SKY:START -->
-Kinds 0-22: three classic rare-sky visuals, shared by 23 kinds. Kinds 23-314: the 292 events in `sky_event_kinds[]` (`src/sky_events_02.c`). Total: 315 kinds.
+Kinds 0-22: three classic rare-sky visuals, shared by 23 kinds. Kinds 23-320: the 298 events in `sky_event_kinds[]` (`src/sky_events_02.c`). Total: 321 kinds.
 
 | Kind | Name | What it shows |
 | ---: | --- | --- |
@@ -1374,6 +1380,12 @@ Kinds 0-22: three classic rare-sky visuals, shared by 23 kinds. Kinds 23-314: th
 | 312 | Event 312 | A meteor shower rakes the sky: seven parallel streaks with glowing heads and long fading dust trails, arriving in a slow staggered volley. |
 | 313 | Event 313 | A satellite train crosses in single file: nine steady pinpoints evenly spaced along one line, the lead one glinting brighter as it catches the sun. |
 | 314 | Event 314 | A paper dragon kite undulates across the sky: a chain of glowing round segments rippling in a travelling wave, horned head and a tail of ribbons. |
+| 315 | Event 315 | A sky ferry crosses on quiet oars of light: a low lantern-lit barge with a hooded ferryman poling it along, each stroke leaving a slow ripple of silver. |
+| 316 | Event 316 | A ring of twelve bell-stars tolls in sequence around a quiet centre: each star brightens in turn and sends one thin expanding ring of pale sound. |
+| 317 | Event 317 | An ember caravan: a slow line of five hooded wagons of coal-light drifting across the high sky, each trailing a thin ribbon of warm smoke. |
+| 318 | Event 318 | A frost comet: an icy blue-white head with a tail of slow hexagonal snow crystals that tumble and glitter as they fall behind it. |
+| 319 | Event 319 | A lantern jellyfish rises slowly against the drift: a translucent rose-amber bell pulsing open and closed, six long tentacles swaying beneath it. |
+| 320 | Event 320 | We could build a tree: a carpenter's scaffold drifts through the sky and a wooden tree assembles itself plank by plank, its leaf-lanterns lighting one by one as the last board is nailed home. |
 <!-- SKY:END -->
 
 ---

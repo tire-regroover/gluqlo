@@ -12,9 +12,9 @@
 #include <string.h>
 #include <time.h>
 
-#define RARE_SKY_KINDS 315
+#define RARE_SKY_KINDS 321
 #define RARE_SKY_CLASSIC_KINDS 23  // kinds below this use the four classic sky objects
-#define HILL_EVENT_KINDS 315       // things that happen on the hills (see render_hill_event)
+#define HILL_EVENT_KINDS 321       // things that happen on the hills (see render_hill_event)
 // Internal: first kind added since the last release, for the private -unreleased
 // test flag. Move these up to the new counts when a release ships.
 #define RARE_SKY_NEW_KINDS 311

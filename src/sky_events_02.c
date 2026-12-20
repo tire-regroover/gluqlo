@@ -3967,6 +3967,223 @@ static void sky_event_314(const SkyEvent *event) {
 }
 
 
+// A sky ferry crosses on quiet oars of light: a low lantern-lit barge with a
+// hooded ferryman poling it along, each stroke leaving a slow ripple of silver.
+static void sky_event_315(const SkyEvent *event) {
+  SKY_EVENT_UNPACK(event);
+  double bob = sin(phase / 520.0) * size * 0.12;
+  int by = y + (int)bob;
+  // Hull: a long shallow crescent, moonlit along its gunwale.
+  filledEllipseRGBA(surface, x, by, (int)(size * 2.2), (int)(size * 0.5), 108, 88, 72, alpha);
+  filledEllipseRGBA(surface, x, by - (int)(size * 0.22), (int)(size * 2.0), (int)(size * 0.4),
+                    30, 28, 48, weapon_alpha(235.0 * fade));
+  ellipseRGBA(surface, x, by, (int)(size * 2.2), (int)(size * 0.5), 168, 150, 124,
+              weapon_alpha(120.0 * fade));
+  // Prow lantern.
+  int lx = x + direction * (int)(size * 2.0);
+  filledCircleRGBA(surface, lx, by - (int)(size * 0.5), 2, 255, 201, 130,
+                   weapon_alpha(235.0 * fade));
+  weapon_glow(surface, lx, by - size * 0.5, size * 0.6, (const Uint8[]){255, 181, 108},
+              65.0 * fade);
+  // Hooded ferryman and his pole, dipping in a slow stroke.
+  double stroke = sin(phase / 700.0);
+  int fx = x - direction * (int)(size * 0.9);
+  filledTrigonRGBA(surface, fx - (int)(size * 0.35), by - (int)(size * 0.2),
+                   fx + (int)(size * 0.35), by - (int)(size * 0.2),
+                   fx, by - (int)(size * 1.3), 86, 74, 104, alpha);
+  filledCircleRGBA(surface, fx, by - (int)(size * 1.25), (int)(size * 0.22), 62, 54, 84, alpha);
+  thickLineRGBA(surface, fx + direction * (int)(size * 0.2), by - (int)(size * 0.9),
+                fx + direction * (int)(size * (0.9 + stroke * 0.3)),
+                by + (int)(size * (1.3 + stroke * 0.25)), 1, 150, 138, 120, alpha);
+  // Silver ripples spreading from the pole tip.
+  for (int ripple = 0; ripple < 3; ripple++) {
+    double f = fmod(phase / 1400.0 + ripple / 3.0, 1.0);
+    int rx = fx + direction * (int)(size * 1.0);
+    ellipseRGBA(surface, rx, by + (int)(size * 1.35), (int)(size * (0.4 + f * 2.2)),
+                (int)(size * (0.1 + f * 0.4)), 196, 208, 228,
+                weapon_alpha(130.0 * (1.0 - f) * fade));
+  }
+  // A faint wake of mist behind the barge.
+  for (int wisp = 0; wisp < 5; wisp++) {
+    double f = wisp / 4.0;
+    filledEllipseRGBA(surface, x - direction * (int)(size * (2.4 + f * 2.6)),
+                      by + (int)(size * 0.3), (int)(size * (0.8 - f * 0.4)), 2,
+                      150, 158, 180, weapon_alpha((90.0 - f * 60.0) * fade));
+  }
+}
+
+
+// A ring of twelve bell-stars tolls in sequence around a quiet centre: each
+// star brightens in turn and sends one thin expanding ring of pale sound.
+static void sky_event_316(const SkyEvent *event) {
+  SKY_EVENT_UNPACK(event);
+  double turn = phase / 6000.0;
+  for (int bell = 0; bell < 12; bell++) {
+    double ang = bell * SCENE_TAU / 12.0 + turn;
+    int bx = x + (int)(cos(ang) * size * 2.6);
+    int by = y + (int)(sin(ang) * size * 1.5);
+    double toll = fmod(phase / 2400.0 * 12.0, 12.0);
+    double lit = toll >= bell && toll < bell + 1.0 ? 1.0 - (toll - bell) : 0.0;
+    Uint8 ba = weapon_alpha((110.0 + 140.0 * lit) * fade);
+    filledCircleRGBA(surface, bx, by, 1 + (int)(lit * 2), 232, 226, 200, ba);
+    if (lit > 0.05) {
+      double f = 1.0 - lit;
+      circleRGBA(surface, bx, by, (int)(size * (0.3 + f * 1.6)), 214, 208, 186,
+                 weapon_alpha(150.0 * lit * fade));
+      weapon_glow(surface, bx, by, size * 0.4, (const Uint8[]){240, 230, 190}, 50.0 * lit * fade);
+    }
+  }
+  // The quiet centre.
+  filledCircleRGBA(surface, x, y, 2, 200, 196, 178, weapon_alpha(160.0 * fade));
+  weapon_glow(surface, x, y, size * 0.5, (const Uint8[]){210, 204, 180}, 30.0 * fade);
+}
+
+
+// An ember caravan: a slow line of five hooded wagons of coal-light drifting
+// across the high sky, each trailing a thin ribbon of warm smoke.
+static void sky_event_317(const SkyEvent *event) {
+  SKY_EVENT_UNPACK(event);
+  for (int wagon = 4; wagon >= 0; wagon--) {
+    int wx = x - direction * (int)(wagon * size * 1.9);
+    int wy = y + (int)(sin(phase / 600.0 + wagon * 0.9) * size * 0.2);
+    // Hood: a rounded canvas arch over a coal-glow bed.
+    filledEllipseRGBA(surface, wx, wy - (int)(size * 0.3), (int)(size * 0.75),
+                      (int)(size * 0.5), 70, 56, 52, alpha);
+    boxRGBA(surface, wx - (int)(size * 0.75), wy - (int)(size * 0.3),
+            wx + (int)(size * 0.75), wy + (int)(size * 0.15), 58, 46, 44, alpha);
+    double breathe = 0.7 + 0.3 * sin(phase / 450.0 + wagon);
+    filledEllipseRGBA(surface, wx, wy + (int)(size * 0.12), (int)(size * 0.5), 2,
+                      255, 140 + (int)(30 * breathe), 60, weapon_alpha(220.0 * fade));
+    weapon_glow(surface, wx, wy, size * 0.55, (const Uint8[]){255, 150, 60},
+                45.0 * breathe * fade);
+    // Smoke ribbon.
+    for (int puff = 0; puff < 4; puff++) {
+      double f = fmod(phase / 1600.0 + puff / 4.0 + wagon * 0.2, 1.0);
+      filledCircleRGBA(surface, wx - direction * (int)(size * 0.4 + f * size * 1.2),
+                       wy - (int)(size * (0.7 + f * 1.1)), 1 + (int)(f * 2), 160, 152, 150,
+                       weapon_alpha(75.0 * (1.0 - f) * fade));
+    }
+  }
+}
+
+
+// A frost comet: an icy blue-white head with a tail of slow hexagonal snow
+// crystals that tumble and glitter as they fall behind it.
+static void sky_event_318(const SkyEvent *event) {
+  SKY_EVENT_UNPACK(event);
+  int tx = x - direction * (int)(size * 4.5);
+  int ty = y - (int)(size * 1.2);
+  thickLineRGBA(surface, tx, ty, x, y, 2, 176, 208, 236, (Uint8)(alpha * 0.6));
+  thickLineRGBA(surface, (tx + x) / 2, (ty + y) / 2, x, y, 3, 210, 232, 250, alpha);
+  filledCircleRGBA(surface, x, y, size / 2 + 1, 238, 248, 255, alpha);
+  weapon_glow(surface, x, y, size * 0.9, (const Uint8[]){170, 210, 250}, 60.0 * fade);
+  for (int crystal = 0; crystal < 8; crystal++) {
+    unsigned int h = fx_hash(seed, (unsigned int)crystal + 3180);
+    double f = fmod(phase / 1800.0 + crystal / 8.0, 1.0);
+    int cxp = x - direction * (int)(size * (1.0 + f * 4.0 + (h % 30) / 20.0));
+    int cyp = y + (int)(size * (f * 2.0 - 0.4) + ((h >> 8) % 40) / 40.0 * size);
+    double spin = phase / 900.0 + crystal;
+    int r = 2 + crystal % 2;
+    Uint8 ca = weapon_alpha(190.0 * (1.0 - f * 0.7) * fade);
+    for (int arm = 0; arm < 3; arm++) {
+      double ang = spin + arm * SCENE_PI / 3.0;
+      lineRGBA(surface, cxp - (int)(cos(ang) * r), cyp - (int)(sin(ang) * r),
+               cxp + (int)(cos(ang) * r), cyp + (int)(sin(ang) * r), 214, 236, 252, ca);
+    }
+  }
+}
+
+
+// A lantern jellyfish rises slowly against the drift: a translucent rose-amber
+// bell pulsing open and closed, six long tentacles swaying beneath it.
+static void sky_event_319(const SkyEvent *event) {
+  SKY_EVENT_UNPACK(event);
+  double pulse = 0.8 + 0.2 * sin(phase / 480.0);
+  int jy = y - (int)(progress * size * 2.0);
+  filledEllipseRGBA(surface, x, jy, (int)(size * 1.1 * pulse), (int)(size * 0.8 / pulse),
+                    226, 150, 120, weapon_alpha(110.0 * fade));
+  ellipseRGBA(surface, x, jy, (int)(size * 1.1 * pulse), (int)(size * 0.8 / pulse),
+              250, 190, 150, weapon_alpha(170.0 * fade));
+  filledEllipseRGBA(surface, x, jy - (int)(size * 0.15), (int)(size * 0.55 * pulse),
+                    (int)(size * 0.35), 255, 208, 160, weapon_alpha(140.0 * fade));
+  weapon_glow(surface, x, jy, size * 0.9, (const Uint8[]){255, 180, 130}, 50.0 * fade);
+  for (int tent = 0; tent < 6; tent++) {
+    double f = tent / 5.0 - 0.5;
+    int bx = x + (int)(f * size * 1.6 * pulse);
+    int px = bx, py = jy + (int)(size * 0.6);
+    for (int seg = 1; seg <= 5; seg++) {
+      int nx = bx + (int)(sin(phase / 550.0 + tent * 1.3 + seg * 0.7) * size * 0.22 * seg / 2.0);
+      int ny = py + (int)(size * 0.45);
+      lineRGBA(surface, px, py, nx, ny, 244, 178, 140,
+               weapon_alpha((150.0 - seg * 20.0) * fade));
+      px = nx; py = ny;
+    }
+    pixelRGBA(surface, px, py, 255, 214, 170, weapon_alpha(160.0 * fade));
+  }
+}
+
+
+// We could build a tree: a carpenter's scaffold drifts through the sky and a
+// wooden tree assembles itself plank by plank, its leaf-lanterns lighting one
+// by one as the last board is nailed home.
+static void sky_event_320(const SkyEvent *event) {
+  SKY_EVENT_UNPACK(event);
+  double build = smooth_step(0.1, 0.8, progress);
+  // Scaffold: two faint poles and a crossbeam, fading away as the tree finishes.
+  Uint8 scaffold_a = weapon_alpha(120.0 * (1.0 - build) * fade);
+  if (scaffold_a > 4) {
+    for (int side = -1; side <= 1; side += 2) {
+      lineRGBA(surface, x + side * (int)(size * 2.2), y + (int)(size * 2.0),
+               x + side * (int)(size * 2.2), y - (int)(size * 2.4), 150, 138, 120, scaffold_a);
+    }
+    lineRGBA(surface, x - (int)(size * 2.2), y - (int)(size * 0.6),
+             x + (int)(size * 2.2), y - (int)(size * 0.6), 150, 138, 120, scaffold_a);
+  }
+  // Trunk boards stacking upward.
+  int trunk_boards = (int)(build * 5.0 + 0.99);
+  for (int board = 0; board < trunk_boards && board < 5; board++) {
+    int by = y + (int)(size * (1.8 - board * 0.55));
+    boxRGBA(surface, x - (int)(size * 0.3), by - (int)(size * 0.24),
+            x + (int)(size * 0.3), by + (int)(size * 0.24), 122, 92, 62, alpha);
+    lineRGBA(surface, x - (int)(size * 0.3), by, x + (int)(size * 0.3), by,
+             90, 68, 48, weapon_alpha(160.0 * fade));
+  }
+  // Branch planks angling out as the build passes halfway.
+  double branches = smooth_step(0.45, 0.85, progress);
+  if (branches > 0.02) {
+    for (int side = -1; side <= 1; side += 2) {
+      for (int limb = 0; limb < 2; limb++) {
+        double f = limb / 1.0;
+        int bx = x + side * (int)(size * (0.9 + f * 0.8) * branches);
+        int by = y - (int)(size * (0.4 + f * 0.9));
+        thickLineRGBA(surface, x, y - (int)(size * (0.2 + f * 0.6)), bx, by, 2,
+                      116, 88, 60, weapon_alpha(220.0 * branches * fade));
+      }
+    }
+  }
+  // Leaf-lanterns lighting one by one near completion.
+  for (int leaf = 0; leaf < 7; leaf++) {
+    double lit = smooth_step(0.72 + leaf * 0.03, 0.8 + leaf * 0.03, progress);
+    if (lit <= 0.01) continue;
+    unsigned int h = fx_hash(seed, (unsigned int)leaf + 3200);
+    double ang = (h % 100) / 100.0 * SCENE_TAU;
+    double rad = size * (0.9 + ((h >> 8) % 60) / 60.0 * 1.1);
+    int lx = x + (int)(cos(ang) * rad);
+    int ly = y - (int)(size * 0.9 + sin(ang) * rad * 0.6);
+    filledCircleRGBA(surface, lx, ly, 1 + leaf % 2, 210, 230, 150,
+                     weapon_alpha(200.0 * lit * fade));
+    weapon_glow(surface, lx, ly, size * 0.3, (const Uint8[]){190, 225, 130}, 45.0 * lit * fade);
+  }
+  // A carpenter's spark at the active board while building.
+  if (build < 0.98) {
+    int sy = y + (int)(size * (1.8 - trunk_boards * 0.55));
+    double spark = fmod(phase / 300.0, 1.0);
+    pixelRGBA(surface, x + (int)(size * 0.35), sy, 255, 230, 160,
+              weapon_alpha(220.0 * (1.0 - spark) * fade));
+  }
+}
+
+
 // NEW_SKY_EVENTS_ABOVE (new sky_event_NN() functions go above this line)
 
 #define SKY_CLASSIC_VARIANTS 3
@@ -4059,7 +4276,8 @@ void (*const sky_event_kinds[])(const SkyEvent *) = {
     sky_event_293, sky_event_294, sky_event_295, sky_event_296, sky_event_297, sky_event_298,
     sky_event_299, sky_event_300, sky_event_301, sky_event_302, sky_event_303, sky_event_304,
     sky_event_305, sky_event_306, sky_event_307, sky_event_308, sky_event_309, sky_event_310,
-    sky_event_311, sky_event_312, sky_event_313, sky_event_314,
+    sky_event_311, sky_event_312, sky_event_313, sky_event_314, sky_event_315, sky_event_316,
+    sky_event_317, sky_event_318, sky_event_319, sky_event_320,
     // NEW_SKY_KINDS_ABOVE
 };
 static_assert(RARE_SKY_CLASSIC_KINDS + sizeof(sky_event_kinds) / sizeof(sky_event_kinds[0]) ==
