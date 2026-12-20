@@ -73,6 +73,9 @@ fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 *The Amiga-RPG cinematic (`retro:2`): you stop on the cobbled road to chat with a villager, framed as a game
 screen with the parchment message box, verb buttons and date.*
 
+![Gluqlo L-Space: the menu](assets/preview_menu.png)
+*Space menu.*
+
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of
 the [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is based on
 [noflipqlo](https://github.com/bhm/noflipqlo) by Jacek Kuźniarski. The flip cards and flip animation come from
