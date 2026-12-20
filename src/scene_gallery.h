@@ -24,7 +24,8 @@ enum {
   RETRO_GALLERY_KIND_COUNT = 4, /* retro effect kinds: classic game scenes, appended */
   TREES_2D_KIND_COUNT = 5,      /* trees kinds 0-4: 2D scenes */
   TREES_3D_KIND_COUNT = 5,      /* trees kinds 5-9: 3D scenes */
-  TREES_GALLERY_KIND_COUNT = TREES_2D_KIND_COUNT + TREES_3D_KIND_COUNT
+  TREES_GALLERY_KIND_COUNT = TREES_2D_KIND_COUNT + TREES_3D_KIND_COUNT,
+  FISH_GALLERY_KIND_COUNT = 10  /* fish kinds 0-9: whole-screen underwater scenes */
 };
 
 void render_fractal_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
@@ -37,6 +38,8 @@ void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int sca
                           Uint32 seed);
 void render_trees_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                           Uint32 seed);
+void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
+                         Uint32 seed);
 /* Length of one trees kind in milliseconds. */
 Uint32 trees_kind_duration_ms(int kind);
 /* Length of one retro kind in milliseconds; kinds without an entry get the retro type length. */

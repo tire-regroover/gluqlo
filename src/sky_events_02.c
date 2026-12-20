@@ -4184,6 +4184,183 @@ static void sky_event_320(const SkyEvent *event) {
 }
 
 
+// A sky whale songs: a slow indigo leviathan breaching in an arc of mist,
+// three pale sound-rings spreading from its head as it sings.
+static void sky_event_321(const SkyEvent *event) {
+  SKY_EVENT_UNPACK(event);
+  double roll = sin(phase / 900.0) * 0.18;
+  // Body: a long tapered ellipse with a fluke, moonlit along the back.
+  filledEllipseRGBA(surface, x, y, (int)(size * 2.6), (int)(size * 0.9), 92, 104, 158, alpha);
+  filledEllipseRGBA(surface, x, y - (int)(size * 0.25), (int)(size * 2.2), (int)(size * 0.5),
+                    122, 136, 190, weapon_alpha(190.0 * fade));
+  ellipseRGBA(surface, x, y, (int)(size * 2.6), (int)(size * 0.9), 160, 176, 220,
+              weapon_alpha(110.0 * fade));
+  int tail_x = x - direction * (int)(size * 2.5);
+  for (int side = -1; side <= 1; side += 2) {
+    filledTrigonRGBA(surface, tail_x, y,
+                     tail_x - direction * (int)(size * 0.9), y + side * (int)(size * (0.7 + roll)),
+                     tail_x - direction * (int)(size * 0.3), y + side * (int)(size * 0.15),
+                     66, 74, 118, alpha);
+  }
+  // Eye and belly light.
+  filledCircleRGBA(surface, x + direction * (int)(size * 1.9), y - (int)(size * 0.15), 2,
+                   210, 224, 246, weapon_alpha(230.0 * fade));
+  for (int spot = 0; spot < 5; spot++) {
+    double f = spot / 4.0;
+    pixelRGBA(surface, x + direction * (int)(size * (1.4 - f * 2.6)),
+              y + (int)(size * 0.45), 150, 190, 230, weapon_alpha(150.0 * fade));
+  }
+  // The song: three expanding pale rings from the head.
+  for (int ring = 0; ring < 3; ring++) {
+    double f = fmod(phase / 2000.0 + ring / 3.0, 1.0);
+    int hx = x + direction * (int)(size * 2.7);
+    ellipseRGBA(surface, hx + direction * (int)(f * size * 2.0), y,
+                (int)(size * (0.3 + f * 1.8)), (int)(size * (0.2 + f * 1.1)),
+                180, 200, 236, weapon_alpha(140.0 * (1.0 - f) * fade));
+  }
+  // Mist spray along the back.
+  for (int mist = 0; mist < 5; mist++) {
+    double f = fmod(phase / 1300.0 + mist / 5.0, 1.0);
+    filledCircleRGBA(surface, x - direction * (int)(size * (mist * 0.5)),
+                     y - (int)(size * (0.9 + f * 0.8)), 1 + (int)(f * 2), 160, 176, 210,
+                     weapon_alpha(80.0 * (1.0 - f) * fade));
+  }
+}
+
+
+// A kite of storm-light: a dark diamond crackling along its spars, towing a
+// long key-string of small lightning knots that flicker one after another.
+static void sky_event_322(const SkyEvent *event) {
+  SKY_EVENT_UNPACK(event);
+  double sway = sin(phase / 350.0) * size * 0.2;
+  int kx = x, ky = y + (int)sway;
+  // Diamond sail.
+  filledTrigonRGBA(surface, kx, ky - (int)(size * 1.2), kx - (int)(size * 0.8), ky,
+                   kx + (int)(size * 0.8), ky, 40, 44, 70, alpha);
+  filledTrigonRGBA(surface, kx - (int)(size * 0.8), ky, kx + (int)(size * 0.8), ky,
+                   kx, ky + (int)(size * 1.4), 34, 38, 62, alpha);
+  // Spars crackling.
+  unsigned int spark = fx_hash(seed, (unsigned int)(phase / 120));
+  Uint8 sa = weapon_alpha((170.0 + (spark % 80)) * fade);
+  lineRGBA(surface, kx, ky - (int)(size * 1.2), kx, ky + (int)(size * 1.4), 190, 200, 250, sa);
+  lineRGBA(surface, kx - (int)(size * 0.8), ky, kx + (int)(size * 0.8), ky, 190, 200, 250, sa);
+  if (spark % 3 == 0) {
+    weapon_glow(surface, kx, ky, size * 0.6, (const Uint8[]){170, 185, 250}, 55.0 * fade);
+  }
+  // The key-string: knots flickering in sequence down a sagging line.
+  for (int knot = 1; knot <= 6; knot++) {
+    double f = knot / 6.0;
+    int kxp = kx - direction * (int)(f * size * 3.4);
+    int kyp = ky + (int)(size * (1.4 + f * 2.2 - sin(f * SCENE_PI) * 0.6));
+    lineRGBA(surface, kx - direction * (int)((f - 1.0 / 6.0) * size * 3.4),
+             ky + (int)(size * (1.4 + (f - 1.0 / 6.0) * 2.2 - sin((f - 1.0 / 6.0) * SCENE_PI) * 0.6)),
+             kxp, kyp, 130, 140, 180, weapon_alpha(110.0 * fade));
+    double lit = fmod(phase / 700.0, 6.0);
+    if (lit >= knot - 1 && lit < knot) {
+      filledCircleRGBA(surface, kxp, kyp, 2, 220, 228, 255, weapon_alpha(240.0 * fade));
+      weapon_glow(surface, kxp, kyp, size * 0.35, (const Uint8[]){190, 205, 255}, 60.0 * fade);
+    } else {
+      pixelRGBA(surface, kxp, kyp, 150, 160, 200, weapon_alpha(140.0 * fade));
+    }
+  }
+}
+
+
+// A procession of clockwork moons: five small brass moons in a line, each
+// showing a different phase, ticking forward one phase-step in unison.
+static void sky_event_323(const SkyEvent *event) {
+  SKY_EVENT_UNPACK(event);
+  int step = (int)(phase / 900.0);
+  for (int moon = 0; moon < 5; moon++) {
+    int mx = x - direction * (int)(moon * size * 1.7);
+    int my = y + (int)(sin(phase / 700.0 + moon * 0.8) * size * 0.15);
+    int r = (int)(size * 0.55);
+    if (r < 3) r = 3;
+    filledCircleRGBA(surface, mx, my, r, 196, 178, 130, alpha);
+    // Phase shadow: a disc offset by the current phase step.
+    int phase_idx = (moon + step) % 5;
+    double off = (phase_idx - 2) * r * 0.55;
+    filledCircleRGBA(surface, mx + (int)off, my, r, 24, 22, 40, weapon_alpha(200.0 * fade));
+    circleRGBA(surface, mx, my, r, 226, 208, 156, weapon_alpha(150.0 * fade));
+    // Brass rim glint.
+    pixelRGBA(surface, mx - r / 2, my - r / 2, 250, 236, 190, weapon_alpha(200.0 * fade));
+  }
+}
+
+
+// A dandelion clock of light: a pale seed-head drifting, its parachute seeds
+// letting go one by one and floating off on their own slow winds.
+static void sky_event_324(const SkyEvent *event) {
+  SKY_EVENT_UNPACK(event);
+  int released = (int)(progress * 10.0);
+  // Stem and head.
+  lineRGBA(surface, x, y + (int)(size * 1.6), x, y, 150, 160, 140, weapon_alpha(140.0 * fade));
+  filledCircleRGBA(surface, x, y, 2, 220, 224, 200, weapon_alpha(200.0 * fade));
+  for (int seed_i = 0; seed_i < 10; seed_i++) {
+    unsigned int h = fx_hash(seed, (unsigned int)seed_i + 3240);
+    double ang = seed_i * SCENE_TAU / 10.0 + (h % 20) / 60.0;
+    if (seed_i < released) {
+      // Airborne: drifting away on its own wind.
+      double f = (progress * 10.0 - seed_i) / 10.0;
+      int sx = x + (int)(cos(ang) * size * 0.8 + direction * f * size * 4.0 +
+                       sin(f * 9.0 + seed_i) * size * 0.4);
+      int sy = y + (int)(sin(ang) * size * 0.8 - f * size * 2.2);
+      Uint8 sa = weapon_alpha(190.0 * (1.0 - f * 0.6) * fade);
+      pixelRGBA(surface, sx, sy, 236, 238, 220, sa);
+      for (int spoke = 0; spoke < 3; spoke++) {
+        double a2 = -SCENE_PI / 2.0 + (spoke - 1) * 0.5;
+        lineRGBA(surface, sx, sy, sx + (int)(cos(a2) * 3), sy + (int)(sin(a2) * 3),
+                 220, 224, 205, (Uint8)(sa * 0.7));
+      }
+    } else {
+      // Still attached: a spoke of the head.
+      int sx = x + (int)(cos(ang) * size * 0.8);
+      int sy = y + (int)(sin(ang) * size * 0.8);
+      lineRGBA(surface, x, y, sx, sy, 210, 214, 195, weapon_alpha(130.0 * fade));
+      pixelRGBA(surface, sx, sy, 236, 238, 220, weapon_alpha(190.0 * fade));
+    }
+  }
+  weapon_glow(surface, x, y, size * 0.5, (const Uint8[]){220, 226, 200}, 30.0 * fade);
+}
+
+
+// An aurora loom: vertical emerald-violet threads on a high beam, a bright
+// shuttle weaving left and right and leaving a woven band of light behind it.
+static void sky_event_325(const SkyEvent *event) {
+  SKY_EVENT_UNPACK(event);
+  double span = size * 3.2;
+  // Warp threads.
+  for (int thread = 0; thread < 9; thread++) {
+    double f = thread / 8.0 - 0.5;
+    int tx = x + (int)(f * span * 2.0);
+    double shimmer = 0.6 + 0.4 * sin(phase / 400.0 + thread * 1.1);
+    Uint8 ta = weapon_alpha(165.0 * shimmer * fade);
+    vlineRGBA(surface, tx, y - (int)(size * 1.6), y + (int)(size * 1.6),
+              thread % 2 ? 120 : 150, thread % 2 ? 220 : 170, thread % 2 ? 170 : 230, ta);
+  }
+  // Top and bottom beams.
+  lineRGBA(surface, x - (int)span, y - (int)(size * 1.6), x + (int)span, y - (int)(size * 1.6),
+           180, 220, 210, weapon_alpha(170.0 * fade));
+  lineRGBA(surface, x - (int)span, y + (int)(size * 1.6), x + (int)span, y + (int)(size * 1.6),
+           180, 220, 210, weapon_alpha(170.0 * fade));
+  // The shuttle: a bright bead travelling in a triangle wave.
+  double f = fmod(phase / 1600.0, 2.0);
+  double tri = f < 1.0 ? f : 2.0 - f;
+  int sx = x - (int)span + (int)(tri * span * 2.0);
+  int sy = y + (int)(sin(tri * SCENE_PI * 3.0) * size * 1.2);
+  filledCircleRGBA(surface, sx, sy, 2, 230, 250, 235, weapon_alpha(245.0 * fade));
+  weapon_glow(surface, sx, sy, size * 0.5, (const Uint8[]){170, 240, 200}, 70.0 * fade);
+  // The woven band: a sinusoidal weft trailing the shuttle.
+  for (int seg = 1; seg <= 12; seg++) {
+    double fs = tri - seg * 0.04;
+    if (fs < 0.0) break;
+    int wx = x - (int)span + (int)(fs * span * 2.0);
+    int wy = y + (int)(sin(fs * SCENE_PI * 3.0) * size * 1.2);
+    pixelRGBA(surface, wx, wy, 190, 235, 210, weapon_alpha((170.0 - seg * 12.0) * fade));
+  }
+}
+
+
 // NEW_SKY_EVENTS_ABOVE (new sky_event_NN() functions go above this line)
 
 #define SKY_CLASSIC_VARIANTS 3
@@ -4277,7 +4454,8 @@ void (*const sky_event_kinds[])(const SkyEvent *) = {
     sky_event_299, sky_event_300, sky_event_301, sky_event_302, sky_event_303, sky_event_304,
     sky_event_305, sky_event_306, sky_event_307, sky_event_308, sky_event_309, sky_event_310,
     sky_event_311, sky_event_312, sky_event_313, sky_event_314, sky_event_315, sky_event_316,
-    sky_event_317, sky_event_318, sky_event_319, sky_event_320,
+    sky_event_317, sky_event_318, sky_event_319, sky_event_320, sky_event_321, sky_event_322,
+    sky_event_323, sky_event_324, sky_event_325,
     // NEW_SKY_KINDS_ABOVE
 };
 static_assert(RARE_SKY_CLASSIC_KINDS + sizeof(sky_event_kinds) / sizeof(sky_event_kinds[0]) ==

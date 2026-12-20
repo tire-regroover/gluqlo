@@ -257,13 +257,14 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `alien_weather` | 5 |
 | `world_jump` | 4 |
 | `long_scene` | 7 |
-| `rare_sky` | 321 |
+| `rare_sky` | 326 |
 | `atmosphere` | 4 |
 | `demoscene` | 58 |
 | `fractal` | 56 |
 | `life` | 97 |
 | `retro` | 4 |
 | `trees` | 10 |
+| `fish` | 10 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
@@ -669,6 +670,35 @@ into a buffer of at most 720 px on the long side that is uploaded as one texture
 | 6 | Pine forest fly-through: fog, falling snow and shafts of moonlight |
 | 8 | Cherry-blossom pond in 3D: a grove with a mirrored pond, lanterns and falling petals |
 | 9 | Growth time-lapse: a sapling grows branch by branch under an aurora, then the sun rises |
+
+---
+
+## 6c. Fish scenes
+
+_Fish: 10 kinds (0–9)._
+
+[Back to contents](#contents)
+
+*Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 6b](#6b-tree-scenes) · [section 13](#13-development)
+
+Whole-screen underwater scenes on a 300 s cycle, 60 s each, drawn behind the flip cards with the date line kept.
+The bird flocks are hidden while one is showing. Each scene is a pure function of (kind, phase, scale, fade,
+seed) in `src/fish_gallery.c`, built from shared helpers: a banded water gradient, slanted god rays, marine
+snow, swaying kelp ribbons, beating fish silhouettes and a long shark shape. The water is cold and real —
+hunting packs, the abyssal dark, a whale fall. Nothing cute.
+
+| Kind | Scene |
+| ---: | --- |
+| 0 | Kelp forest: green-gold light through tall swaying kelp, a silver school threading the stalks |
+| 1 | Sardine run: a vast bait ball wheeling as one body, a tuna shadow cutting the near edge |
+| 2 | Barracuda pack: silver blades in loose echelon, one breaking formation to strike at scattered fry |
+| 3 | Reef at night: dark coral heads with blinking polyps, anemone tendrils, a moray threading out of a crevice |
+| 4 | Jellyfish drift: a bloom of translucent violet bells pulsing upward with long trailing tentacles |
+| 5 | Abyss: near-black water, one anglerfish lure wandering and blinking, the faintest suggestion of a jaw |
+| 6 | Shark pass: a great silhouette crossing open blue-grey water in slow silence, remoras keeping station |
+| 7 | Tide pool: sunlit shallows over rippled sand, caustics overhead, anemones and a breathing sculpin |
+| 8 | Salmon run: cold river-green water, strong fish holding against the current, one leaping the falls line |
+| 9 | Whale fall: the deep floor, a vast pale skeleton half-buried, hagfish ribbons knotting at the ribs |
 
 ---
 
@@ -1083,7 +1113,7 @@ Kinds 0–22 each draw one of three classic rare-sky visuals. Kinds 23–310 are
 ### 8a. Rare sky kinds (generated)
 
 <!-- SKY:START -->
-Kinds 0-22: three classic rare-sky visuals, shared by 23 kinds. Kinds 23-320: the 298 events in `sky_event_kinds[]` (`src/sky_events_02.c`). Total: 321 kinds.
+Kinds 0-22: three classic rare-sky visuals, shared by 23 kinds. Kinds 23-325: the 303 events in `sky_event_kinds[]` (`src/sky_events_02.c`). Total: 326 kinds.
 
 | Kind | Name | What it shows |
 | ---: | --- | --- |
@@ -1386,6 +1416,11 @@ Kinds 0-22: three classic rare-sky visuals, shared by 23 kinds. Kinds 23-320: th
 | 318 | Event 318 | A frost comet: an icy blue-white head with a tail of slow hexagonal snow crystals that tumble and glitter as they fall behind it. |
 | 319 | Event 319 | A lantern jellyfish rises slowly against the drift: a translucent rose-amber bell pulsing open and closed, six long tentacles swaying beneath it. |
 | 320 | Event 320 | We could build a tree: a carpenter's scaffold drifts through the sky and a wooden tree assembles itself plank by plank, its leaf-lanterns lighting one by one as the last board is nailed home. |
+| 321 | Event 321 | A sky whale songs: a slow indigo leviathan breaching in an arc of mist, three pale sound-rings spreading from its head as it sings. |
+| 322 | Event 322 | A kite of storm-light: a dark diamond crackling along its spars, towing a long key-string of small lightning knots that flicker one after another. |
+| 323 | Event 323 | A procession of clockwork moons: five small brass moons in a line, each showing a different phase, ticking forward one phase-step in unison. |
+| 324 | Event 324 | A dandelion clock of light: a pale seed-head drifting, its parachute seeds letting go one by one and floating off on their own slow winds. |
+| 325 | Event 325 | An aurora loom: vertical emerald-violet threads on a high beam, a bright shuttle weaving left and right and leaving a woven band of light behind it. |
 <!-- SKY:END -->
 
 ---

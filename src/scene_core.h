@@ -89,9 +89,11 @@ extern const EffectSpec EFFECT_SCREEN_FADE;
 extern const EffectSpec EFFECT_LONG_SCENE;
 extern const EffectSpec EFFECT_RETRO;
 extern const EffectSpec EFFECT_TREES;
+extern const EffectSpec EFFECT_FISH;
 
 int retro_event_kind(Uint32 ticks);
 int trees_event_kind(Uint32 ticks);
+int fish_event_kind(Uint32 ticks);
 Uint32 scene_time(void);
 Uint32 scene_offset_from_seed(Uint32 seed);
 Uint32 random_scene_offset(void);
@@ -112,6 +114,7 @@ void render_fractal_event(RenderTarget *surface, Uint32 ticks, int scale);
 void render_life_event(RenderTarget *surface, Uint32 ticks, int scale);
 void render_retro_event(RenderTarget *surface, Uint32 ticks, int scale);
 void render_trees_event(RenderTarget *surface, Uint32 ticks, int scale);
+void render_fish_event(RenderTarget *surface, Uint32 ticks, int scale);
 
 void draw_bird(RenderTarget *surface, int x, int y, int size, int wing_lift);
 void draw_sleek_bird(RenderTarget *surface, double cx, double cy, double span, int dir, double flap,
