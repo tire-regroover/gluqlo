@@ -1718,6 +1718,25 @@ See [section 16](#16-known-issues-and-open-items).
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-20 — v1.2.0 "Merry Fucking Christmas"
+
+- **New effect family: `fish`.** Twenty whole-screen underwater scenes (`EFFECT_FISH`, `src/fish_gallery.c`),
+  60 s each on a 300 s cycle, listed in [section 6c](#6c-fish-scenes). The cold, real ocean: kelp forest, sardine
+  run, barracuda pack, reef at night with a moray, jellyfish drift, the abyssal anglerfish lure, a shark pass,
+  tide pool, salmon run, whale fall, octopus den, squid hunt, hydrothermal vents, sargasso, a sunken wreck,
+  bioluminescent plankton bloom, a leatherback crossing, an eel garden, an ice dive and the hadal trench. Built
+  from shared helpers (banded water gradient, god rays, marine snow, kelp ribbons, beating fish and a long shark
+  shape). The bird flocks hide while a fish scene shows (`fish_event_kind()`). Nothing cute.
+- **Rare sky kinds 311–325** (326 total): Mezmor the Magician on a violet crescent, meteor shower, satellite
+  train, paper dragon kite, lantern ferry, bell-star ring, ember caravan, frost comet, lantern jellyfish, a tree
+  built plank by plank, whale song, storm kite, clockwork moons, dandelion clock, aurora loom.
+- **Hill event kinds 311–320** (321 total): Mezmor's ridge stage with a dove of light, glassblower's hut, night
+  apiary, observatory picnic, night bakery, lantern carousel, orchard watch, lantern regatta, sleeping stone
+  giant, and a house planted as a seed that grows into a cottage on a trunk.
+- **Private `-unreleased` flag** (undocumented): plays only the kinds added since the last release —
+  `rare_sky:311-`, `hill_event:311-` and the whole `fish` family.
+- Test assertions now derive kind counts from the constants instead of hardcoding them.
+
 ### 2026-12-18
 
 - **Trees effect.** A new effect type, `trees` (`EFFECT_TREES` in `scene_core.c`, `trees_accept`), with ten
