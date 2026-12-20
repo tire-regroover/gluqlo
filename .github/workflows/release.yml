@@ -3,8 +3,11 @@ name: Release binaries
 # Runs only when started by hand. Pushes and tags never start a build.
 # To make a release: push the tag yourself, then start this workflow on it:
 #   gh workflow run release.yml -R tire-regroover/gluqlo --ref v1.2.0
+# TEMPORARY: tag pushes also start a build (Codespaces token cannot dispatch).
 on:
   workflow_dispatch:
+  push:
+    tags: ['v*']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
