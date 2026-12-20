@@ -1670,6 +1670,13 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-20
 
+- **Release v0.0.3b "An Menu Be You".** Android release, `versionCode 4` / `versionName 0.0.3b-android`,
+  shipped as `gluqlo-v0.0.3b-android-arm64-v8a-debug.apk`, 3,917,925 bytes, SHA-256
+  `cecbaf5d49bc807e5d62d6253f19c0a9b68606c02271a69cc9ceb40d46f8dc63`. Tag `v0.0.3b` is on the android
+  branch merge commit `a67ce49`, whose `src/`, `CMakeLists.txt`, `GLUQLO.md` and `build.gradle` are
+  identical to master `5c3b713` (the tree the APK was built from). Contains the two entries below:
+  the smooth orientation transition and the menu fling + back-button fix. `check_apk.sh` passed;
+  the uploaded asset was re-downloaded and its checksum matched. Not yet run on a real device.
 - **Smooth orientation transition.** Rotating the device now crossfades from the old frame into the new
   layout over 300 ms instead of snapping. `src/clock_render.c` snapshots each composed frame just before
   present (Android only, while visible); on a resize event `orientation_transition_begin()` runs before
