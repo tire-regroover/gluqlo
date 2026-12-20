@@ -9,3 +9,12 @@
   from render_application_overlay(); main loop uses SDL_WaitEventTimeout(16) while animating.
 - AC_BACK must be handled in menu_handle_event (returns MENU_ACTION_CLOSE); the app-level
   SDLK_AC_BACK case in gluqlo.c is only reached when the menu is closed.
+- APK builds work in THIS codespace: SDK at /usr/local/android-sdk (NDK 27.2.12479018),
+  gradle 8.12 cached, vendored SDL/SDL_ttf present. `dev/android/build_apk.sh && check_apk.sh`.
+- Orientation transition: snapshot via SDL_RenderReadPixels BEFORE present (backbuffer is
+  undefined after present); arm per visible frame on Android; test_orientation.sh verifies.
+- master and android branches have UNRELATED histories (android was rolled back to v0.0.3);
+  merging master into android gives add/add conflicts — resolve with --theirs (master), then
+  re-purge desktop files the merge re-adds (downloads/, tandem/, Makefile, gluqlo.*).
+- v0.0.3b released 2026-12-20: tag on android merge a67ce49, APK sha cecbaf5d…, versionCode 4.
+  Release via API POST + uploads.github.com asset POST with $GITHUB_TOKEN (no gh here).
