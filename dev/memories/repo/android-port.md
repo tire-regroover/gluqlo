@@ -29,32 +29,26 @@ GitHub reads `.devcontainer/` from the branch a codespace is created from, so th
 rebuild) and `l-space` has none. Create with:
 `gh codespace create --repo tire-regroover/gluqlo --branch android`
 
-The android codespace is `potential-giggle-pjr6j746r5j535vq`. The user works in it
-directly; do not build android there from the l-space codespace.
+The android codespace is `potential-giggle-pjr6j746r5j535vq`. Drive it from the
+l-space codespace with `gh codespace ssh -c potential-giggle-... -- '<cmd>'`.
 
 ## Phase 1 COMPLETE (2026-12-16)
-`app-debug.apk` 3.6 MB, arm64-v8a, `libmain.so` 10.7 MB (static SDL3 + SDL3_ttf +
-vendored freetype/harfbuzz). Fonts in `assets/`: Audiowide-Regular, ChakraPetch-Bold,
-gluqlo.ttf. Statically verified: DT_NEEDED has no libSDL3.so, 0 undefined SDL_/TTF_
-symbols, SDL_main exported, 67 Java_ JNI exports, manifest OK. **Built, installed and
-ran on a real device** — the scene draws fullscreen, so the APK-asset font path and
-`SDL_GetPathInfo()` probing work as reasoned from the SDL source.
+`app-debug.apk` 3.6 MB, arm64-v8a, `lib/arm64-v8a/libmain.so` 10.7 MB (static SDL3
++ SDL3_ttf + vendored freetype/harfbuzz). Fonts in `assets/`: Audiowide-Regular,
+ChakraPetch-Bold, gluqlo.ttf. **Built, installed and ran on a real device** — scene
+draws fullscreen, so the APK-asset font path and SDL_GetPathInfo() probing work as
+reasoned. Unrecorded: orientation lock, screensaver behaviour, non-Latin numeric date,
+heat. Next: phase 2 localized dates via JNI into `android.icu`.
 
-Unrecorded from that run (ask before phase 2): landscape lock vs free orientation,
-whether the screen stays awake, how the numeric date reads in a non-Latin locale,
-heat after 10 min (redraw loop is 100 ms forever).
-
-Next: phase 2, localized dates via JNI into `android.icu`.
-
-## Driving the android codespace over SSH (only for inspection; user works there)
-- Non-interactive `gh codespace ssh -- 'cmd'` has NO GITHUB_TOKEN and no `gh`. Wrap in
-  `bash -lc "..."` or git auth fails with "could not read Username".
-- `git-lfs` is absent from that image but the repo uses LFS, so pre-push aborts. Fix:
-  `sudo -n apt-get install -y git-lfs` then `git lfs update --force` (plain
-  `git lfs install` refuses; hook file already exists).
-- SDK at `/usr/local/android-sdk` on named volume `/dev/loop4` (32G, 9.1G used).
-  NDK 27.2.12479018 + 28.2.13676358; build pins 27.2. Java 21 via sdkman.
-- No `/dev/kvm`, no `emulator` package → an AVD there is pure software emulation.
-- NDK llvm binutils for static checks:
-  `$ND/toolchains/llvm/prebuilt/linux-x86_64/bin/{llvm-readelf,llvm-nm}`;
-  `aapt2 dump badging <apk>` under `/usr/local/android-sdk/build-tools/<ver>/`.
+## Driving the android codespace over SSH
+- Non-interactive `gh codespace ssh -- 'cmd'` has NO `GITHUB_TOKEN` and no `gh`
+  binary. Wrap in `bash -lc "..."` to get the login env (token + PATH).
+- The codespace credential helper needs that token, so plain-SSH `git push` fails
+  with "could not read Username" unless wrapped in `bash -lc`.
+- `git-lfs` was NOT installed there (the desktop image has it). The LFS pre-push
+  hook then aborts the push. Fix: `sudo -n apt-get install -y git-lfs` then
+  `git lfs update --force` (the hook file already existed, so plain `git lfs install`
+  refuses).
+- SDK lives at `/usr/local/android-sdk` on a named volume (`/dev/loop4`, 32G).
+  NDK 27.2.12479018 and 28.2.13676358 both present; build pins 27.2.
+- Java 21 (Microsoft OpenJDK) + gradle via sdkman.

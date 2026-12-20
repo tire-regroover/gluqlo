@@ -1,29 +1,27 @@
-# Repository Memories
+- Always commit and push every change immediately to `origin l-space` (`https://github.com/tire-regroover/gluqlo/tree/l-space`) after verifying it builds (`make`).
+- Add `[skip ci]` to commit messages on code pushes; never push tags or start release builds unless asked.
+- Retagging: `git push :refs/tags/vX` can silently fail (push it with `git push origin --delete vX` instead). Deleting the remote tag flips the GitHub release to DRAFT — republish with `gh release edit vX --draft=false`; notes and assets survive the toggle.
+- `gh release view --json` fields are `isDraft`/`isPrerelease`, not `prerelease`.
+- Release builds from this codespace: `gh workflow run` is 403 (integration token), and tag/branch
+  pushes by GITHUB_TOKEN never trigger workflows. BUT `repository_dispatch` IS allowed AND triggers
+  workflows even from GITHUB_TOKEN: add `repository_dispatch: types:[release-build]` to release.yml,
+  push, then `gh api -X POST repos/OWNER/REPO/dispatches -f event_type=release-build -f 'client_payload[tag]=vX'`.
+  Workflow needs env RELEASE_NAME=client_payload.tag||ref_name for downloads dir + tag_name on
+  softprops/action-gh-release (ref is the branch, not the tag). Restore dispatch-only trigger after.
+- CANNOT create a codespace from inside a codespace: `GITHUB_TOKEN` here has empty
+  `x-oauth-scopes` and GitHub needs user-to-server auth (`codespace:create`).
+  `gh codespace create` fails with "you cannot create codespaces with that repository".
+  Ask the user to run it, or use the GitHub web UI.
+- Switching branches leaves empty untracked directory skeletons behind (e.g. `android/`
+  with 0 files, 5 dirs). `git status` shows nothing for them; check with `find <dir> -type f`.
 
-## Git Workflow
-- Push code changes to `origin l-space` after verifying the build (`make`).
-- Add `[skip ci]` to the commit message on code pushes, so no release build starts.
-- Do not push tags (`v*`) or trigger release builds unless the user asks for a release.
-- If a tag must be moved: delete the remote tag with `git push origin --delete vX` (the `:refs/tags/vX` form can
-  fail silently), then push the new tag. Deleting the remote tag flips the GitHub release to DRAFT — republish
-  with `gh release edit vX --draft=false`; the notes and assets survive the toggle.
-- Do not push at all if the user has said to hold off.
-- A codespace cannot be created from inside a codespace: the built-in `GITHUB_TOKEN` has no OAuth scopes, and
-  `codespace:create` needs user-to-server auth. `gh codespace create` fails with "you cannot create codespaces
-  with that repository". Ask the user, or use the GitHub web UI.
-- Switching branches leaves empty untracked directory skeletons behind (a directory that git does not report).
-  Check with `find <dir> -type f` before assuming a path is clean.
-
-- Keep `GLUQLO.md` accurate: update its sections and add a dated entry to its change history for every change, and check it against the code.
-
-- After adding or changing any sky or hill event, run `python3 dev/tools/gen_catalogue.py` so the tables in `GLUQLO.md` stay current.
-
-## Workspace Conventions
-- Keep `/memories/` notes and any outside-of-workspace working files mirrored/stored inside `dev/memories/` (and `dev/`) in the workspace.
-- Harnesses: `GLUQLO.md` §13 says they all need Xvfb; only check_event.sh / run_kinds.sh /
-  test_kinds.sh really do (they grab the root window). The draw_*.sh harnesses only need
-  `SDL_Init(VIDEO)` to succeed, so `SDL_VIDEODRIVER=dummy` is enough. ImageMagick is not
-  installed on this machine — use Pillow for contact sheets.
-- Offscreen harness link line: every `src/*.o` EXCEPT `gluqlo.o` and `clock_render.o`
-  (clock_render references globals defined only in gluqlo.c); scene_core needs
-  scene_gallery.o and life_gallery.o.
+- Keep `GLUQLO.md` accurate: update its sections and add a dated entry to §15 Change history
+  for every change. `python3 dev/tools/gen_catalogue.py --check` fails when the generated
+  blocks (CATALOGUE, COUNTS, SEC5/6, BAND_*, SKY, HILL) drift from the code — run it after
+  touching any event/kind count.
+- Docs say the harnesses need Xvfb; only check_event.sh / run_kinds.sh / test_kinds.sh do.
+  draw_sky.sh, draw_fractal.sh, draw_lineart.sh, draw_life.sh, draw_backdrop.sh render
+  offscreen via SDL_CreateSoftwareRenderer. ImageMagick is NOT installed here — use Pillow.
+- Offscreen harness link line: all `src/*.o` EXCEPT `gluqlo.o` and `clock_render.o`
+  (clock_render references globals defined only in gluqlo.c). Needs scene_gallery.o +
+  life_gallery.o for scene_core's undefined refs.

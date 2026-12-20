@@ -17,7 +17,23 @@
 - test_kinds.sh needs Xvfb :90 running first (pgrep -f "Xvfb :90" || start it), else every kind reports
   CRASHED with "Unable to init SDL".
 
-## -sweep semantics change (2026-12-17, commit 17a1582)
+## -sweep semantics change (2026-12-17, commit 17a1582)  — REVERTED same day
+
+- REVERTED (2026-12-17, after 521d32d): user asked for `-effect NAME[:KIND]` to run each showing for the
+  effect's DEFAULT duration with a fixed 4 s pause between showings, and `-sweep` back to the OLD behaviour
+  (SECONDS = per-kind display time). Implementation now in scene_core.c:
+  - effect_cycle(): forced -> `duration + 4000` for plain -effect; forced && forced_sweep_ms>0 (sweep) ->
+    old `duration + jitter + 3000`.
+  - effect_run(): jitter applied EXCEPT when `forced && forced_sweep_ms == 0` (plain forced must fit the cycle).
+  - sweep_window()/sweep_kind_duration()/sweep_kind global DELETED; effect_kind() is back to the original
+    time-based `(scene_time() / forced_sweep_ms) % kind_count`.
+  - gluqlo.c: sweep validation back to 1..600 (`forced_sweep_ms` as the guard, sweep_given removed).
+- Verified with a throwaway C++ probe (link scene objects + gluqlo_nomain.o, drive scene_offset since SDL
+  ticks are 0 headless): retro:2 dur=90000 pause=4000; retro:0 dur=40000 pause=4000; sweep 5 kinds 0,1,2,0.
+- PROBE TRICK: scene_core.o is C++ (link with g++); EFFECT_DEMOSCENE is static (not linkable), EFFECT_RETRO
+  is extern; scene_offset is extern (scene_core.h:54) and drives scene_time() when SDL_GetTicks()==0.
+
+## (old) -sweep semantics change (2026-12-17, commit 17a1582) — SUPERSEDED
 
 - User request: with `-sweep SECONDS`, each kind should run for its DEFAULT duration and SECONDS is the
   PAUSE between kinds (was: SECONDS was the per-kind display time).
@@ -109,6 +125,16 @@
 - CRITICAL packing lesson: SDL_PIXELFORMAT_RGBA8888 reads a uint32 as (R<<24)|(G<<16)|(B<<8)|A.
   Packing as 0xAABBGGRR (the intuitive "RGBA in a uint32" order) renders PINK. First render
   came out all magenta; fixed by ((r<<24)|(g<<16)|(b<<8)|0xff).
+- PALETTE SIZE: `cine_palette` was hardcoded [64]. When adding CP_* colours, the enum (CP_COUNT) and
+  the rgb[CP_COUNT][3] table must stay equal-length AND <= the array size. Now enlarged to cine_palette[96]
+  (2026-12-17) after adding sun/moon/worm/cat colours pushed CP_COUNT to 69. Adding colours past the array
+  size => -Warray-bounds + -Waggressive-loop-optimizations warnings. Keep enum order == rgb row order.
+- SCENE PROPS (2026-12-17): sun (light<2, gold disc+rays, top-right ~x250 y6) and moon (night, pale disc
+  +craters+bite, top-left ~x66 y6) drawn right after cine_draw_sky. cine_draw_clutter `what` widened to %9u:
+  cases 5 daisies, 6 tall weeds (sway), 7 gold+blue cluster, 8 worm-in-hole (CP_WORM, wiggles); default=tuft.
+  cine_cat(x,y) orange sitting cat drawn beside the door cottage (pr->d==156) in BOTH depth passes.
+  NOTE: clutter draws BEFORE the props_list pass, so a worm/flower landing under a cottage is covered —
+  acceptable, but don't expect every one visible every frame.
 - The old SDL-primitives kind-2 block (book_* functions) was deleted with sed lines 604-1288;
   it's in git history at 94d5153 if the palette/beat structure is ever needed.
 
@@ -213,6 +239,60 @@
 - Building table now 13 entries alternating the three styles, depth spacing >=46 same-side.
 - CINE_POP_Y lowered to 2 (top of sky band) so props pop in higher.
 
+### Amiga Topaz font + date plate + scroller width (2026-12-17, commit 2064010)
+
+- UI font FINAL STATE (2026-12-17, after several rounds): the VERY FIRST event font = commit 7a5e1bce, restored
+  verbatim into `dev/tools/cine_font_5x7.inc` (cine_font[96][7], low 5 bits, 0x10>>col), drawn CRISP NATIVE 5x7
+  (advance 5px, no supersampling — supersample attempts were tried and reverted: dithered = illegible,
+  box-filter into 6-wide = dotty). The lowercase g is {00,00,0F,09,09,0F,01} (bowl + 1px stub = "cut off at the
+  bottom"); a descender tail is drawn BELOW the g only in the message loop (cine_draw_text_bar), not in the font.
+  Panel pw=188, buttons bx0=190 bw=34.
+  NOTE: the Topaz experiment files (gen_cine_font.py, cine_font_topaz.inc, topaz6x7.png) are DELETED (26be86c).
+  Do NOT reintroduce Topaz or any bundled TTF unless asked.
+- cine_message_font()/cine_text_line() TTF helpers deleted; bar is all-bitmap so app and offscreen harnesses match.
+- Compass rose REPLACED with the date readout: "%A," / "%d %B" (strftime, localtime_safe, cached by tm_yday) —
+  same format as the main date line MINUS %Y, drawn straight on the dark bar in CP_PARCH ink (no plate behind it,
+  removed at user request), centred horizontally in its region and vertically in the bar. heading param (void).
+- Chat moved ONTO the road mid-screen (hero stays at road_cx-6, villager faces him at road_cx+14, same row);
+  dropped door_x/door_feet walk-to-door logic. Town row: houses at depths 150/156/200/202 flank the meeting.
+- Rivers (creek + north-bridge moat): add a STILL outer shore (steady CP_PATH_DARK band) that does not ride the
+  water wobble. The moat must NOT span full CINE_W (it slashed over houses/trees) — clamp to road width bx-40..+40.
+- Duck: cine_duck sprite paddles across the creek, x = 40 + (SDL_GetTicks()/100*2)%(CINE_W-80), bobs 1px.
+- Apple gate was `side<0 && k==6 && kind==0` (kind is hash-random -> often no apple). Fix: force `if(side<0&&k==6)kind=0;`
+  so the orchard tree is always a broadleaf, then drop the kind check. (Confirmed via subagent: fx_hash seed 12499 k=6 -> %3==0 anyway.)
+- Castle: `body = night?CP_SKY_INDIGO:CP_STONE_DARK` made it flip light->dark on approach. Fix: always CP_STONE_DARK,
+  (void)night; only windows glow at night.
+- FADE: kind 2 no longer forces fade=1.0 in scene_core nor does its own black env ramp. It now uses SDL_BLENDMODE_BLEND
+  + SetTextureAlphaMod(fade) so it blends over the backdrop at the scheduler's fade (eases to landscape, not black).
+- DEPTH ORDER (2026-12-17): hero must not walk ON TOP of buildings. The building loop is SPLIT by the hero's row
+  (hero_feet_row = ground_y0+96): buildings with feet<=row drawn BEFORE hero, feet>row (nearer) drawn AFTER hero
+  so they occlude him. Two passes over blds[] with the continue inverted. Trees stay before both.
+- GROUND BANDS (creek+bridge, moat): surfaces the hero walks OVER, so ALWAYS draw them in the FAR pass (before
+  him) and SKIP in the near pass — do NOT depth-sort them against the hero or they paint out his legs once their
+  row slips below his. Far-pass loop: handle is_creek/is_moat with `continue` BEFORE the feet>hero_feet_row check.
+  Near-pass loop: `if (pr->is_creek || pr->is_moat) continue;`.
+- SHADOWS: character ground shadows use CP_OUTLINE (neutral near-black), NOT CP_GRASS_SHADOW (green, read wrong).
+  Villager sprite top = hero_feet-22, boots end at sprite ROW 16 -> his feet are at vill_top+16; draw his shadow
+  at vill_top+17 (tracks vill_x as he steps back). Don't hardcode hero_feet-2 for him (that floats ~4px below).
+- BEE: single, one-time pass, flies RIGHT-to-LEFT (bx = CINE_W+6 - bt*(CINE_W+20), t 6..24s) so it enters from off
+  the right and exits off the left edge (never vanishes mid-screen). Head on the leading (left) side.
+- MOAT (2nd river): must be FULL SCREEN WIDTH and, crucially, part of the back-to-front depth sort (like the
+  creek), NOT a standalone block after the props pass — otherwise it overpaints nearer tree trunks. Extracted
+  into cine_draw_moat(scroll,light,time,beat,night) and pushed into props_list at depth 470 (is_moat flag),
+  rendered from both sorted passes. cine_in_river() returns 1 for the whole moat band so props stay out of it.
+- DUCK: the grey CP_STONE waterline row under the body read as "legs" — removed it; keep the white silhouette
+  only (hull, neck, domed head, orange bill, eye). No shading below the surface.
+- CASTLE: solid colour, no dither. body = near>0.55 ? CP_STONE : CP_STONE_DARK (dark far -> pale near), trim
+  CP_STONE_LIT/CP_STONE. Buildings taper: blds[] ends at depth 202 (last houses at meeting), props at 204; the
+  road to the distant castle is bare trees only.
+- NOODLE (demoscene:56): user wanted the ORIGINAL TOAST look, not thin strands. 3 noodles, each drawn like the
+  old toast slab (filledTrigon brown crust + gold top, thickLine outlines, end caps), stacked off = (n-1)*th*1.9,
+  phase n*0.7. Mushroom unchanged on middle strand. NOODLES=3.
+- SCROLLER (kind 24) in scene_core.c draw_demoscene_glyph_scroller: was 3 fixed copies from the right -> covered only
+  part of a wide screen. Fix: `repeats = surface->w/message_width + 2`, start_x = -scroll + repeat*message_width.
+  Verify offscreen: no harness; run under Xvfb :90 `./gluqlo -effect demoscene:24 -r 1280x800`, grab root with
+  `xwd -root` | xwdtopnm | pnmtopng (no `import`/no numpy installed), then PIL-count cyan pixels per x-decile.
+
 ### Player narration, village density, no black fade (2026-12-17)
 
 - LATER REVERTS (same day): the dissolve-in (`cine_alpha`) was removed at user request — props appear fully
@@ -266,6 +346,30 @@
   !retro_event_active(now) (now = scene_time()). Verified live on Xvfb: cards up, no date line.
 - test_kinds.sh cwd gotcha: terminal cwd had drifted to /tmp/cine; use absolute script paths.
 
+## Kind 3: The Crossroads Outside Elvenwood (added 2026-12-18, commit 9105be3/rebased 138f361)
+
+- Same framebuffer/UI/props as kind 2, but a HORIZONTAL road: road is a band of fixed rows, camera pans in
+  world x (cam_x), so mud/ruts/puddles stream SIDEWAYS not toward viewer. 90s, 6 beats, draw_retro_crossroads
+  appended before render_retro_gallery. RETRO_KIND_COUNT / RETRO_GALLERY_KIND_COUNT = 4; durations[] gains 90000.
+- New `cr_*` helpers/prefix (CRP(i)=pal?pal[i]:i remap macro; cr_blob/cr_line primitives). Sprites: cr_woman
+  (seated/stand/offering/walk + distant silhouette), cr_mare (standing/rearing/galloping, blobs+lines, OUTLINED
+  so pale coat separates), cr_birch/cr_wheel/cr_cart_wreck/cr_satchel/cr_watch/cr_lamp/cr_signpost/cr_fir/cr_village.
+- Palette: NEW wet-evening roles appended AFTER CP_CAT (CP_RAIN..CP_LAMP, then CP_WETGRASS/_LIT/_DARK).
+  cine_palette grew 96->128. NEVER insert before CP_CAT (shifts kind 2 rows). Keep enum order == rgb rows.
+- MOOD: dusk from frame 1 — use CP_WETGRASS tones for verge/thicket, NOT day CP_GRASS (first build was neon-green
+  day = rejected). Sky = cr_draw_sky (cloud deck + amber break + drifting heads), two-layer rain (dim behind,
+  bright front), cr_draw_sheen wet sparkle.
+- SHARED-ASSET edits (both defaulted so kind 2 unchanged): cine_hero gained `int sword_up` (raised-blade pose,
+  early-return branch); cine_draw_text_bar gained `const char *stats` (NULL => Tambry stats).
+- GATES: framed screens now kinds 2 AND 3. backdrop.c bird loop + clock_render.c date line changed from
+  `== 2` to `>= 2` / `< 2`. Verified live: date suppressed, birds gone, clock cards stay.
+- CAUTION: insert_edit_into_file on a HUGE multi-function block got MISAPPLIED (split/dup, deleted kind 2 tail).
+  Restored via `git checkout -- file`, re-did small edits with replace_string_in_file, and spliced the big block
+  into a scratch file then python-inserted before the `void render_retro_gallery(RenderTarget` marker. That worked.
+- Harness: /tmp/draw_retro gets deleted when restoring; rebuild with the objcopy+g++ line from draw_retro.sh.
+  Capture: `SDL_VIDEODRIVER=dummy /tmp/draw_retro 3 3 OUT PHASE`. Zoom: PIL crop at 2x logical then NEAREST.
+  Float-close-up watch disc over the road looked like a stray clock -> removed; watch lives in her hand (pose 2).
+
 ## Kind 1: Twilight Approach to Tambry (added 2026-12-17, commit adbed31)
 
 - User wanted the game's ACTUAL presentation, not an abstracted island: dual-resolution split
@@ -290,12 +394,3 @@
   with `stat` timestamps or by measuring rendered pixel sizes.
 - test_kinds.sh retro 0 1: both kinds pass. Live capture behind cards: interface bar sits below
   the clock cards, world above — composition works.
-
-## CLI event lists replace -sweep (2026-12-18)
-
-- `-sweep` and `-w`/`-h`/`-f`/`--fullscreen`/`--resolution` are gone. `-effect LIST` (NAME[:KINDS],
-  ranges A-B, A-, all; a bare NAME = all kinds) runs events in order via `set_event_sequence()` in
-  scene_core.c, with `-pause SECONDS` between them (default 4) and `-time SECONDS` to cut each short.
-  `sweep_window()`/`forced_sweep_ms` no longer exist; `effect_window()` calls `sequence_advance()` to
-  set forced_effect/forced_kind for the running item.
-- Screenshots on Xvfb need `SDL_RENDER_DRIVER=software`, otherwise `xwd -root` is black.

@@ -1,3 +1,3 @@
 - Put ALL working files and images (scratch captures, font sheets, candidate fonts, logs, test output, helper scripts) under `dev/`, never leave them in /tmp. Actual folders: dev/captures/preview_candidates, previews_blue, previews_life, previews_jp_fx, font_sheets; dev/fonts, dev/tools, dev/logs, dev/notes, dev/kindtest.
-- Do NOT gitignore the dev scratch. The user reverted the .gitignore block and deliberately committed it (a847613 "dev", ~40MB: dev/kindtest, dev/logs, dev/fonts, dev/captures/preview_*). They said the repo size is fine. Stage deliverables explicitly rather than relying on ignores.
-- Previews: 1080p (1920x1080), Toronto time (TZ=America/Toronto), `-ampm`, larger date font. Blue scenes preferred for the main preview.
+- Do NOT gitignore the dev scratch. The user reverted my .gitignore block and deliberately committed it (a847613 "dev", ~40MB: dev/kindtest, dev/logs, dev/fonts, dev/captures/preview_*). They said the repo size is fine. Stage deliverables explicitly rather than relying on ignores.
+- Previews: user wants 1080p (1920x1080), Toronto time (TZ=America/Toronto), -ampm, larger date font. Blue scenes preferred for the main preview.

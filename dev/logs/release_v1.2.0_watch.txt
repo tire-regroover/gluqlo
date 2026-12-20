@@ -1,0 +1,33 @@
+Refreshing run status every 30 seconds. Press Ctrl+C to quit.
+
+* l-space Release binaries · 50622599306
+Triggered via repository_dispatch less than a minute ago
+
+JOBS
+* windows (ID 156203383929)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  * Run msys2/setup-msys2@v2
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+* linux (ubuntu-22.04, steamdeck-x86_64) (ID 156203384132)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  * Install build dependencies
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
+* linux (ubuntu-24.04, linux-x86_64) (ID 156203384165)
+  ✓ Set up job
+  ✓ Run actions/checkout@v4
+  * Install build dependencies
+  * Build SDL dependencies
+  * Build
+  * Package
+  * Run actions/upload-artifact@v4
+  * Post Run actions/checkout@v4
