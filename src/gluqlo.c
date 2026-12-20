@@ -1,6 +1,7 @@
 #include "gluqlo.h"
 #include "gfx_primitives.h"
 #include "scene_core.h"
+#include "scene_gallery.h"
 #include "ships_battles.h"
 #include "hill_events.h"
 #include "sky_events.h"
@@ -558,9 +559,27 @@ int main(int argc, char **argv) {
     } else if (strcmp("-unreleased", argv[i]) == 0) {
       // Private: play only the kinds added since the last release. Deliberately
       // absent from -help and the docs; not part of the public interface.
+      // A family with nothing new since the release is left out of the list.
       static char unreleased_list[160];
-      SDL_snprintf(unreleased_list, sizeof(unreleased_list), "rare_sky:%d-,hill_event:%d-,fish",
-                   RARE_SKY_NEW_KINDS, HILL_EVENT_NEW_KINDS);
+      unreleased_list[0] = '\0';
+      if (RARE_SKY_NEW_KINDS < RARE_SKY_KINDS)
+        SDL_snprintf(unreleased_list, sizeof(unreleased_list), "rare_sky:%d-", RARE_SKY_NEW_KINDS);
+      if (HILL_EVENT_NEW_KINDS < HILL_EVENT_KINDS) {
+        if (unreleased_list[0]) SDL_strlcat(unreleased_list, ",", sizeof(unreleased_list));
+        char piece[40];
+        SDL_snprintf(piece, sizeof(piece), "hill_event:%d-", HILL_EVENT_NEW_KINDS);
+        SDL_strlcat(unreleased_list, piece, sizeof(unreleased_list));
+      }
+      if (FISH_NEW_KINDS < FISH_GALLERY_KIND_COUNT) {
+        if (unreleased_list[0]) SDL_strlcat(unreleased_list, ",", sizeof(unreleased_list));
+        char piece[40];
+        SDL_snprintf(piece, sizeof(piece), "fish:%d-", FISH_NEW_KINDS);
+        SDL_strlcat(unreleased_list, piece, sizeof(unreleased_list));
+      }
+      if (!unreleased_list[0]) {
+        diagnostic_error("-unreleased: nothing new since the last release\n");
+        return 1;
+      }
       effect_list = unreleased_list;
     } else {
       diagnostic_error("Invalid option -- %s\n", argv[i]);

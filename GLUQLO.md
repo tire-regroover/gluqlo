@@ -1736,6 +1736,10 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - **Private `-unreleased` flag** (undocumented): plays only the kinds added since the last release —
   `rare_sky:311-`, `hill_event:311-` and the whole `fish` family.
 - Test assertions now derive kind counts from the constants instead of hardcoding them.
+- After the release the `-unreleased` markers were moved up to the shipped counts
+  (`RARE_SKY_NEW_KINDS`/`HILL_EVENT_NEW_KINDS` now equal the totals, `FISH_NEW_KINDS` = 20). Families with
+  nothing new are left out of the list; with everything shipped the flag exits with
+  "nothing new since the last release".
 
 ### 2026-12-18
 
