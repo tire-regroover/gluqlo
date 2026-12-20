@@ -26,4 +26,18 @@ void render_clock(int maxsteps, int step, bool ambient_frame);
 void render_animation(void);
 void render_application_overlay(void);
 
+/* Smooth orientation/resize transition. orientation_transition_arm() enables
+   frame snapshots (on Android every visible frame keeps a fresh one; call it
+   on show/expose/restore and at startup). On a resize event call
+   orientation_transition_begin() BEFORE layout_clock(): the snapshot is then
+   letterboxed at the old aspect and fades out over the new layout for ~300 ms.
+   While orientation_transition_active() is true the main loop should use
+   SDL_WaitEventTimeout so frames keep coming. orientation_transition_pause()
+   stops capture while the window is hidden; _end() frees the snapshot. */
+void orientation_transition_arm(void);
+void orientation_transition_pause(void);
+void orientation_transition_begin(void);
+bool orientation_transition_active(void);
+void orientation_transition_end(void);
+
 #endif

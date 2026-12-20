@@ -185,6 +185,39 @@ static void clamp_scroll(MenuState *m, const MenuLayout *l) {
   m->scroll = clamp_int(m->scroll, 0, max_scroll(l));
 }
 
+/* Fling momentum: a fast swipe leaves the list coasting at the release speed
+   (pixels/second) with exponential friction, like a native scroll view. */
+#define FLING_FRICTION 4.0f      /* velocity decay per second (e^-k) */
+#define FLING_MIN_SPEED 20.0f    /* px/s below which the fling stops */
+#define FLING_MAX_SPEED 8000.0f  /* px/s cap so a flick cannot teleport the list */
+
+static void stop_fling(MenuState *m) {
+  m->fling_velocity = 0;
+}
+
+bool menu_tick(MenuState *m) {
+  if (!m || m->fling_velocity == 0) return false;
+  Uint64 now = SDL_GetTicksNS();
+  float dt = (float)((double)(now - m->fling_time) / (double)SDL_NS_PER_SECOND);
+  m->fling_time = now;
+  if (!(dt > 0)) return true;
+  if (dt > 0.1f) dt = 0.1f;
+  float decay = expf(-FLING_FRICTION * dt);
+  /* Exact integral of the decaying velocity over this frame. */
+  float delta = m->fling_velocity * (1.0f - decay) / FLING_FRICTION;
+  m->fling_velocity *= decay;
+  m->fling_scroll += delta;
+  int pixels = (int)m->fling_scroll;
+  m->fling_scroll -= pixels;
+  MenuLayout l = menu_layout(m);
+  int before = m->scroll;
+  m->scroll += pixels;
+  clamp_scroll(m, &l);
+  if (m->scroll != before + pixels || fabsf(m->fling_velocity) < FLING_MIN_SPEED)
+    stop_fling(m); /* hit an edge or slowed to a stop */
+  return m->fling_velocity != 0;
+}
+
 static void reveal_focus(MenuState *m, const MenuLayout *l) {
   int top = row_top(l, m->focus);
   int bottom = top + row_height(l, m->focus);
@@ -552,6 +585,7 @@ void menu_destroy(MenuState *m) {
   m->font_attempted = false;
   m->font_size = 0;
   m->touch_active = false;
+  m->fling_velocity = 0;
 }
 
 static MenuAction click(MenuState *m, float x, float y) {
@@ -597,10 +631,14 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
   clamp_scroll(m, &l);
   if (event->type == SDL_EVENT_KEY_DOWN) {
     SDL_Keycode key = event->key.key;
-    if (key == SDLK_ESCAPE || key == SDLK_SPACE) {
+    /* SDLK_AC_BACK is Android's back button, delivered as a key because
+       SDL_HINT_ANDROID_TRAP_BACK_BUTTON is set in main(). While the menu is
+       up it must close the menu, not fall through to the app's quit path. */
+    if (key == SDLK_ESCAPE || key == SDLK_SPACE || key == SDLK_AC_BACK) {
       stop_edit(m);
       return MENU_ACTION_CLOSE;
     }
+    stop_fling(m);
     if (key == SDLK_PAGEUP || key == SDLK_PAGEDOWN) {
       m->scroll += key == SDLK_PAGEUP ? -l.body_h : l.body_h;
       clamp_scroll(m, &l);
@@ -662,6 +700,7 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
       }
     }
   } else if (event->type == SDL_EVENT_MOUSE_WHEEL && event->wheel.which != SDL_TOUCH_MOUSEID) {
+    stop_fling(m);
     float delta = event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -event->wheel.y : event->wheel.y;
     if (delta > 10) delta = 10;
     if (delta < -10) delta = -10;
@@ -669,6 +708,7 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
     clamp_scroll(m, &l);
   } else if (event->type == SDL_EVENT_MOUSE_BUTTON_DOWN && event->button.button == SDL_BUTTON_LEFT &&
              event->button.which != SDL_TOUCH_MOUSEID && renderer) {
+    stop_fling(m);
     SDL_Event converted = *event;
     if (SDL_ConvertEventToRenderCoordinates(renderer, &converted))
       return click(m, converted.button.x, converted.button.y);
@@ -681,12 +721,15 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
       return MENU_ACTION_NONE;
     }
     if (event->type == SDL_EVENT_FINGER_DOWN && !m->touch_active) {
+      stop_fling(m);
       m->touch_active = true;
       m->touch_dragged = false;
       m->touch_finger = event->tfinger.fingerID;
       m->touch_x = converted.tfinger.x;
       m->touch_y = m->touch_start_y = converted.tfinger.y;
       m->touch_scroll_remainder = 0;
+      m->fling_scroll = 0;
+      m->fling_time = event->tfinger.timestamp;
     } else if (m->touch_active && event->tfinger.fingerID == m->touch_finger) {
       if (event->type == SDL_EVENT_FINGER_MOTION) {
         bool was_dragged = m->touch_dragged;
@@ -700,6 +743,20 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
           m->touch_scroll_remainder = delta - pixels;
           m->scroll += pixels;
           clamp_scroll(m, &l);
+          /* Track the release speed for the fling: a smoothed instantaneous
+             velocity from the finger's own event timestamps. A pause before
+             release decays it to zero so holding still does not fling. */
+          Uint64 stamp = event->tfinger.timestamp;
+          float dt = (float)((double)(stamp - m->fling_time) / (double)SDL_NS_PER_SECOND);
+          if (dt > 0) {
+            float speed = (m->touch_y - converted.tfinger.y) / dt;
+            if (speed > FLING_MAX_SPEED) speed = FLING_MAX_SPEED;
+            if (speed < -FLING_MAX_SPEED) speed = -FLING_MAX_SPEED;
+            float blend = dt * 20.0f;
+            if (blend > 1) blend = 1;
+            m->fling_velocity += (speed - m->fling_velocity) * blend;
+            m->fling_time = stamp;
+          }
         }
         m->touch_y = converted.tfinger.y;
       } else {
@@ -708,6 +765,17 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
                    fabsf(converted.tfinger.y - m->touch_start_y) <= 8 * l.scale;
         m->touch_active = false;
         if (tap) return click(m, converted.tfinger.x, converted.tfinger.y);
+        if (event->type == SDL_EVENT_FINGER_UP && m->touch_dragged) {
+          /* Stale velocity (finger rested before lifting) must not fling. */
+          double idle = (double)(event->tfinger.timestamp - m->fling_time) /
+                        (double)SDL_NS_PER_SECOND;
+          if (idle > 0.1 || fabsf(m->fling_velocity) < FLING_MIN_SPEED * 4)
+            stop_fling(m);
+          else
+            m->fling_time = SDL_GetTicksNS();
+        } else {
+          stop_fling(m);
+        }
       }
     }
   }

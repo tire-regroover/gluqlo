@@ -58,7 +58,10 @@ static bool applied_shuffle = false;
 
 void render_application_overlay(void) {
   if (show_effect_info) effect_info_render();
-  if (menu_open) menu_render(&menu);
+  if (menu_open) {
+    menu_tick(&menu);
+    menu_render(&menu);
+  }
 }
 
 Uint32 SDLCALL update_time(void *userdata, SDL_TimerID timerID, Uint32 interval) {
@@ -728,6 +731,7 @@ int main(int argc, char **argv) {
     menu.effect_list[0] = '\0';
     SDL_strlcpy(menu.error, "The launch effect list is too long to edit here.", sizeof(menu.error));
   }
+  orientation_transition_arm();
   render_clock(20, 19, false);
 
   // main loop
@@ -753,7 +757,19 @@ int main(int argc, char **argv) {
   float mouse_x = -1.0f;
   float mouse_y = -1.0f;
 
-  while (!done && SDL_WaitEvent(&event)) {
+  while (!done) {
+    // While a touch drag/fling or an orientation crossfade is in progress the
+    // app needs ~60 fps frames even when no events arrive; otherwise keep the
+    // idle SDL_WaitEvent path.
+    bool menu_animating = menu_open && (menu.touch_active || menu.fling_velocity != 0);
+    if (menu_animating || orientation_transition_active()) {
+      if (!SDL_WaitEventTimeout(&event, 16)) {
+        render_clock(20, 19, true);
+        continue;
+      }
+    } else if (!SDL_WaitEvent(&event)) {
+      break;
+    }
     if (event.type == user_event_type) {
       time_t rawtime;
       struct tm current_time;
@@ -776,8 +792,11 @@ int main(int argc, char **argv) {
          event.type == SDL_EVENT_FINGER_DOWN || event.type == SDL_EVENT_FINGER_MOTION ||
          event.type == SDL_EVENT_FINGER_UP || event.type == SDL_EVENT_FINGER_CANCELED)) {
       MenuAction action = menu_handle_event(&menu, &event);
-      if (handle_menu_action(action, wid, &display_scale_factor, &seed_given, &scene_seed,
-                             &event_pause_ms, &event_limit_ms, &done) && !done)
+      bool handled = handle_menu_action(action, wid, &display_scale_factor, &seed_given, &scene_seed,
+                                        &event_pause_ms, &event_limit_ms, &done);
+      // Drag/fling events return MENU_ACTION_NONE but still move the list, so
+      // redraw for them too while the menu is open.
+      if (!done && menu_open && (handled || menu.touch_active || menu.fling_velocity != 0))
         render_clock(20, 19, true);
       continue;
     }
@@ -785,11 +804,26 @@ int main(int argc, char **argv) {
       case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
       case SDL_EVENT_WINDOW_RESIZED:
       case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+        // Crossfade from the last composed frame into the new layout instead
+        // of snapping. begin() is a no-op when no snapshot exists (first
+        // resize, readback unsupported), so the old instant path remains.
+        orientation_transition_begin();
         layout_clock(display_scale_factor);
         render_clock(20, 19, true);
         break;
       case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
         render_clock(20, 19, true);
+        break;
+      case SDL_EVENT_WINDOW_EXPOSED:
+      case SDL_EVENT_WINDOW_SHOWN:
+      case SDL_EVENT_WINDOW_RESTORED:
+        // Visible again: keep a fresh snapshot so the next rotation can fade.
+        orientation_transition_arm();
+        render_clock(20, 19, true);
+        break;
+      case SDL_EVENT_WINDOW_HIDDEN:
+      case SDL_EVENT_WINDOW_MINIMIZED:
+        orientation_transition_pause();
         break;
 
       case SDL_EVENT_KEY_DOWN:
@@ -850,6 +884,7 @@ int main(int argc, char **argv) {
 
   menu_destroy(&menu);
   effect_info_shutdown();
+  orientation_transition_end();
   destroy_clock_caches();
   if (backdrop_base) SDL_DestroyTexture(backdrop_base);
   if (ship_target_tex) SDL_DestroyTexture(ship_target_tex);

@@ -139,10 +139,13 @@ Errors and warnings are colored on supported terminals, but not when stderr is r
 Space, a mouse click or a screen tap opens the menu. Browse the effect and kind catalogue, edit an
 effect list, and play a selection or return to normal scheduling. The menu also edits clock, display
 and playback settings; choose **Apply settings** to apply them without starting an effect. Space or
-Escape closes the menu. `-show-info` starts the event information overlay, which can also be toggled
+Escape closes the menu; on Android the back button closes it too (with the menu down, back quits the app).
+`-show-info` starts the event information overlay, which can also be toggled
 in the menu. `-anykeyclose` disables the menu and retains its key and mouse-motion exit behavior. Effect metadata is generated from
 these tables with `python3 dev/tools/gen_effect_info.py`; `--check` verifies it against the build.
 On touch screens, swipe vertically to scroll, tap buttons to change values, or tap a value to enter it.
+A fast swipe flings the list: it coasts with momentum and friction, stops at the edges, and a new
+touch, key press or wheel grab stops it immediately. Resting the finger before lifting does not fling.
 **Apply** and **Close** remain at the top while scrolling.
 Select **Play all kinds** beneath the effect selector to cycle through the selected effect's kinds.
 Pause, time, seed, scale and resolution have −/+ controls and left/right keyboard shortcuts;
@@ -177,6 +180,13 @@ Examples:
   4. Fleet battle, background battle, flyby, dogfight, rare sky, long scene, hill event and stair walk.
   5. Autumn leaves, cherry blossoms, rain, snow and the warm overlay.
 - In `render_clock`, after the cards: card-local rain and snow, the foreground event and the screen fade.
+- Orientation changes crossfade instead of snapping (`src/clock_render.c`): on Android every visible frame is
+  snapshotted just before present (`SDL_RenderReadPixels` while the backbuffer still holds the composed frame).
+  When a resize event arrives, `orientation_transition_begin()` runs before `layout_clock()`, and for 300 ms the
+  old frame is drawn letterboxed at its old aspect, fading out over the new layout with a smoothstep curve while
+  the main loop switches to `SDL_WaitEventTimeout(…, 16)`. Capture pauses while the window is hidden; if readback
+  is unavailable the resize falls back to the instant switch. Desktop keeps the instant switch (no continuous
+  capture cost).
 - Background flocks (`render_backdrop` in `src/backdrop.c`): four flocks of ten birds each cross the sky from left to
   right, wrapping at the screen edge. Each flock is a V-shaped formation with its lead bird on the right, drifts up and
   down slightly, and flaps on its own rhythm. The flocks start at different points along the route, so they don't
@@ -1581,6 +1591,8 @@ virtual display (`DISPLAY=:90`).
   contact sheet and the per-frame render time. It needs no display and never runs `make` (it compiles `src/trees_*.c`
   into a temp dir and links the objects already built in `src/`), so several runs can go at once; set `OUT` to keep them apart.
 - `dev/tools/test_kinds.sh EFFECT [FIRST] [LAST] [SECONDS]`: tests every kind of any effect (the names in `./gluqlo -effect list`) through the real binary, one frame each, and writes a labelled contact sheet. It reports any kind the build rejects, any crash or early exit, and any sanitizer error (run it with `BIN=` pointing at a sanitizer build). Examples: `dev/tools/test_kinds.sh life`, `dev/tools/test_kinds.sh fractal 30 55 6`, and `BIN=/tmp/gluqlo_asan/gluqlo dev/tools/test_kinds.sh life`. The exit status is 1 if any kind failed.
+- `dev/tools/test_menu_fling.sh`: builds and runs the offscreen menu test (`dev/tools/test_menu_fling.cpp`) with `SDL_VIDEODRIVER=dummy`. It drives synthetic finger and key events through `menu_handle_event()`/`menu_tick()` and asserts the back button closes the menu, a fast swipe flings and coasts to a stop, a rested finger does not fling, taps still activate rows, and a new touch/key/wheel grab stops a moving fling. Exits non-zero on any failed assertion.
+- `dev/tools/test_orientation.sh`: builds and runs the offscreen orientation-transition test (`dev/tools/test_orientation.cpp`) with `SDL_VIDEODRIVER=dummy` and the software renderer. It resizes the window landscape↔portrait through the same calls the main loop makes and asserts the crossfade activates, produces progressing blended frames, finishes on its own, survives a second rotation mid-fade, and falls back to the instant switch when capture is paused. Exits non-zero on any failed assertion.
 - `dev/tools/life_check.py`: simulates a Life pattern and reports its period and population.
 - `dev/tools/gen_catalogue.py`: regenerates the generated blocks in this document (`CATALOGUE`, `COUNTS`, `SEC5`, `SEC6`, the seven `BAND_*` blocks, `SKY` and `HILL`), all from the build's `-effect list` output and the sources. `--check` fails when any of them is out of date, so a count changed in the code cannot drift from the docs.
 
@@ -1655,6 +1667,29 @@ file, including `dev/build/`, `downloads/` and the Makefile.
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-20
+
+- **Smooth orientation transition.** Rotating the device now crossfades from the old frame into the new
+  layout over 300 ms instead of snapping. `src/clock_render.c` snapshots each composed frame just before
+  present (Android only, while visible); on a resize event `orientation_transition_begin()` runs before
+  `layout_clock()` and the snapshot is letterboxed at its old aspect and faded out with a smoothstep curve.
+  The main loop drives the fade at ~60 fps via `SDL_WaitEventTimeout(…, 16)`. Capture pauses on
+  hide/minimize; unsupported readback falls back to the instant switch, and desktop resizes are unchanged.
+  New harness `dev/tools/test_orientation.sh` (12 assertions, all passing; fails to link against the
+  pre-change code). Verified offscreen with the software renderer only — not yet on a real device.
+- **Menu fling scrolling and Android back-button fix.** A fast vertical swipe now flings the menu list:
+  `menu_handle_event()` tracks a smoothed release velocity from the finger event timestamps, and the new
+  `menu_tick()` coasts the scroll with exponential friction (verified offscreen: a 384 px swipe in 100 ms
+  released at ~3400 px/s and coasted ~360 px further before stopping). The fling stops at the list edges,
+  when a new finger/key/wheel event arrives, or when the finger rested >100 ms before lifting. While a drag
+  or fling is active the main loop switches from `SDL_WaitEvent()` to `SDL_WaitEventTimeout(…, 16)` so the
+  menu animates at ~60 fps; `menu_tick()` runs inside `render_application_overlay()` so every drawn frame
+  advances it. The back button (`SDLK_AC_BACK`, trapped via `SDL_HINT_ANDROID_TRAP_BACK_BUTTON`) previously
+  fell through `menu_handle_event()` as `MENU_ACTION_NONE` and was swallowed while the menu was open; it now
+  returns `MENU_ACTION_CLOSE` like Escape, so back closes the menu first and quits the app only with the
+  menu down. New harness `dev/tools/test_menu_fling.sh` (19 assertions, all passing; the back-button
+  assertion demonstrably fails against the pre-change code).
 
 ### 2026-12-18
 

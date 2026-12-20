@@ -29,8 +29,8 @@ android {
         applicationId 'com.tireregroover.gluqlo'
         minSdk 21
         targetSdk 35
-        versionCode 3
-        versionName '0.0.3-android'
+        versionCode 4
+        versionName '0.0.3b-android'
 
         externalNativeBuild {
             cmake {
