@@ -536,6 +536,427 @@ static void fish_whale_fall(void) {
   shark(sf * F.s->w, F.s->h * 0.15, 70.0 * F.u, 1, F.t * 1.2, 10, 0.5);
 }
 
+// Kind 10: the octopus. A dark red den in the rock, eight arms testing the
+// water, skin flickering through patterns as it decides whether to move.
+static void fish_octopus_den(void) {
+  water(8, 18, 30, 2, 5, 10, 0.97);
+  double floor_y = F.s->h * 0.78;
+  // Rock den.
+  for (int rock = 0; rock < 5; rock++) {
+    double rx = F.s->w * (0.25 + rock * 0.12), ry = floor_y + frnd(rock, 131) * 14.0 * F.u;
+    filledEllipseRGBA(F.s, (int)rx, (int)ry, (int)((30.0 + frnd(rock, 132) * 24.0) * F.u),
+                      (int)(18.0 * F.u), 24, 28, 36, fa(0.95));
+  }
+  boxRGBA(F.s, 0, (int)floor_y + (int)(16.0 * F.u), F.s->w - 1, F.s->h - 1, 10, 12, 18, fa(0.95));
+  double ox = F.s->w * 0.45, oy = floor_y - 6.0 * F.u;
+  // Skin pattern cycles: pale, mottled, dark.
+  double mood = fmod(F.t * 0.08, 3.0);
+  Uint8 sr = (Uint8)(110 + 40 * sin(mood * 2.1)), sg = (Uint8)(48 + 16 * sin(mood * 1.7)),
+        sb = (Uint8)(44 + 12 * sin(mood * 1.3));
+  // Mantle.
+  filledEllipseRGBA(F.s, (int)ox, (int)(oy - 22.0 * F.u), (int)(16.0 * F.u), (int)(20.0 * F.u),
+                    sr, sg, sb, fa(0.92));
+  // The eye: horizontal pupil, watching.
+  filledCircleRGBA(F.s, (int)(ox + 10.0 * F.u), (int)(oy - 24.0 * F.u), (int)(3.5 * F.u),
+                   200, 190, 150, fa(0.95));
+  lineRGBA(F.s, (int)(ox + 7.0 * F.u), (int)(oy - 24.0 * F.u),
+           (int)(ox + 13.0 * F.u), (int)(oy - 24.0 * F.u), 16, 14, 12, fa(0.95));
+  // Eight arms: curling, suckered, each on its own slow question.
+  for (int arm = 0; arm < 8; arm++) {
+    double spread = (arm / 7.0 - 0.5) * 2.4;
+    double px = ox, py = oy;
+    for (int seg = 1; seg <= 10; seg++) {
+      double f = seg / 10.0;
+      double curl = sin(F.t * 0.6 + arm * 1.4 + f * 3.2) * f * 14.0 * F.u;
+      double nx = ox + spread * f * 42.0 * F.u + curl;
+      double ny = oy + f * 26.0 * F.u - sin(f * SCENE_PI) * 10.0 * F.u +
+                  cos(F.t * 0.5 + arm) * f * 4.0 * F.u;
+      thickLineRGBA(F.s, (int)px, (int)py, (int)nx, (int)ny,
+                    (int)(5.0 * F.u * (1.0 - f * 0.75) + 1), sr, sg, sb, fa(0.9));
+      if (seg % 2 == 0) {
+        pixelRGBA(F.s, (int)nx, (int)(ny + 1.0 * F.u), 200, 170, 160, fa(0.5));
+      }
+      px = nx; py = ny;
+    }
+  }
+  particulate(30, 130, 150, 170, 0.25);
+}
+
+// Kind 11: the squid hunt. Black water. A shoal of lanternfish, then the
+// squid strike: jetting shapes with trailing arms and one flash of ink.
+static void fish_squid_hunt(void) {
+  water(4, 8, 16, 1, 2, 5, 0.98);
+  // Lanternfish: photophore dots in nervous formation.
+  for (int i = 0; i < 14; i++) {
+    double fx = F.s->w * (0.55 + frnd(i, 141) * 0.35) + sin(F.t * 2.4 + i * 2.0) * 5.0 * F.u;
+    double fy = F.s->h * (0.2 + frnd(i, 142) * 0.35);
+    fish(fx, fy, 8.0 * F.u, -1, 0.0, F.t * 9.0 + i, 60, 70, 84, 0.7, false);
+    pixelRGBA(F.s, (int)fx, (int)(fy + 2.0 * F.u), 140, 220, 230, fa(0.8));
+  }
+  // Two squid jetting in from the left, arms streamed behind.
+  for (int sq = 0; sq < 2; sq++) {
+    double cycle = fmod(F.t * 0.1 + sq * 0.5, 1.0);
+    double jet = smooth_step(0.0, 0.25, cycle) * (1.0 - smooth_step(0.7, 1.0, cycle));
+    double sx = F.s->w * (0.05 + cycle * 0.6), sy = F.s->h * (0.45 + sq * 0.18);
+    // Mantle: a torpedo, fins at the back.
+    filledEllipseRGBA(F.s, (int)sx, (int)sy, (int)(20.0 * F.u), (int)(6.0 * F.u),
+                      150, 90, 96, fa(0.9));
+    filledTrigonRGBA(F.s, (int)(sx - 14.0 * F.u), (int)sy,
+                     (int)(sx - 26.0 * F.u), (int)(sy - 7.0 * F.u),
+                     (int)(sx - 26.0 * F.u), (int)(sy + 7.0 * F.u), 130, 76, 84, fa(0.85));
+    // Arms streamed behind the head.
+    for (int arm = 0; arm < 6; arm++) {
+      double spread = (arm / 5.0 - 0.5) * 8.0 * F.u;
+      lineRGBA(F.s, (int)(sx + 18.0 * F.u), (int)(sy + spread * 0.4),
+               (int)(sx + (30.0 + jet * 10.0) * F.u),
+               (int)(sy + spread + sin(F.t * 5.0 + arm) * 2.0 * F.u), 140, 84, 90, fa(0.8));
+    }
+    filledCircleRGBA(F.s, (int)(sx + 12.0 * F.u), (int)sy, (int)(2.5 * F.u),
+                     210, 200, 170, fa(0.95));
+  }
+  // The ink: a dark bloom left at the strike point, slowly dispersing.
+  double ink_t = fmod(F.t * 0.1, 1.0);
+  if (ink_t > 0.3) {
+    double spread = (ink_t - 0.3) / 0.7;
+    for (int puff = 0; puff < 6; puff++) {
+      double ix = F.s->w * 0.4 + (frnd(puff, 143) - 0.5) * spread * 60.0 * F.u;
+      double iy = F.s->h * 0.5 + (frnd(puff, 144) - 0.5) * spread * 40.0 * F.u;
+      filledCircleRGBA(F.s, (int)ix, (int)iy, (int)((6.0 + spread * 14.0) * F.u),
+                       6, 6, 10, fa(0.7 * (1.0 - spread)));
+    }
+  }
+  particulate(25, 120, 140, 160, 0.2);
+}
+
+// Kind 12: hydrothermal vents. The black smokers: mineral chimneys on the
+// abyssal floor, shimmering superheated plumes, pale vent crabs picking over
+// the tube-worm garden.
+static void fish_vent_field(void) {
+  water(3, 4, 7, 1, 1, 2, 0.99);
+  double floor_y = F.s->h * 0.8;
+  boxRGBA(F.s, 0, (int)floor_y, F.s->w - 1, F.s->h - 1, 14, 12, 12, fa(0.95));
+  for (int vent = 0; vent < 3; vent++) {
+    double vx = F.s->w * (0.22 + vent * 0.28), vh = (60.0 + frnd(vent, 151) * 40.0) * F.u;
+    // Chimney: stacked tapering mineral lumps.
+    for (int lump = 0; lump < 6; lump++) {
+      double f = lump / 5.0;
+      double lw = (16.0 - f * 9.0) * F.u;
+      filledEllipseRGBA(F.s, (int)(vx + sin(lump * 2.7) * 3.0 * F.u),
+                        (int)(floor_y - f * vh), (int)lw, (int)(8.0 * F.u),
+                        40, 34, 30, fa(0.95));
+    }
+    // The black plume: rising, widening, wavering.
+    for (int puff = 0; puff < 10; puff++) {
+      double f = fmod(F.t * 0.07 + puff / 10.0, 1.0);
+      double px = vx + sin(f * 7.0 + vent * 2.0) * f * 16.0 * F.u;
+      double py = floor_y - vh - f * F.s->h * 0.5;
+      filledCircleRGBA(F.s, (int)px, (int)py, (int)((3.0 + f * 12.0) * F.u),
+                       18, 16, 16, fa(0.65 * (1.0 - f * 0.6)));
+    }
+    // Heat shimmer at the mouth: a faint orange glow.
+    double breathe = 0.6 + 0.4 * sin(F.t * 1.7 + vent);
+    weapon_glow(F.s, vx, floor_y - vh, 4.0 * F.u, (const Uint8[]){200, 110, 50},
+                25.0 * breathe * F.fade);
+    // Tube worms: white stalks, red plumes, swaying.
+    for (int worm = 0; worm < 7; worm++) {
+      double wx = vx + (frnd(vent * 7 + worm, 152) - 0.5) * 50.0 * F.u;
+      double wl = (10.0 + frnd(vent * 7 + worm, 153) * 10.0) * F.u;
+      double sway = sin(F.t * 0.8 + worm) * 2.0 * F.u;
+      lineRGBA(F.s, (int)wx, (int)floor_y, (int)(wx + sway), (int)(floor_y - wl),
+               190, 185, 175, fa(0.8));
+      pixelRGBA(F.s, (int)(wx + sway), (int)(floor_y - wl), 210, 60, 50, fa(0.9));
+    }
+  }
+  // A pale crab picking across the floor.
+  double cx = F.s->w * fmod(F.t * 0.02, 1.0), cy = floor_y + 10.0 * F.u;
+  filledEllipseRGBA(F.s, (int)cx, (int)cy, (int)(5.0 * F.u), (int)(3.0 * F.u),
+                    180, 175, 165, fa(0.85));
+  for (int leg = 0; leg < 4; leg++) {
+    double side = leg < 2 ? -1 : 1;
+    double step = sin(F.t * 4.0 + leg * 1.6) * 2.0 * F.u;
+    lineRGBA(F.s, (int)cx, (int)cy, (int)(cx + side * (6.0 + leg % 2 * 3.0) * F.u),
+             (int)(cy + 3.0 * F.u + step), 170, 165, 155, fa(0.8));
+  }
+  particulate(40, 150, 140, 130, 0.25);
+}
+
+// Kind 13: the sargasso. A floating meadow of golden weed at the surface,
+// light through the rafts, a sargassum fish perfectly disguised, waiting.
+static void fish_sargasso(void) {
+  water(24, 52, 48, 8, 22, 22, 0.93);
+  god_rays(5, F.s->w * 0.1, F.s->w * 0.7, 190, 200, 130, 0.10);
+  // Weed rafts: chains of leaf-bladders across the upper water.
+  for (int raft = 0; raft < 6; raft++) {
+    double ry = F.s->h * (0.08 + raft * 0.09);
+    double drift = sin(F.t * 0.15 + raft * 1.8) * 12.0 * F.u;
+    for (int leaf = 0; leaf < 14; leaf++) {
+      double lx = (leaf + frnd(raft * 14 + leaf, 161) * 0.7) * F.s->w / 14.0 + drift;
+      double ly = ry + sin(F.t * 0.4 + leaf * 0.8 + raft) * 4.0 * F.u;
+      filledEllipseRGBA(F.s, (int)lx, (int)ly, (int)(6.0 * F.u), (int)(3.0 * F.u),
+                        150, 130, 50, fa(0.75));
+      filledCircleRGBA(F.s, (int)(lx + 4.0 * F.u), (int)(ly - 2.0 * F.u), (int)(1.5 * F.u),
+                       180, 160, 70, fa(0.8));
+      if (leaf % 3 == 0) {
+        lineRGBA(F.s, (int)lx, (int)ly, (int)(lx + 3.0 * F.u),
+                 (int)(ly + (8.0 + frnd(leaf, 162) * 8.0) * F.u), 130, 115, 45, fa(0.6));
+      }
+    }
+  }
+  // The sargassum fish: ragged, weed-coloured, motionless but for the eye.
+  double fx = F.s->w * 0.6, fy = F.s->h * 0.42;
+  for (int rag = 0; rag < 8; rag++) {
+    double ang = frnd(rag, 163) * SCENE_TAU;
+    double rl = (6.0 + frnd(rag, 164) * 8.0) * F.u;
+    lineRGBA(F.s, (int)fx, (int)fy, (int)(fx + cos(ang) * rl), (int)(fy + sin(ang) * rl),
+             140, 122, 48, fa(0.8));
+  }
+  filledEllipseRGBA(F.s, (int)fx, (int)fy, (int)(10.0 * F.u), (int)(7.0 * F.u),
+                    146, 128, 52, fa(0.9));
+  // The eye moves. Nothing else does.
+  double look = sin(F.t * 0.3) * 1.5 * F.u;
+  filledCircleRGBA(F.s, (int)(fx + 4.0 * F.u), (int)(fy - 2.0 * F.u), (int)(2.0 * F.u),
+                   40, 36, 20, fa(0.95));
+  pixelRGBA(F.s, (int)(fx + 4.0 * F.u + look), (int)(fy - 2.0 * F.u), 220, 210, 160, fa(0.9));
+  particulate(35, 180, 190, 130, 0.3);
+}
+
+// Kind 14: the wreck. A sunken hull on its side, ribs of deck beams, a
+// porthole still holding a faint green light, fish sheltering in the hold.
+static void fish_wreck(void) {
+  water(8, 22, 32, 2, 6, 10, 0.97);
+  double floor_y = F.s->h * 0.82;
+  boxRGBA(F.s, 0, (int)floor_y, F.s->w - 1, F.s->h - 1, 16, 18, 20, fa(0.95));
+  double wx = F.s->w * 0.5, wy = floor_y - 10.0 * F.u;
+  // Hull: a long tilted ellipse, broken open, moonlit on its upper curve.
+  filledEllipseRGBA(F.s, (int)wx, (int)wy, (int)(F.s->w * 0.3), (int)(40.0 * F.u),
+                    52, 58, 64, fa(0.95));
+  ellipseRGBA(F.s, (int)wx, (int)wy, (int)(F.s->w * 0.3), (int)(40.0 * F.u),
+              90, 100, 110, fa(0.5));
+  // Deck beams: ribs arcing out of the broken top.
+  for (int rib = 0; rib < 8; rib++) {
+    double rx = wx - F.s->w * 0.24 + rib * F.s->w * 0.07;
+    double rh = (24.0 + sin(rib * 1.3) * 10.0) * F.u;
+    lineRGBA(F.s, (int)rx, (int)(wy - 10.0 * F.u), (int)(rx + 6.0 * F.u),
+             (int)(wy - 10.0 * F.u - rh), 44, 48, 52, fa(0.9));
+  }
+  // The porthole: a ring with a faint green light inside, pulsing slowly.
+  double px = wx + F.s->w * 0.12, py = wy - 4.0 * F.u;
+  circleRGBA(F.s, (int)px, (int)py, (int)(6.0 * F.u), 70, 76, 80, fa(0.9));
+  double glow = 0.5 + 0.5 * sin(F.t * 0.4);
+  filledCircleRGBA(F.s, (int)px, (int)py, (int)(4.0 * F.u), 60, 140, 100, fa(0.4 * glow));
+  weapon_glow(F.s, px, py, 6.0 * F.u, (const Uint8[]){80, 180, 120}, 30.0 * glow * F.fade);
+  // Sheltering fish in the hold shadow, drifting slightly.
+  for (int i = 0; i < 8; i++) {
+    double fx = wx - F.s->w * 0.15 + frnd(i, 171) * F.s->w * 0.2 +
+                sin(F.t * 0.5 + i) * 4.0 * F.u;
+    double fy = wy + (frnd(i, 172) - 0.5) * 20.0 * F.u;
+    fish(fx, fy, (10.0 + frnd(i, 173) * 6.0) * F.u, i % 2 ? 1 : -1, 0.0, F.t * 3.0 + i,
+         70, 84, 92, 0.75, true);
+  }
+  // A mast line rising into the dark, trailing weed.
+  lineRGBA(F.s, (int)(wx - F.s->w * 0.2), (int)(wy - 20.0 * F.u),
+           (int)(wx - F.s->w * 0.24), (int)(F.s->h * 0.1), 40, 44, 48, fa(0.8));
+  particulate(45, 140, 160, 175, 0.3);
+}
+
+// Kind 15: the plankton bloom. Bioluminescent blue fire: every disturbance
+// lights up. A fish sweeps through and leaves a glowing wake behind it.
+static void fish_plankton_bloom(void) {
+  water(2, 6, 14, 0, 1, 4, 0.99);
+  // Ambient plankton: dim points that flare when the fish passes near.
+  double fx = F.s->w * (0.5 + 0.4 * sin(F.t * 0.25));
+  double fy = F.s->h * (0.5 + 0.2 * sin(F.t * 0.4 + 1.0));
+  for (int i = 0; i < 160; i++) {
+    double px = frnd(i, 181) * F.s->w, py = frnd(i, 182) * F.s->h;
+    double dx = px - fx, dy = py - fy;
+    double dist = sqrt(dx * dx + dy * dy) / F.u;
+    double flare = dist < 90.0 ? (1.0 - dist / 90.0) : 0.0;
+    double twinkle = 0.3 + 0.15 * sin(F.t * 1.5 + i);
+    Uint8 a = fa(twinkle + flare * 0.9);
+    pixelRGBA(F.s, (int)px, (int)py, 110, 205, 255, a);
+    if (flare > 0.3) {
+      filledCircleRGBA(F.s, (int)px, (int)py, 1 + (int)(flare * 2.0 * F.u),
+                       150, 225, 255, fa(flare * 0.6));
+    }
+  }
+  // The fish itself: dark, but wrapped in the blue fire it disturbs.
+  double dir = cos(F.t * 0.25) > 0 ? 1 : -1;
+  const Uint8 bloom_color[3] = {80, 185, 250};
+  weapon_glow(F.s, fx, fy, 34.0 * F.u, bloom_color, 85.0 * F.fade);
+  fish(fx, fy, 26.0 * F.u, dir, sin(F.t * 0.4) * 0.3, F.t * 6.0, 40, 56, 74, 0.95, true);
+  // The wake: a bright trail of glowing disturbance behind it.
+  for (int w = 1; w <= 18; w++) {
+    double past_t = F.t - w * 0.1;
+    double wx = F.s->w * (0.5 + 0.4 * sin(past_t * 0.25));
+    double wy = F.s->h * (0.5 + 0.2 * sin(past_t * 0.4 + 1.0));
+    double strength = 1.0 - w / 19.0;
+    weapon_glow(F.s, wx, wy, (6.0 + w * 0.8) * F.u, bloom_color, 55.0 * strength * F.fade);
+    filledCircleRGBA(F.s, (int)wx, (int)wy, (int)((2.0 + w * 0.4) * F.u),
+                     150, 225, 255, fa(0.7 * strength));
+  }
+}
+
+// Kind 16: the turtle. A leatherback crossing open blue, huge and unhurried,
+// flippers rowing, a remora riding the shell, jellyfish drifting ahead of it.
+static void fish_turtle_crossing(void) {
+  water(14, 40, 62, 4, 12, 28, 0.95);
+  god_rays(5, F.s->w * 0.2, F.s->w * 0.6, 140, 180, 210, 0.09);
+  // Jellyfish ahead: small violet bells it is heading toward.
+  for (int j = 0; j < 3; j++) {
+    double jx = F.s->w * (0.75 + j * 0.08), jy = F.s->h * (0.25 + j * 0.12);
+    double pulse = 0.8 + 0.2 * sin(F.t * 1.3 + j * 2.0);
+    filledEllipseRGBA(F.s, (int)jx, (int)jy, (int)(10.0 * F.u * pulse),
+                      (int)(7.0 * F.u / pulse), 160, 120, 200, fa(0.4));
+    for (int tent = 0; tent < 3; tent++) {
+      lineRGBA(F.s, (int)(jx + (tent - 1) * 4.0 * F.u), (int)(jy + 5.0 * F.u),
+               (int)(jx + (tent - 1) * 4.0 * F.u + sin(F.t + tent) * 3.0 * F.u),
+               (int)(jy + 18.0 * F.u), 150, 110, 190, fa(0.35));
+    }
+  }
+  // The leatherback: dark ridged shell, rowing flippers.
+  double tx = F.s->w * fmod(F.t * 0.03, 1.3) - F.s->w * 0.15;
+  double ty = F.s->h * 0.5 + sin(F.t * 0.4) * 8.0 * F.u;
+  double row = sin(F.t * 1.1);
+  // Flippers: long wings sweeping up and down.
+  for (int side = -1; side <= 1; side += 2) {
+    double flap = row * side * 18.0 * F.u;
+    filledTrigonRGBA(F.s, (int)(tx + 10.0 * F.u), (int)ty,
+                     (int)(tx - 20.0 * F.u), (int)(ty + side * 34.0 * F.u + flap),
+                     (int)(tx - 6.0 * F.u), (int)(ty + side * 8.0 * F.u),
+                     36, 44, 52, fa(0.92));
+  }
+  // Shell: ridged ellipse.
+  filledEllipseRGBA(F.s, (int)tx, (int)ty, (int)(34.0 * F.u), (int)(20.0 * F.u),
+                    40, 48, 56, fa(0.95));
+  for (int ridge = 0; ridge < 5; ridge++) {
+    double ry = ty - 14.0 * F.u + ridge * 7.0 * F.u;
+    lineRGBA(F.s, (int)(tx - 30.0 * F.u), (int)ry, (int)(tx + 30.0 * F.u), (int)ry,
+             56, 64, 72, fa(0.6));
+  }
+  // Head.
+  filledEllipseRGBA(F.s, (int)(tx + 38.0 * F.u), (int)(ty - 2.0 * F.u), (int)(9.0 * F.u),
+                    (int)(6.0 * F.u), 44, 52, 60, fa(0.95));
+  pixelRGBA(F.s, (int)(tx + 42.0 * F.u), (int)(ty - 4.0 * F.u), 180, 190, 200, fa(0.9));
+  // Remora on the shell.
+  fish(tx - 8.0 * F.u, ty - 16.0 * F.u, 12.0 * F.u, 1, 0.0, F.t * 4.0, 60, 68, 76, 0.85, false);
+  particulate(35, 150, 180, 210, 0.25);
+}
+
+// Kind 17: the eel garden. Hundreds of garden eels rising from the sand,
+// swaying in the current like grass, all ducking down when a shadow passes.
+static void fish_eel_garden(void) {
+  water(16, 40, 50, 6, 16, 22, 0.94);
+  double floor_y = F.s->h * 0.86;
+  sand_floor(floor_y, 88, 80, 62, 0.9);
+  // The shadow: a ray passing overhead on a slow cycle.
+  double shadow_t = fmod(F.t * 0.06, 1.0);
+  double duck = shadow_t > 0.4 && shadow_t < 0.7 ? 1.0 : 0.0;
+  double duck_smooth = duck * smooth_step(0.4, 0.45, shadow_t) *
+                       (1.0 - smooth_step(0.65, 0.7, shadow_t));
+  if (duck_smooth > 0.01) {
+    double sx = F.s->w * (shadow_t - 0.4) / 0.3;
+    filledEllipseRGBA(F.s, (int)sx, (int)(F.s->h * 0.2), (int)(60.0 * F.u), (int)(16.0 * F.u),
+                      8, 14, 20, fa(0.5 * duck_smooth));
+  }
+  // The eels: a field of swaying stalks with small heads.
+  for (int eel = 0; eel < 60; eel++) {
+    double ex = frnd(eel, 191) * F.s->w;
+    double depth = frnd(eel, 192);
+    double ey = floor_y + depth * (F.s->h - floor_y) * 0.5;
+    double eh = (34.0 + frnd(eel, 193) * 26.0) * F.u * (1.0 - duck_smooth * 0.85);
+    double sway = sin(F.t * 1.2 + eel * 0.7) * 5.0 * F.u * (1.0 - duck_smooth);
+    double px = ex, py = ey;
+    for (int seg = 1; seg <= 4; seg++) {
+      double f = seg / 4.0;
+      double nx = ex + sway * f * f, ny = ey - f * eh;
+      thickLineRGBA(F.s, (int)px, (int)py, (int)nx, (int)ny,
+                    (int)(2.0 * F.u * (1.0 - f * 0.3) + 1), 170, 160, 130, fa(0.8));
+      px = nx; py = ny;
+    }
+    // Head: tiny, facing the current.
+    filledCircleRGBA(F.s, (int)px, (int)py, (int)(1.5 * F.u), 185, 175, 145, fa(0.9));
+    pixelRGBA(F.s, (int)(px - 1.0 * F.u), (int)(py - 1.0 * F.u), 30, 28, 24, fa(0.9));
+  }
+  particulate(30, 160, 180, 190, 0.25);
+}
+
+// Kind 18: the ice dive. Under the polar ice: a white ceiling, blue-black
+// water, an icefish with antifreeze blood drifting pale, a seal shadow above.
+static void fish_ice_dive(void) {
+  water(30, 60, 80, 4, 10, 20, 0.94);
+  // The ice ceiling: a bright irregular band with cracks.
+  boxRGBA(F.s, 0, 0, F.s->w - 1, (int)(F.s->h * 0.1), 190, 210, 225, fa(0.9));
+  for (int crack = 0; crack < 8; crack++) {
+    double cx = frnd(crack, 201) * F.s->w;
+    lineRGBA(F.s, (int)cx, 0, (int)(cx + (frnd(crack, 202) - 0.5) * 40.0 * F.u),
+             (int)(F.s->h * 0.1), 140, 165, 185, fa(0.6));
+  }
+  // Light through the ice: cold shafts.
+  god_rays(4, F.s->w * 0.3, F.s->w * 0.5, 170, 200, 220, 0.10);
+  // The icefish: pale, almost translucent, big eyes.
+  for (int i = 0; i < 4; i++) {
+    double fx = F.s->w * (0.2 + frnd(i, 203) * 0.6) + sin(F.t * 0.4 + i * 2.0) * 10.0 * F.u;
+    double fy = F.s->h * (0.35 + frnd(i, 204) * 0.35);
+    fish(fx, fy, (22.0 + frnd(i, 205) * 8.0) * F.u, i % 2 ? 1 : -1, 0.0, F.t * 3.0 + i,
+         170, 190, 205, 0.6, false);
+    filledCircleRGBA(F.s, (int)(fx + (i % 2 ? 1 : -1) * 8.0 * F.u), (int)(fy - 2.0 * F.u),
+                     (int)(2.5 * F.u), 20, 26, 34, fa(0.85));
+  }
+  // The seal: a fast dark torpedo crossing near the ice.
+  double sf = fmod(F.t * 0.08, 1.4) - 0.2;
+  double sx = sf * F.s->w, sy = F.s->h * 0.16;
+  filledEllipseRGBA(F.s, (int)sx, (int)sy, (int)(30.0 * F.u), (int)(9.0 * F.u),
+                    26, 32, 40, fa(0.9));
+  filledTrigonRGBA(F.s, (int)(sx - 26.0 * F.u), (int)sy,
+                   (int)(sx - 38.0 * F.u), (int)(sy - 6.0 * F.u),
+                   (int)(sx - 38.0 * F.u), (int)(sy + 6.0 * F.u), 26, 32, 40, fa(0.9));
+  // Bubble trail from the seal.
+  bubbles(sx - 30.0 * F.u, sy + 20.0 * F.u, 5, 8.0 * F.u, 0.4);
+  particulate(40, 180, 200, 220, 0.3);
+}
+
+// Kind 19: the trench. The hadal dark: a snailfish, pale and soft, drifting
+// over the bottom of the world, an amphipod swarm like snow, nothing else.
+static void fish_trench(void) {
+  water(2, 3, 6, 0, 0, 1, 0.995);
+  double floor_y = F.s->h * 0.85;
+  boxRGBA(F.s, 0, (int)floor_y, F.s->w - 1, F.s->h - 1, 8, 9, 11, fa(0.95));
+  // Amphipod swarm: tiny pale flecks drifting up and sideways.
+  for (int i = 0; i < 80; i++) {
+    double px = fmod(frnd(i, 211) * F.s->w + F.t * (2.0 + frnd(i, 212) * 4.0) * F.u,
+                     (double)F.s->w);
+    double py = frnd(i, 213) * F.s->h + sin(F.t * 0.5 + i) * 4.0 * F.u;
+    pixelRGBA(F.s, (int)px, (int)py, 160, 165, 170, fa(0.35 * (0.4 + frnd(i, 214) * 0.6)));
+  }
+  // The snailfish: soft, tadpole-shaped, translucent pink-white, unhurried.
+  double fx = F.s->w * (0.5 + 0.3 * sin(F.t * 0.1));
+  double fy = floor_y - 30.0 * F.u + sin(F.t * 0.3) * 8.0 * F.u;
+  double dir = cos(F.t * 0.1) > 0 ? 1 : -1;
+  // Body: a soft teardrop, tail trailing into a filament, faintly lit.
+  weapon_glow(F.s, fx, fy, 16.0 * F.u, (const Uint8[]){150, 140, 150}, 25.0 * F.fade);
+  filledEllipseRGBA(F.s, (int)fx, (int)fy, (int)(16.0 * F.u), (int)(8.0 * F.u),
+                    205, 190, 195, fa(0.8));
+  filledEllipseRGBA(F.s, (int)(fx + dir * 10.0 * F.u), (int)(fy - 1.0 * F.u),
+                    (int)(8.0 * F.u), (int)(6.0 * F.u), 220, 205, 210, fa(0.85));
+  double px = fx - dir * 14.0 * F.u, py = fy;
+  for (int seg = 1; seg <= 8; seg++) {
+    double nx = px - dir * 5.0 * F.u;
+    double ny = fy + sin(F.t * 2.0 + seg * 0.6) * seg * 0.6 * F.u;
+    thickLineRGBA(F.s, (int)px, (int)py, (int)nx, (int)ny,
+                  (int)(3.0 * F.u * (1.0 - seg / 9.0) + 1), 185, 170, 175, fa(0.5));
+    px = nx; py = ny;
+  }
+  // The eye: small, dark, calm.
+  pixelRGBA(F.s, (int)(fx + dir * 13.0 * F.u), (int)(fy - 2.0 * F.u), 30, 26, 30, fa(0.8));
+  // A faint bioluminescent flicker far off, once in a while.
+  double flick = fmod(F.t * 0.05, 1.0);
+  if (flick > 0.8) {
+    double fa2 = (flick - 0.8) / 0.2;
+    pixelRGBA(F.s, (int)(F.s->w * 0.85), (int)(F.s->h * 0.3), 120, 180, 200,
+              fa(0.5 * sin(fa2 * SCENE_PI)));
+  }
+}
+
 void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                          Uint32 seed) {
   if (kind < 0 || kind >= FISH_GALLERY_KIND_COUNT) return;
@@ -555,6 +976,16 @@ void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     case 6: fish_shark_pass(); break;
     case 7: fish_tide_pool(); break;
     case 8: fish_salmon_run(); break;
-    default: fish_whale_fall(); break;
+    case 9: fish_whale_fall(); break;
+    case 10: fish_octopus_den(); break;
+    case 11: fish_squid_hunt(); break;
+    case 12: fish_vent_field(); break;
+    case 13: fish_sargasso(); break;
+    case 14: fish_wreck(); break;
+    case 15: fish_plankton_bloom(); break;
+    case 16: fish_turtle_crossing(); break;
+    case 17: fish_eel_garden(); break;
+    case 18: fish_ice_dive(); break;
+    default: fish_trench(); break;
   }
 }

@@ -264,7 +264,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `life` | 97 |
 | `retro` | 4 |
 | `trees` | 10 |
-| `fish` | 10 |
+| `fish` | 20 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
@@ -675,7 +675,7 @@ into a buffer of at most 720 px on the long side that is uploaded as one texture
 
 ## 6c. Fish scenes
 
-_Fish: 10 kinds (0–9)._
+_Fish: 20 kinds (0–19)._
 
 [Back to contents](#contents)
 
@@ -699,6 +699,16 @@ hunting packs, the abyssal dark, a whale fall. Nothing cute.
 | 7 | Tide pool: sunlit shallows over rippled sand, caustics overhead, anemones and a breathing sculpin |
 | 8 | Salmon run: cold river-green water, strong fish holding against the current, one leaping the falls line |
 | 9 | Whale fall: the deep floor, a vast pale skeleton half-buried, hagfish ribbons knotting at the ribs |
+| 10 | Octopus den: a dark red octopus in a rock den, eight arms testing the water, skin flickering through patterns |
+| 11 | Squid hunt: black water, lanternfish photophores, two jetting squid with streamed arms and a flash of ink |
+| 12 | Hydrothermal vents: black smoker chimneys with shimmering plumes, tube-worm gardens and a pale vent crab |
+| 13 | Sargasso: a floating meadow of golden weed rafts, a perfectly disguised sargassum fish waiting, only its eye moving |
+| 14 | The wreck: a sunken hull on its side, deck-beam ribs, a porthole still holding a faint green light, fish in the hold |
+| 15 | Plankton bloom: bioluminescent blue fire, a fish sweeping through leaving a glowing wake of disturbance |
+| 16 | Turtle crossing: a leatherback rowing across open blue, a remora on the shell, jellyfish drifting ahead |
+| 17 | Eel garden: hundreds of garden eels swaying from the sand like grass, all ducking when a ray shadow passes |
+| 18 | Ice dive: under the polar ice ceiling, pale antifreeze-blood icefish, a seal shadow torpedoing past above |
+| 19 | The trench: the hadal dark, a soft pale snailfish drifting over the bottom of the world, an amphipod swarm like snow |
 
 ---
 
