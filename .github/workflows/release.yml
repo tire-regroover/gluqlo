@@ -3,15 +3,19 @@ name: Release binaries
 # Runs only when started by hand. Pushes and tags never start a build.
 # To make a release: push the tag yourself, then start this workflow on it:
 #   gh workflow run release.yml -R tire-regroover/gluqlo --ref v1.2.0
-# TEMPORARY: tag pushes also start a build (Codespaces token cannot dispatch).
+# TEMPORARY: repository_dispatch also starts a build on the branch tip, naming
+# the release from client_payload.tag (Codespaces token cannot workflow_dispatch).
 on:
   workflow_dispatch:
-  push:
-    tags: ['v*']
+  repository_dispatch:
+    types: [release-build]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.client_payload.tag || github.ref }}
   cancel-in-progress: true
+
+env:
+  RELEASE_NAME: ${{ github.event.client_payload.tag || github.ref_name }}
 
 permissions:
   contents: write
@@ -179,7 +183,8 @@ jobs:
     # Runs even if a macOS job fails, as long as linux and windows succeeded.
     if: >-
       always() && needs.linux.result == 'success' && needs.windows.result == 'success' &&
-      (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/'))
+      (github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch' ||
+       startsWith(github.ref, 'refs/tags/'))
     steps:
       - uses: actions/checkout@v4
         with:
@@ -192,26 +197,27 @@ jobs:
       - name: Add binaries to l-space branch
         shell: bash
         run: |
-          mkdir -p "downloads/${GITHUB_REF_NAME}"
-          cp artifacts/gluqlo-linux-x86_64.tar.gz "downloads/${GITHUB_REF_NAME}/"
-          cp artifacts/gluqlo-steamdeck-x86_64.tar.gz "downloads/${GITHUB_REF_NAME}/"
-          cp artifacts/gluqlo-windows-x86_64.zip "downloads/${GITHUB_REF_NAME}/"
+          mkdir -p "downloads/${RELEASE_NAME}"
+          cp artifacts/gluqlo-linux-x86_64.tar.gz "downloads/${RELEASE_NAME}/"
+          cp artifacts/gluqlo-steamdeck-x86_64.tar.gz "downloads/${RELEASE_NAME}/"
+          cp artifacts/gluqlo-windows-x86_64.zip "downloads/${RELEASE_NAME}/"
           # The macOS archive is copied only if its job produced it.
           for f in artifacts/gluqlo-macos-arm64.tar.gz; do
-            if [ -f "$f" ]; then cp "$f" "downloads/${GITHUB_REF_NAME}/"; else echo "skipped missing $f"; fi
+            if [ -f "$f" ]; then cp "$f" "downloads/${RELEASE_NAME}/"; else echo "skipped missing $f"; fi
           done
       - name: Commit binaries to l-space
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "downloads/${GITHUB_REF_NAME}"
-          git diff --cached --quiet || git commit -m "Add ${GITHUB_REF_NAME} release binaries"
+          git add "downloads/${RELEASE_NAME}"
+          git diff --cached --quiet || git commit -m "Add ${RELEASE_NAME} release binaries"
           git push origin l-space
       - name: Create GitHub release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'repository_dispatch'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.RELEASE_NAME }}
           generate_release_notes: true
           fail_on_unmatched_files: false
           files: |
