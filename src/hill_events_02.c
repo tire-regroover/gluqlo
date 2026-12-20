@@ -5926,6 +5926,237 @@ static void hill_tea_pavilion(const HillEvent *event) {
 }
 
 
+// Mezmor the Magician performs on the ridge: a small velvet-draped stage, the
+// top-hatted conjurer bowing, and a slow spiral of golden stars rising from his
+// wand while a dove of light circles the act.
+static void hill_mezmor(const HillEvent *event) {
+  RenderTarget *surface = event->surface;
+  double s = event->scale, cx = surface->w * (0.26 + 0.48 * hill_random(event, 1311, 1417));
+  double g = hill_ground(event, cx), up = smooth_step(0.0, 0.18, event->progress);
+  double w = s * 0.075 * up, h = s * 0.028 * up;
+  Uint8 a = weapon_alpha(225.0 * event->fade);
+  double t = event->t;
+  // The little stage: dark boards on trestles, a velvet backdrop on two poles.
+  boxRGBA(surface, (int)(cx - w), (int)(g - h), (int)(cx + w), (int)g, 62, 46, 40, a);
+  thickLineRGBA(surface, (int)(cx - w), (int)(g - h), (int)(cx + w), (int)(g - h), 2,
+                128, 96, 66, a);
+  for (int side = -1; side <= 1; side += 2) {
+    thickLineRGBA(surface, (int)(cx + side * w * 0.92), (int)(g - h),
+                  (int)(cx + side * w * 0.92), (int)(g - h - s * 0.075 * up), 2, 84, 62, 50, a);
+  }
+  double curtain_sway = sin(t * 0.7) * s * 0.002;
+  boxRGBA(surface, (int)(cx - w * 0.92), (int)(g - h - s * 0.072 * up),
+          (int)(cx + w * 0.92 + curtain_sway), (int)(g - h - s * 0.012 * up),
+          58, 34, 78, weapon_alpha(180.0 * event->fade * up));
+  for (int fold = 0; fold < 5; fold++) {
+    double fx = cx - w * 0.8 + fold * w * 0.4 + curtain_sway * (fold / 4.0);
+    vlineRGBA(surface, (int)fx, (int)(g - h - s * 0.07 * up), (int)(g - h - s * 0.014 * up),
+              76, 46, 100, weapon_alpha(120.0 * event->fade * up));
+  }
+  // Mezmor himself, bowing gently on the boards.
+  double bow = 0.5 + 0.5 * sin(t * 0.55);
+  double mx = cx - w * 0.15, mh = s * 0.034 * up;
+  double lean = bow * mh * 0.18;
+  double my = g - h;
+  filledTrigonRGBA(surface, (int)(mx - mh * 0.32), (int)my, (int)(mx + mh * 0.32), (int)my,
+                   (int)(mx + lean), (int)(my - mh * 0.72), 46, 30, 70, a);
+  filledCircleRGBA(surface, (int)(mx + lean), (int)(my - mh * 0.86), (int)(mh * 0.16),
+                   226, 192, 164, a);
+  int hat_x = (int)(mx + lean + bow * mh * 0.06);
+  boxRGBA(surface, hat_x - (int)(mh * 0.13), (int)(my - mh * 1.34),
+          hat_x + (int)(mh * 0.13), (int)(my - mh * 1.0), 26, 22, 44, a);
+  thickLineRGBA(surface, hat_x - (int)(mh * 0.22), (int)(my - mh * 1.0),
+                hat_x + (int)(mh * 0.22), (int)(my - mh * 1.0), 2, 36, 30, 58, a);
+  // Wand arm out toward the audience, tip alight.
+  double wand_wave = sin(t * 1.1) * mh * 0.12;
+  int wx = (int)(mx + mh * 0.62), wy = (int)(my - mh * (0.95 + 0.0) + wand_wave);
+  thickLineRGBA(surface, (int)(mx + lean), (int)(my - mh * 0.6), wx, wy, 1, 214, 204, 228, a);
+  filledCircleRGBA(surface, wx, wy, 1, 255, 244, 200, weapon_alpha(250.0 * event->fade * up));
+  weapon_glow(surface, wx, wy, 1.6, (const Uint8[]){255, 226, 140}, 70.0 * event->fade * up);
+  // The conjured spiral: stars winding up out of the wand into the night.
+  for (int star = 0; star < 14; star++) {
+    double f = fmod(t * 0.11 + star / 14.0, 1.0);
+    double ang = f * SCENE_TAU * 2.0 + star * 0.45;
+    double rad = s * (0.004 + f * 0.02);
+    int sx = (int)(wx + cos(ang) * rad + f * s * 0.012);
+    int sy = (int)(wy - f * s * 0.085 - sin(ang) * rad * 0.4);
+    Uint8 sa = weapon_alpha(225.0 * (1.0 - f) * event->fade * up);
+    pixelRGBA(surface, sx, sy, 255, 236, 170, sa);
+    if (star % 4 == 0) {
+      lineRGBA(surface, sx - 1, sy, sx + 1, sy, 255, 236, 170, sa);
+      lineRGBA(surface, sx, sy - 1, sx, sy + 1, 255, 236, 170, sa);
+    }
+  }
+  // A dove of pale light circling the whole act.
+  double da = t * 0.8;
+  int dx = (int)(cx + cos(da) * w * 1.25);
+  int dy = (int)(g - h - s * 0.05 * up + sin(da) * s * 0.018);
+  double flap = sin(t * 6.0) * 0.5 + 0.5;
+  lineRGBA(surface, dx - 3, dy - (int)(flap * 3), dx, dy, 238, 238, 246,
+           weapon_alpha(200.0 * event->fade * up));
+  lineRGBA(surface, dx, dy, dx + 3, dy - (int)(flap * 3), 238, 238, 246,
+           weapon_alpha(200.0 * event->fade * up));
+  weapon_glow(surface, dx, dy, 1.1, (const Uint8[]){220, 224, 246}, 40.0 * event->fade * up);
+  // Two small lanterns at the stage corners.
+  for (int side = -1; side <= 1; side += 2) {
+    int lx = (int)(cx + side * w * 1.08), ly = (int)(hill_ground(event, lx) - s * 0.006);
+    filledCircleRGBA(surface, lx, ly, 1, 255, 201, 130, weapon_alpha(210.0 * event->fade * up));
+    weapon_glow(surface, lx, ly, 1.0, (const Uint8[]){255, 181, 108}, 40.0 * event->fade * up);
+  }
+}
+
+
+// A glassblower's hut on the ridge: the furnace mouth breathes orange, a
+// gather of molten glass glows on the pipe, and the blowpipe turns slowly as
+// the piece swells and cools from amber to sea-green.
+static void hill_glassblower(const HillEvent *event) {
+  RenderTarget *surface = event->surface;
+  double s = event->scale, cx = surface->w * (0.26 + 0.48 * hill_random(event, 1312, 1418));
+  double g = hill_ground(event, cx), up = smooth_step(0.0, 0.18, event->progress);
+  double w = s * 0.04 * up, h = s * 0.038 * up;
+  Uint8 a = weapon_alpha(220.0 * event->fade);
+  double t = event->t;
+  // The hut: a low domed kiln-shed with a glowing arched mouth.
+  filledEllipseRGBA(surface, (int)cx, (int)(g - h * 0.35), (int)w, (int)(h * 0.8), 70, 54, 48, a);
+  boxRGBA(surface, (int)(cx - w), (int)(g - h * 0.35), (int)(cx + w), (int)g, 70, 54, 48, a);
+  double breathe = 0.7 + 0.3 * sin(t * 1.4);
+  filledEllipseRGBA(surface, (int)(cx - w * 0.35), (int)(g - h * 0.22), (int)(w * 0.3),
+                    (int)(h * 0.26), 255, 140 + (int)(40 * breathe), 60,
+                    weapon_alpha(235.0 * event->fade * up));
+  weapon_glow(surface, cx - w * 0.35, g - h * 0.22, 2.4, (const Uint8[]){255, 150, 60},
+              75.0 * breathe * event->fade * up);
+  // Chimney with a thin drift of smoke.
+  thickLineRGBA(surface, (int)(cx + w * 0.5), (int)(g - h * 0.9),
+                (int)(cx + w * 0.5), (int)(g - h * 1.25), 3, 58, 46, 42, a);
+  for (int puff = 0; puff < 4; puff++) {
+    double f = fmod(t * 0.16 + puff / 4.0, 1.0);
+    filledCircleRGBA(surface, (int)(cx + w * 0.5 + sin(f * 6.0 + puff) * s * 0.004),
+                     (int)(g - h * 1.28 - f * s * 0.03), 1 + (int)(f * 2), 168, 168, 172,
+                     weapon_alpha(80.0 * (1.0 - f) * event->fade * up));
+  }
+  // The workbench and the turning pipe with its glowing gather.
+  double bx = cx + w * 1.6, bg = hill_ground(event, bx);
+  boxRGBA(surface, (int)(bx - s * 0.014), (int)(bg - s * 0.012), (int)(bx + s * 0.014), (int)bg,
+          78, 60, 48, a);
+  double cycle = fmod(t * 0.09, 1.0);  // gather, blow, cool, repeat
+  double swell = smooth_step(0.15, 0.6, cycle);
+  double cool = smooth_step(0.55, 0.95, cycle);
+  int gr = (int)(255 - cool * 130), gg = (int)(150 + cool * 60), gb = (int)(60 + cool * 130);
+  double pipe_ang = sin(t * 0.9) * 0.12;
+  int px = (int)(bx + s * 0.02), py = (int)(bg - s * 0.016);
+  thickLineRGBA(surface, (int)(bx - s * 0.012), (int)(bg - s * 0.02 + pipe_ang * s * 0.01),
+                px, py, 1, 150, 146, 142, a);
+  int rr = (int)(s * (0.003 + swell * 0.005));
+  if (rr < 1) rr = 1;
+  filledCircleRGBA(surface, px, py, rr, gr, gg, gb, weapon_alpha(235.0 * event->fade * up));
+  const Uint8 gather_color[3] = {(Uint8)gr, (Uint8)gg, (Uint8)gb};
+  weapon_glow(surface, px, py, 1.6 + swell, gather_color,
+              60.0 * (1.0 - cool * 0.6) * event->fade * up);
+}
+
+
+// A night apiary: three straw skeps on a low bench, each entrance lamp-warm,
+// with slow arcs of tiny bees tracing figure-eights between the hives and a
+// drift of pollen-gold motes above.
+static void hill_apiary(const HillEvent *event) {
+  RenderTarget *surface = event->surface;
+  double s = event->scale, cx = surface->w * (0.26 + 0.48 * hill_random(event, 1313, 1419));
+  double g = hill_ground(event, cx), up = smooth_step(0.0, 0.18, event->progress);
+  Uint8 a = weapon_alpha(215.0 * event->fade);
+  double t = event->t;
+  double span = s * 0.05 * up;
+  // The bench.
+  thickLineRGBA(surface, (int)(cx - span * 1.2), (int)(g - s * 0.008 * up),
+                (int)(cx + span * 1.2), (int)(g - s * 0.008 * up), 2, 86, 66, 50, a);
+  for (int hive = 0; hive < 3; hive++) {
+    double hx = cx + (hive - 1) * span;
+    double hg = hill_ground(event, hx) - s * 0.009 * up;
+    double hw = s * 0.013 * up, hh = s * 0.017 * up;
+    // Straw skep: stacked straw rings.
+    for (int ring = 0; ring < 4; ring++) {
+      double f = ring / 3.0;
+      filledEllipseRGBA(surface, (int)hx, (int)(hg - f * hh * 0.75),
+                        (int)(hw * (1.0 - f * 0.45)), (int)(hh * 0.22),
+                        156 + ring * 6, 122 + ring * 5, 70, a);
+    }
+    filledCircleRGBA(surface, (int)hx, (int)(hg - hh * 0.12), 1, 255, 196, 110,
+                     weapon_alpha(225.0 * event->fade * up));
+    weapon_glow(surface, hx, hg - hh * 0.12, 1.2, (const Uint8[]){255, 186, 100},
+                42.0 * event->fade * up);
+  }
+  // Bees: tiny amber points on slow figure-eight paths between the hives.
+  for (int bee = 0; bee < 8; bee++) {
+    unsigned int h = fx_hash(event->seed, (unsigned int)bee + 13130);
+    double speed = 0.35 + (h % 30) / 100.0;
+    double ang = t * speed + bee * 0.8;
+    double bx = cx + sin(ang) * span * 1.15;
+    double by = g - s * 0.03 * up + sin(ang * 2.0) * s * 0.012 - ((h >> 8) % 20) / 20.0 * s * 0.01;
+    Uint8 ba = weapon_alpha((150.0 + (h % 60)) * event->fade * up);
+    pixelRGBA(surface, (int)bx, (int)by, 255, 208, 120, ba);
+  }
+  // Pollen-gold haze drifting above the skeps.
+  for (int mote = 0; mote < 6; mote++) {
+    double f = fmod(t * 0.07 + mote / 6.0, 1.0);
+    unsigned int h = fx_hash(event->seed, (unsigned int)mote + 13131);
+    int mx = (int)(cx + (((h % 100) / 100.0) - 0.5) * span * 2.4 + sin(f * 5.0 + mote) * s * 0.003);
+    int my = (int)(g - s * 0.04 * up - f * s * 0.03);
+    pixelRGBA(surface, mx, my, 240, 214, 140,
+              weapon_alpha(110.0 * (1.0 - f) * event->fade * up));
+  }
+}
+
+
+// A quiet observatory picnic: a small blanket on the ridge, a telescope on a
+// tripod aimed at the zenith, a shuttered lantern, and a chart weighted with
+// a stone while a faint star-glint travels the telescope tube.
+static void hill_star_picnic(const HillEvent *event) {
+  RenderTarget *surface = event->surface;
+  double s = event->scale, cx = surface->w * (0.26 + 0.48 * hill_random(event, 1314, 1420));
+  double g = hill_ground(event, cx), up = smooth_step(0.0, 0.18, event->progress);
+  Uint8 a = weapon_alpha(215.0 * event->fade);
+  double t = event->t;
+  // Blanket: a low checked parallelogram.
+  double bw = s * 0.03 * up;
+  filledTrigonRGBA(surface, (int)(cx - bw), (int)g, (int)(cx + bw), (int)g,
+                   (int)(cx + bw * 0.7), (int)(g - s * 0.008 * up), 96, 58, 62, a);
+  filledTrigonRGBA(surface, (int)(cx - bw), (int)g, (int)(cx + bw * 0.7), (int)(g - s * 0.008 * up),
+                   (int)(cx - bw * 0.7), (int)(g - s * 0.008 * up), 96, 58, 62, a);
+  for (int check = 0; check < 3; check++) {
+    double fx = cx - bw * 0.6 + check * bw * 0.6;
+    lineRGBA(surface, (int)fx, (int)g, (int)(fx + bw * 0.25), (int)(g - s * 0.007 * up),
+             130, 84, 88, weapon_alpha(140.0 * event->fade * up));
+  }
+  // Tripod telescope aimed high.
+  double tx = cx + bw * 1.5, tg = hill_ground(event, tx);
+  double th = s * 0.026 * up;
+  for (int leg = -1; leg <= 1; leg++) {
+    lineRGBA(surface, (int)(tx + leg * th * 0.3), (int)tg, (int)tx, (int)(tg - th * 0.7),
+             110, 100, 92, a);
+  }
+  double aim = -0.9 + sin(t * 0.12) * 0.08;
+  int ex = (int)(tx + cos(aim) * th * 0.85), ey = (int)(tg - th * 0.7 + sin(aim) * th * 0.85);
+  thickLineRGBA(surface, (int)(tx - cos(aim) * th * 0.25), (int)(tg - th * 0.7 - sin(aim) * th * 0.25),
+                ex, ey, 2, 156, 148, 138, a);
+  // A glint travelling up the tube toward the sky.
+  double gl = fmod(t * 0.25, 1.0);
+  pixelRGBA(surface, (int)(tx + cos(aim) * th * (gl * 0.85)),
+            (int)(tg - th * 0.7 + sin(aim) * th * (gl * 0.85)),
+            220, 232, 248, weapon_alpha(200.0 * (1.0 - gl) * event->fade * up));
+  weapon_glow(surface, ex, ey, 1.0, (const Uint8[]){190, 214, 246}, 35.0 * event->fade * up);
+  // Shuttered lantern on the blanket.
+  int lx = (int)(cx - bw * 0.4), ly = (int)(g - s * 0.004 * up);
+  boxRGBA(surface, lx - 1, ly - 3, lx + 1, ly, 70, 58, 46, a);
+  filledCircleRGBA(surface, lx, ly - 2, 1, 255, 196, 120,
+                   weapon_alpha((160.0 + 40.0 * sin(t * 2.3)) * event->fade * up));
+  weapon_glow(surface, lx, ly - 2, 1.3, (const Uint8[]){255, 181, 108}, 45.0 * event->fade * up);
+  // Star chart weighted with a stone.
+  boxRGBA(surface, (int)(cx + bw * 0.15), (int)(g - s * 0.005 * up),
+          (int)(cx + bw * 0.6), (int)(g - s * 0.002 * up), 196, 188, 168,
+          weapon_alpha(150.0 * event->fade * up));
+  filledCircleRGBA(surface, (int)(cx + bw * 0.5), (int)(g - s * 0.005 * up), 1, 96, 90, 84, a);
+}
+
+
 // NEW_HILL_EVENTS_ABOVE (new hill_xxx() functions go above this line)
 
 void (*const hill_event_kinds[])(const HillEvent *) = {
@@ -6240,6 +6471,10 @@ void (*const hill_event_kinds[])(const HillEvent *) = {
     hill_moth_lantern,
     hill_marsh_heron,
     hill_tea_pavilion,
+    hill_mezmor,
+    hill_glassblower,
+    hill_apiary,
+    hill_star_picnic,
     // NEW_HILL_KINDS_ABOVE
 };
 static_assert(sizeof(hill_event_kinds) / sizeof(hill_event_kinds[0]) == HILL_EVENT_KINDS,

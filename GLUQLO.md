@@ -254,7 +254,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `alien_weather` | 5 |
 | `world_jump` | 4 |
 | `long_scene` | 7 |
-| `rare_sky` | 311 |
+| `rare_sky` | 315 |
 | `atmosphere` | 4 |
 | `demoscene` | 58 |
 | `fractal` | 56 |
@@ -267,7 +267,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `background_battle` | 5 |
 | `fleet_battle` | 6 |
 | `dogfight` | 6 |
-| `hill_event` | 311 |
+| `hill_event` | 315 |
 | `stair_walk` | 1 |
 <!-- CATALOGUE:END -->
 
@@ -740,7 +740,7 @@ those scenes are framed game screens; the open-world reference kinds keep both.
 ### 7a. Hill event kinds (generated)
 
 <!-- HILL:START -->
-Kinds 0-310, in the order of `hill_event_kinds[]` (`src/hill_events_02.c`). Kind 300 is the stair walker. Total: 311 kinds.
+Kinds 0-314, in the order of `hill_event_kinds[]` (`src/hill_events_02.c`). Kind 300 is the stair walker. Total: 315 kinds.
 
 | Kind | Name | What it shows |
 | ---: | --- | --- |
@@ -1055,6 +1055,10 @@ Kinds 0-310, in the order of `hill_event_kinds[]` (`src/hill_events_02.c`). Kind
 | 308 | Moth lantern | A pair of giant moths circle a flower lantern suspended from a bent branch. |
 | 309 | Marsh heron | A silver heron fishes at the edge of a reed-fringed, moonlit marsh. |
 | 310 | Tea pavilion | A tiny tea pavilion glows beside its winding path, with steam curling from a pot. |
+| 311 | Mezmor | Mezmor the Magician performs on the ridge: a small velvet-draped stage, the top-hatted conjurer bowing, and a slow spiral of golden stars rising from his wand while a dove of light circles the act. |
+| 312 | Glassblower | A glassblower's hut on the ridge: the furnace mouth breathes orange, a gather of molten glass glows on the pipe, and the blowpipe turns slowly as the piece swells and cools from amber to sea-green. |
+| 313 | Apiary | A night apiary: three straw skeps on a low bench, each entrance lamp-warm, with slow arcs of tiny bees tracing figure-eights between the hives and a drift of pollen-gold motes above. |
+| 314 | Star picnic | A quiet observatory picnic: a small blanket on the ridge, a telescope on a tripod aimed at the zenith, a shuttered lantern, and a chart weighted with a stone while a faint star-glint travels the telescope tube. |
 <!-- HILL:END -->
 
 ---
@@ -1070,7 +1074,7 @@ Kinds 0–22 each draw one of three classic rare-sky visuals. Kinds 23–310 are
 ### 8a. Rare sky kinds (generated)
 
 <!-- SKY:START -->
-Kinds 0-22: three classic rare-sky visuals, shared by 23 kinds. Kinds 23-310: the 288 events in `sky_event_kinds[]` (`src/sky_events_02.c`). Total: 311 kinds.
+Kinds 0-22: three classic rare-sky visuals, shared by 23 kinds. Kinds 23-314: the 292 events in `sky_event_kinds[]` (`src/sky_events_02.c`). Total: 315 kinds.
 
 | Kind | Name | What it shows |
 | ---: | --- | --- |
@@ -1363,6 +1367,10 @@ Kinds 0-22: three classic rare-sky visuals, shared by 23 kinds. Kinds 23-310: th
 | 308 | Event 308 | A wind-up star clock opens its four silver petals and releases bright sparks. |
 | 309 | Event 309 | A tiny observatory rides a crescent moon, its telescope tracking a falling star. |
 | 310 | Event 310 | A rose-gold phoenix unfurls a fan of ember-tipped wings across the sky. |
+| 311 | Event 311 | Mezmor the Magician rides a crescent of violet light across the sky, top hat tilted, cape streaming, conjuring a spiral of golden stars from his wand. |
+| 312 | Event 312 | A meteor shower rakes the sky: seven parallel streaks with glowing heads and long fading dust trails, arriving in a slow staggered volley. |
+| 313 | Event 313 | A satellite train crosses in single file: nine steady pinpoints evenly spaced along one line, the lead one glinting brighter as it catches the sun. |
+| 314 | Event 314 | A paper dragon kite undulates across the sky: a chain of glowing round segments rippling in a travelling wave, horned head and a tail of ribbons. |
 <!-- SKY:END -->
 
 ---

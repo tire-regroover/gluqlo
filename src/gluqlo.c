@@ -555,6 +555,13 @@ int main(int argc, char **argv) {
         return 0;
       }
       effect_list = effect_value;
+    } else if (strcmp("-unreleased", argv[i]) == 0) {
+      // Private: play only the kinds added since the last release. Deliberately
+      // absent from -help and the docs; not part of the public interface.
+      static char unreleased_list[128];
+      SDL_snprintf(unreleased_list, sizeof(unreleased_list), "rare_sky:%d-,hill_event:%d-",
+                   RARE_SKY_NEW_KINDS, HILL_EVENT_NEW_KINDS);
+      effect_list = unreleased_list;
     } else {
       diagnostic_error("Invalid option -- %s\n", argv[i]);
       diagnostic_error("Try --help for more information.\n");
