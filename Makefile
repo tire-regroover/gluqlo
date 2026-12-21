@@ -24,6 +24,8 @@ test: gluqlo
 	SDL_VIDEODRIVER=dummy dev/tools/test_effect_info
 	python3 dev/tools/gen_effect_info.py --check
 	python3 dev/tools/test_diagnostics.py
+	$(CXX) -std=c++11 -O2 -Wall -o dev/tools/test_fling_physics dev/tools/test_fling_physics.cpp -lm
+	dev/tools/test_fling_physics
 
 gluqlo: $(OBJS)
 	$(CXX) -o gluqlo $(OBJS) $(LDFLAGS)
@@ -51,4 +53,4 @@ uninstall:
 		$(FONTDIR)/ChakraPetch-OFL.txt $(DATE_FONT_PRIMARY_INSTALL_PATH) $(FONTDIR)/Audiowide-OFL.txt $(DESTDIR)/usr/share/pixmaps/gluqlo.png
 
 clean:
-	rm -f gluqlo $(OBJS) $(DEPS) dev/tools/test_effect_info dev/tools/test_effect_info.d
+	rm -f gluqlo $(OBJS) $(DEPS) dev/tools/test_effect_info dev/tools/test_effect_info.d dev/tools/test_fling_physics
