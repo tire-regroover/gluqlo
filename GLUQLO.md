@@ -132,18 +132,40 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
                                            (reproducible with -seed)
     ./gluqlo -noclock -nodate              hide the clock cards and the date
     ./gluqlo -show-info                    show running event and kind information
-    ./gluqlo -seed N                       reproducible start point
+    ./gluqlo -show-info -no-info-desc      ...without the kind descriptions
+    ./gluqlo -info NAME[:KIND]             print an effect's kind names and descriptions,
+                                           then exit (the menu's kind detail, on the terminal)
+    ./gluqlo -seed N                       reproducible start point (-seed random clears it)
     ./gluqlo -help                         every option
 
-Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH` (the same as `-w` and `-h` together), `-anykeyclose`, `-window-id ID`. `-pause`, `-time` and `-shuffle` need `-effect`. Bad options exit with status 1.
+Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH` (the same as `-w` and `-h` together),
+`-anykeyclose`, `-window-id ID`. Every menu setting also has a launch option, including the
+positive/default forms: `-window`, `-flip`, `-24h`, `-noleadingzero`, `-clock`, `-date`, `-hide-info`,
+`-noshuffle`. `-pause`, `-time` and `-shuffle` are accepted without `-effect` (like the menu, they
+stay inert until a sequence is played); `-time 0` means each effect's normal duration.
+Bad options exit with status 1.
 Errors and warnings are colored on supported terminals, but not when stderr is redirected,
 `TERM=dumb`, or `NO_COLOR` is set to a nonempty value.
+
+Private development flags (deliberately absent from `-help`, but documented here):
+
+    ./gluqlo -unreleased                   play only the kinds added since the last release
+                                           (rare_sky / hill_event / fish kind ranges past the
+                                           shipped counts); exits with an error if nothing is new
+    ./gluqlo -new                          play the effects touched in the last day of work —
+                                           a curated "recently touched" reel, updated by hand in
+                                           src/gluqlo.c as work lands (currently: the whole fish
+                                           family after the documentary art pass)
+
+Both accept the usual `-pause`, `-time`, `-shuffle` and `-seed` modifiers.
 
 Space, a mouse click or a screen tap opens the menu. Browse the effect and kind catalogue, edit an
 effect list, and play a selection or return to normal scheduling. The menu also edits clock, display
 and playback settings; choose **Apply settings** to apply them without starting an effect. Space or
 Escape closes the menu. `-show-info` starts the event information overlay, which can also be toggled
-in the menu. `-anykeyclose` disables the menu and retains its key and mouse-motion exit behavior. Effect metadata is generated from
+in the menu or with the **i** key at any time; the **d** key toggles the kind descriptions in the
+overlay (or start with `-no-info-desc`). `-anykeyclose` disables the menu and retains its key and
+mouse-motion exit behavior. Effect metadata is generated from
 these tables with `python3 dev/tools/gen_effect_info.py`; `--check` verifies it against the build.
 On touch screens, swipe vertically to scroll, tap buttons to change values, or tap a value to enter it.
 **Apply** and **Close** remain at the top while scrolling.
@@ -264,7 +286,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `life` | 97 |
 | `retro` | 4 |
 | `trees` | 10 |
-| `fish` | 21 |
+| `fish` | 23 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
@@ -675,45 +697,53 @@ into a buffer of at most 720 px on the long side that is uploaded as one texture
 
 ## 6c. Fish scenes
 
-_Fish: 21 kinds (0–20)._
+_Fish: 23 kinds (0–22)._
 
 [Back to contents](#contents)
 
 *Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 6b](#6b-tree-scenes) · [section 13](#13-development)
 
-Whole-screen underwater scenes on a 300 s cycle, 60 s each, drawn behind the flip cards with the date line kept.
-While one is showing the whole sky stands down: bird flocks hide, and weather (rain, snow, fog, lightning,
-aurora), the sun, stars, falling leaves and petals, sky battles, rare sky events and the foreground particles
-all dim with the scene's own fade (`fish_event_fade()`), easing back as the water fades out. Each scene is a
-pure function of (kind, phase, scale, fade, seed) in `src/fish_gallery.c`, built from shared helpers: a banded
-water gradient, slanted god rays, marine snow, depth fog, a wavering surface line, swaying kelp ribbons,
-shaded fish that rotate as one body (dark back, pale belly, forked beating tail, fins, gill line, eye) and a
-countershaded shark. Moving animals always enter and leave off the screen edges — nothing teleports or
-vanishes in view. The water is cold and real — hunting packs, the abyssal dark, a whale fall. Nothing cute.
+Whole-screen underwater scenes on a 300 s cycle, drawn behind the flip cards with the date line kept — each a
+little deep-sea documentary: a focal animal with real behaviour, supporting life, undulating terrain and a
+looping narrative beat. Most kinds run 60 s; the two Megapina scenes run 180 s so the whole hunt plays out
+(`fish_kind_duration_ms()`). While one is showing the whole sky stands down: bird flocks hide, and weather
+(rain, snow, fog, lightning, aurora), the sun, stars, falling leaves and petals, sky battles, rare sky events
+and the foreground particles all dim with the scene's own fade (`fish_event_fade()`), easing back as the water
+fades out. Each scene is a pure function of (kind, phase, scale, fade, seed) in `src/fish_gallery.c`, built
+from shared helpers: a banded water gradient, slanted god rays, marine snow, depth fog, a wavering surface
+line, undulating floors (`floor_h`/`floor_undulate`), lumpy boulders, soft light pools (`soft_glow`), swaying
+kelp ribbons, and shaded fish that rotate as one body (dark back, pale belly, forked beating tail rooted
+inside the body, fins, gill line, eye). Fish swim in burst-and-coast rhythms (`swim_effort`/`swim_distance`/
+`swim_beat`), hover with small hesitations (`hover_dart`), turn edge-on instead of mirroring in place
+(`turn_face`), and jet like real squid and jellies (`squid_jet`). Moving animals always enter and leave off
+the screen edges — nothing teleports or vanishes in view. The water is cold and real — hunting packs, the
+abyssal dark, a whale fall. (Kind 22 is the one exception: it is deliberately whimsical.)
 
 | Kind | Scene |
 | ---: | --- |
-| 0 | Kelp forest: green-gold light through tall swaying kelp, a silver school threading the stalks |
-| 1 | Sardine run: a vast bait ball wheeling as one body, a tuna shadow cutting the near edge |
-| 2 | Barracuda pack: silver blades in loose echelon, one breaking formation to strike at scattered fry |
-| 3 | Reef at night: moonlit brain-coral domes and staghorn branches, a sea fan, blinking polyps, anemone tendrils, a patterned moray with an open jaw threading out of a crevice |
-| 4 | Jellyfish drift: a bloom of translucent violet bells pulsing upward with long trailing tentacles |
-| 5 | Abyss: near-black water, one anglerfish lure wandering and blinking, the faintest suggestion of a jaw |
-| 6 | Shark pass: a great silhouette crossing open blue-grey water in slow silence, remoras keeping station |
-| 7 | Tide pool: sunlit shallows over rippled sand, caustics overhead, anemones and a breathing sculpin |
-| 8 | Salmon run: cold river-green water over a boulder bed, red-flanked fish holding against the current, one leaping the full width of the frame with a bubble wake and eased spray |
-| 9 | Whale fall: the deep floor under a submersible light shaft, a vast skeleton — rostrum skull, vertebrae, curved ribs, bacterial mat — half-buried, hagfish knotting at the ribs |
-| 10 | Octopus den: a dark red octopus in a rock den, eight arms testing the water, skin flickering through patterns |
-| 11 | Squid hunt: black water, lanternfish photophores, two jetting squid with streamed arms and a flash of ink |
-| 12 | Hydrothermal vents: black smoker chimneys with shimmering plumes, tube-worm gardens and a pale vent crab |
-| 13 | Sargasso: a floating meadow of golden weed rafts, a perfectly disguised sargassum fish waiting, only its eye moving |
-| 14 | The wreck: a canted trawler under a moonlight shaft — planked hull, rust waterline, deckhouse and wheelhouse, funnel, broken mast with slack rigging and a hanging net, torn stern plates, anchor on its chain, kelp on the rail, a porthole still holding a faint green light, fish in the hold |
-| 15 | Plankton bloom: bioluminescent blue fire, a fish sweeping through leaving a glowing wake of disturbance |
-| 16 | Turtle crossing: a leatherback with a keeled teardrop carapace rowing across open blue, a remora on the shell, jellyfish drifting ahead |
-| 17 | Eel garden: hundreds of garden eels swaying from the sand like grass, all ducking when a ray shadow passes |
-| 18 | Ice dive: under the polar ice ceiling, pale antifreeze-blood icefish, a seal shadow torpedoing past above |
-| 19 | The trench: the hadal dark, a soft pale snailfish drifting over the bottom of the world, an amphipod swarm like snow |
-| 20 | Megapina: the bigfin squid (Magnapinna) hovering in the bathyal dark — huge rippling fins, big calm eyes, ten impossibly long arms bent at sharp elbows trailing straight down into the black like puppet strings |
+| 0 | Kelp forest: a kelp bass patrols its territory in bursts while two depth layers of silver fish thread the stalks; rockfish hold by the holdfasts; every ~32 s a shadow passes and the forest freezes |
+| 1 | Sardine run: a vast bait ball wheeling as one body; every ~30 s a tuna cuts the lower edge, the ball flash-expands and a vacuole opens around it, then re-forms; a far ball wheels the other way |
+| 2 | Barracuda pack: cuda holding station over a rocky reef edge watching nervous fry; one drops below, hangs, then lunges through them — the fry flash outward and re-gather |
+| 3 | Reef at night: moonlit brain-coral domes, staghorn, a sea fan, cleaner shrimp; a moray emerges from her crevice on a 36 s clock, strikes a cardinalfish, swallows, retreats |
+| 4 | Jellyfish drift: moon jellies pulse-jetting up through violet dusk — squeeze, surge, sink, refill; a big focal jelly carries three juvenile jacks under its bell; a comb jelly glimmers far off |
+| 5 | The anglerfish: a female Melanocetus hovering over the abyssal plain, her illicium arcing forward with a glowing esca that lights her own face; a curious lanternfish approaches in stages and is taken |
+| 6 | Shark pass: a blue shark cruising in ease-glide rhythm, pilot fish escorting, remoras riding — one detaches, swims a circle, reattaches; a second shark crosses far below |
+| 7 | Tide pool: a whole shallow world — bowl of sand with a living caustic net, rock walls with mussels and barnacles, surf grass, anemones, a sculpin that flicks and settles, shrimp, a hermit crab, a blenny in a hole; every 24 s a surge washes through |
+| 8 | Salmon run: a female on her redd fanning gravel, a male quivering beside her, the run holding net-zero station behind; every ~22 s one leaps upstream across the whole frame |
+| 9 | Whale fall: the deep floor under a breathing submersible light — rostrum skull, vertebrae, curved ribs, bacterial mat, osedax; hagfish tie knots and slide them along their bodies; far bone piles, rattail silhouettes |
+| 10 | Octopus den: a 32 s loop — breathing, one arm reaches out to touch a boulder and recoils, a dark flush travels down her skin, she jets a short move, then crawls back to the den |
+| 11 | Squid hunt: lanternfish scatter and dim their lights as two squid work the shoal in jet-and-coast surges; one startles, flashes pale, and leaves a bloom of ink where it actually was |
+| 12 | Hydrothermal vents: black smokers with heat shimmer, bacterial mats, tube worms that retract; every ~18 s a vent gusts and the pale crab hunkers, then scuttles and picks again |
+| 13 | Sargasso: chained weed rafts with stems and berries, deep weed shadows with a shark threading through; a frogfish grips a raft, lure waving, and snaps at a shrimp — and misses; a camouflaged crab rides along |
+| 14 | The wreck: a canted trawler with a curved five-strake hull, rust streaks, barnacles, two-tone deckhouse and mullioned wheelhouse, funnel, broken mast with derrick and net, torn stern with fish inside, three portholes (one still green), a wanderer inspecting the bow |
+| 15 | Plankton bloom: blue fire over a reef silhouette — a fish patrols a figure-of-eight in bursts, turning edge-on; every flick detonates light and the wake hangs glowing; plankton remember where it has been |
+| 16 | Turtle crossing: a leatherback in stroke-synced surge — two powerful sweeps then a long glide, flippers holding raised; a remora rides motionless; jellyfish drift ahead |
+| 17 | Eel garden: sixty eels rise from undulating sand; every ~22 s a ray's winged shadow sweeps the floor and the eels duck in a travelling wave, re-emerging slowly; wrasse patrol and eels flinch locally |
+| 18 | Ice dive: a jagged ice ceiling with three bright leads, a brinicle, ice keels; icefish hover and dart; a seal undulates across, hesitates under the middle lead to breathe, then cruises off |
+| 19 | The trench: hadal dark over noduled sediment; a snailfish patrols terrain-following, rippling, turning edge-on, dipping to peck a bait fall that boils with amphipods; a second snailfish hangs far above |
+| 20 | Megapina (180 s): the bigfin squid hunting — a prey fish drifts into the arm curtain, the arms part, two whips close on it, the mantle flushes, then stillness returns; a far animal hangs in the distance |
+| 21 | Megapina: ROV view (180 s): the same hunt through a rover's camera — lamp-lit animal, snow blowing past, navigation display overlaid: depth, heading, temperature, compass tape, crosshair, REC dot and timecode |
+| 22 | Bancho, David and Duff: a whimsical Blue Hole day trip — Dave paddles the reef with his harpoon, Bancho drifts by in a giant sushi roll slicing as he goes, Duff the dolphin loops around them both; bubbles, sparkles, a paper boat, sushi rain |
 
 ---
 
@@ -1730,6 +1760,43 @@ See [section 16](#16-known-issues-and-open-items).
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-21 — v1.2.1 "Bancho, David and Duff"
+
+- **Every fish scene rebuilt as a little documentary.** Each kind now has a focal animal with real
+  behaviour, supporting life, undulating terrain and a looping narrative beat: the kelp bass patrols in
+  bursts and the forest freezes when a shadow passes; the bait ball flash-expands around a cutting tuna;
+  the moray emerges, strikes and retreats on a 36 s clock; the anglerfish is a whole scene — a female
+  *Melanocetus* whose esca lights her own face while a lanternfish approaches in stages and is taken;
+  the octopus touches a boulder, recoils, flushes dark and jets; the tide pool is a whole shallow world
+  with a surge every 24 s; the eel garden ducks in a travelling wave under a ray's shadow. New shared
+  behaviour helpers: burst-and-coast swimming (`swim_effort`/`swim_distance`/`swim_beat`), hesitant
+  hovering (`hover_dart`), edge-on turns instead of mirroring (`turn_face`), squid jetting (`squid_jet`),
+  undulating floors (`floor_h`/`floor_undulate`) and soft light pools (`soft_glow`).
+- **Kind 20 Megapina now hunts, and runs 180 s.** A prey fish drifts into the arm curtain, the arms part,
+  two whips close on it, the mantle flushes, then stillness returns. Per-kind durations arrive with
+  `fish_kind_duration_ms()` (the two Megapina scenes run 180 s; the rest keep 60 s).
+- **New kind 21: Megapina, ROV view (180 s)** — the same hunt through a deep-sea rover's camera: lamp-lit
+  animal, snow blowing past the lens, and a navigation display overlaid in a tiny 3×5 bitmap font —
+  depth, heading, temperature, altitude, a compass tape, corner brackets on the animal, REC dot and
+  timecode, like the real footage.
+- **New kind 22: Bancho, David and Duff** — the one deliberately whimsical scene: a Blue Hole day trip
+  where Dave the Diver paddles the reef with his harpoon, Bancho drifts by in a giant sushi roll slicing
+  as he goes, and Duff the dolphin loops around them both. Bubbles, sparkles, a paper boat and a little
+  sushi rain. `FISH_GALLERY_KIND_COUNT` = 23; `-unreleased` plays `fish:20-`.
+- **Menu parity on the command line.** Every menu setting now has a launch option, including the
+  positive/default forms: `-window`, `-flip`, `-24h`, `-noleadingzero`, `-clock`, `-date`, `-hide-info`,
+  `-noshuffle`, `-seed random`. `-pause`/`-time`/`-shuffle` are accepted without `-effect` (inert until a
+  sequence plays, like the menu); `-time 0` means the normal duration.
+- **New `-info NAME[:KIND]`** prints an effect's kind names and descriptions on the terminal and exits —
+  the menu's kind detail without opening the menu. **`-no-info-desc`** starts the `-show-info` overlay
+  without the descriptions; the **i** key toggles the overlay at any time and the **d** key toggles the
+  descriptions.
+- **Private `-new` flag** (absent from `-help`, documented in [section 2](#2-building-installing-and-running)): a curated
+  reel of the effects touched in the last day of work, updated by hand in `src/gluqlo.c` — currently the
+  whole fish family.
+- The ROV HUD glyphs are drawn as scaled rects, not single pixels, so the display stays legible at any
+  resolution.
 
 ### 2026-12-21 — Fish art pass, weather suppression, Megapina
 

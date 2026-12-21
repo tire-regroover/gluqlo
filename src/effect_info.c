@@ -1,4 +1,5 @@
 #include "effect_info.h"
+#include "clock_render.h"
 #include "diagnostics.h"
 
 typedef struct {
@@ -66,15 +67,25 @@ void effect_info_render(void) {
     if (!run->spec || run->kind == -2) continue;
     found = true;
     char text[4096];
-    if (run->kind < 0)
-      snprintf(text, sizeof(text), "Event %zu: %s  |  %.1f / %.1f s\n%s", i,
-               run->spec->name, run->window.phase / 1000.0, run->window.duration / 1000.0,
-               effect_kind_description(run->spec, run->kind));
-    else
-      snprintf(text, sizeof(text), "Event %zu: %s  |  Kind %d: %s  |  %.1f / %.1f s\n%s", i,
-               run->spec->name, run->kind, effect_kind_name(run->spec, run->kind),
-               run->window.phase / 1000.0, run->window.duration / 1000.0,
-               effect_kind_description(run->spec, run->kind));
+    if (run->kind < 0) {
+      if (info_descriptions)
+        snprintf(text, sizeof(text), "Event %zu: %s  |  %.1f / %.1f s\n%s", i,
+                 run->spec->name, run->window.phase / 1000.0, run->window.duration / 1000.0,
+                 effect_kind_description(run->spec, run->kind));
+      else
+        snprintf(text, sizeof(text), "Event %zu: %s  |  %.1f / %.1f s", i,
+                 run->spec->name, run->window.phase / 1000.0, run->window.duration / 1000.0);
+    } else {
+      if (info_descriptions)
+        snprintf(text, sizeof(text), "Event %zu: %s  |  Kind %d: %s  |  %.1f / %.1f s\n%s", i,
+                 run->spec->name, run->kind, effect_kind_name(run->spec, run->kind),
+                 run->window.phase / 1000.0, run->window.duration / 1000.0,
+                 effect_kind_description(run->spec, run->kind));
+      else
+        snprintf(text, sizeof(text), "Event %zu: %s  |  Kind %d: %s  |  %.1f / %.1f s", i,
+                 run->spec->name, run->kind, effect_kind_name(run->spec, run->kind),
+                 run->window.phase / 1000.0, run->window.duration / 1000.0);
+    }
     SDL_Surface *surface = TTF_RenderText_Blended_Wrapped(info_font, text, 0,
                                                            (SDL_Color){235, 240, 255, 255}, max_w - 16);
     if (!surface) {

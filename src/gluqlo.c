@@ -33,6 +33,7 @@ int height = DEFAULT_HEIGHT;
 static const Uint32 AMBIENT_FRAME_INTERVAL = 100;
 bool profile_rendering = false;
 bool show_effect_info = false;
+bool info_descriptions = true;
 
 TTF_Font *font_time = NULL;
 TTF_Font *font_mode = NULL;
@@ -440,7 +441,17 @@ int main(int argc, char **argv) {
       printf("  -leadingzero\tAlways display hour with two digits\n");
       printf("  -noclock\tDo not display the clock\n");
       printf("  -nodate\tDo not display the date\n");
-      printf("  -show-info\tShow the running event and kind information\n");
+      printf("  -show-info\tShow the running event and kind information (i toggles it)\n");
+      printf("  -no-info-desc\tWith -show-info, hide the kind descriptions (d toggles them)\n");
+      printf("  -info NAME[:KIND]\tPrint an effect's kind names and descriptions, then exit\n");
+      printf("  -24h\t\tUse 24-hour clock format (the default)\n");
+      printf("  -noleadingzero\tDo not pad the hour (the default)\n");
+      printf("  -flip\t\tEnable the flip animation (the default)\n");
+      printf("  -clock\tDisplay the clock (the default)\n");
+      printf("  -date\t\tDisplay the date (the default)\n");
+      printf("  -hide-info\tHide the event information overlay (the default)\n");
+      printf("  -window\tWindowed mode (the default)\n");
+      printf("  -noshuffle\tKeep the effect list in order (the default)\n");
       printf(
           "  -seed N\tStart the scenery (season, weather, effects) at a fixed "
           "point instead of a random one\n");
@@ -450,25 +461,41 @@ int main(int argc, char **argv) {
           "\t\twhere KINDS is N, A-B, A- or all (NAME alone means all its kinds), e.g.\n"
           "\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects\n");
       printf("  -pause SECONDS\tWith -effect, the rest between events (default 4)\n");
-      printf("  -time SECONDS\tWith -effect, cut each event off after SECONDS\n");
+      printf("  -time SECONDS\tWith -effect, cut each event off after SECONDS (0 = default length)\n");
       printf("  -shuffle\tWith -effect, show the events in a new random order each pass\n");
       return 0;
     } else if (strcmp("-root", argv[i]) == 0) {
       fullscreen = true;
+    } else if (strcmp("-window", argv[i]) == 0) {
+      fullscreen = false;
     } else if (strcmp("-noflip", argv[i]) == 0) {
       animate = false;
+    } else if (strcmp("-flip", argv[i]) == 0) {
+      animate = true;
     } else if (strcmp("-anykeyclose", argv[i]) == 0) {
       anykeyclose = true;
     } else if (strcmp("-ampm", argv[i]) == 0) {
       twentyfourh = false;
+    } else if (strcmp("-24h", argv[i]) == 0) {
+      twentyfourh = true;
     } else if (strcmp("-leadingzero", argv[i]) == 0) {
       leadingzero = true;
+    } else if (strcmp("-noleadingzero", argv[i]) == 0) {
+      leadingzero = false;
     } else if (strcmp("-noclock", argv[i]) == 0) {
       show_clock = false;
+    } else if (strcmp("-clock", argv[i]) == 0) {
+      show_clock = true;
     } else if (strcmp("-nodate", argv[i]) == 0) {
       show_date = false;
+    } else if (strcmp("-date", argv[i]) == 0) {
+      show_date = true;
     } else if (strcmp("-show-info", argv[i]) == 0) {
       show_effect_info = true;
+    } else if (strcmp("-hide-info", argv[i]) == 0) {
+      show_effect_info = false;
+    } else if (strcmp("-no-info-desc", argv[i]) == 0) {
+      info_descriptions = false;
     } else if (strcmp("-r", argv[i]) == 0) {
       const char *value = option_value(argc, argv, &i);
       if (!value) return 1;
@@ -516,22 +543,28 @@ int main(int argc, char **argv) {
     } else if (strcmp("-seed", argv[i]) == 0) {
       const char *value = option_value(argc, argv, &i);
       if (!value) return 1;
-      Uint32 parsed;
-      if (!parse_uint32(value, &parsed)) {
-        diagnostic_error("Invalid seed -- %s (expected a number)\n", value);
-        return 1;
+      if (strcmp(value, "random") == 0) {
+        seed_given = false;
+      } else {
+        Uint32 parsed;
+        if (!parse_uint32(value, &parsed)) {
+          diagnostic_error("Invalid seed -- %s (expected a number or 'random')\n", value);
+          return 1;
+        }
+        scene_seed = parsed;
+        seed_given = true;
       }
-      scene_seed = parsed;
-      seed_given = true;
     } else if (strcmp("-shuffle", argv[i]) == 0) {
       shuffle_events = true;
+    } else if (strcmp("-noshuffle", argv[i]) == 0) {
+      shuffle_events = false;
     } else if (strcmp("-pause", argv[i]) == 0 || strcmp("-time", argv[i]) == 0) {
       bool is_pause = argv[i][1] == 'p';
       const char *value = option_value(argc, argv, &i);
       double seconds;
-      if (!value || !parse_seconds(value, 3600.0, &seconds) || (!is_pause && seconds <= 0.0)) {
-        diagnostic_error("%s takes a number of seconds%s\n", is_pause ? "-pause" : "-time",
-                is_pause ? " from 0 to 3600" : " above 0, up to 3600");
+      if (!value || !parse_seconds(value, 3600.0, &seconds)) {
+        diagnostic_error("%s takes a number of seconds from 0 to 3600\n",
+                is_pause ? "-pause" : "-time");
         return 1;
       }
       if (is_pause)
@@ -556,6 +589,41 @@ int main(int argc, char **argv) {
         return 0;
       }
       effect_list = effect_value;
+    } else if (strcmp("-info", argv[i]) == 0) {
+      // -info NAME[:KIND] — the menu's kind detail, on the terminal.
+      const char *arg = option_value(argc, argv, &i);
+      if (!arg) return 1;
+      char name[64];
+      int kind = -1;
+      const char *colon = strchr(arg, ':');
+      if (colon) {
+        size_t n = (size_t)(colon - arg);
+        if (n >= sizeof(name)) n = sizeof(name) - 1;
+        memcpy(name, arg, n);
+        name[n] = '\0';
+        kind = atoi(colon + 1);
+      } else {
+        snprintf(name, sizeof(name), "%s", arg);
+      }
+      const EffectSpec *spec = find_effect(name);
+      if (!spec) {
+        diagnostic_error("Unknown effect -- %s (try -effect list)\n", name);
+        return 1;
+      }
+      if (kind >= 0 && (spec->kind_count == 0 || kind >= spec->kind_count)) {
+        diagnostic_error("Effect %s has no kind %d\n", name, kind);
+        return 1;
+      }
+      if (kind >= 0)
+        printf("%s kind %d: %s\n%s\n", spec->name, kind, effect_kind_name(spec, kind),
+               effect_kind_description(spec, kind));
+      else if (spec->kind_count > 0) {
+        for (int k = 0; k < spec->kind_count; k++)
+          printf("%s kind %d: %s\n%s\n", spec->name, k, effect_kind_name(spec, k),
+                 effect_kind_description(spec, k));
+      } else
+        printf("%s\n%s\n", spec->name, effect_kind_description(spec, -1));
+      return 0;
     } else if (strcmp("-unreleased", argv[i]) == 0) {
       // Private: play only the kinds added since the last release. Deliberately
       // absent from -help and the docs; not part of the public interface.
@@ -581,6 +649,11 @@ int main(int argc, char **argv) {
         return 1;
       }
       effect_list = unreleased_list;
+    } else if (strcmp("-new", argv[i]) == 0) {
+      // Private: play the effects touched in the last day of work. Absent
+      // from -help but documented in GLUQLO.md. Update this list by hand as
+      // work lands; a curated "recently touched" reel, not release-derived.
+      effect_list = "fish";
     } else {
       diagnostic_error("Invalid option -- %s\n", argv[i]);
       diagnostic_error("Try --help for more information.\n");
@@ -588,10 +661,8 @@ int main(int argc, char **argv) {
     }
   }
 
-  if (!effect_list && (event_pause_ms != 4000 || event_limit_ms != 0 || shuffle_events)) {
-    diagnostic_error("-pause, -time and -shuffle need -effect LIST\n");
-    return 1;
-  }
+  // -pause/-time/-shuffle without -effect are accepted (like the menu, which
+  // stores them any time); they stay inert until a sequence is played.
   if (effect_list) {
     ItemList list = {NULL, 0, 0};
     if (!parse_effect_list(effect_list, &list)) {
@@ -763,6 +834,15 @@ int main(int argc, char **argv) {
         switch (event.key.key) {
           case SDLK_SPACE:
             open_menu();
+            break;
+          case SDLK_I:
+            show_effect_info = !show_effect_info;
+            menu.info = show_effect_info;
+            render_clock(20, 19, true);
+            break;
+          case SDLK_D:
+            info_descriptions = !info_descriptions;
+            if (show_effect_info) render_clock(20, 19, true);
             break;
           case SDLK_ESCAPE:
           case SDLK_Q:

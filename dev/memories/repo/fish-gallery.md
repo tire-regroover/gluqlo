@@ -1,8 +1,18 @@
-# Fish gallery (src/fish_gallery.c) — art pass 2026-12-21
+# Fish gallery (src/fish_gallery.c) — art pass + documentary pass 2026-12-21 (v1.2.1)
 
-- 21 kinds (0-20). Kind 20 = "Megapina" = bigfin squid Magnapinna (user gave the Wikipedia link as the
-  concept: huge lateral fins, elbow arms hanging straight down). FISH_GALLERY_KIND_COUNT in scene_gallery.h;
-  FISH_NEW_KINDS stays 20 (first unreleased kind) so -unreleased plays fish:20-.
+- 23 kinds (0-22). Kind 20 = "Megapina" = bigfin squid Magnapinna (user gave the Wikipedia link as the
+  concept: huge lateral fins, elbow arms hanging straight down), now HUNTING: prey drifts into the arm
+  curtain, two whips close, mantle flush. Kind 21 = the same hunt through an ROV camera with a nav HUD
+  (depth/heading/temp/alt, compass tape, brackets, REC + timecode). Both run 180 s via
+  fish_kind_duration_ms() (scene_core.c effect_base_duration calls it for EFFECT_FISH).
+  Kind 22 = "Bancho, David and Duff", the one whimsical scene (Dave the Diver, Bancho in a giant sushi
+  roll, Duff the dolphin) — user asked for it by name; everything else stays cold/real.
+  FISH_GALLERY_KIND_COUNT in scene_gallery.h; FISH_NEW_KINDS stays 20 until v1.2.1 ships, then move to 23.
+- Documentary behaviour helpers: swim_effort/swim_distance/swim_beat (burst-and-coast), hover_dart
+  (hesitation), turn_face (edge-on turn, never mirror in place), squid_jet. Terrain: floor_h/
+  floor_undulate (no straight sea floors). Light: soft_glow (vertex-gradient quad).
+- ROV HUD lesson: 3x5 bitmap glyphs must be drawn as scaled SDL_FRects (HUD_RECT macro), NOT pixelRGBA —
+  single pixels vanish when F.u > 1 and the HUD reads as noise.
 - Pure-function gallery: F ctx {s,u,fade,t,seed}, fa(a)=alpha*fade, frnd(i,salt) hash. No persistent state.
 - NEVER wrap a moving animal's position mid-screen: cycle range must extend off both edges
   (x = w*(-0.15 + f*1.3)). Fixed: salmon leaper, barracuda striker, squid, vent crab. User complaint:
@@ -28,5 +38,10 @@
 - Xvfb capture gotcha: backgrounding gluqlo inside a sync terminal command gets it killed when the command
   ends -> black frames. Run gluqlo with mode=async (persistent terminal), then grab root from a separate
   sync command, then kill_terminal.
-- Docs: GLUQLO.md §6c hand-written (update rows + count), catalogue block via dev/tools/gen_catalogue.py.
+- Docs: GLUQLO.md §6c hand-written (update rows + count), catalogue block via dev/tools/gen_catalogue.py,
+  overlay metadata via dev/tools/gen_effect_info.py (both have --check). Run both after kind changes.
+- CLI added with this pass: -info NAME[:KIND] (print kinds+descs, exit), -no-info-desc, i toggles the
+  overlay / d toggles descriptions, -new (private reel, currently "fish"), and default-form flags for
+  full menu parity (-window -flip -24h -noleadingzero -clock -date -hide-info -noshuffle, -seed random,
+  -time 0; -pause/-time/-shuffle accepted without -effect).
   effect_info_data.inc needs a {"fish",20,...} row for the -showinfo overlay.

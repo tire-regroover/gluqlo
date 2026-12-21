@@ -350,6 +350,11 @@ static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool for
     if (kind < 0 || kind >= TREES_GALLERY_KIND_COUNT) kind = 0;
     return trees_kind_duration_ms(kind);
   }
+  if (spec == &EFFECT_FISH) {
+    int kind = forced && forced_kind >= 0 ? forced_kind : (int)(((seed >> 16) % SCHEDULED_VISUAL_KINDS) - FISH_START);
+    if (kind < 0 || kind >= FISH_GALLERY_KIND_COUNT) kind = 0;
+    return fish_kind_duration_ms(kind);
+  }
   if (spec == &EFFECT_RARE_SKY) {
     int kind = forced && forced_kind >= 0 ? forced_kind : (seed >> 24) % RARE_SKY_KINDS;
     if (kind == FRACTAL_TORUS_SKY_KIND) return LONG_VISUAL_DURATION;

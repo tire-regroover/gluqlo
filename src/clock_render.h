@@ -10,6 +10,7 @@ extern bool show_date;
 extern bool animate;
 extern bool profile_rendering;
 extern bool show_effect_info;
+extern bool info_descriptions;
 
 extern int width;
 extern int height;
