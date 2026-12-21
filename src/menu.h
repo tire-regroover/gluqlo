@@ -42,6 +42,14 @@ typedef struct MenuState {
   SDL_FingerID touch_finger;
   float touch_x, touch_y, touch_start_y;
   float touch_scroll_remainder;
+  /* Fling: velocity sampled over the last ~100 ms of the drag, then an
+     exponentially decaying coast after finger-up, like an Android list. */
+  float fling_velocity;      /* pixels per second, sign = scroll direction */
+  float fling_remainder;
+  Uint64 fling_last_ticks;   /* last frame the coast was advanced */
+  Uint64 touch_sample_ticks[8];
+  float touch_sample_y[8];
+  int touch_sample_count;
   int layout_w, layout_h, layout_body_y, layout_body_h;
   SDL_Rect text_area;
 } MenuState;

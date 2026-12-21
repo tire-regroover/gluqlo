@@ -687,6 +687,8 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
       m->touch_x = converted.tfinger.x;
       m->touch_y = m->touch_start_y = converted.tfinger.y;
       m->touch_scroll_remainder = 0;
+      m->fling_velocity = 0;  // catching a moving list stops it, like Android
+      m->touch_sample_count = 0;
     } else if (m->touch_active && event->tfinger.fingerID == m->touch_finger) {
       if (event->type == SDL_EVENT_FINGER_MOTION) {
         bool was_dragged = m->touch_dragged;
@@ -700,6 +702,18 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
           m->touch_scroll_remainder = delta - pixels;
           m->scroll += pixels;
           clamp_scroll(m, &l);
+          // Keep a short history of (time, y) samples for the fling velocity.
+          Uint64 now = SDL_GetTicks();
+          if (m->touch_sample_count == 8) {
+            for (int s = 0; s < 7; s++) {
+              m->touch_sample_ticks[s] = m->touch_sample_ticks[s + 1];
+              m->touch_sample_y[s] = m->touch_sample_y[s + 1];
+            }
+            m->touch_sample_count = 7;
+          }
+          m->touch_sample_ticks[m->touch_sample_count] = now;
+          m->touch_sample_y[m->touch_sample_count] = converted.tfinger.y;
+          m->touch_sample_count++;
         }
         m->touch_y = converted.tfinger.y;
       } else {
@@ -708,6 +722,28 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
                    fabsf(converted.tfinger.y - m->touch_start_y) <= 8 * l.scale;
         m->touch_active = false;
         if (tap) return click(m, converted.tfinger.x, converted.tfinger.y);
+        // Fling: velocity from the samples of the last ~100 ms of the drag.
+        // A finger that paused before lifting has near-zero velocity, so the
+        // list does not jump when you stop and let go.
+        if (event->type == SDL_EVENT_FINGER_UP && m->touch_dragged &&
+            m->touch_sample_count >= 2) {
+          Uint64 now = SDL_GetTicks();
+          int newest = m->touch_sample_count - 1;
+          int oldest = newest;
+          while (oldest > 0 && now - m->touch_sample_ticks[oldest - 1] <= 100) oldest--;
+          Uint64 dt_ms = m->touch_sample_ticks[newest] - m->touch_sample_ticks[oldest];
+          if (dt_ms >= 10 && now - m->touch_sample_ticks[newest] <= 60) {
+            float dy = m->touch_sample_y[oldest] - m->touch_sample_y[newest];
+            float v = dy * 1000.0f / (float)dt_ms;
+            // Cap like Android's ViewConfiguration maximum fling velocity.
+            float cap = 8000.0f * l.scale;
+            if (v > cap) v = cap;
+            if (v < -cap) v = -cap;
+            m->fling_velocity = v;
+            m->fling_remainder = 0;
+            m->fling_last_ticks = now;
+          }
+        }
       }
     }
   }
@@ -884,6 +920,28 @@ void menu_render(MenuState *m) {
   m->layout_h = l.h;
   m->layout_body_y = l.body_y;
   m->layout_body_h = l.body_h;
+  // The fling coast: advance once per rendered frame while the finger is up.
+  // Exponential friction (about 0.998/ms, the feel of Android's OverScroller),
+  // stopping below ~20 px/s or at either edge — no bounce, lists clamp.
+  if (!m->touch_active && m->fling_velocity != 0) {
+    Uint64 now = SDL_GetTicks();
+    Uint64 dt_ms = now - m->fling_last_ticks;
+    if (dt_ms > 100) dt_ms = 100;  // a stalled frame must not teleport the list
+    m->fling_last_ticks = now;
+    float decay = expf(-0.0025f * (float)dt_ms);
+    // Integrate the decaying velocity over the frame for a smooth distance.
+    float dist = m->fling_velocity * (1.0f - decay) / 0.0025f + m->fling_remainder;
+    int pixels = (int)dist;
+    m->fling_remainder = dist - pixels;
+    int before = m->scroll;
+    m->scroll += pixels;
+    clamp_scroll(m, &l);
+    m->fling_velocity *= decay;
+    if (m->scroll == before || fabsf(m->fling_velocity) < 20.0f) {
+      m->fling_velocity = 0;  // hit the edge or slowed to a stop
+      m->fling_remainder = 0;
+    }
+  }
   clamp_scroll(m, &l);
   if (m->editing) update_text_input_area(m);
   Uint8 r = 0, g = 0, b = 0, a = 255;
