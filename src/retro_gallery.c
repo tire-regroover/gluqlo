@@ -3743,7 +3743,7 @@ static void draw_retro_joker_money(RenderTarget *surface, Uint32 phase, int scal
   // The float rolls in from the right during beat 3 and parks centre-stage.
   if (beat >= 3) {
     double roll = time < 66 ? (time - 60) / 6.0 : 1.0;
-    int fx = (int)(CINE_W - roll * (CINE_W / 2 + 46));
+    int fx = (int)((double)CINE_W - roll * (CINE_W / 2 + 46));
     jm_float(fx, CINE_PLAY_H - 56, time);
   }
 
@@ -3758,7 +3758,7 @@ static void draw_retro_joker_money(RenderTarget *surface, Uint32 phase, int scal
     Uint32 h = jm_hash(seed, i, 91);
     int layer = (int)(h % 3);                    // 0 far, 1 mid, 2 near
     double speed = 14.0 + layer * 9.0 + (h >> 8) % 8;
-    double fall_span = CINE_PLAY_H + 24.0;
+    double fall_span = (double)CINE_PLAY_H + 24.0;
     double y = fmod(((h >> 4) % 1000) / 1000.0 * fall_span + time * speed, fall_span) - 12.0;
     double sway = sin(time * (1.2 + layer * 0.4) + (h % 628) / 100.0) * (6.0 + layer * 4.0);
     int x = (int)(((h >> 12) % CINE_W) + sway);
