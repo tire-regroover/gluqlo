@@ -1795,6 +1795,18 @@ file, including `dev/build/`, `downloads/` and the Makefile.
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-21 — v1.2.2f-android: Info descriptions / Info next event toggles
+
+- **Two new menu toggles after Info**: **Info descriptions** (the overlay's kind descriptions,
+  previously keyboard-only via **d**) and **Info next event** (the next-queued-event field,
+  previously **q** only). Touch users can now reach both. Same pattern as Clock/Date: applied
+  with the other settings on Apply/Play, defaults on, and the **d**/**q** keys stay in sync
+  with the menu state both ways.
+- **versionCode 7 / versionName 1.2.2f-android.**
+- Verified: `test_menu_fling.sh` extended (finds both rows by paged clicks, tap off/on, Enter
+  on the focused toggle) — all pass; `test_orientation.sh` all pass; clean APK build,
+  `check_apk.sh` PASS. Not yet run on a physical device.
+
 ### 2026-12-21 — v1.2.2e-android: the real menu-lag fix (per-frame GPU readback)
 
 - **Menu scrolling/fling lag fixed at the source.** The v1.2.2d texture/layout caches removed
