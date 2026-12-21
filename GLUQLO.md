@@ -1794,6 +1794,27 @@ file, including `dev/build/`, `downloads/` and the Makefile.
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-21 — v1.2.2d-android: menu lag fix; l-space v1.2.2c merged
+
+- **Menu lag fixed on Android.** Every menu frame re-rendered each label with
+  `TTF_RenderText_Blended` and created/destroyed a GPU texture per string, and every event and
+  frame re-measured all wrapped row heights. Text textures are now cached (CRC32-keyed — effect
+  descriptions reach 2 KB, too long for literal keys) and the computed layout is cached, keyed on
+  everything it reads: size, display scale, safe area, font size, effect/kind and error text.
+  Caches invalidate on font load/resize and `menu_destroy`; a `static_assert` keeps the raw layout
+  copy in `MenuState` in sync with `ROW_COUNT`.
+- **Merged l-space v1.2.2c.** The fling coast now uses standard constant deceleration
+  (2000 px/s²) instead of exponential decay — the feel of a normal Android list; the info
+  overlay's next-event line clips at the halfway mark correctly; the fling physics test suite
+  (`dev/tools/test_fling_physics.cpp`) and its reports came in and pass, rebuilt from source.
+  All effects, including retro:4 Joker Money and the copper twister, were already identical to
+  l-space; no gallery changes. The desktop release workflow consolidated the Steam Deck build
+  into linux-x86_64.
+- **versionCode 5 / versionName 1.2.2d-android** — the previous APKs all carried 4 /
+  0.0.3b-android, so `adb install -r` refused to upgrade between them.
+- Verified: `test_menu_fling.sh`, `test_orientation.sh` and `test_fling_physics` all pass;
+  clean APK build, `check_apk.sh` PASS. Not yet run on a physical device.
+
 ### 2026-12-21 — v1.2.2 "Batman Worked on the Fish"
 
 - **New retro kind 4: Joker Money** — the Batman '89 parade scene: Gotham night, the Bat-Signal,
