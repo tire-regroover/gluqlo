@@ -921,16 +921,16 @@ void menu_render(MenuState *m) {
   m->layout_body_y = l.body_y;
   m->layout_body_h = l.body_h;
   // The fling coast: advance once per rendered frame while the finger is up.
-  // Exponential friction (about 0.998/ms, the feel of Android's OverScroller),
-  // stopping below ~20 px/s or at either edge — no bounce, lists clamp.
+  // Android-style exponential decay: velocity *= 0.95 per frame at 60fps,
+  // which gives k=0.00308. Stop below ~20 px/s or at edge — no bounce.
   if (!m->touch_active && m->fling_velocity != 0) {
     Uint64 now = SDL_GetTicks();
     Uint64 dt_ms = now - m->fling_last_ticks;
     if (dt_ms > 100) dt_ms = 100;  // a stalled frame must not teleport the list
     m->fling_last_ticks = now;
-    float decay = expf(-0.0025f * (float)dt_ms);
+    float decay = expf(-0.00308f * (float)dt_ms);
     // Integrate the decaying velocity over the frame for a smooth distance.
-    float dist = m->fling_velocity * (1.0f - decay) / 0.0025f + m->fling_remainder;
+    float dist = m->fling_velocity * (1.0f - decay) / 0.00308f + m->fling_remainder;
     int pixels = (int)dist;
     m->fling_remainder = dist - pixels;
     int before = m->scroll;
