@@ -11,6 +11,7 @@ extern bool animate;
 extern bool profile_rendering;
 extern bool show_effect_info;
 extern bool info_descriptions;
+extern bool info_next_event;
 
 extern int width;
 extern int height;

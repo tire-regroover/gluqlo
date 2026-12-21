@@ -131,8 +131,10 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
     ./gluqlo -effect LIST -shuffle         a new random order on every pass of the list
                                            (reproducible with -seed)
     ./gluqlo -noclock -nodate              hide the clock cards and the date
-    ./gluqlo -show-info                    show running event and kind information
+    ./gluqlo -show-info                    show running event and kind information,
+                                           plus the next queued event and its countdown
     ./gluqlo -show-info -no-info-desc      ...without the kind descriptions
+    ./gluqlo -show-info -no-info-next      ...without the next queued event
     ./gluqlo -info NAME[:KIND]             print an effect's kind names and descriptions,
                                            then exit (the menu's kind detail, on the terminal)
     ./gluqlo -seed N                       reproducible start point (-seed random clears it)
@@ -150,8 +152,9 @@ Errors and warnings are colored on supported terminals, but not when stderr is r
 Private development flags (deliberately absent from `-help`, but documented here):
 
     ./gluqlo -unreleased                   play only the kinds added since the last release
-                                           (rare_sky / hill_event / fish kind ranges past the
-                                           shipped counts); exits with an error if nothing is new
+                                           (rare_sky / hill_event / fish / retro kind ranges past
+                                           the shipped counts); on a released copy with nothing
+                                           new it exits with an error (status 1), never playback
     ./gluqlo -new                          play the effects touched in the last day of work —
                                            a curated "recently touched" reel, updated by hand in
                                            src/gluqlo.c as work lands (currently: the whole fish
@@ -164,8 +167,12 @@ effect list, and play a selection or return to normal scheduling. The menu also 
 and playback settings; choose **Apply settings** to apply them without starting an effect. Space or
 Escape closes the menu. `-show-info` starts the event information overlay, which can also be toggled
 in the menu or with the **i** key at any time; the **d** key toggles the kind descriptions in the
-overlay (or start with `-no-info-desc`). `-anykeyclose` disables the menu and retains its key and
-mouse-motion exit behavior. Effect metadata is generated from
+overlay (or start with `-no-info-desc`), and the **q** key toggles the next-queued-event field
+(or start with `-no-info-next`). The overlay's **Next** box names the event the schedule has already
+decided on — every slot's outcome is fixed by its slot number, so the next run and its kind are known
+ahead of time — with a countdown; in a forced `-effect` list it names the next item of the list.
+**Esc** or **x** quits the application (**q** no longer quits). `-anykeyclose` disables the menu and
+retains its key and mouse-motion exit behavior. Effect metadata is generated from
 these tables with `python3 dev/tools/gen_effect_info.py`; `--check` verifies it against the build.
 On touch screens, swipe vertically to scroll, tap buttons to change values, or tap a value to enter it.
 **Apply** and **Close** remain at the top while scrolling.
@@ -1767,6 +1774,21 @@ See [section 16](#16-known-issues-and-open-items).
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-21 — Next queued event in the info overlay; q toggles it; strict -unreleased
+
+- **The info overlay gains a Next box.** `next_scheduled_event()` walks the schedule forward from
+  now — every slot's outcome is a pure function of its slot number, so the next run is decided ahead
+  of time — and reports the soonest future run with its kind name and a countdown (seconds under
+  90 s, minutes above). Gated and priority-blocked slots are skipped, so the prediction matches what
+  actually plays. In a forced `-effect` list it names the next item of the list instead. The box is
+  green-tinted, follows the **d** descriptions toggle, and **q** shows/hides it
+  (`-no-info-next`/`-info-next` on the command line; shown by default).
+- **q no longer quits.** Quit is now **Esc** or **x**; **q** toggles the Next field.
+- **`-unreleased` is strict.** It plays only the kind ranges added since the last release; on a
+  released copy with nothing new it exits with status 1 and an error saying so — it never falls
+  back to released content. A `RETRO_NEW_KINDS` marker joins the sky/hill/fish markers so new retro
+  scenes are picked up automatically.
 
 ### 2026-12-21 — Copper twister replaces the meteor shower; kind numbers made permanent
 

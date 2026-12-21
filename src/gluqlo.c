@@ -34,6 +34,7 @@ static const Uint32 AMBIENT_FRAME_INTERVAL = 100;
 bool profile_rendering = false;
 bool show_effect_info = false;
 bool info_descriptions = true;
+bool info_next_event = true;
 
 TTF_Font *font_time = NULL;
 TTF_Font *font_mode = NULL;
@@ -443,6 +444,8 @@ int main(int argc, char **argv) {
       printf("  -nodate\tDo not display the date\n");
       printf("  -show-info\tShow the running event and kind information (i toggles it)\n");
       printf("  -no-info-desc\tWith -show-info, hide the kind descriptions (d toggles them)\n");
+      printf("  -no-info-next\tWith -show-info, hide the next queued event (q toggles it)\n");
+      printf("  -info-next\tWith -show-info, show the next queued event (the default)\n");
       printf("  -info NAME[:KIND]\tPrint an effect's kind names and descriptions, then exit\n");
       printf("  -24h\t\tUse 24-hour clock format (the default)\n");
       printf("  -noleadingzero\tDo not pad the hour (the default)\n");
@@ -496,6 +499,10 @@ int main(int argc, char **argv) {
       show_effect_info = false;
     } else if (strcmp("-no-info-desc", argv[i]) == 0) {
       info_descriptions = false;
+    } else if (strcmp("-no-info-next", argv[i]) == 0) {
+      info_next_event = false;
+    } else if (strcmp("-info-next", argv[i]) == 0) {
+      info_next_event = true;
     } else if (strcmp("-r", argv[i]) == 0) {
       const char *value = option_value(argc, argv, &i);
       if (!value) return 1;
@@ -644,8 +651,14 @@ int main(int argc, char **argv) {
         SDL_snprintf(piece, sizeof(piece), "fish:%d-", FISH_NEW_KINDS);
         SDL_strlcat(unreleased_list, piece, sizeof(unreleased_list));
       }
+      if (RETRO_NEW_KINDS < RETRO_GALLERY_KIND_COUNT) {
+        if (unreleased_list[0]) SDL_strlcat(unreleased_list, ",", sizeof(unreleased_list));
+        char piece[40];
+        SDL_snprintf(piece, sizeof(piece), "retro:%d-", RETRO_NEW_KINDS);
+        SDL_strlcat(unreleased_list, piece, sizeof(unreleased_list));
+      }
       if (!unreleased_list[0]) {
-        diagnostic_error("-unreleased: nothing new since the last release\n");
+        diagnostic_error("-unreleased: this is the released version; nothing new since the last release\n");
         return 1;
       }
       effect_list = unreleased_list;
@@ -844,8 +857,12 @@ int main(int argc, char **argv) {
             info_descriptions = !info_descriptions;
             if (show_effect_info) render_clock(20, 19, true);
             break;
-          case SDLK_ESCAPE:
           case SDLK_Q:
+            info_next_event = !info_next_event;
+            if (show_effect_info) render_clock(20, 19, true);
+            break;
+          case SDLK_ESCAPE:
+          case SDLK_X:
             done = true;
             break;
           default:

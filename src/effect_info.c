@@ -121,6 +121,51 @@ void effect_info_render(void) {
         SDL_SetRenderDrawColor(renderer, 10, 15, 27, 215);
         SDL_RenderFillRect(renderer, &background);
         SDL_RenderTexture(renderer, texture, NULL, &target);
+        y += surface->h + 18;
+        SDL_DestroyTexture(texture);
+      } else {
+        diagnostic_error("Unable to create effect info texture: %s\n", SDL_GetError());
+      }
+      SDL_DestroySurface(surface);
+    } else {
+      diagnostic_error("Unable to render effect info: %s\n", SDL_GetError());
+    }
+  }
+  // The next queued event, decided ahead of time by the schedule (q toggles).
+  if (info_next_event && y < clip.y + clip.h) {
+    NextEvent next;
+    char text[4096];
+    if (next_scheduled_event(&next)) {
+      double in_s = next.in_ms / 1000.0;
+      char when[64];
+      if (in_s < 90.0)
+        snprintf(when, sizeof(when), "in %.0f s", in_s);
+      else
+        snprintf(when, sizeof(when), "in %.1f min", in_s / 60.0);
+      if (next.kind >= 0)
+        snprintf(text, sizeof(text), "Next: %s  |  Kind %d: %s  |  %s", next.spec->name,
+                 next.kind, effect_kind_name(next.spec, next.kind), when);
+      else
+        snprintf(text, sizeof(text), "Next: %s  |  %s", next.spec->name, when);
+      if (info_descriptions && next.kind >= 0) {
+        size_t len = strlen(text);
+        snprintf(text + len, sizeof(text) - len, "\n%s",
+                 effect_kind_description(next.spec, next.kind));
+      }
+    } else {
+      snprintf(text, sizeof(text), "Next: nothing queued");
+    }
+    SDL_Surface *surface = TTF_RenderText_Blended_Wrapped(info_font, text, 0,
+                                                           (SDL_Color){180, 220, 190, 255}, max_w - 16);
+    if (surface) {
+      SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, surface);
+      if (texture) {
+        SDL_FRect background = {(float)x, (float)y, (float)(surface->w + 16), (float)(surface->h + 12)};
+        SDL_FRect target = {(float)(x + 8), (float)(y + 6), (float)surface->w, (float)surface->h};
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(renderer, 10, 22, 15, 215);
+        SDL_RenderFillRect(renderer, &background);
+        SDL_RenderTexture(renderer, texture, NULL, &target);
         SDL_DestroyTexture(texture);
       } else {
         diagnostic_error("Unable to create effect info texture: %s\n", SDL_GetError());

@@ -565,6 +565,92 @@ bool effect_window(const EffectSpec *spec, Uint32 ticks, EffectWindow *window) {
 }
 
 
+// The kind a run of `spec` will show, derived from its seed exactly the way
+// the render functions do (this mirrors their math; keep the two in step).
+// Returns -1 for effects whose kinds are not seed-derived.
+static int scheduled_kind_for(const EffectSpec *spec, Uint32 seed) {
+  if (spec == &EFFECT_ATMOSPHERE) return (int)((seed >> 16) % ATMOSPHERE_KINDS);
+  if (spec == &EFFECT_DEMOSCENE) return (int)(scheduled_visual_kind(seed) - ATMOSPHERE_KINDS);
+  if (spec == &EFFECT_FRACTAL) return (int)(scheduled_visual_kind(seed) - FRACTAL_START);
+  if (spec == &EFFECT_LIFE) return (int)(scheduled_visual_kind(seed) - LIFE_START);
+  if (spec == &EFFECT_RETRO) return (int)(scheduled_visual_kind(seed) - RETRO_START);
+  if (spec == &EFFECT_TREES) return (int)(scheduled_visual_kind(seed) - TREES_START);
+  if (spec == &EFFECT_FISH) return (int)(scheduled_visual_kind(seed) - FISH_START);
+  if (spec == &EFFECT_RARE_SKY) return (int)((seed >> 24) % RARE_SKY_KINDS);
+  if (spec == &EFFECT_HILL_EVENT) {
+    // Kind 300 (the stair walker) is nine times as likely as each other kind.
+    const int walker_weight = 9;
+    int pick = (int)((seed >> 10) % (Uint32)(HILL_EVENT_KINDS - 1 + walker_weight));
+    if (pick < walker_weight) return 300;
+    int other = pick - walker_weight;
+    return other < 300 ? other : other + 1;
+  }
+  if (spec == &EFFECT_STAIR_WALK) return 0;
+  if (spec == &EFFECT_LONG_SCENE) return (int)(seed % 7);
+  if (spec == &EFFECT_BATTLE_FLYBY) return (int)((seed >> 8) % 6);
+  if (spec == &EFFECT_DOGFIGHT) return (int)((seed >> 6) % 6);
+  if (spec == &EFFECT_BACKGROUND_BATTLE) return (int)((seed >> 7) % 5);
+  if (spec == &EFFECT_FLEET_BATTLE) return (int)((seed >> 7) % 6);
+  if (spec == &EFFECT_FOREGROUND) return (int)(seed % 4);
+  return -1;
+}
+
+
+// The next event, decided ahead of time. Every slot's outcome is a pure
+// function of (spec, slot), so the schedule can be walked forward from `now`
+// and the soonest future run reported with its kind. In a forced -effect list
+// the next item of the list is the answer instead.
+bool next_scheduled_event(NextEvent *next) {
+  Uint32 now = scene_time();
+  if (sequence_count > 0) {
+    Uint64 loop = now / sequence_total, t = now % sequence_total;
+    sequence_layout(loop);
+    size_t position = 0;
+    while (position + 1 < sequence_count && t >= sequence_starts[position + 1]) position++;
+    Uint64 next_at;
+    size_t next_pos;
+    if (position + 1 < sequence_count) {
+      next_pos = position + 1;
+      next_at = loop * sequence_total + sequence_starts[next_pos];
+    } else {
+      sequence_layout(loop + 1);
+      next_pos = 0;
+      next_at = (loop + 1) * sequence_total + sequence_starts[0];
+      sequence_layout(loop);  // leave the cached order as the current pass
+    }
+    const SequenceItem *item = &sequence_items[sequence_order[next_pos]];
+    next->spec = item->spec;
+    next->kind = item->kind;
+    next->in_ms = (Uint32)(next_at - now);
+    return true;
+  }
+  bool found = false;
+  Uint64 best_start = UINT64_MAX;
+  for (size_t i = 0; i < effect_count; i++) {
+    const EffectSpec *spec = effect_table[i];
+    // Walk this effect's slots from the one containing `now` until a run
+    // starts in the future. Gates make most slots empty; 4096 slots covers
+    // years of even the slowest cycle, so the walk always terminates.
+    Uint64 slot = now / spec->cycle;
+    for (int step = 0; step < 4096; step++, slot++) {
+      EffectRun run;
+      if (!effect_run(spec, (Uint32)slot, false, &run)) continue;
+      if (run.start <= now) continue;
+      if (effect_blocked(spec, &run)) continue;
+      if (run.start < best_start) {
+        best_start = run.start;
+        next->spec = spec;
+        next->kind = scheduled_kind_for(spec, run.seed);
+        found = true;
+      }
+      break;  // this effect's soonest future run is found
+    }
+  }
+  if (found) next->in_ms = (Uint32)(best_start - now);
+  return found;
+}
+
+
 // Rain and snow must never fall together. When a change swaps one for the
 // other, the old one fades out over the first part of the change, the air is
 // dry for a moment, and only then does the new one fade in. Changes that keep
