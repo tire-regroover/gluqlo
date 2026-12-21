@@ -258,6 +258,9 @@ static bool parse_effect_list(const char *text, ItemList *list) {
 static void close_menu(Uint32 wid) {
   menu_destroy(&menu);
   menu_open = false;
+  // Resume the per-frame orientation snapshot the menu suspended; the next
+  // drawn frame captures a fresh one so a rotation can fade again.
+  orientation_transition_resume();
   if (fullscreen || wid) SDL_HideCursor();
 }
 
@@ -270,6 +273,11 @@ static void open_menu(void) {
       diagnostic_error("Cannot read window size: %s\n", SDL_GetError());
   }
   menu_open = true;
+  // The menu needs 60 fps for drags and flings. On Android every visible frame
+  // otherwise pays a full-screen SDL_RenderReadPixels + texture upload for the
+  // rotation snapshot — a synchronous GPU stall that made scrolling lag. The
+  // menu covers the scene, so the snapshot is worthless while it is open.
+  orientation_transition_suspend();
   SDL_ShowCursor();
   render_clock(20, 19, true);
 }

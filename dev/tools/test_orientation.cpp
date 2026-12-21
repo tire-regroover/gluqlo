@@ -119,6 +119,29 @@ int main(void) {
   render_clock(20, 19, true);
   CHECK(!orientation_transition_active(), "recovery fade finished");
 
+  // Menu open suspends capture: a resize while suspended switches instantly
+  // (no snapshot), and resume re-arms so the next rotation fades again.
+  orientation_transition_arm();
+  render_clock(20, 19, true);
+  orientation_transition_suspend();
+  render_clock(20, 19, true);  // would capture if not suspended
+  SDL_SetWindowSize(window, 768, 1024);
+  SDL_SyncWindow(window);
+  orientation_transition_begin();
+  layout_clock(1.0);
+  CHECK(!orientation_transition_active(), "suspended (menu open): instant switch");
+  render_clock(20, 19, true);
+  orientation_transition_resume();
+  render_clock(20, 19, true);  // fresh snapshot after resume
+  SDL_SetWindowSize(window, 1024, 768);
+  SDL_SyncWindow(window);
+  orientation_transition_begin();
+  layout_clock(1.0);
+  CHECK(orientation_transition_active(), "resumed (menu closed): fades again");
+  SDL_Delay(350);
+  render_clock(20, 19, true);
+  CHECK(!orientation_transition_active(), "post-resume fade finished");
+
   SDL_DestroySurface(land); SDL_DestroySurface(mid1);
   SDL_DestroySurface(mid2); SDL_DestroySurface(final);
   orientation_transition_end();

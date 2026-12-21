@@ -95,6 +95,7 @@ static Uint64 orientation_start = 0;
 static bool orientation_capture_armed = false;
 static bool orientation_visible = false;
 static bool orientation_logged_readback = false;
+static bool orientation_suspended = false;
 #define ORIENTATION_FADE_MS 300
 
 void orientation_transition_arm(void) {
@@ -105,12 +106,29 @@ void orientation_transition_arm(void) {
   // screen. One glReadPixels per frame is the price; at the clock's 10 fps it
   // is a few milliseconds, and the fade itself runs at 60 fps only briefly.
   orientation_visible = true;
-  orientation_capture_armed = true;
+  if (!orientation_suspended) orientation_capture_armed = true;
 #else
   // Desktop: no continuous capture (a manual window resize would pay readback
   // on every idle frame). The transition still works if a snapshot exists.
-  orientation_capture_armed = true;
+  if (!orientation_suspended) orientation_capture_armed = true;
 #endif
+}
+
+void orientation_transition_suspend(void) {
+  // The menu is open: 60 fps drags/flings must not each pay a full-screen
+  // glReadPixels + texture upload (a synchronous GPU stall, tens of ms on
+  // mobile GLES). Drop the snapshot; a rotation while the menu is up switches
+  // instantly, which is fine — the menu covers the scene anyway.
+  orientation_suspended = true;
+  orientation_capture_armed = false;
+  orientation_transition_end();
+}
+
+void orientation_transition_resume(void) {
+  orientation_suspended = false;
+  // Re-arm exactly like a show/expose: the next drawn frame captures a fresh
+  // snapshot (Android then keeps capturing every visible frame).
+  orientation_transition_arm();
 }
 
 void orientation_transition_pause(void) {
@@ -148,7 +166,7 @@ static void orientation_capture_frame(void) {
   }
   SDL_DestroySurface(shot);
 #ifdef __ANDROID__
-  if (orientation_visible) orientation_capture_armed = true;
+  if (orientation_visible && !orientation_suspended) orientation_capture_armed = true;
 #endif
 }
 

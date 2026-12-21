@@ -41,5 +41,12 @@ void orientation_transition_pause(void);
 void orientation_transition_begin(void);
 bool orientation_transition_active(void);
 void orientation_transition_end(void);
+/* Suspend the per-frame orientation snapshot (Android: one full-screen
+   SDL_RenderReadPixels + texture upload per frame, a GPU pipeline stall).
+   The menu calls this while it is open: it needs 60 fps for drags/flings and
+   covers the screen, so the rotation snapshot is worthless there. Closing the
+   menu re-arms capture. A rotation with the menu open switches instantly. */
+void orientation_transition_suspend(void);
+void orientation_transition_resume(void);
 
 #endif
