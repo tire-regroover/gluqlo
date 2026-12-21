@@ -17,6 +17,7 @@
 // Globals normally defined in gluqlo.c.
 bool twentyfourh = true, leadingzero = false, fullscreen = false, animate = true;
 bool anykeyclose = false, show_clock = true, show_date = true;
+bool info_descriptions = true, info_next_event = true;
 int past_h = -1, past_m = -1, width = 1024, height = 768;
 bool profile_rendering = false, show_effect_info = false;
 TTF_Font *font_time = NULL, *font_mode = NULL, *font_date = NULL;

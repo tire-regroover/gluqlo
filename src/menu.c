@@ -20,6 +20,11 @@ typedef struct {
   int heights[ROW_COUNT], offsets[ROW_COUNT + 1];
 } MenuLayout;
 
+/* The layout cache in MenuState stores a raw copy of MenuLayout; the sizes
+   must agree or the memcpy in menu_layout() would corrupt memory. */
+static_assert(sizeof(((MenuState *)0)->layout_cache) >= sizeof(MenuLayout),
+              "MenuState.layout_cache must fit MenuLayout (ROW_COUNT grew?)");
+
 static const char *const LIST_HINT =
     "Add the selected kind or all kinds below, or enter a list such as life:0-3,fractal:23.";
 static const char *const ACTION_HINT =
@@ -44,6 +49,7 @@ static void log_failure(MenuState *m, int operation, const char *what) {
 }
 
 static void ensure_font(MenuState *m, int size);
+static void invalidate_cache(MenuState *m);
 static const EffectSpec *selected_effect(const MenuState *m);
 static bool has_stepper(int row);
 static void update_text_input_area(MenuState *m);
@@ -108,15 +114,14 @@ static void layout_metrics(MenuLayout *l, const SDL_Rect *safe) {
 }
 
 static MenuLayout menu_layout(MenuState *m) {
-  MenuLayout l;
-  l.w = screen && screen->w > 0 ? screen->w : 1;
-  l.h = screen && screen->h > 0 ? screen->h : 1;
-  l.scale = m->window ? SDL_GetWindowDisplayScale(m->window) : 1.0f;
-  if (!(l.scale > 0.0f)) {
+  int w = screen && screen->w > 0 ? screen->w : 1;
+  int h = screen && screen->h > 0 ? screen->h : 1;
+  float scale = m->window ? SDL_GetWindowDisplayScale(m->window) : 1.0f;
+  if (!(scale > 0.0f)) {
     log_failure(m, LOG_DISPLAY_SCALE, "reading display scale");
-    l.scale = 1.0f;
+    scale = 1.0f;
   }
-  SDL_Rect safe = {0, 0, l.w, l.h};
+  SDL_Rect safe = {0, 0, w, h};
   if (m->window && renderer) {
     SDL_Rect window_safe;
     float x1, y1, x2, y2;
@@ -124,15 +129,37 @@ static MenuLayout menu_layout(MenuState *m) {
         SDL_RenderCoordinatesFromWindow(renderer, (float)window_safe.x, (float)window_safe.y, &x1, &y1) &&
         SDL_RenderCoordinatesFromWindow(renderer, (float)(window_safe.x + window_safe.w),
                                         (float)(window_safe.y + window_safe.h), &x2, &y2)) {
-      int left = clamp_int((int)ceilf(x1), 0, l.w - 1);
-      int top = clamp_int((int)ceilf(y1), 0, l.h - 1);
-      int right = clamp_int((int)floorf(x2), left + 1, l.w);
-      int bottom = clamp_int((int)floorf(y2), top + 1, l.h);
+      int left = clamp_int((int)ceilf(x1), 0, w - 1);
+      int top = clamp_int((int)ceilf(y1), 0, h - 1);
+      int right = clamp_int((int)floorf(x2), left + 1, w);
+      int bottom = clamp_int((int)floorf(y2), top + 1, h);
       safe = (SDL_Rect){left, top, right - left, bottom - top};
     } else {
       log_failure(m, LOG_SAFE_AREA, "reading window safe area");
     }
   }
+
+  /* The cached layout is valid only while every input it was computed from
+     is unchanged: size, display scale, safe area, font size, and the texts
+     that drive row heights (selected effect/kind and the error message). */
+  if (m->layout_cache_key.valid &&
+      m->layout_cache_key.w == w &&
+      m->layout_cache_key.h == h &&
+      m->layout_cache_key.scale == scale &&
+      SDL_RectsEqual(&m->layout_cache_key.safe, &safe) &&
+      m->layout_cache_key.font_size == m->font_size &&
+      m->layout_cache_key.effect_index == m->effect_index &&
+      strcmp(m->layout_cache_key.kind, m->kind) == 0 &&
+      strcmp(m->layout_cache_key.error, m->error) == 0) {
+    MenuLayout cached;
+    memcpy(&cached, &m->layout_cache, sizeof(cached));
+    return cached;
+  }
+
+  MenuLayout l;
+  l.w = w;
+  l.h = h;
+  l.scale = scale;
   layout_metrics(&l, &safe);
   ensure_font(m, l.font_size);
   DetailText detail;
@@ -165,6 +192,19 @@ static MenuLayout menu_layout(MenuState *m) {
   l.body_y = l.y + header;
   l.body_h = l.height - header - l.footer_h;
   if (l.body_h < 1) l.body_h = 1;
+  
+  /* Cache the computed layout and every input it was derived from. */
+  memcpy(&m->layout_cache, &l, sizeof(l));
+  m->layout_cache_key.valid = true;
+  m->layout_cache_key.w = w;
+  m->layout_cache_key.h = h;
+  m->layout_cache_key.scale = scale;
+  m->layout_cache_key.safe = safe;
+  m->layout_cache_key.font_size = m->font_size;
+  m->layout_cache_key.effect_index = m->effect_index;
+  SDL_strlcpy(m->layout_cache_key.kind, m->kind, sizeof(m->layout_cache_key.kind));
+  SDL_strlcpy(m->layout_cache_key.error, m->error, sizeof(m->layout_cache_key.error));
+
   return l;
 }
 
@@ -644,6 +684,7 @@ void menu_init(MenuState *m, SDL_Window *window) {
 void menu_destroy(MenuState *m) {
   if (!m) return;
   stop_edit(m);
+  invalidate_cache(m);
   if (m->ui_font) TTF_CloseFont(m->ui_font);
   m->ui_font = NULL;
   m->font_attempted = false;
@@ -879,39 +920,108 @@ static void fill(MenuState *m, float x, float y, float w, float h, SDL_Color c) 
   if (!SDL_RenderFillRect(renderer, &r)) log_failure(m, LOG_DRAW_FILL, "drawing rectangle");
 }
 
+static void invalidate_cache(MenuState *m) {
+  for (int i = 0; i < m->cache_count; i++) {
+    if (m->cache[i].texture) SDL_DestroyTexture(m->cache[i].texture);
+  }
+  m->cache_count = 0;
+  m->layout_cache_key.valid = false;
+}
+
+/* Text keys are hashed: effect descriptions reach ~2 KB, too long to store.
+   A 32-bit CRC collision would need tens of thousands of distinct cached
+   strings; the cache holds 256, so the risk is negligible here. */
+static Uint32 text_hash(const char *text) {
+  return SDL_crc32(0, text, strlen(text));
+}
+
+static SDL_Texture *cache_lookup(MenuState *m, Uint32 hash, SDL_Color color, int wrap_width, int *w, int *h) {
+  for (int i = 0; i < m->cache_count; i++) {
+    if (m->cache[i].font_size == m->font_size &&
+        m->cache[i].wrap_width == wrap_width &&
+        m->cache[i].color.r == color.r && m->cache[i].color.g == color.g &&
+        m->cache[i].color.b == color.b && m->cache[i].color.a == color.a &&
+        m->cache[i].hash == hash) {
+      *w = m->cache[i].w;
+      *h = m->cache[i].h;
+      return m->cache[i].texture;
+    }
+  }
+  return NULL;
+}
+
+static void cache_insert(MenuState *m, Uint32 hash, SDL_Color color, int wrap_width,
+                         SDL_Texture *texture, int w, int h) {
+  enum { CACHE_MAX = (int)(sizeof(m->cache) / sizeof(m->cache[0])) };
+  if (m->cache_count >= CACHE_MAX) {
+    /* Evict oldest entry */
+    SDL_DestroyTexture(m->cache[0].texture);
+    memmove(&m->cache[0], &m->cache[1], sizeof(m->cache[0]) * (CACHE_MAX - 1));
+    m->cache_count = CACHE_MAX - 1;
+  }
+  int i = m->cache_count++;
+  m->cache[i].hash = hash;
+  m->cache[i].color = color;
+  m->cache[i].font_size = m->font_size;
+  m->cache[i].wrap_width = wrap_width;
+  m->cache[i].texture = texture;
+  m->cache[i].w = w;
+  m->cache[i].h = h;
+}
+
 static void text_at(MenuState *m, TTF_Font *font, const char *text, float x, float y, SDL_Color color) {
   if (!font || !text || !*text) return;
-  SDL_Surface *surface = TTF_RenderText_Blended(font, text, 0, color);
-  if (!surface) {
-    log_failure(m, LOG_TEXT_SURFACE, "rendering text");
-    return;
+  int w, h;
+  Uint32 hash = text_hash(text);
+  SDL_Texture *texture = cache_lookup(m, hash, color, 0, &w, &h);
+  if (!texture) {
+    SDL_Surface *surface = TTF_RenderText_Blended(font, text, 0, color);
+    if (!surface) {
+      log_failure(m, LOG_TEXT_SURFACE, "rendering text");
+      return;
+    }
+    texture = SDL_CreateTextureFromSurface(renderer, surface);
+    if (!texture) {
+      log_failure(m, LOG_TEXTURE_CREATE, "creating text texture");
+      SDL_DestroySurface(surface);
+      return;
+    }
+    w = surface->w;
+    h = surface->h;
+    cache_insert(m, hash, color, 0, texture, w, h);
+    SDL_DestroySurface(surface);
   }
-  SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, surface);
-  if (texture) {
-    SDL_FRect dst = {x, y, (float)surface->w, (float)surface->h};
-    if (!SDL_RenderTexture(renderer, texture, NULL, &dst))
-      log_failure(m, LOG_TEXTURE_RENDER, "drawing text texture");
-    SDL_DestroyTexture(texture);
-  } else log_failure(m, LOG_TEXTURE_CREATE, "creating text texture");
-  SDL_DestroySurface(surface);
+  SDL_FRect dst = {x, y, (float)w, (float)h};
+  if (!SDL_RenderTexture(renderer, texture, NULL, &dst))
+    log_failure(m, LOG_TEXTURE_RENDER, "drawing text texture");
 }
 
 static void wrapped_text_at(MenuState *m, TTF_Font *font, const char *text, float x, float y,
                             int width, SDL_Color color) {
   if (!font || !text || !*text || width <= 0) return;
-  SDL_Surface *surface = TTF_RenderText_Blended_Wrapped(font, text, 0, color, width);
-  if (!surface) {
-    log_failure(m, LOG_TEXT_WRAPPED, "rendering wrapped text");
-    return;
+  int w, h;
+  Uint32 hash = text_hash(text);
+  SDL_Texture *texture = cache_lookup(m, hash, color, width, &w, &h);
+  if (!texture) {
+    SDL_Surface *surface = TTF_RenderText_Blended_Wrapped(font, text, 0, color, width);
+    if (!surface) {
+      log_failure(m, LOG_TEXT_WRAPPED, "rendering wrapped text");
+      return;
+    }
+    texture = SDL_CreateTextureFromSurface(renderer, surface);
+    if (!texture) {
+      log_failure(m, LOG_TEXTURE_CREATE, "creating text texture");
+      SDL_DestroySurface(surface);
+      return;
+    }
+    w = surface->w;
+    h = surface->h;
+    cache_insert(m, hash, color, width, texture, w, h);
+    SDL_DestroySurface(surface);
   }
-  SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, surface);
-  if (texture) {
-    SDL_FRect dst = {x, y, (float)surface->w, (float)surface->h};
-    if (!SDL_RenderTexture(renderer, texture, NULL, &dst))
-      log_failure(m, LOG_TEXTURE_RENDER, "drawing text texture");
-    SDL_DestroyTexture(texture);
-  } else log_failure(m, LOG_TEXTURE_CREATE, "creating text texture");
-  SDL_DestroySurface(surface);
+  SDL_FRect dst = {x, y, (float)w, (float)h};
+  if (!SDL_RenderTexture(renderer, texture, NULL, &dst))
+    log_failure(m, LOG_TEXTURE_RENDER, "drawing text texture");
 }
 
 static void ensure_font(MenuState *m, int size) {
@@ -937,10 +1047,15 @@ static void ensure_font(MenuState *m, int size) {
       m->ui_font = TTF_OpenFont("assets/Audiowide-Regular.ttf", (float)size);
       if (!m->ui_font) log_failure(m, LOG_FONT_BUNDLED, "opening bundled menu font");
     }
+    /* A freshly loaded font invalidates anything measured or rendered with
+       the previous (absent) one, including the cached layout. */
+    invalidate_cache(m);
   }
   if (m->ui_font && m->font_size != size) {
-    if (TTF_SetFontSize(m->ui_font, (float)size)) m->font_size = size;
-    else log_failure(m, LOG_FONT_SIZE, "sizing menu font");
+    if (TTF_SetFontSize(m->ui_font, (float)size)) {
+      m->font_size = size;
+      invalidate_cache(m);
+    } else log_failure(m, LOG_FONT_SIZE, "sizing menu font");
   }
 }
 

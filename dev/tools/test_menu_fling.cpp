@@ -18,10 +18,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 
 // Globals normally defined in gluqlo.c (see dev/tools/draw_backdrop.cpp).
 bool twentyfourh = true, leadingzero = false, fullscreen = false, animate = true;
 bool anykeyclose = false, show_clock = true, show_date = true;
+bool info_descriptions = true, info_next_event = true;
 int past_h = -1, past_m = -1, width = 1024, height = 768;
 bool profile_rendering = false, show_effect_info = false;
 TTF_Font *font_time = NULL, *font_mode = NULL, *font_date = NULL;
@@ -234,8 +236,12 @@ int main(void) {
     menu_init(&m, window);
     SDL_strlcpy(m.effect_list, "life:0-3,fractal:23", sizeof(m.effect_list));
     frame(&m);
-    float field_x = 8 + 1024 * 43 / 100;  // layout: margin 8, value col at 43%
-    SDL_Event c = mouse_click(field_x + 2, (float)list_y);
+    // Derive the field origin from the layout rule (margin = ceil(8*scale),
+    // value column at 43% of the inner width), not a hardcoded guess.
+    float scale = SDL_GetWindowDisplayScale(window);
+    float margin = ceilf(8 * scale);
+    float field_x = margin + (1024 - 2 * margin) * 43 / 100;
+    SDL_Event c = mouse_click(field_x + 1, (float)list_y);
     menu_handle_event(&m, &c);
     CHECK(m.editing, "click on Effect list starts editing");
     CHECK(m.cursor == 0, "click at field start puts caret at 0 (cursor=%zu)", m.cursor);

@@ -52,6 +52,38 @@ typedef struct MenuState {
   int touch_sample_count;
   int layout_w, layout_h, layout_body_y, layout_body_h;
   SDL_Rect text_area;
+  
+  /* Texture cache: avoid creating/destroying GPU textures every frame.
+     Keys are hashed (SDL_crc32) because descriptions can exceed 2 KB. */
+  struct {
+    Uint32 hash;
+    SDL_Color color;
+    int font_size;
+    int wrap_width;  /* 0 for non-wrapped text */
+    SDL_Texture *texture;
+    int w, h;
+  } cache[256];
+  int cache_count;
+
+  /* Layout cache: avoid recalculating expensive text measurements every frame.
+     Keyed by everything menu_layout() reads; invalidated on font (re)load. */
+  struct {
+    int w, h;  /* screen dimensions when cached */
+    int font_size;
+    float scale;
+    SDL_Rect safe;
+    size_t effect_index;
+    char kind[32];
+    char error[512];
+    bool valid;
+  } layout_cache_key;
+  struct {
+    int w, h, x, y, width, height, body_y, body_h, row_h, font_size;
+    int padding, label_h, footer_h;
+    bool stacked, split_kind;
+    float scale;
+    int heights[32], offsets[33];  /* room for ROW_COUNT (29) rows */
+  } layout_cache;
 } MenuState;
 
 /* Call on opening, then populate controls from the application's state.
