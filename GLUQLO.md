@@ -310,6 +310,12 @@ _Demoscene: 58 kinds (0–57). Fractal effect: 56 kinds (0–55).
 
 Demoscene kinds are numbered in bands.
 
+**Kind numbers are permanent.** A kind index, once assigned, is never renumbered, reordered or
+removed. Improving an existing scene means replacing its drawing code *in place* at the same index;
+new scenes are appended at the end of their band. This applies to every effect's kind list, not just
+the demoscene — scripts, playlists, `-effect NAME:KIND` invocations and saved captures all rely on
+the numbers staying stable.
+
 ### Classic effects
 <!-- BAND_CLASSIC:START -->
 _Kinds 0–31._
@@ -365,7 +371,7 @@ _Kinds 32–57._
 | 37 | Sweep radar | Concentric range rings, a rotating sweep line and blinking blips. |
 | 38 | Neon spectrum | Thirty-six tall bars that rise and fall, coloured across the rainbow. |
 | 39 | Orbital rings | Eight elliptical orbits, each with a bright point circling it. |
-| 40 | Meteor shower | A field of streaks falling down the screen at varying speeds. |
+| 40 | Copper twister | A rotating square column in flat copper-shaded faces, twisting up the screen while its axis sways like a copper-list wobble. |
 | 41 | Rotating square mandala | Sixteen nested squares turning in alternating directions. |
 | 42 | Spirograph knot | A rosette curve whose radius wobbles, drawn as a looping knot. |
 | 43 | Twelve-ray compass | Twelve rotating ray petals around rings of graded brightness. |
@@ -1655,10 +1661,11 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
 - **Scheduled effect:** write `render_xxx()` starting with `effect_window()`, add an `EffectSpec` in
   `scene_core.c`, add it to `effect_table[]`, and call the renderer from `backdrop.c`.
 - **Gallery kind:** append it at the end of its band so existing kinds keep their numbers, then update the count
-  constant and the `static_assert`. Retro scenes live in `src/retro_gallery.c`; add the drawing function, extend
-  `RETRO_KIND_COUNT` in that file, and dispatch the new kind in `render_retro_gallery()`.
+  constant and the `static_assert`. Never renumber or reorder existing kinds — replace a scene in place at its
+  own index (see [section 5](#5-demoscene)). Retro scenes live in `src/retro_gallery.c`; add the drawing function,
+  extend `RETRO_KIND_COUNT` in that file, and dispatch the new kind in `render_retro_gallery()`.
 - **Kind counts:** counts are named constants, never repeated as literals. Demoscene is `CLASSIC_DEMOSCENE_KINDS`
-  (32, classic 0–31) plus `DEMOSCENE_GALLERY_KIND_COUNT` (24, line-art, in `scene_gallery.h`); its total
+  (32, classic 0–31) plus `DEMOSCENE_GALLERY_KIND_COUNT` (26, line-art, in `scene_gallery.h`); its total
   `DEMOSCENE_KINDS` is derived from them. Fractal uses `FRACTAL_KIND_COUNT`, Life uses `LIFE_GALLERY_KIND_COUNT`
   built from its band constants. Change a count in one place and the dispatch and guards follow. `./gluqlo -effect
   list` shows the totals the build actually uses.
@@ -1760,6 +1767,20 @@ See [section 16](#16-known-issues-and-open-items).
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-21 — Copper twister replaces the meteor shower; kind numbers made permanent
+
+- **`demoscene:40` is now the Copper twister**, an oldschool Amiga rotating column: each scanline is a
+  horizontal slice of a square bar turning about a vertical axis, the four faces carry flat copper-shaded
+  palettes (gold, red, blue, teal) with a bright glint down each face, the twist travels up the screen and
+  the axis sways in a slow sine like a copper-list wobble. It replaces the meteor shower *in place* — the
+  kind number, count and dispatch are unchanged.
+- **Kind numbers are permanent** (new rule in [section 5](#5-demoscene) and
+  [section 13](#13-development)): a kind index is never renumbered, reordered or removed; improvements
+  replace a scene's drawing code at the same index, and new scenes append at the end of their band.
+  This applies to every effect. `hill_event:300` stays the stair walker and `stair_walk` stays its own
+  timed effect.
+- Fixed the stale line-art gallery count in the development notes (24 → 26).
 
 ### 2026-12-21 — v1.2.1 "Bancho, David and Duff"
 

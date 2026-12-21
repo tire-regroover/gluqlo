@@ -40,7 +40,7 @@ static const KindInfo kind_info[] = {
   {"demoscene", 37, "Sweep radar", "Concentric range rings, a rotating sweep line and blinking blips."},
   {"demoscene", 38, "Neon spectrum", "Thirty-six tall bars that rise and fall, coloured across the rainbow."},
   {"demoscene", 39, "Orbital rings", "Eight elliptical orbits, each with a bright point circling it."},
-  {"demoscene", 40, "Meteor shower", "A field of streaks falling down the screen at varying speeds."},
+  {"demoscene", 40, "Copper twister", "A rotating square column in flat copper-shaded faces, twisting up the screen while its axis sways like a copper-list wobble."},
   {"demoscene", 41, "Rotating square mandala", "Sixteen nested squares turning in alternating directions."},
   {"demoscene", 42, "Spirograph knot", "A rosette curve whose radius wobbles, drawn as a looping knot."},
   {"demoscene", 43, "Twelve-ray compass", "Twelve rotating ray petals around rings of graded brightness."},
