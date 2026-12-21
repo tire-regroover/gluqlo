@@ -1776,6 +1776,19 @@ See [section 16](#16-known-issues-and-open-items).
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-21 — v1.2.2 "Batman Worked on the Fish"
+
+- **New retro kind 4: Joker Money** — the Batman '89 parade scene: Gotham night, the Bat-Signal,
+  the Dark Knight on the ledge, and money raining from the sky with the Joker's grinning face on
+  every bill, on an Ocean-style BATMAN panel (see the entries below for the full description).
+- **demoscene:40 is the Copper twister**, replacing the meteor shower in place — kind numbers are
+  permanent, improvements replace a scene at its own index.
+- **The info overlay shows the next queued event**, decided ahead of time by the schedule, with a
+  countdown; **q** toggles it, quit moved to **Esc**/**x**.
+- **`-unreleased` is strict**: unreleased kinds only, or an error on a released copy. After this
+  release the markers moved up to the shipped counts (`RETRO_NEW_KINDS` = 5), so the flag exits
+  with "nothing new since the last release" until new kinds land.
+
 ### 2026-12-21 — retro:4 Joker Money (Batman '89); -new updated
 
 - **New retro kind 4: Joker Money**, appended so no kind number moves. The Batman parade scene as
