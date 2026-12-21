@@ -131,20 +131,49 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
     ./gluqlo -effect LIST -shuffle         a new random order on every pass of the list
                                            (reproducible with -seed)
     ./gluqlo -noclock -nodate              hide the clock cards and the date
-    ./gluqlo -show-info                    show running event and kind information
-    ./gluqlo -seed N                       reproducible start point
+    ./gluqlo -show-info                    show running event and kind information,
+                                           plus the next queued event and its countdown
+    ./gluqlo -show-info -no-info-desc      ...without the kind descriptions
+    ./gluqlo -show-info -no-info-next      ...without the next queued event
+    ./gluqlo -info NAME[:KIND]             print an effect's kind names and descriptions,
+                                           then exit (the menu's kind detail, on the terminal)
+    ./gluqlo -seed N                       reproducible start point (-seed random clears it)
     ./gluqlo -help                         every option
 
-Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH` (the same as `-w` and `-h` together), `-anykeyclose`, `-window-id ID`. `-pause`, `-time` and `-shuffle` need `-effect`. Bad options exit with status 1.
+Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH` (the same as `-w` and `-h` together),
+`-anykeyclose`, `-window-id ID`. Every menu setting also has a launch option, including the
+positive/default forms: `-window`, `-flip`, `-24h`, `-noleadingzero`, `-clock`, `-date`, `-hide-info`,
+`-noshuffle`. `-pause`, `-time` and `-shuffle` are accepted without `-effect` (like the menu, they
+stay inert until a sequence is played); `-time 0` means each effect's normal duration.
+Bad options exit with status 1.
 Errors and warnings are colored on supported terminals, but not when stderr is redirected,
 `TERM=dumb`, or `NO_COLOR` is set to a nonempty value.
+
+Private development flags (deliberately absent from `-help`, but documented here):
+
+    ./gluqlo -unreleased                   play only the kinds added since the last release
+                                           (rare_sky / hill_event / fish / retro kind ranges past
+                                           the shipped counts); on a released copy with nothing
+                                           new it exits with an error (status 1), never playback
+    ./gluqlo -new                          play the effects touched in the last day of work —
+                                           a curated "recently touched" reel, updated by hand in
+                                           src/gluqlo.c as work lands (currently: demoscene:40
+                                           copper twister and retro:4 joker_money)
+
+Both accept the usual `-pause`, `-time`, `-shuffle` and `-seed` modifiers.
 
 Space, a mouse click or a screen tap opens the menu. Browse the effect and kind catalogue, edit an
 effect list, and play a selection or return to normal scheduling. The menu also edits clock, display
 and playback settings; choose **Apply settings** to apply them without starting an effect. Space or
 Escape closes the menu; on Android the back button closes it too (with the menu down, back quits the app).
 `-show-info` starts the event information overlay, which can also be toggled
-in the menu. `-anykeyclose` disables the menu and retains its key and mouse-motion exit behavior. Effect metadata is generated from
+in the menu or with the **i** key at any time; the **d** key toggles the kind descriptions in the
+overlay (or start with `-no-info-desc`), and the **q** key toggles the next-queued-event field
+(or start with `-no-info-next`). The overlay's **Next** box names the event the schedule has already
+decided on — every slot's outcome is fixed by its slot number, so the next run and its kind are known
+ahead of time — with a countdown; in a forced `-effect` list it names the next item of the list.
+**Esc** or **x** quits the application (**q** no longer quits). `-anykeyclose` disables the menu and
+retains its key and mouse-motion exit behavior. Effect metadata is generated from
 these tables with `python3 dev/tools/gen_effect_info.py`; `--check` verifies it against the build.
 On touch screens, swipe vertically to scroll, tap buttons to change values, or tap a value to enter it.
 A fast swipe flings the list: it coasts with momentum and friction, stops at the edges, and a new
@@ -257,7 +286,7 @@ Times are in seconds. The duration is the base length; some effects add a random
 
 The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds run 28–32 s, through
 `effect_base_duration()`. Retro kinds carry their own scripted lengths through `retro_kind_duration_ms()` —
-40 s for the two reference scenes, 90 s for the cinematic — with no jitter on top.
+40 s for the two reference scenes, 90 s for the later scenes — with no jitter on top.
 
 ### Effect counts (generated)
 
@@ -267,20 +296,21 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `alien_weather` | 5 |
 | `world_jump` | 4 |
 | `long_scene` | 7 |
-| `rare_sky` | 311 |
+| `rare_sky` | 326 |
 | `atmosphere` | 4 |
 | `demoscene` | 58 |
 | `fractal` | 56 |
 | `life` | 97 |
-| `retro` | 4 |
+| `retro` | 5 |
 | `trees` | 10 |
+| `fish` | 23 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
 | `background_battle` | 5 |
 | `fleet_battle` | 6 |
 | `dogfight` | 6 |
-| `hill_event` | 311 |
+| `hill_event` | 321 |
 | `stair_walk` | 1 |
 <!-- CATALOGUE:END -->
 
@@ -296,6 +326,12 @@ _Demoscene: 58 kinds (0–57). Fractal effect: 56 kinds (0–55).
 *Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 6](#6-conways-game-of-life) · [section 13](#13-development)
 
 Demoscene kinds are numbered in bands.
+
+**Kind numbers are permanent.** A kind index, once assigned, is never renumbered, reordered or
+removed. Improving an existing scene means replacing its drawing code *in place* at the same index;
+new scenes are appended at the end of their band. This applies to every effect's kind list, not just
+the demoscene — scripts, playlists, `-effect NAME:KIND` invocations and saved captures all rely on
+the numbers staying stable.
 
 ### Classic effects
 <!-- BAND_CLASSIC:START -->
@@ -352,7 +388,7 @@ _Kinds 32–57._
 | 37 | Sweep radar | Concentric range rings, a rotating sweep line and blinking blips. |
 | 38 | Neon spectrum | Thirty-six tall bars that rise and fall, coloured across the rainbow. |
 | 39 | Orbital rings | Eight elliptical orbits, each with a bright point circling it. |
-| 40 | Meteor shower | A field of streaks falling down the screen at varying speeds. |
+| 40 | Copper twister | A rotating square column in flat copper-shaded faces, twisting up the screen while its axis sways like a copper-list wobble. |
 | 41 | Rotating square mandala | Sixteen nested squares turning in alternating directions. |
 | 42 | Spirograph knot | A rosette curve whose radius wobbles, drawn as a looping knot. |
 | 43 | Twelve-ray compass | Twelve rotating ray petals around rings of graded brightness. |
@@ -682,9 +718,61 @@ into a buffer of at most 720 px on the long side that is uploaded as one texture
 
 ---
 
+## 6c. Fish scenes
+
+_Fish: 23 kinds (0–22)._
+
+[Back to contents](#contents)
+
+*Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 6b](#6b-tree-scenes) · [section 13](#13-development)
+
+Whole-screen underwater scenes on a 300 s cycle, drawn behind the flip cards with the date line kept — each a
+little deep-sea documentary: a focal animal with real behaviour, supporting life, undulating terrain and a
+looping narrative beat. Most kinds run 60 s; the two Megapina scenes run 180 s so the whole hunt plays out
+(`fish_kind_duration_ms()`). While one is showing the whole sky stands down: bird flocks hide, and weather
+(rain, snow, fog, lightning, aurora), the sun, stars, falling leaves and petals, sky battles, rare sky events
+and the foreground particles all dim with the scene's own fade (`fish_event_fade()`), easing back as the water
+fades out. Each scene is a pure function of (kind, phase, scale, fade, seed) in `src/fish_gallery.c`, built
+from shared helpers: a banded water gradient, slanted god rays, marine snow, depth fog, a wavering surface
+line, undulating floors (`floor_h`/`floor_undulate`), lumpy boulders, soft light pools (`soft_glow`), swaying
+kelp ribbons, and shaded fish that rotate as one body (dark back, pale belly, forked beating tail rooted
+inside the body, fins, gill line, eye). Fish swim in burst-and-coast rhythms (`swim_effort`/`swim_distance`/
+`swim_beat`), hover with small hesitations (`hover_dart`), turn edge-on instead of mirroring in place
+(`turn_face`), and jet like real squid and jellies (`squid_jet`). Moving animals always enter and leave off
+the screen edges — nothing teleports or vanishes in view. The water is cold and real — hunting packs, the
+abyssal dark, a whale fall. (Kind 22 is the one exception: it is deliberately whimsical.)
+
+| Kind | Scene |
+| ---: | --- |
+| 0 | Kelp forest: a kelp bass patrols its territory in bursts while two depth layers of silver fish thread the stalks; rockfish hold by the holdfasts; every ~32 s a shadow passes and the forest freezes |
+| 1 | Sardine run: a vast bait ball wheeling as one body; every ~30 s a tuna cuts the lower edge, the ball flash-expands and a vacuole opens around it, then re-forms; a far ball wheels the other way |
+| 2 | Barracuda pack: cuda holding station over a rocky reef edge watching nervous fry; one drops below, hangs, then lunges through them — the fry flash outward and re-gather |
+| 3 | Reef at night: moonlit brain-coral domes, staghorn, a sea fan, cleaner shrimp; a moray emerges from her crevice on a 36 s clock, strikes a cardinalfish, swallows, retreats |
+| 4 | Jellyfish drift: moon jellies pulse-jetting up through violet dusk — squeeze, surge, sink, refill; a big focal jelly carries three juvenile jacks under its bell; a comb jelly glimmers far off |
+| 5 | The anglerfish: a female Melanocetus hovering over the abyssal plain, her illicium arcing forward with a glowing esca that lights her own face; a curious lanternfish approaches in stages and is taken |
+| 6 | Shark pass: a blue shark cruising in ease-glide rhythm, pilot fish escorting, remoras riding — one detaches, swims a circle, reattaches; a second shark crosses far below |
+| 7 | Tide pool: a whole shallow world — bowl of sand with a living caustic net, rock walls with mussels and barnacles, surf grass, anemones, a sculpin that flicks and settles, shrimp, a hermit crab, a blenny in a hole; every 24 s a surge washes through |
+| 8 | Salmon run: a female on her redd fanning gravel, a male quivering beside her, the run holding net-zero station behind; every ~22 s one leaps upstream across the whole frame |
+| 9 | Whale fall: the deep floor under a breathing submersible light — rostrum skull, vertebrae, curved ribs, bacterial mat, osedax; hagfish tie knots and slide them along their bodies; far bone piles, rattail silhouettes |
+| 10 | Octopus den: a 32 s loop — breathing, one arm reaches out to touch a boulder and recoils, a dark flush travels down her skin, she jets a short move, then crawls back to the den |
+| 11 | Squid hunt: lanternfish scatter and dim their lights as two squid work the shoal in jet-and-coast surges; one startles, flashes pale, and leaves a bloom of ink where it actually was |
+| 12 | Hydrothermal vents: black smokers with heat shimmer, bacterial mats, tube worms that retract; every ~18 s a vent gusts and the pale crab hunkers, then scuttles and picks again |
+| 13 | Sargasso: chained weed rafts with stems and berries, deep weed shadows with a shark threading through; a frogfish grips a raft, lure waving, and snaps at a shrimp — and misses; a camouflaged crab rides along |
+| 14 | The wreck: a canted trawler with a curved five-strake hull, rust streaks, barnacles, two-tone deckhouse and mullioned wheelhouse, funnel, broken mast with derrick and net, torn stern with fish inside, three portholes (one still green), a wanderer inspecting the bow |
+| 15 | Plankton bloom: blue fire over a reef silhouette — a fish patrols a figure-of-eight in bursts, turning edge-on; every flick detonates light and the wake hangs glowing; plankton remember where it has been |
+| 16 | Turtle crossing: a leatherback in stroke-synced surge — two powerful sweeps then a long glide, flippers holding raised; a remora rides motionless; jellyfish drift ahead |
+| 17 | Eel garden: sixty eels rise from undulating sand; every ~22 s a ray's winged shadow sweeps the floor and the eels duck in a travelling wave, re-emerging slowly; wrasse patrol and eels flinch locally |
+| 18 | Ice dive: a jagged ice ceiling with three bright leads, a brinicle, ice keels; icefish hover and dart; a seal undulates across, hesitates under the middle lead to breathe, then cruises off |
+| 19 | The trench: hadal dark over noduled sediment; a snailfish patrols terrain-following, rippling, turning edge-on, dipping to peck a bait fall that boils with amphipods; a second snailfish hangs far above |
+| 20 | Megapina (180 s): the bigfin squid hunting — a prey fish drifts into the arm curtain, the arms part, two whips close on it, the mantle flushes, then stillness returns; a far animal hangs in the distance |
+| 21 | Megapina: ROV view (180 s): the same hunt through a rover's camera — lamp-lit animal, snow blowing past, navigation display overlaid: depth, heading, temperature, compass tape, crosshair, REC dot and timecode |
+| 22 | Bancho, David and Duff: a whimsical Blue Hole day trip — Dave paddles the reef with his harpoon, Bancho drifts by in a giant sushi roll slicing as he goes, Duff the dolphin loops around them both; bubbles, sparkles, a paper boat, sushi rain |
+
+---
+
 ## 6a. Retro game scenes
 
-_Retro: 3 kinds (0–2)._
+_Retro: 5 kinds (0–4)._
 
 [Back to contents](#contents)
 
@@ -727,6 +815,7 @@ those scenes are framed game screens; the open-world reference kinds keep both.
 | 1 | The Twilight Approach to Tambry | 40 s | An oblique diamond-tile field filling the whole screen, with the hero wandering a slow figure-eight across the coastal plain toward Tambry — thatched cottages with top-down roofs and side-on walls, trees casting semi-transparent shadows, and the deep blue coast with animated ripples and bubbles. The sun sets over the scene: the sky turns orange, the greens darken, and night starts to fall. |
 | 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, narrated to the player as "you", one continuous shot down a straight grey-cobble road in six beats: you start in your crowded home village of Tambry — split-rail fences, a well, a cart and haystacks among the houses — follow the old stone road north over a plank bridge across a scenic creek (where a duck floats by) and a cobbled village lane, past smoking cottages, firs, elms, rocks, stumps, mud, wildflowers, daisies and weeds with a bee buzzing past (one tree carries a single apple, and a worm wiggles from a hole in the grass), then stop to chat on the road just left of centre, standing close to a waving villager who has come out of his house ("The road to the castle is closed. The goblins have taken the bridge."), hear the reply ("Then you must find another way north."), walk on toward a goblin-held bridge over a dark moat, felled logs and two goblins across the deck, while a big ominous castle with crenellated towers and rippling flags grows nearer on the horizon — a solid colour that matches the sky while it is far off and turns pale grey stone as he approaches — and the buildings thin out to none along the final stretch, as the sky deepens to indigo, the windows glow and stars come out ("Somewhere to the north, past the dark water, the goblins wait."). A sun rides the sky by day and a half moon by night, and a black cat sits outside one of the first houses. Buildings and trees appear fully formed right on the horizon, never overlap, and slide off behind the bar; the creek and the moat carry a still outer shore that does not move with the water. The hero wears a black belt and carries a sword; the whole bar — message, verb buttons, stat line and the current date without the year drawn centred on the dark stone — is set in the original 5×7 bitmap font (`dev/tools/cine_font_5x7.inc`), with a descender tail drawn below the `g`. The scene eases in and out by blending over the backdrop at the scheduler's fade rather than fading through black, and while it shows the clock cards stay but the date line and bird flocks hide. Lighting is a palette swap, not per-pixel interpolation. |
 | 3 | The Crossroads Outside Elvenwood | 90 s | The same framebuffer, palette, 5×7 UI bar and village props as kind 2, but turned sideways: a rain-soaked evening at a crossroads where the road lies ACROSS the screen as a band of fixed rows of trodden mud, cart ruts, stone edging and puddles that hold the grey sky, so the camera pans along it in world x and the world streams past from the side. Six scripted beats narrated to the player as "you": a hooded bandit on foot stops ten paces off and asks, very quietly, if a woman in a mud-stained cloak — seated on an overturned cart wheel with her back against a dead birch, a spilled satchel and a cracked pocket watch at her feet — has anything worth taking; you come in from the right and draw your sword (the same hero sprite, now with the blade raised overhead); he flinches and runs off into the treeline in three strides, kicking spray out of the puddles; she does not thank you, just holds out the watch ("It is broken. I cannot fix it and I cannot throw it away. Take it."), its hands showing the current local time; then she tucks the letter away and walks up the right-hand lane toward the lamp-lit roofs of Elvenwood while the camera pans with her and you follow at a distance. Two lanes branch off the junction, a fir wall lines the far bank at half parallax, a leaning finger post names the crossroads, and a single lantern throws the only warm light. The whole scene is built from dithered palette bands: a low cloud deck with a dying amber break, two-layer rain (dim behind the cast, bright in front) on a fixed wind angle, and a wet sheen over the road. A horse snorts in the treeline after he is gone. It eases in and out over the backdrop at the scheduler's fade like kind 2, and hides the date line and birds while it shows. |
+| 4 | Joker Money | 90 s | The parade scene from Batman, pixel art on the same 320×200 framebuffer but with its OWN UI, modelled on Ocean's Batman: The Movie (Amiga, 1989): a black panel with a double cyan frame, the BATMAN wordmark, a yellow SCORE readout that climbs with the money in the air, three Joker-head lives icons, a B/G/M gadget selector and the date in dim cyan — NOT the Faery Tale parchment bar. Gotham at night: three depth bands of flat-roofed towers with lit windows, water tanks and masts, stars, two searchlights sweeping dithered beams. A loudspeaker promises money for everyone — then it rains money: 110 banknotes in three depth layers flutter down on fixed sway-and-flip paths, turning edge-on as they fall, and EVERY bill carries the Joker's grinning face (green hair, white face, red grin — his fake money, not real currency). The Bat-Signal switches on as the rain begins: a dithered beam from a rooftop projector to a flickering disc on the clouds with the bat silhouette inside. The Dark Knight himself watches from a rooftop ledge at the left — grey suit, black cape rippling in the wind, cowl with ears, gold belt, the bat on his chest — and steps off the ledge for the last beat. The crowd along the bottom bobs and throws its arms up grabbing, the street papers over with landed notes, and in the fourth beat the parade float rolls in from the right: a purple-and-gold trailer with chasing marquee bulbs, the Joker's face ten feet tall on the billboard, and the man himself in purple suit and orange shirt waving arms-wide beside it. Five narrated beats typed in white inside the panel, ending on a very quiet ticking. Loops over 90 s and blends over the backdrop at the scheduler's fade like kinds 2–3. |
 
 ---
 
@@ -736,7 +825,7 @@ those scenes are framed game screens; the open-world reference kinds keep both.
 
 *Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 10](#10-atmosphere-foreground-long-scene-world-jump-alien-weather-and-screen-fade) · [section 11](#11-season-and-weather)
 
-- `hill_event` has 311 kinds, described in the generated table in [section 7a](#7a-hill-event-kinds-generated). Kind 300 is the stair walker.
+- `hill_event` has 321 kinds, described in the generated table in [section 7a](#7a-hill-event-kinds-generated). Kind 300 is the stair walker.
   When a hill event is picked, kind 300 is nine times as likely as each other kind.
 - The walker is a charcoal figure in one of 20 hat designs, chosen once per occurrence. The hat is all black,
   has no band, and is tilted 14 degrees. About one figure in five carries a brown walking cane.
@@ -753,7 +842,7 @@ those scenes are framed game screens; the open-world reference kinds keep both.
 ### 7a. Hill event kinds (generated)
 
 <!-- HILL:START -->
-Kinds 0-310, in the order of `hill_event_kinds[]` (`src/hill_events_02.c`). Kind 300 is the stair walker. Total: 311 kinds.
+Kinds 0-320, in the order of `hill_event_kinds[]` (`src/hill_events_02.c`). Kind 300 is the stair walker. Total: 321 kinds.
 
 | Kind | Name | What it shows |
 | ---: | --- | --- |
@@ -1068,6 +1157,16 @@ Kinds 0-310, in the order of `hill_event_kinds[]` (`src/hill_events_02.c`). Kind
 | 308 | Moth lantern | A pair of giant moths circle a flower lantern suspended from a bent branch. |
 | 309 | Marsh heron | A silver heron fishes at the edge of a reed-fringed, moonlit marsh. |
 | 310 | Tea pavilion | A tiny tea pavilion glows beside its winding path, with steam curling from a pot. |
+| 311 | Mezmor | Mezmor the Magician performs on the ridge: a small velvet-draped stage, the top-hatted conjurer bowing, and a slow spiral of golden stars rising from his wand while a dove of light circles the act. |
+| 312 | Glassblower | A glassblower's hut on the ridge: the furnace mouth breathes orange, a gather of molten glass glows on the pipe, and the blowpipe turns slowly as the piece swells and cools from amber to sea-green. |
+| 313 | Apiary | A night apiary: three straw skeps on a low bench, each entrance lamp-warm, with slow arcs of tiny bees tracing figure-eights between the hives and a drift of pollen-gold motes above. |
+| 314 | Star picnic | A quiet observatory picnic: a small blanket on the ridge, a telescope on a tripod aimed at the zenith, a shuttered lantern, and a chart weighted with a stone while a faint star-glint travels the telescope tube. |
+| 315 | Bakery | A night bakery: a low stone oven breathing warm light, a baker sliding a peel of loaves in and out, and a row of finished bread cooling on a rack. |
+| 316 | Lantern carousel | A ridge-top carousel of lanterns: a small canopy on a centre pole turning slowly, four paper lantern-horses rising and falling on brass rods. |
+| 317 | Orchard watch | A hedgehog orchard watch: a tiny lantern on a crook among three round fruit trees, windfalls dropping now and then with a soft bounce. |
+| 318 | Lantern regatta | A paper-lantern regatta on a ridge pool: five tiny candle-boats drifting in a slow circle, their flames doubled in the dark water below. |
+| 319 | Sleeping giant | A sleeping stone giant: a mossy boulder figure curled on the ridge, its chest rising and falling slowly, one rune on its shoulder glowing faintly brighter with each breath. |
+| 320 | Planted house | We could plant a house, we could build a tree: a gardener sets a tiny house seed in the soil, and a cottage grows up a leafy trunk — walls budding from branches, a roof of overlapping leaves, windows glowing like ripe fruit. |
 <!-- HILL:END -->
 
 ---
@@ -1083,7 +1182,7 @@ Kinds 0–22 each draw one of three classic rare-sky visuals. Kinds 23–310 are
 ### 8a. Rare sky kinds (generated)
 
 <!-- SKY:START -->
-Kinds 0-22: three classic rare-sky visuals, shared by 23 kinds. Kinds 23-310: the 288 events in `sky_event_kinds[]` (`src/sky_events_02.c`). Total: 311 kinds.
+Kinds 0-22: three classic rare-sky visuals, shared by 23 kinds. Kinds 23-325: the 303 events in `sky_event_kinds[]` (`src/sky_events_02.c`). Total: 326 kinds.
 
 | Kind | Name | What it shows |
 | ---: | --- | --- |
@@ -1376,6 +1475,21 @@ Kinds 0-22: three classic rare-sky visuals, shared by 23 kinds. Kinds 23-310: th
 | 308 | Event 308 | A wind-up star clock opens its four silver petals and releases bright sparks. |
 | 309 | Event 309 | A tiny observatory rides a crescent moon, its telescope tracking a falling star. |
 | 310 | Event 310 | A rose-gold phoenix unfurls a fan of ember-tipped wings across the sky. |
+| 311 | Event 311 | Mezmor the Magician rides a crescent of violet light across the sky, top hat tilted, cape streaming, conjuring a spiral of golden stars from his wand. |
+| 312 | Event 312 | A meteor shower rakes the sky: seven parallel streaks with glowing heads and long fading dust trails, arriving in a slow staggered volley. |
+| 313 | Event 313 | A satellite train crosses in single file: nine steady pinpoints evenly spaced along one line, the lead one glinting brighter as it catches the sun. |
+| 314 | Event 314 | A paper dragon kite undulates across the sky: a chain of glowing round segments rippling in a travelling wave, horned head and a tail of ribbons. |
+| 315 | Event 315 | A sky ferry crosses on quiet oars of light: a low lantern-lit barge with a hooded ferryman poling it along, each stroke leaving a slow ripple of silver. |
+| 316 | Event 316 | A ring of twelve bell-stars tolls in sequence around a quiet centre: each star brightens in turn and sends one thin expanding ring of pale sound. |
+| 317 | Event 317 | An ember caravan: a slow line of five hooded wagons of coal-light drifting across the high sky, each trailing a thin ribbon of warm smoke. |
+| 318 | Event 318 | A frost comet: an icy blue-white head with a tail of slow hexagonal snow crystals that tumble and glitter as they fall behind it. |
+| 319 | Event 319 | A lantern jellyfish rises slowly against the drift: a translucent rose-amber bell pulsing open and closed, six long tentacles swaying beneath it. |
+| 320 | Event 320 | We could build a tree: a carpenter's scaffold drifts through the sky and a wooden tree assembles itself plank by plank, its leaf-lanterns lighting one by one as the last board is nailed home. |
+| 321 | Event 321 | A sky whale songs: a slow indigo leviathan breaching in an arc of mist, three pale sound-rings spreading from its head as it sings. |
+| 322 | Event 322 | A kite of storm-light: a dark diamond crackling along its spars, towing a long key-string of small lightning knots that flicker one after another. |
+| 323 | Event 323 | A procession of clockwork moons: five small brass moons in a line, each showing a different phase, ticking forward one phase-step in unison. |
+| 324 | Event 324 | A dandelion clock of light: a pale seed-head drifting, its parachute seeds letting go one by one and floating off on their own slow winds. |
+| 325 | Event 325 | An aurora loom: vertical emerald-violet threads on a high beam, a bright shuttle weaving left and right and leaving a woven band of light behind it. |
 <!-- SKY:END -->
 
 ---
@@ -1565,10 +1679,11 @@ A full-screen fade in and out. Overlays like this force the backdrop to be redra
 - **Scheduled effect:** write `render_xxx()` starting with `effect_window()`, add an `EffectSpec` in
   `scene_core.c`, add it to `effect_table[]`, and call the renderer from `backdrop.c`.
 - **Gallery kind:** append it at the end of its band so existing kinds keep their numbers, then update the count
-  constant and the `static_assert`. Retro scenes live in `src/retro_gallery.c`; add the drawing function, extend
-  `RETRO_KIND_COUNT` in that file, and dispatch the new kind in `render_retro_gallery()`.
+  constant and the `static_assert`. Never renumber or reorder existing kinds — replace a scene in place at its
+  own index (see [section 5](#5-demoscene)). Retro scenes live in `src/retro_gallery.c`; add the drawing function,
+  extend `RETRO_KIND_COUNT` in that file, and dispatch the new kind in `render_retro_gallery()`.
 - **Kind counts:** counts are named constants, never repeated as literals. Demoscene is `CLASSIC_DEMOSCENE_KINDS`
-  (32, classic 0–31) plus `DEMOSCENE_GALLERY_KIND_COUNT` (24, line-art, in `scene_gallery.h`); its total
+  (32, classic 0–31) plus `DEMOSCENE_GALLERY_KIND_COUNT` (26, line-art, in `scene_gallery.h`); its total
   `DEMOSCENE_KINDS` is derived from them. Fractal uses `FRACTAL_KIND_COUNT`, Life uses `LIFE_GALLERY_KIND_COUNT`
   built from its band constants. Change a count in one place and the dispatch and guards follow. `./gluqlo -effect
   list` shows the totals the build actually uses.
@@ -1653,6 +1768,14 @@ See [section 16](#16-known-issues-and-open-items).
   release by hand, with the tag pushed separately. The whole procedure is documented in the Android
   branch's `README.md` §**Cutting a release**. Do not start this workflow on an Android tag: it would
   rebuild and re-ship the desktop packages from `l-space`.
+- **From a codespace** the built-in token cannot `workflow_dispatch` (HTTP 403), and its pushes never
+  trigger workflows — but `repository_dispatch` works. Point the tag at the `l-space` tip, then:
+
+      gh api -X POST repos/tire-regroover/gluqlo/dispatches \
+        -f event_type=release-build -f 'client_payload[tag]=vX.Y.Z'
+
+  That builds the branch tip and names the release and `downloads/` folder from `client_payload.tag`
+  (`RELEASE_NAME` in the workflow). This is how v1.2.0 was built.
 
 ### Local Linux package
 
@@ -1670,6 +1793,155 @@ file, including `dev/build/`, `downloads/` and the Makefile.
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-21 — v1.2.2 "Batman Worked on the Fish"
+
+- **New retro kind 4: Joker Money** — the Batman '89 parade scene: Gotham night, the Bat-Signal,
+  the Dark Knight on the ledge, and money raining from the sky with the Joker's grinning face on
+  every bill, on an Ocean-style BATMAN panel (see the entries below for the full description).
+- **demoscene:40 is the Copper twister**, replacing the meteor shower in place — kind numbers are
+  permanent, improvements replace a scene at its own index.
+- **The info overlay shows the next queued event**, decided ahead of time by the schedule, with a
+  countdown; **q** toggles it, quit moved to **Esc**/**x**.
+- **`-unreleased` is strict**: unreleased kinds only, or an error on a released copy. After this
+  release the markers moved up to the shipped counts (`RETRO_NEW_KINDS` = 5), so the flag exits
+  with "nothing new since the last release" until new kinds land.
+
+### 2026-12-21 — retro:4 Joker Money (Batman '89); -new updated
+
+- **New retro kind 4: Joker Money**, appended so no kind number moves. The Batman parade scene as
+  pixel art on the shared 320×200 framebuffer: Gotham night skyline, searchlights, the Bat-Signal
+  switching on as the money starts, the Dark Knight watching from a rooftop ledge (and gone for the
+  last beat), 110 fluttering banknotes each carrying the Joker's grinning face, a grabbing crowd,
+  litter piling up, and the purple-and-gold parade float with the ten-foot grin rolling in.
+- **Its own UI**, modelled on Ocean's Batman: The Movie (Amiga, 1989) — black panel, double cyan
+  frame, BATMAN wordmark, climbing yellow SCORE, three Joker-head lives, B/G/M gadget slots, date in
+  dim cyan, narration typed in white. Deliberately NOT the Faery Tale parchment bar: different
+  franchise, different interface.
+- `RETRO_NEW_KINDS` (4) means `-unreleased` now plays `retro:4`; `-new` plays `demoscene:40,retro:4`.
+
+### 2026-12-21 — Next queued event in the info overlay; q toggles it; strict -unreleased
+
+- **The info overlay gains a Next box.** `next_scheduled_event()` walks the schedule forward from
+  now — every slot's outcome is a pure function of its slot number, so the next run is decided ahead
+  of time — and reports the soonest future run with its kind name and a countdown (seconds under
+  90 s, minutes above). Gated and priority-blocked slots are skipped, so the prediction matches what
+  actually plays. In a forced `-effect` list it names the next item of the list instead. The box is
+  green-tinted, follows the **d** descriptions toggle, and **q** shows/hides it
+  (`-no-info-next`/`-info-next` on the command line; shown by default).
+- **q no longer quits.** Quit is now **Esc** or **x**; **q** toggles the Next field.
+- **`-unreleased` is strict.** It plays only the kind ranges added since the last release; on a
+  released copy with nothing new it exits with status 1 and an error saying so — it never falls
+  back to released content. A `RETRO_NEW_KINDS` marker joins the sky/hill/fish markers so new retro
+  scenes are picked up automatically.
+
+### 2026-12-21 — Copper twister replaces the meteor shower; kind numbers made permanent
+
+- **`demoscene:40` is now the Copper twister**, an oldschool Amiga rotating column: each scanline is a
+  horizontal slice of a square bar turning about a vertical axis, the four faces carry flat copper-shaded
+  palettes (gold, red, blue, teal) with a bright glint down each face, the twist travels up the screen and
+  the axis sways in a slow sine like a copper-list wobble. It replaces the meteor shower *in place* — the
+  kind number, count and dispatch are unchanged.
+- **Kind numbers are permanent** (new rule in [section 5](#5-demoscene) and
+  [section 13](#13-development)): a kind index is never renumbered, reordered or removed; improvements
+  replace a scene's drawing code at the same index, and new scenes append at the end of their band.
+  This applies to every effect. `hill_event:300` stays the stair walker and `stair_walk` stays its own
+  timed effect.
+- Fixed the stale line-art gallery count in the development notes (24 → 26).
+
+### 2026-12-21 — v1.2.1 "Bancho, David and Duff"
+
+- **Every fish scene rebuilt as a little documentary.** Each kind now has a focal animal with real
+  behaviour, supporting life, undulating terrain and a looping narrative beat: the kelp bass patrols in
+  bursts and the forest freezes when a shadow passes; the bait ball flash-expands around a cutting tuna;
+  the moray emerges, strikes and retreats on a 36 s clock; the anglerfish is a whole scene — a female
+  *Melanocetus* whose esca lights her own face while a lanternfish approaches in stages and is taken;
+  the octopus touches a boulder, recoils, flushes dark and jets; the tide pool is a whole shallow world
+  with a surge every 24 s; the eel garden ducks in a travelling wave under a ray's shadow. New shared
+  behaviour helpers: burst-and-coast swimming (`swim_effort`/`swim_distance`/`swim_beat`), hesitant
+  hovering (`hover_dart`), edge-on turns instead of mirroring (`turn_face`), squid jetting (`squid_jet`),
+  undulating floors (`floor_h`/`floor_undulate`) and soft light pools (`soft_glow`).
+- **Kind 20 Megapina now hunts, and runs 180 s.** A prey fish drifts into the arm curtain, the arms part,
+  two whips close on it, the mantle flushes, then stillness returns. Per-kind durations arrive with
+  `fish_kind_duration_ms()` (the two Megapina scenes run 180 s; the rest keep 60 s).
+- **New kind 21: Megapina, ROV view (180 s)** — the same hunt through a deep-sea rover's camera: lamp-lit
+  animal, snow blowing past the lens, and a navigation display overlaid in a tiny 3×5 bitmap font —
+  depth, heading, temperature, altitude, a compass tape, corner brackets on the animal, REC dot and
+  timecode, like the real footage.
+- **New kind 22: Bancho, David and Duff** — the one deliberately whimsical scene: a Blue Hole day trip
+  where Dave the Diver paddles the reef with his harpoon, Bancho drifts by in a giant sushi roll slicing
+  as he goes, and Duff the dolphin loops around them both. Bubbles, sparkles, a paper boat and a little
+  sushi rain. `FISH_GALLERY_KIND_COUNT` = 23; `-unreleased` plays `fish:20-`.
+- **Menu parity on the command line.** Every menu setting now has a launch option, including the
+  positive/default forms: `-window`, `-flip`, `-24h`, `-noleadingzero`, `-clock`, `-date`, `-hide-info`,
+  `-noshuffle`, `-seed random`. `-pause`/`-time`/`-shuffle` are accepted without `-effect` (inert until a
+  sequence plays, like the menu); `-time 0` means the normal duration.
+- **New `-info NAME[:KIND]`** prints an effect's kind names and descriptions on the terminal and exits —
+  the menu's kind detail without opening the menu. **`-no-info-desc`** starts the `-show-info` overlay
+  without the descriptions; the **i** key toggles the overlay at any time and the **d** key toggles the
+  descriptions.
+- **Private `-new` flag** (absent from `-help`, documented in [section 2](#2-building-installing-and-running)): a curated
+  reel of the effects touched in the last day of work, updated by hand in `src/gluqlo.c` — currently the
+  whole fish family.
+- The ROV HUD glyphs are drawn as scaled rects, not single pixels, so the display stays legible at any
+  resolution.
+- After the release the `-unreleased` markers were moved up to the shipped counts (`FISH_NEW_KINDS` = 23);
+  with everything shipped the flag exits with "nothing new since the last release".
+
+### 2026-12-21 — Fish art pass, weather suppression, Megapina
+
+- **The sky stands down during fish scenes.** New `fish_event_fade()` (the scheduler's 0..1 fade) drives a
+  `sky_visibility` factor in `render_backdrop()`: weather (aurora, fog, lightning), sun, stars, autumn leaves,
+  cherry blossoms, rain, snow and the warm sunset overlay all dim with the water's fade and ease back as it
+  fades out. Sky battles, flyby, dogfight and rare sky events stay off screen entirely while a fish scene
+  shows, and the foreground drifting particles (`render_foreground_event`) fade with the sky too.
+- **No more disappearing fish.** Every moving animal now enters and leaves off the screen edges: the salmon
+  leaper, the barracuda striker, both hunting squid and the vent crab used to wrap mid-screen (a visible
+  teleport every cycle); their paths now span −15%..115% of the width so the wrap is never in view.
+- **Better fish.** The shared `fish()` sprite rotates as one body with pitch (the old one left the tail
+  detached when the body pitched), with a dark back, pale belly, flank sheen, forked beating tail, dorsal,
+  anal and pectoral fins, gill line and a dark eye with a glint. The shark is countershaded with gill slits,
+  a second dorsal, anal fin, mouth line and eye.
+- **More atmosphere.** New shared helpers: `depth_fog()` (the column sinks into darkness at the bottom) and
+  `surface_shimmer()` (a wavering bright surface line). The salmon run gained a boulder riverbed, god rays,
+  surface shimmer, red spawning flanks that ride the body axis, a bubble wake and eased leap spray.
+- **Scene rebuilds.** The wreck is a real canted trawler (planked hull, rust waterline, deckhouse,
+  wheelhouse, funnel, broken mast with slack rigging and a hanging net, torn stern plates, anchor on its
+  chain, kelp, moonlight shaft) instead of an oval. The whale fall has a rostrum skull, individual vertebrae
+  with neural spines, curved ribs, a bacterial mat and a submersible light shaft. The reef at night has
+  moonlit brain-coral domes, staghorn branches, a sea fan and a patterned moray with a head and open jaw.
+  The leatherback has a keeled teardrop carapace with pale spots, rear flippers and a proper head.
+- **New kind 20: Megapina** — the bigfin squid (*Magnapinna*) hovering in the bathyal dark: huge rippling
+  lateral fins, big calm eyes, and ten impossibly long arms that bend at sharp elbows and trail straight
+  down into the black. `FISH_GALLERY_KIND_COUNT` = 21; `-unreleased` now plays `fish:20-`.
+- New offscreen harness `dev/tools/draw_fish.sh` (like `draw_trees.sh`, dummy video driver, contact sheets).
+
+### 2026-12-20 — v1.2.0 "Merry Fucking Christmas"
+
+- **New effect family: `fish`.** Twenty whole-screen underwater scenes (`EFFECT_FISH`, `src/fish_gallery.c`),
+  60 s each on a 300 s cycle, listed in [section 6c](#6c-fish-scenes). The cold, real ocean: kelp forest, sardine
+  run, barracuda pack, reef at night with a moray, jellyfish drift, the abyssal anglerfish lure, a shark pass,
+  tide pool, salmon run, whale fall, octopus den, squid hunt, hydrothermal vents, sargasso, a sunken wreck,
+  bioluminescent plankton bloom, a leatherback crossing, an eel garden, an ice dive and the hadal trench. Built
+  from shared helpers (banded water gradient, god rays, marine snow, kelp ribbons, beating fish and a long shark
+  shape). The bird flocks hide while a fish scene shows (`fish_event_kind()`). Nothing cute.
+- **Rare sky kinds 311–325** (326 total): Mezmor the Magician on a violet crescent, meteor shower, satellite
+  train, paper dragon kite, lantern ferry, bell-star ring, ember caravan, frost comet, lantern jellyfish, a tree
+  built plank by plank, whale song, storm kite, clockwork moons, dandelion clock, aurora loom.
+- **Hill event kinds 311–320** (321 total): Mezmor's ridge stage with a dove of light, glassblower's hut, night
+  apiary, observatory picnic, night bakery, lantern carousel, orchard watch, lantern regatta, sleeping stone
+  giant, and a house planted as a seed that grows into a cottage on a trunk.
+- **Private `-unreleased` flag** (undocumented): plays only the kinds added since the last release —
+  `rare_sky:311-`, `hill_event:311-` and the whole `fish` family.
+- Test assertions now derive kind counts from the constants instead of hardcoding them.
+- After the release the `-unreleased` markers were moved up to the shipped counts
+  (`RARE_SKY_NEW_KINDS`/`HILL_EVENT_NEW_KINDS` now equal the totals, `FISH_NEW_KINDS` = 20). Families with
+  nothing new are left out of the list; with everything shipped the flag exits with
+  "nothing new since the last release".
+- **Release binaries built and published** (Linux, Steam Deck, Windows, macOS arm64) via the new
+  `repository_dispatch` path in [section 14](#14-build-release-and-repository-workflow) — the codespace token cannot
+  `workflow_dispatch`, so the workflow gained a `release-build` dispatch event that names the release
+  from `client_payload.tag`. Archives are in `downloads/v1.2.0/` and on the GitHub release.
 
 ### 2026-12-20
 
@@ -1700,6 +1972,9 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   returns `MENU_ACTION_CLOSE` like Escape, so back closes the menu first and quits the app only with the
   menu down. New harness `dev/tools/test_menu_fling.sh` (19 assertions, all passing; the back-button
   assertion demonstrably fails against the pre-change code).
+  *(Superseded on the android branch by the 2026-12-21 l-space merge: the fling is now l-space `3322711` —
+  velocity from the last 100 ms of drag samples, coast inside `menu_render()`, no `menu_tick()`. The
+  AC_BACK close and the 60 fps animation loop are unchanged.)*
 
 ### 2026-12-18
 

@@ -23,9 +23,13 @@ fi
 g++ -std=c++17 -O1 -Wall -I"$ROOT/src" \
     -I"$ROOT/android/app/jni/SDL/include" \
     -I"$ROOT/android/app/jni/SDL_ttf/include" \
+    -DFONT="\"$ROOT/assets/gluqlo.ttf\"" \
+    -DDATE_FONT_PRIMARY_PATH="\"$ROOT/assets/Audiowide-Regular.ttf\"" \
+    -DDATE_FONT_PATH="\"$ROOT/assets/ChakraPetch-Bold.ttf\"" \
     -o "$OUT/test_menu_fling" "$ROOT/dev/tools/test_menu_fling.cpp" \
     "$ROOT/src/menu.c" "$ROOT/src/scene_core.c" "$ROOT/src/scene_gallery.c" \
-    "$ROOT/src/life_gallery.c" "$ROOT/src/retro_gallery.c" "$ROOT/src/effect_info.c" \
+    "$ROOT/src/life_gallery.c" "$ROOT/src/retro_gallery.c" "$ROOT/src/fish_gallery.c" \
+    "$ROOT/src/effect_info.c" \
     "$ROOT/src/gfx_primitives.c" "$ROOT/src/backdrop.c" "$ROOT/src/ships_battles.c" \
     "$ROOT/src/hill_events_01.c" "$ROOT/src/hill_events_02.c" \
     "$ROOT/src/sky_events_01.c" "$ROOT/src/sky_events_02.c" \

@@ -185,37 +185,12 @@ static void clamp_scroll(MenuState *m, const MenuLayout *l) {
   m->scroll = clamp_int(m->scroll, 0, max_scroll(l));
 }
 
-/* Fling momentum: a fast swipe leaves the list coasting at the release speed
-   (pixels/second) with exponential friction, like a native scroll view. */
-#define FLING_FRICTION 4.0f      /* velocity decay per second (e^-k) */
-#define FLING_MIN_SPEED 20.0f    /* px/s below which the fling stops */
-#define FLING_MAX_SPEED 8000.0f  /* px/s cap so a flick cannot teleport the list */
-
+/* Fling momentum lives in menu_handle_event (velocity sampling) and
+   menu_render (the per-frame coast), as on l-space commit 3322711.
+   stop_fling() cancels the coast when a key, wheel or new touch arrives. */
 static void stop_fling(MenuState *m) {
   m->fling_velocity = 0;
-}
-
-bool menu_tick(MenuState *m) {
-  if (!m || m->fling_velocity == 0) return false;
-  Uint64 now = SDL_GetTicksNS();
-  float dt = (float)((double)(now - m->fling_time) / (double)SDL_NS_PER_SECOND);
-  m->fling_time = now;
-  if (!(dt > 0)) return true;
-  if (dt > 0.1f) dt = 0.1f;
-  float decay = expf(-FLING_FRICTION * dt);
-  /* Exact integral of the decaying velocity over this frame. */
-  float delta = m->fling_velocity * (1.0f - decay) / FLING_FRICTION;
-  m->fling_velocity *= decay;
-  m->fling_scroll += delta;
-  int pixels = (int)m->fling_scroll;
-  m->fling_scroll -= pixels;
-  MenuLayout l = menu_layout(m);
-  int before = m->scroll;
-  m->scroll += pixels;
-  clamp_scroll(m, &l);
-  if (m->scroll != before + pixels || fabsf(m->fling_velocity) < FLING_MIN_SPEED)
-    stop_fling(m); /* hit an edge or slowed to a stop */
-  return m->fling_velocity != 0;
+  m->fling_remainder = 0;
 }
 
 static void reveal_focus(MenuState *m, const MenuLayout *l) {
@@ -565,6 +540,95 @@ static void delete_selection(MenuState *m, char *text) {
   }
 }
 
+/* The horizontally scrolled window of a text field: the bytes [start, end)
+   drawn around the cursor, and the pixel width of [start, cursor) — where the
+   caret sits. Shared by draw_field() and the click-to-caret hit test so the
+   two always agree. Widths come from TTF_GetStringSize, the same measurement
+   the renderer uses. */
+static void field_window(MenuState *m, const char *value, size_t len, size_t cursor,
+                         float width, size_t *start_out, size_t *end_out, int *caret_x) {
+  size_t start = cursor;
+  int measured = 0;
+  /* Limit rendered bytes as well as width to avoid enormous textures. */
+  while (start > 0 && cursor - start < 128) {
+    size_t prev = previous_char(value, start);
+    int w = 0;
+    if (!TTF_GetStringSize(m->ui_font, value + prev, cursor - prev, &w, NULL)) {
+      log_failure(m, LOG_TEXT_SIZE, "measuring field text");
+      break;
+    }
+    if (w > width - 8) break;
+    start = prev;
+    measured = w;
+  }
+  size_t end = cursor;
+  while (end < len && end - start < 128) end = next_char(value, end);
+  *start_out = start;
+  *end_out = end;
+  *caret_x = measured;
+}
+
+/* Standard click-to-place-caret: map a click's x within the field to the
+   nearest character boundary of the currently visible text, snapping to
+   whichever side of a glyph the click landed on. Returns the byte offset. */
+static size_t caret_from_click(MenuState *m, const char *value, size_t start, size_t end,
+                               float text_x, float click_x) {
+  float target = click_x - text_x;
+  if (target <= 0) return start;
+  size_t pos = start;
+  int left_w = 0;
+  while (pos < end) {
+    size_t next = next_char(value, pos);
+    int w = 0;
+    if (!TTF_GetStringSize(m->ui_font, value + pos, next - pos, &w, NULL)) {
+      log_failure(m, LOG_TEXT_SIZE, "measuring field text");
+      break;
+    }
+    if (target < left_w + w / 2.0f) return pos;
+    left_w += w;
+    pos = next;
+  }
+  return pos;
+}
+
+/* Put the caret where the user clicked inside an editable field. Uses the
+   same text origin and visible window as menu_render()/draw_field(), so the
+   caret lands under the pointer. A click past the visible text goes to the
+   end of the field, the standard text-box behavior. */
+static void place_caret(MenuState *m, const MenuLayout *l, int row, int row_y, float click_x) {
+  size_t capacity;
+  char *text = field(m, row, &capacity);
+  if (!text || !m->ui_font) return;
+  text[capacity - 1] = '\0';
+  float text_x;
+  float width;
+  if (has_stepper(row)) {
+    StepGeometry g = step_geometry(l, row, row_y);
+    text_x = (float)(g.value.x + l->padding / 2);
+    width = (float)(g.value.w - l->padding);
+  } else {
+    int value_x = l->x + (l->width * 43) / 100;
+    text_x = (float)value_x;
+    width = (float)(l->x + l->width - l->padding - value_x);
+  }
+  if (width <= 0) return;
+  size_t len = strlen(text);
+  /* Click in the empty space after the text: caret to the end, the standard
+     text-box behavior. */
+  int text_w = 0;
+  if (TTF_GetStringSize(m->ui_font, text, len, &text_w, NULL) &&
+      click_x > text_x + text_w) {
+    m->cursor = len;
+    m->select_all = false;
+    return;
+  }
+  size_t start, end;
+  int caret_x;
+  field_window(m, text, len, m->cursor, width, &start, &end, &caret_x);
+  m->cursor = caret_from_click(m, text, start, end, text_x, click_x);
+  m->select_all = false;
+}
+
 void menu_init(MenuState *m, SDL_Window *window) {
   if (!m) return;
   memset(m, 0, sizeof(*m));
@@ -607,8 +671,8 @@ static MenuAction click(MenuState *m, float x, float y) {
   int row = 0;
   while (row < ROW_COUNT && position >= row_top(&l, row) + row_height(&l, row)) ++row;
   if (row >= ROW_COUNT) return MENU_ACTION_NONE;
+  int row_y = l.body_y + row_top(&l, row) - m->scroll;
   if (has_stepper(row) || row == ROW_EFFECT) {
-    int row_y = l.body_y + row_top(&l, row) - m->scroll;
     StepGeometry g = step_geometry(&l, row, row_y);
     int step = contains(&g.minus, x, y) ? -1 : contains(&g.plus, x, y) ? 1 :
                contains(&g.minus_fast, x, y) ? -10 : contains(&g.plus_fast, x, y) ? 10 : 0;
@@ -617,8 +681,20 @@ static MenuAction click(MenuState *m, float x, float y) {
       change_focus(m, row);
       if (row == ROW_EFFECT) step_effect(m, step ? step : 1);
       else if (step) step_field(m, row, step);
-      else start_edit(m);
+      else {
+        start_edit(m);
+        if (m->editing) place_caret(m, &l, row, row_y, x);
+      }
     }
+    return MENU_ACTION_NONE;
+  }
+  /* A plain text field (the Effect list): clicking it starts editing with the
+     caret where the click landed, like a standard text box. */
+  size_t capacity;
+  if (field(m, row, &capacity)) {
+    change_focus(m, row);
+    start_edit(m);
+    if (m->editing) place_caret(m, &l, row, row_y, x);
     return MENU_ACTION_NONE;
   }
   change_focus(m, row);
@@ -728,8 +804,8 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
       m->touch_x = converted.tfinger.x;
       m->touch_y = m->touch_start_y = converted.tfinger.y;
       m->touch_scroll_remainder = 0;
-      m->fling_scroll = 0;
-      m->fling_time = event->tfinger.timestamp;
+      m->fling_velocity = 0;  // catching a moving list stops it, like Android
+      m->touch_sample_count = 0;
     } else if (m->touch_active && event->tfinger.fingerID == m->touch_finger) {
       if (event->type == SDL_EVENT_FINGER_MOTION) {
         bool was_dragged = m->touch_dragged;
@@ -743,20 +819,18 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
           m->touch_scroll_remainder = delta - pixels;
           m->scroll += pixels;
           clamp_scroll(m, &l);
-          /* Track the release speed for the fling: a smoothed instantaneous
-             velocity from the finger's own event timestamps. A pause before
-             release decays it to zero so holding still does not fling. */
-          Uint64 stamp = event->tfinger.timestamp;
-          float dt = (float)((double)(stamp - m->fling_time) / (double)SDL_NS_PER_SECOND);
-          if (dt > 0) {
-            float speed = (m->touch_y - converted.tfinger.y) / dt;
-            if (speed > FLING_MAX_SPEED) speed = FLING_MAX_SPEED;
-            if (speed < -FLING_MAX_SPEED) speed = -FLING_MAX_SPEED;
-            float blend = dt * 20.0f;
-            if (blend > 1) blend = 1;
-            m->fling_velocity += (speed - m->fling_velocity) * blend;
-            m->fling_time = stamp;
+          // Keep a short history of (time, y) samples for the fling velocity.
+          Uint64 now = SDL_GetTicks();
+          if (m->touch_sample_count == 8) {
+            for (int s = 0; s < 7; s++) {
+              m->touch_sample_ticks[s] = m->touch_sample_ticks[s + 1];
+              m->touch_sample_y[s] = m->touch_sample_y[s + 1];
+            }
+            m->touch_sample_count = 7;
           }
+          m->touch_sample_ticks[m->touch_sample_count] = now;
+          m->touch_sample_y[m->touch_sample_count] = converted.tfinger.y;
+          m->touch_sample_count++;
         }
         m->touch_y = converted.tfinger.y;
       } else {
@@ -765,16 +839,27 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
                    fabsf(converted.tfinger.y - m->touch_start_y) <= 8 * l.scale;
         m->touch_active = false;
         if (tap) return click(m, converted.tfinger.x, converted.tfinger.y);
-        if (event->type == SDL_EVENT_FINGER_UP && m->touch_dragged) {
-          /* Stale velocity (finger rested before lifting) must not fling. */
-          double idle = (double)(event->tfinger.timestamp - m->fling_time) /
-                        (double)SDL_NS_PER_SECOND;
-          if (idle > 0.1 || fabsf(m->fling_velocity) < FLING_MIN_SPEED * 4)
-            stop_fling(m);
-          else
-            m->fling_time = SDL_GetTicksNS();
-        } else {
-          stop_fling(m);
+        // Fling: velocity from the samples of the last ~100 ms of the drag.
+        // A finger that paused before lifting has near-zero velocity, so the
+        // list does not jump when you stop and let go.
+        if (event->type == SDL_EVENT_FINGER_UP && m->touch_dragged &&
+            m->touch_sample_count >= 2) {
+          Uint64 now = SDL_GetTicks();
+          int newest = m->touch_sample_count - 1;
+          int oldest = newest;
+          while (oldest > 0 && now - m->touch_sample_ticks[oldest - 1] <= 100) oldest--;
+          Uint64 dt_ms = m->touch_sample_ticks[newest] - m->touch_sample_ticks[oldest];
+          if (dt_ms >= 10 && now - m->touch_sample_ticks[newest] <= 60) {
+            float dy = m->touch_sample_y[oldest] - m->touch_sample_y[newest];
+            float v = dy * 1000.0f / (float)dt_ms;
+            // Cap like Android's ViewConfiguration maximum fling velocity.
+            float cap = 8000.0f * l.scale;
+            if (v > cap) v = cap;
+            if (v < -cap) v = -cap;
+            m->fling_velocity = v;
+            m->fling_remainder = 0;
+            m->fling_last_ticks = now;
+          }
         }
       }
     }
@@ -886,22 +971,9 @@ static void draw_field(MenuState *m, int row, const char *value, float x, float 
   set_clip(m, &visible_clip);
   size_t len = strlen(value), cursor = row == m->focus && m->editing ? m->cursor : len;
   if (cursor > len) cursor = len;
-  size_t start = cursor;
-  int measured = 0;
-  /* Limit rendered bytes as well as width to avoid enormous textures. */
-  while (start > 0 && cursor - start < 128) {
-    size_t prev = previous_char(value, start);
-    int w = 0;
-    if (!TTF_GetStringSize(m->ui_font, value + prev, cursor - prev, &w, NULL)) {
-      log_failure(m, LOG_TEXT_SIZE, "measuring field text");
-      break;
-    }
-    if (w > width - 8) break;
-    start = prev;
-    measured = w;
-  }
-  size_t end = cursor;
-  while (end < len && end - start < 128) end = next_char(value, end);
+  size_t start, end;
+  int measured;
+  field_window(m, value, len, cursor, width, &start, &end, &measured);
   char visible[133];
   size_t n = end - start;
   if (n >= sizeof(visible)) n = sizeof(visible) - 1;
@@ -952,6 +1024,28 @@ void menu_render(MenuState *m) {
   m->layout_h = l.h;
   m->layout_body_y = l.body_y;
   m->layout_body_h = l.body_h;
+  // The fling coast: advance once per rendered frame while the finger is up.
+  // Exponential friction (about 0.998/ms, the feel of Android's OverScroller),
+  // stopping below ~20 px/s or at either edge — no bounce, lists clamp.
+  if (!m->touch_active && m->fling_velocity != 0) {
+    Uint64 now = SDL_GetTicks();
+    Uint64 dt_ms = now - m->fling_last_ticks;
+    if (dt_ms > 100) dt_ms = 100;  // a stalled frame must not teleport the list
+    m->fling_last_ticks = now;
+    float decay = expf(-0.0025f * (float)dt_ms);
+    // Integrate the decaying velocity over the frame for a smooth distance.
+    float dist = m->fling_velocity * (1.0f - decay) / 0.0025f + m->fling_remainder;
+    int pixels = (int)dist;
+    m->fling_remainder = dist - pixels;
+    int before = m->scroll;
+    m->scroll += pixels;
+    clamp_scroll(m, &l);
+    m->fling_velocity *= decay;
+    if (m->scroll == before || fabsf(m->fling_velocity) < 20.0f) {
+      m->fling_velocity = 0;  // hit the edge or slowed to a stop
+      m->fling_remainder = 0;
+    }
+  }
   clamp_scroll(m, &l);
   if (m->editing) update_text_input_area(m);
   Uint8 r = 0, g = 0, b = 0, a = 255;

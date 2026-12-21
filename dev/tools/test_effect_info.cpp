@@ -228,7 +228,9 @@ int main() {
   input.type = SDL_EVENT_KEY_DOWN;
   input.key.key = SDLK_LEFT;
   menu_handle_event(&menu, &input);
-  assert(strcmp(menu.kind, "310") == 0);
+  char last_kind[16];
+  SDL_snprintf(last_kind, sizeof(last_kind), "%d", HILL_EVENT_KINDS - 1);
+  assert(strcmp(menu.kind, last_kind) == 0);
   input.key.key = SDLK_RIGHT;
   menu_handle_event(&menu, &input);
   assert(strcmp(menu.kind, "0") == 0);
@@ -426,7 +428,8 @@ int main() {
   menu_handle_event(&menu, &input);
   assert(strcmp(menu.effect_list, "fractal:23,hill_event") == 0);
   ItemList built = {NULL, 0, 0};
-  assert(parse_effect_list(menu.effect_list, &built) && built.count == 312);
+  assert(parse_effect_list(menu.effect_list, &built) &&
+         built.count == (size_t)(1 + HILL_EVENT_KINDS));
   free(built.items);
   memset(menu.effect_list, 'x', sizeof(menu.effect_list) - 1);
   menu.effect_list[sizeof(menu.effect_list) - 1] = '\0';

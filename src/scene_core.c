@@ -109,7 +109,8 @@ enum {
   LIFE_START = FRACTAL_START + FRACTAL_KIND_COUNT,
   RETRO_START = LIFE_START + LIFE_GALLERY_KIND_COUNT,
   TREES_START = RETRO_START + RETRO_GALLERY_KIND_COUNT,
-  SCHEDULED_VISUAL_KINDS = TREES_START + TREES_GALLERY_KIND_COUNT
+  FISH_START = TREES_START + TREES_GALLERY_KIND_COUNT,
+  SCHEDULED_VISUAL_KINDS = FISH_START + FISH_GALLERY_KIND_COUNT
 };
 
 static int scheduled_visual_kind(Uint32 seed) {
@@ -157,7 +158,14 @@ static bool retro_accept(Uint32 slot, Uint32 seed) {
 
 static bool trees_accept(Uint32 slot, Uint32 seed) {
   (void)slot;
-  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= TREES_START;
+  int kind = scheduled_visual_kind(seed);
+  return accepted_visual_slot(seed) && kind >= TREES_START && kind < FISH_START;
+}
+
+
+static bool fish_accept(Uint32 slot, Uint32 seed) {
+  (void)slot;
+  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= FISH_START;
 }
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
@@ -196,6 +204,12 @@ const EffectSpec EFFECT_TREES = {
     "trees", 300000, 1, 0, false, 0, 60000, 20000, 9, true, 3000, 4000,
     TREES_GALLERY_KIND_COUNT,
     GROUP_TAKEOVER, 3, trees_accept};
+/* Fish: whole-screen underwater scenes, from kelp forests to the abyssal dark.
+   Like trees they take the tail of the visual kind space on a slow cycle. */
+const EffectSpec EFFECT_FISH = {
+    "fish", 300000, 1, 0, false, 0, 60000, 20000, 9, true, 3000, 4000,
+    FISH_GALLERY_KIND_COUNT,
+    GROUP_TAKEOVER, 3, fish_accept};
 const EffectSpec EFFECT_FLEET_BATTLE = {"fleet_battle", 240000, 1,    6, false,     0, 60000, 0, 0,
                                         false,          1400,   2200, 6, GROUP_SKY, 0, NULL};
 const EffectSpec EFFECT_BACKGROUND_BATTLE = {
@@ -226,8 +240,8 @@ const EffectSpec EFFECT_SCREEN_FADE = {"screen_fade", 300000, 1,    4, false,   
 const EffectSpec *const effect_table[] = {
     &EFFECT_ALIEN_WEATHER,     &EFFECT_WORLD_JUMP,   &EFFECT_LONG_SCENE,  &EFFECT_RARE_SKY,
     &EFFECT_ATMOSPHERE,        &EFFECT_DEMOSCENE,    &EFFECT_FRACTAL,     &EFFECT_LIFE,
-    &EFFECT_RETRO,             &EFFECT_TREES,        &EFFECT_FOREGROUND,
-    &EFFECT_SCREEN_FADE,
+    &EFFECT_RETRO,             &EFFECT_TREES,        &EFFECT_FISH,
+    &EFFECT_FOREGROUND,        &EFFECT_SCREEN_FADE,
     &EFFECT_BATTLE_FLYBY,      &EFFECT_BACKGROUND_BATTLE, &EFFECT_FLEET_BATTLE,
     &EFFECT_DOGFIGHT,          &EFFECT_HILL_EVENT,        &EFFECT_STAIR_WALK};
 const size_t effect_count = sizeof(effect_table) / sizeof(effect_table[0]);
@@ -335,6 +349,11 @@ static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool for
     int kind = forced && forced_kind >= 0 ? forced_kind : (int)(((seed >> 16) % SCHEDULED_VISUAL_KINDS) - TREES_START);
     if (kind < 0 || kind >= TREES_GALLERY_KIND_COUNT) kind = 0;
     return trees_kind_duration_ms(kind);
+  }
+  if (spec == &EFFECT_FISH) {
+    int kind = forced && forced_kind >= 0 ? forced_kind : (int)(((seed >> 16) % SCHEDULED_VISUAL_KINDS) - FISH_START);
+    if (kind < 0 || kind >= FISH_GALLERY_KIND_COUNT) kind = 0;
+    return fish_kind_duration_ms(kind);
   }
   if (spec == &EFFECT_RARE_SKY) {
     int kind = forced && forced_kind >= 0 ? forced_kind : (seed >> 24) % RARE_SKY_KINDS;
@@ -543,6 +562,92 @@ bool effect_window(const EffectSpec *spec, Uint32 ticks, EffectWindow *window) {
     observed->window = *window;
   }
   return true;
+}
+
+
+// The kind a run of `spec` will show, derived from its seed exactly the way
+// the render functions do (this mirrors their math; keep the two in step).
+// Returns -1 for effects whose kinds are not seed-derived.
+static int scheduled_kind_for(const EffectSpec *spec, Uint32 seed) {
+  if (spec == &EFFECT_ATMOSPHERE) return (int)((seed >> 16) % ATMOSPHERE_KINDS);
+  if (spec == &EFFECT_DEMOSCENE) return (int)(scheduled_visual_kind(seed) - ATMOSPHERE_KINDS);
+  if (spec == &EFFECT_FRACTAL) return (int)(scheduled_visual_kind(seed) - FRACTAL_START);
+  if (spec == &EFFECT_LIFE) return (int)(scheduled_visual_kind(seed) - LIFE_START);
+  if (spec == &EFFECT_RETRO) return (int)(scheduled_visual_kind(seed) - RETRO_START);
+  if (spec == &EFFECT_TREES) return (int)(scheduled_visual_kind(seed) - TREES_START);
+  if (spec == &EFFECT_FISH) return (int)(scheduled_visual_kind(seed) - FISH_START);
+  if (spec == &EFFECT_RARE_SKY) return (int)((seed >> 24) % RARE_SKY_KINDS);
+  if (spec == &EFFECT_HILL_EVENT) {
+    // Kind 300 (the stair walker) is nine times as likely as each other kind.
+    const int walker_weight = 9;
+    int pick = (int)((seed >> 10) % (Uint32)(HILL_EVENT_KINDS - 1 + walker_weight));
+    if (pick < walker_weight) return 300;
+    int other = pick - walker_weight;
+    return other < 300 ? other : other + 1;
+  }
+  if (spec == &EFFECT_STAIR_WALK) return 0;
+  if (spec == &EFFECT_LONG_SCENE) return (int)(seed % 7);
+  if (spec == &EFFECT_BATTLE_FLYBY) return (int)((seed >> 8) % 6);
+  if (spec == &EFFECT_DOGFIGHT) return (int)((seed >> 6) % 6);
+  if (spec == &EFFECT_BACKGROUND_BATTLE) return (int)((seed >> 7) % 5);
+  if (spec == &EFFECT_FLEET_BATTLE) return (int)((seed >> 7) % 6);
+  if (spec == &EFFECT_FOREGROUND) return (int)(seed % 4);
+  return -1;
+}
+
+
+// The next event, decided ahead of time. Every slot's outcome is a pure
+// function of (spec, slot), so the schedule can be walked forward from `now`
+// and the soonest future run reported with its kind. In a forced -effect list
+// the next item of the list is the answer instead.
+bool next_scheduled_event(NextEvent *next) {
+  Uint32 now = scene_time();
+  if (sequence_count > 0) {
+    Uint64 loop = now / sequence_total, t = now % sequence_total;
+    sequence_layout(loop);
+    size_t position = 0;
+    while (position + 1 < sequence_count && t >= sequence_starts[position + 1]) position++;
+    Uint64 next_at;
+    size_t next_pos;
+    if (position + 1 < sequence_count) {
+      next_pos = position + 1;
+      next_at = loop * sequence_total + sequence_starts[next_pos];
+    } else {
+      sequence_layout(loop + 1);
+      next_pos = 0;
+      next_at = (loop + 1) * sequence_total + sequence_starts[0];
+      sequence_layout(loop);  // leave the cached order as the current pass
+    }
+    const SequenceItem *item = &sequence_items[sequence_order[next_pos]];
+    next->spec = item->spec;
+    next->kind = item->kind;
+    next->in_ms = (Uint32)(next_at - now);
+    return true;
+  }
+  bool found = false;
+  Uint64 best_start = UINT64_MAX;
+  for (size_t i = 0; i < effect_count; i++) {
+    const EffectSpec *spec = effect_table[i];
+    // Walk this effect's slots from the one containing `now` until a run
+    // starts in the future. Gates make most slots empty; 4096 slots covers
+    // years of even the slowest cycle, so the walk always terminates.
+    Uint64 slot = now / spec->cycle;
+    for (int step = 0; step < 4096; step++, slot++) {
+      EffectRun run;
+      if (!effect_run(spec, (Uint32)slot, false, &run)) continue;
+      if (run.start <= now) continue;
+      if (effect_blocked(spec, &run)) continue;
+      if (run.start < best_start) {
+        best_start = run.start;
+        next->spec = spec;
+        next->kind = scheduled_kind_for(spec, run.seed);
+        found = true;
+      }
+      break;  // this effect's soonest future run is found
+    }
+  }
+  if (found) next->in_ms = (Uint32)(best_start - now);
+  return found;
 }
 
 
@@ -2619,6 +2724,38 @@ int trees_event_kind(Uint32 ticks) {
   kind = effect_kind(&EFFECT_TREES, kind);
   if (kind < 0 || kind >= TREES_GALLERY_KIND_COUNT) return -1;
   return kind;
+}
+
+// The kind number of the fish scene on screen right now, or -1 when none is showing.
+int fish_event_kind(Uint32 ticks) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_FISH, ticks, &window)) return -1;
+  int kind = scheduled_visual_kind(window.seed) - FISH_START;
+  if (forced_effect == &EFFECT_FISH && forced_kind < 0) {
+    kind = (window.seed >> 16) % FISH_GALLERY_KIND_COUNT;
+  }
+  kind = effect_kind(&EFFECT_FISH, kind);
+  if (kind < 0 || kind >= FISH_GALLERY_KIND_COUNT) return -1;
+  return kind;
+}
+
+// How strongly the fish scene owns the view right now (0..1, the scheduler's
+// fade). The fish water covers the whole screen, so every sky layer — weather,
+// sun, stars, falling leaves and petals, sky battles and rare sky events —
+// dims by this much while it shows, and eases back with the fade-out.
+double fish_event_fade(Uint32 ticks) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_FISH, ticks, &window)) return 0.0;
+  if (fish_event_kind(ticks) < 0) return 0.0;
+  return window.fade;
+}
+
+void render_fish_event(RenderTarget *surface, Uint32 ticks, int scale) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_FISH, ticks, &window)) return;
+  int kind = fish_event_kind(ticks);
+  if (kind < 0) return;
+  render_fish_gallery(surface, kind, window.phase, scale, window.fade, window.seed);
 }
 
 void render_trees_event(RenderTarget *surface, Uint32 ticks, int scale) {

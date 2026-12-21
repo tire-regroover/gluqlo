@@ -21,10 +21,11 @@ enum {
   LIFE_GALLERY_KIND_COUNT = LIFE_TILED_FIRST + LIFE_TILED_KIND_COUNT,
   DEMOSCENE_GALLERY_KIND_COUNT = 26, /* line-art gallery, shown as demoscene kinds 32-57 */
   FRACTAL_KIND_COUNT = 56, /* fractal effect kinds 0-55 */
-  RETRO_GALLERY_KIND_COUNT = 4, /* retro effect kinds: classic game scenes, appended */
+  RETRO_GALLERY_KIND_COUNT = 5, /* retro effect kinds: classic game scenes, appended */
   TREES_2D_KIND_COUNT = 5,      /* trees kinds 0-4: 2D scenes */
   TREES_3D_KIND_COUNT = 5,      /* trees kinds 5-9: 3D scenes */
-  TREES_GALLERY_KIND_COUNT = TREES_2D_KIND_COUNT + TREES_3D_KIND_COUNT
+  TREES_GALLERY_KIND_COUNT = TREES_2D_KIND_COUNT + TREES_3D_KIND_COUNT,
+  FISH_GALLERY_KIND_COUNT = 23  /* fish kinds 0-22: whole-screen underwater scenes */
 };
 
 void render_fractal_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
@@ -37,8 +38,12 @@ void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int sca
                           Uint32 seed);
 void render_trees_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                           Uint32 seed);
+void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
+                         Uint32 seed);
 /* Length of one trees kind in milliseconds. */
 Uint32 trees_kind_duration_ms(int kind);
+/* Length of one fish kind in milliseconds; kinds without an entry get the fish type length. */
+Uint32 fish_kind_duration_ms(int kind);
 /* Length of one retro kind in milliseconds; kinds without an entry get the retro type length. */
 Uint32 retro_kind_duration_ms(int kind);
 

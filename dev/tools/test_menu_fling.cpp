@@ -1,7 +1,14 @@
-// Offscreen test for the menu fling and Android back-button handling.
+// Offscreen test for the menu fling, Android back-button handling, and
+// click-to-place-caret in text fields.
 // Links src/menu.c plus the scene modules it needs (not gluqlo.c/clock_render.c,
-// which own main()). Drives synthetic SDL finger/key events through
-// menu_handle_event()/menu_tick() and asserts the observable MenuState.
+// which own main()). Drives synthetic SDL finger/key/mouse events through
+// menu_handle_event() and advances the fling coast with menu_render(),
+// asserting the observable MenuState.
+//
+// The fling under test is l-space commit 3322711, taken verbatim by the
+// 2026-12-21 merge: velocity is sampled over the last ~100 ms of the drag
+// (SDL_GetTicks at event time), and the exponential-friction coast advances
+// inside menu_render(), once per drawn frame. There is no menu_tick().
 //
 // Build+run: dev/tools/test_menu_fling.sh
 #include "menu.h"
@@ -10,6 +17,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 // Globals normally defined in gluqlo.c (see dev/tools/draw_backdrop.cpp).
 bool twentyfourh = true, leadingzero = false, fullscreen = false, animate = true;
@@ -32,7 +40,7 @@ static int failures = 0;
   else { printf("ok: "); printf(__VA_ARGS__); printf("\n"); } \
 } while (0)
 
-static SDL_Event finger_event(Uint32 type, float x, float y, Uint64 stamp) {
+static SDL_Event finger_event(Uint32 type, float x, float y) {
   SDL_Event e;
   SDL_zero(e);
   e.type = type;
@@ -40,7 +48,7 @@ static SDL_Event finger_event(Uint32 type, float x, float y, Uint64 stamp) {
   e.tfinger.fingerID = 7;
   e.tfinger.x = x;
   e.tfinger.y = y;
-  e.tfinger.timestamp = stamp;
+  e.tfinger.timestamp = SDL_GetTicksNS();
   return e;
 }
 
@@ -50,6 +58,37 @@ static SDL_Event key_event(SDL_Keycode key) {
   e.type = SDL_EVENT_KEY_DOWN;
   e.key.key = key;
   return e;
+}
+
+static SDL_Event mouse_click(float x, float y) {
+  SDL_Event e;
+  SDL_zero(e);
+  e.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+  e.button.button = SDL_BUTTON_LEFT;
+  e.button.which = 1;  // a real mouse, not SDL_TOUCH_MOUSEID
+  e.button.x = x;
+  e.button.y = y;
+  return e;
+}
+
+// One drawn frame: menu_render() advances the fling coast internally.
+static void frame(MenuState *m) {
+  SDL_Delay(16);
+  menu_render(m);
+}
+
+// A fast upward swipe: y=0.8 -> 0.3 (384 px) in ~100 ms of real time, so the
+// sampler sees ~3840 px/s. Leaves the finger up and the list coasting.
+static void fast_swipe(MenuState *m) {
+  SDL_Event down = finger_event(SDL_EVENT_FINGER_DOWN, 0.5f, 0.8f);
+  menu_handle_event(m, &down);
+  for (int i = 1; i <= 10; ++i) {
+    SDL_Delay(10);
+    SDL_Event move = finger_event(SDL_EVENT_FINGER_MOTION, 0.5f, 0.8f - 0.05f * i);
+    menu_handle_event(m, &move);
+  }
+  SDL_Event up = finger_event(SDL_EVENT_FINGER_UP, 0.5f, 0.3f);
+  menu_handle_event(m, &up);
 }
 
 int main(void) {
@@ -77,37 +116,34 @@ int main(void) {
   CHECK(menu_handle_event(&m, &back) == MENU_ACTION_CLOSE, "AC_BACK returns MENU_ACTION_CLOSE");
   SDL_Event esc = key_event(SDLK_ESCAPE);
   CHECK(menu_handle_event(&m, &esc) == MENU_ACTION_CLOSE, "ESCAPE still closes");
-
-  // --- back button while editing also closes, and stops text input ---
   SDL_Event space = key_event(SDLK_SPACE);
   CHECK(menu_handle_event(&m, &space) == MENU_ACTION_CLOSE, "SPACE still closes");
 
   // --- fast upward swipe flings the list ---
-  // Swipe from y=0.8 to y=0.3 over 100 ms: 384 px in 0.1 s ~ 3840 px/s.
-  Uint64 t = SDL_GetTicksNS();
-  SDL_Event down = finger_event(SDL_EVENT_FINGER_DOWN, 0.5f, 0.8f, t);
+  menu_init(&m, window);
+  SDL_Event down = finger_event(SDL_EVENT_FINGER_DOWN, 0.5f, 0.8f);
   menu_handle_event(&m, &down);
   CHECK(m.touch_active, "finger down starts touch");
   for (int i = 1; i <= 10; ++i) {
-    SDL_Event move = finger_event(SDL_EVENT_FINGER_MOTION, 0.5f, 0.8f - 0.05f * i,
-                                  t + (Uint64)i * 10 * SDL_NS_PER_MS);
+    SDL_Delay(10);
+    SDL_Event move = finger_event(SDL_EVENT_FINGER_MOTION, 0.5f, 0.8f - 0.05f * i);
     menu_handle_event(&m, &move);
   }
   CHECK(m.touch_dragged, "swipe registers as drag");
   CHECK(m.scroll > 0, "drag scrolled the list (scroll=%d)", m.scroll);
+  CHECK(m.touch_sample_count >= 2, "drag kept velocity samples (n=%d)", m.touch_sample_count);
   int scroll_at_release = m.scroll;
-  SDL_Event up = finger_event(SDL_EVENT_FINGER_UP, 0.5f, 0.3f, t + 100 * SDL_NS_PER_MS);
+  SDL_Event up = finger_event(SDL_EVENT_FINGER_UP, 0.5f, 0.3f);
   CHECK(menu_handle_event(&m, &up) == MENU_ACTION_NONE, "fling release is not a tap");
   CHECK(!m.touch_active, "touch ended");
   CHECK(m.fling_velocity > 500, "release left fling velocity (%.0f px/s)", m.fling_velocity);
 
-  // Let the fling coast; it must move further and then stop by itself.
+  // Let the fling coast through drawn frames; it must move further and stop.
   bool moved = false, stopped = false;
-  for (int frame = 0; frame < 300 && !stopped; ++frame) {
-    SDL_Delay(16);
-    bool moving = menu_tick(&m);
+  for (int f = 0; f < 300 && !stopped; ++f) {
+    frame(&m);
     if (m.scroll > scroll_at_release) moved = true;
-    if (!moving) stopped = true;
+    if (m.fling_velocity == 0) stopped = true;
   }
   CHECK(moved, "fling coasted past the release point (scroll=%d)", m.scroll);
   CHECK(stopped, "fling stopped on its own");
@@ -115,49 +151,41 @@ int main(void) {
 
   // --- slow drag then a pause before release must NOT fling ---
   menu_init(&m, window);
-  t = SDL_GetTicksNS();
-  down = finger_event(SDL_EVENT_FINGER_DOWN, 0.5f, 0.8f, t);
+  down = finger_event(SDL_EVENT_FINGER_DOWN, 0.5f, 0.8f);
   menu_handle_event(&m, &down);
   for (int i = 1; i <= 10; ++i) {
-    SDL_Event move = finger_event(SDL_EVENT_FINGER_MOTION, 0.5f, 0.8f - 0.02f * i,
-                                  t + (Uint64)i * 30 * SDL_NS_PER_MS);
+    SDL_Delay(30);
+    SDL_Event move = finger_event(SDL_EVENT_FINGER_MOTION, 0.5f, 0.8f - 0.02f * i);
     menu_handle_event(&m, &move);
   }
-  // Finger rests 300 ms before lifting.
-  up = finger_event(SDL_EVENT_FINGER_UP, 0.5f, 0.6f, t + 600 * SDL_NS_PER_MS);
+  // Finger rests 300 ms before lifting: the newest sample is stale (>60 ms).
+  SDL_Delay(300);
+  up = finger_event(SDL_EVENT_FINGER_UP, 0.5f, 0.6f);
   menu_handle_event(&m, &up);
   CHECK(m.fling_velocity == 0, "rested finger does not fling (v=%.0f)", m.fling_velocity);
 
   // --- tap still activates a row (toggle) and does not fling ---
   menu_init(&m, window);
-  t = SDL_GetTicksNS();
-  down = finger_event(SDL_EVENT_FINGER_DOWN, 0.5f, 0.5f, t);
+  down = finger_event(SDL_EVENT_FINGER_DOWN, 0.5f, 0.5f);
   menu_handle_event(&m, &down);
-  up = finger_event(SDL_EVENT_FINGER_UP, 0.5f, 0.5f, t + 50 * SDL_NS_PER_MS);
+  SDL_Delay(50);
+  up = finger_event(SDL_EVENT_FINGER_UP, 0.5f, 0.5f);
   menu_handle_event(&m, &up);
   CHECK(!m.touch_active && m.fling_velocity == 0, "tap leaves no fling");
 
-  // --- a new touch grabs a moving fling ---
+  // --- a new touch grabs a moving fling (catch-to-stop) ---
   menu_init(&m, window);
-  t = SDL_GetTicksNS();
-  down = finger_event(SDL_EVENT_FINGER_DOWN, 0.5f, 0.8f, t);
-  menu_handle_event(&m, &down);
-  for (int i = 1; i <= 10; ++i) {
-    SDL_Event move = finger_event(SDL_EVENT_FINGER_MOTION, 0.5f, 0.8f - 0.05f * i,
-                                  t + (Uint64)i * 10 * SDL_NS_PER_MS);
-    menu_handle_event(&m, &move);
-  }
-  up = finger_event(SDL_EVENT_FINGER_UP, 0.5f, 0.3f, t + 100 * SDL_NS_PER_MS);
-  menu_handle_event(&m, &up);
+  fast_swipe(&m);
   CHECK(m.fling_velocity > 0, "fling running before grab");
   SDL_Delay(30);
-  down = finger_event(SDL_EVENT_FINGER_DOWN, 0.5f, 0.5f, SDL_GetTicksNS());
+  down = finger_event(SDL_EVENT_FINGER_DOWN, 0.5f, 0.5f);
   menu_handle_event(&m, &down);
   CHECK(m.fling_velocity == 0, "new finger down stops the fling");
+  CHECK(m.touch_sample_count == 0, "grab resets the velocity samples");
 
   // --- keyboard also stops a fling ---
   m.fling_velocity = 1000;  // simulate a coast
-  m.fling_time = SDL_GetTicksNS();
+  m.fling_last_ticks = SDL_GetTicks();
   SDL_Event pgdn = key_event(SDLK_PAGEDOWN);
   menu_handle_event(&m, &pgdn);
   CHECK(m.fling_velocity == 0, "key press stops the fling");
@@ -165,16 +193,71 @@ int main(void) {
   // --- fling clamps at the bottom edge ---
   menu_init(&m, window);
   m.fling_velocity = 8000;
-  m.fling_time = SDL_GetTicksNS();
-  for (int frame = 0; frame < 300; ++frame) {
-    SDL_Delay(16);
-    if (!menu_tick(&m)) break;
-  }
+  m.fling_last_ticks = SDL_GetTicks();
+  for (int f = 0; f < 300 && m.fling_velocity != 0; ++f) frame(&m);
   CHECK(m.fling_velocity == 0, "edge fling terminates");
-  // scroll must be within bounds: re-tick must not move it further
+  // scroll must be within bounds: another frame must not move it further
   int s = m.scroll;
-  menu_tick(&m);
+  frame(&m);
   CHECK(m.scroll == s, "scroll stays clamped after edge stop");
+
+  // --- click-to-place-caret in the Effect list ---
+  // Render once so the font exists and the layout caches are populated, then
+  // find the Effect list row by scanning clicks down the value column until
+  // one starts text editing (the row order/heights are menu-internal).
+  menu_init(&m, window);
+  SDL_strlcpy(m.effect_list, "life:0-3,fractal:23", sizeof(m.effect_list));
+  frame(&m);
+  CHECK(m.ui_font != NULL, "menu font loaded for caret test");
+  float value_x = 1024 * 0.60f;  // inside the value column (starts at 43%)
+  int list_y = -1;
+  for (int y = 100; y < 768 && list_y < 0; y += 8) {
+    menu_init(&m, window);
+    SDL_strlcpy(m.effect_list, "life:0-3,fractal:23", sizeof(m.effect_list));
+    frame(&m);
+    SDL_Event c = mouse_click(value_x, (float)y);
+    menu_handle_event(&m, &c);
+    if (m.editing && strcmp(m.effect_list, "life:0-3,fractal:23") == 0 &&
+        m.cursor <= strlen(m.effect_list)) {
+      // Confirm it is the list row: typing must edit effect_list.
+      SDL_Event t;
+      SDL_zero(t);
+      t.type = SDL_EVENT_TEXT_INPUT;
+      t.text.text = "X";
+      menu_handle_event(&m, &t);
+      if (strchr(m.effect_list, 'X')) list_y = y;
+    }
+  }
+  CHECK(list_y >= 0, "found the Effect list row by clicking (y=%d)", list_y);
+  if (list_y >= 0) {
+    // Click near the left edge of the value column: caret must NOT be at end.
+    menu_init(&m, window);
+    SDL_strlcpy(m.effect_list, "life:0-3,fractal:23", sizeof(m.effect_list));
+    frame(&m);
+    float field_x = 8 + 1024 * 43 / 100;  // layout: margin 8, value col at 43%
+    SDL_Event c = mouse_click(field_x + 2, (float)list_y);
+    menu_handle_event(&m, &c);
+    CHECK(m.editing, "click on Effect list starts editing");
+    CHECK(m.cursor == 0, "click at field start puts caret at 0 (cursor=%zu)", m.cursor);
+    // Typing now inserts at the caret, not at the end.
+    SDL_Event t;
+    SDL_zero(t);
+    t.type = SDL_EVENT_TEXT_INPUT;
+    t.text.text = "Z";
+    menu_handle_event(&m, &t);
+    CHECK(m.effect_list[0] == 'Z', "typing inserts at the clicked position (%s)", m.effect_list);
+    // Click far past the text: caret goes to the end (standard text box).
+    c = mouse_click(1024 - 20, (float)list_y);
+    menu_handle_event(&m, &c);
+    CHECK(m.cursor == strlen(m.effect_list), "click past text puts caret at end (cursor=%zu)", m.cursor);
+    // Click in the middle: caret strictly between 0 and len.
+    int mid_w = 0;
+    TTF_GetStringSize(m.ui_font, "Zlife:0-3,", strlen("Zlife:0-3,"), &mid_w, NULL);
+    c = mouse_click(field_x + (float)mid_w, (float)list_y);
+    menu_handle_event(&m, &c);
+    CHECK(m.cursor > 0 && m.cursor < strlen(m.effect_list),
+          "mid-text click places caret inside (cursor=%zu)", m.cursor);
+  }
 
   menu_destroy(&m);
   SDL_DestroyRenderer(renderer);

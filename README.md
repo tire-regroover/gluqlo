@@ -165,8 +165,10 @@ Under Wayland, XScreenSaver is not yet fully compatible. Elsewhere you can run `
 
 Options: `-root` (fullscreen), `-window-id ID`, `-w WIDTH`, `-h HEIGHT`, `-r WxH`, `-s SCALE`, `-noflip`, `-ampm`,
 `-leadingzero`,
-`-anykeyclose`, `-noclock`, `-nodate`, `-show-info`, `-seed N` and `-effect LIST` (with `-pause SECONDS`, `-time SECONDS` and
-`-shuffle`).
+`-anykeyclose`, `-noclock`, `-nodate`, `-show-info` (with `-no-info-desc`), `-info NAME[:KIND]`, `-seed N` and
+`-effect LIST` (with `-pause SECONDS`, `-time SECONDS` and `-shuffle`). Every menu setting also has a
+launch option, including the default forms `-window`, `-flip`, `-24h`, `-noleadingzero`, `-clock`,
+`-date`, `-hide-info` and `-noshuffle`.
 `-effect` takes `NAME:KIND` for one event, `NAME` for all of its kinds in turn, or a comma separated list with
 ranges such as `retro:0-3,hill_event:5,300-302`; the events are shown in order and repeat, resting 4 seconds
 between them unless `-pause` says otherwise. Run `gluqlo -help` for the full list.
@@ -176,7 +178,8 @@ Set `NO_COLOR` to a nonempty value to disable colors.
 Press Space, click, or tap to open the menu. Browse effects and kinds, play a selection or an effect list,
 return to normal scheduling, and adjust the clock, display, and playback settings. Select **Apply settings**
 to apply edits without starting an effect; playing a selection also applies them. Space or Escape closes the
-menu. `-show-info` starts with the running event and kind information visible; the menu can toggle it.
+menu. `-show-info` starts with the running event and kind information visible; the menu or the **i** key
+toggles it, and the **d** key toggles the kind descriptions.
 On a touch screen, swipe vertically to scroll, tap the large buttons to change values, and tap a value
 to enter it manually. **Apply** and **Close** stay at the top while scrolling.
 Choose an effect and select **Play all kinds** to cycle through its kinds without typing a list.

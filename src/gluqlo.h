@@ -12,9 +12,16 @@
 #include <string.h>
 #include <time.h>
 
-#define RARE_SKY_KINDS 311
+#define RARE_SKY_KINDS 326
 #define RARE_SKY_CLASSIC_KINDS 23  // kinds below this use the four classic sky objects
-#define HILL_EVENT_KINDS 311       // things that happen on the hills (see render_hill_event)
+#define HILL_EVENT_KINDS 321       // things that happen on the hills (see render_hill_event)
+// Internal: first kind added since the last release, for the private -unreleased
+// test flag. Move these up to the new counts when a release ships.
+// v1.2.2 shipped everything: sky 0-325, hill 0-320, fish 0-22, retro 0-4.
+#define RARE_SKY_NEW_KINDS RARE_SKY_KINDS
+#define HILL_EVENT_NEW_KINDS HILL_EVENT_KINDS
+#define FISH_NEW_KINDS 23  // FISH_GALLERY_KIND_COUNT at v1.2.2; nothing new
+#define RETRO_NEW_KINDS 5  // RETRO_GALLERY_KIND_COUNT at v1.2.2; nothing new
 #define SCENE_PI 3.14159265359
 #define SCENE_TAU 6.28318530718
 

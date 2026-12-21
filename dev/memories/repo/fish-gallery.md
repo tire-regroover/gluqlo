@@ -1,0 +1,50 @@
+# Fish gallery (src/fish_gallery.c) — art pass + documentary pass 2026-12-21 (v1.2.1)
+
+- 23 kinds (0-22). Kind 20 = "Megapina" = bigfin squid Magnapinna (user gave the Wikipedia link as the
+  concept: huge lateral fins, elbow arms hanging straight down), now HUNTING: prey drifts into the arm
+  curtain, two whips close, mantle flush. Kind 21 = the same hunt through an ROV camera with a nav HUD
+  (depth/heading/temp/alt, compass tape, brackets, REC + timecode). Both run 180 s via
+  fish_kind_duration_ms() (scene_core.c effect_base_duration calls it for EFFECT_FISH).
+  Kind 22 = "Bancho, David and Duff", the one whimsical scene (Dave the Diver, Bancho in a giant sushi
+  roll, Duff the dolphin) — user asked for it by name; everything else stays cold/real.
+  FISH_GALLERY_KIND_COUNT in scene_gallery.h; FISH_NEW_KINDS stays 20 until v1.2.1 ships, then move to 23.
+- Documentary behaviour helpers: swim_effort/swim_distance/swim_beat (burst-and-coast), hover_dart
+  (hesitation), turn_face (edge-on turn, never mirror in place), squid_jet. Terrain: floor_h/
+  floor_undulate (no straight sea floors). Light: soft_glow (vertex-gradient quad).
+- ROV HUD lesson: 3x5 bitmap glyphs must be drawn as scaled SDL_FRects (HUD_RECT macro), NOT pixelRGBA —
+  single pixels vanish when F.u > 1 and the HUD reads as noise.
+- Pure-function gallery: F ctx {s,u,fade,t,seed}, fa(a)=alpha*fade, frnd(i,salt) hash. No persistent state.
+- NEVER wrap a moving animal's position mid-screen: cycle range must extend off both edges
+  (x = w*(-0.15 + f*1.3)). Fixed: salmon leaper, barracuda striker, squid, vent crab. User complaint:
+  "fish should never disappear suddenly".
+- fish() sprite: FP(ox,oy) macro rotates the WHOLE body with pitch (old version only moved the tail
+  anchor -> detached tail). Dark back / mid flank / pale belly stacked ellipses, forked tail, dorsal+anal+
+  pectoral fins, lateral sheen, gill line, dark eye+glint. shark() countershaded + gills + 2nd dorsal + eye.
+- Atmosphere helpers: depth_fog(r,g,b,a) two bottom bands; surface_shimmer() wavering bright line at 3.5% h.
+  god_rays() uses SDL_RenderGeometry vertex-alpha quads. LESSON: weapon_glow at large radius reads as HARD
+  DISCS (3 stacked circles) — for big light pools use a vertex-gradient quad instead (whale fall shaft).
+- Wreck (kind 14) rebuilt as a real canted trawler: WP(ox,oy) macro rotates hull points by cant; polygon
+  hull from trigons, planking strakes, rust waterline, deckhouse/wheelhouse/funnel, broken mast + rigging +
+  net, torn stern ribs, anchor chain, kelp, porthole glow. First pass too dark (46,52,58 hull) — brightened
+  to (64,72,80)+ and added a god_rays moonlight shaft. User: "the wreck just looks like an oval".
+- Whale fall: vertebrae knobs + neural spines + 3-segment curved ribs + rostrum skull + bacterial mat +
+  light shaft. Reef night: brain-coral grooves + lit crowns + staghorn + sea fan + moray head with jaw.
+- Weather suppression: fish_event_fade(ticks) in scene_core.c (0..1 scheduler fade). backdrop.c scales
+  weather/sun/stars/leaves/blossoms/rain/snow/warm-overlay by sky_visibility=1-fade; GROUP_SKY battles +
+  rare sky gated on fish_event_kind<0; foreground particles (sky_events_02.c) fade too. Card rain/snow
+  kept (they're on the cards, not the sky).
+- Harness: dev/tools/draw_fish.sh FIRST LAST [PHASES] [WxH] (copy of draw_trees.sh, compiles fish_gallery.c
+  only, SDL dummy). OUT=dev/captures/fish. test_kinds.sh fish 0 20 3 needs Xvfb :90.
+- Xvfb capture gotcha: backgrounding gluqlo inside a sync terminal command gets it killed when the command
+  ends -> black frames. Run gluqlo with mode=async (persistent terminal), then grab root from a separate
+  sync command, then kill_terminal.
+- Docs: GLUQLO.md §6c hand-written (update rows + count), catalogue block via dev/tools/gen_catalogue.py,
+  overlay metadata via dev/tools/gen_effect_info.py (both have --check). Run both after kind changes.
+- CLI added with this pass: -info NAME[:KIND] (print kinds+descs, exit), -no-info-desc, i toggles the
+  overlay / d toggles descriptions, -new (private reel, currently "fish"), and default-form flags for
+  full menu parity (-window -flip -24h -noleadingzero -clock -date -hide-info -noshuffle, -seed random,
+  -time 0; -pause/-time/-shuffle accepted without -effect).
+- USER FEEDBACK 2026-12-21 (after v1.2.1): likes the pass, kelp sway especially nice. BUT the sardines
+  (kind 1 bait ball) were BETTER BEFORE the documentary pass — rework later. Fish graphics still need
+  improvement generally. DO NOT work on these yet; user explicitly deferred them.
+  effect_info_data.inc needs a {"fish",20,...} row for the -showinfo overlay.

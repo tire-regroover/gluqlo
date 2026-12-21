@@ -525,17 +525,52 @@ void render_demoscene_gallery(RenderTarget *surface, int kind, Uint32 phase, int
       }
     }
   } else if (kind == 8) {
-    int count = 140;
-    for (int particle = 0; particle < count; particle++) {
-      Uint32 hash = seed + (Uint32)particle * 2246822519u;
-      double x = ((hash & 0xffffu) / 65535.0) * surface->w;
-      double speed = 0.15 + ((hash >> 16) & 255u) / 180.0;
-      double y = fmod(((hash >> 8) & 0xffffu) / 65535.0 * surface->h + phase * speed,
-                      surface->h + scale * 0.16);
-      double length = scale * 0.012;
-      lineRGBA(surface, (int)x, (int)y, (int)(x - length * 0.22),
-               (int)(y - length), 119, 219, 255,
-               (Uint8)((95 + (hash % 140)) * fade));
+    /* Copper twister: the classic Amiga rotating column. Every scanline is a
+       horizontal slice of a square bar turning about a vertical axis. The four
+       faces carry fixed copper palettes, shaded in flat steps like a copper
+       list, and the slice width follows the rotation so the column pinches and
+       swells as it spins. The twist travels up the screen while the whole axis
+       sways in a slow sine, the way a copper-list wobble moves the bar. */
+    static const Uint8 face_rgb[4][3] = {
+        {255, 190, 92}, {226, 64, 48}, {70, 100, 214}, {58, 196, 176}};
+    double spin = phase / 1400.0;
+    double half = scale * 0.16;
+    int step = 2;
+    SDL_SetRenderDrawBlendMode(surface->renderer, SDL_BLENDMODE_BLEND);
+    for (int y = 0; y < surface->h; y += step) {
+      double ny = y / (double)surface->h;
+      double angle = spin + ny * SCENE_TAU * 1.35 + 0.35 * sin(phase / 2600.0 + ny * 4.0);
+      double axis = cx + sin(phase / 3100.0 + ny * SCENE_TAU * 0.8) * scale * 0.055;
+      /* Project the square's corners onto this scanline. Corner c sits at
+         angle + 45deg + c*90deg; face c spans corners c..c+1 and faces the
+         viewer while sin(angle + 90deg + c*90deg) > 0. */
+      double corner[4];
+      for (int c = 0; c < 4; c++)
+        corner[c] = cos(angle + SCENE_TAU / 8.0 + c * SCENE_TAU / 4.0);
+      for (int c = 0; c < 4; c++) {
+        double facing = sin(angle + SCENE_TAU / 4.0 + c * SCENE_TAU / 4.0);
+        if (facing <= 0.02) continue;
+        double a = corner[c], b = corner[(c + 1) & 3];
+        int sx = (int)(axis + (a < b ? a : b) * half);
+        int ex = (int)(axis + (a < b ? b : a) * half);
+        if (ex <= sx) continue;
+        /* Flat copper shading across the face: dark edge, lit centre stripe. */
+        const int bands = 5;
+        for (int s = 0; s < bands; s++) {
+          int px0 = sx + (ex - sx) * s / bands;
+          int px1 = sx + (ex - sx) * (s + 1) / bands - 1;
+          if (px1 < px0) px1 = px0;
+          double shade = (s == 2 ? 1.0 : (s == 1 || s == 3 ? 0.78 : 0.55)) *
+                         (0.62 + 0.38 * facing);
+          boxRGBA(surface, px0, y, px1, y + step - 1,
+                  (Uint8)(face_rgb[c][0] * shade), (Uint8)(face_rgb[c][1] * shade),
+                  (Uint8)(face_rgb[c][2] * shade), (Uint8)(235.0 * fade));
+        }
+        /* Bright glint riding the centre of each face. */
+        int gx = (sx + ex) / 2;
+        lineRGBA(surface, gx, y, gx, y + step - 1, 255, 246, 220,
+                 (Uint8)(110.0 * fade * facing));
+      }
     }
   } else if (kind == 9 || kind == 15) {
     for (int layer = 0; layer < (kind == 9 ? 16 : 9); layer++) {

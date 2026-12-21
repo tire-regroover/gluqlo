@@ -15,14 +15,17 @@
  * galleries, so the offscreen harnesses and -sweep work unchanged.
  */
 
-enum { RETRO_FAERY_TALE = 0, RETRO_TAMBRY = 1, RETRO_CINEMATIC = 2, RETRO_CROSSROADS = 3 };
-#define RETRO_KIND_COUNT 4
+enum {
+  RETRO_FAERY_TALE = 0, RETRO_TAMBRY = 1, RETRO_CINEMATIC = 2, RETRO_CROSSROADS = 3,
+  RETRO_JOKER_MONEY = 4
+};
+#define RETRO_KIND_COUNT 5
 
 /* Length of one retro kind in milliseconds. The two reference scenes run for
    40 s, the scripted cinematic plays its scripted 90 s length, and kinds added
    later default to the retro type length until they get an entry here. */
 Uint32 retro_kind_duration_ms(int kind) {
-  static const Uint32 durations[] = {40000, 40000, 90000, 90000};
+  static const Uint32 durations[] = {40000, 40000, 90000, 90000, 90000};
   int count = (int)(sizeof(durations) / sizeof(durations[0]));
   if (kind < 0 || kind >= count) return 90000;
   return durations[kind];
@@ -718,6 +721,13 @@ enum {
   CP_LEATHER, CP_LEATHER_DARK, CP_BRASS, CP_PAPER, CP_GLASS,
   CP_BIRCH, CP_BIRCH_DARK, CP_THICKET, CP_WATCH_FACE, CP_LAMP,
   CP_WETGRASS, CP_WETGRASS_LIT, CP_WETGRASS_DARK,
+  /* Kind 4 (joker_money) appends its Gotham-night roles after kind 3's block,
+     so no earlier kind's rows ever move. */
+  CP_GOTHAM_SKY, CP_GOTHAM_SKY_LOW, CP_GOTHAM_FAR, CP_GOTHAM_MID, CP_GOTHAM_NEAR,
+  CP_GOTHAM_WIN, CP_GOTHAM_WIN_DIM, CP_BILL, CP_BILL_SHADE, CP_BILL_INK,
+  CP_JOKER_HAIR, CP_JOKER_FACE, CP_JOKER_GRIN, CP_JOKER_SUIT, CP_JOKER_SHIRT,
+  CP_SEARCHLIGHT, CP_PARADE_RED, CP_PARADE_GOLD,
+  CP_BAT_GREY, CP_BAT_DARK, CP_BAT_CAPE, CP_BAT_SIGNAL,
   CP_COUNT
 };
 
@@ -748,6 +758,11 @@ static void cine_build_palette(void) {
       {124, 84, 48},  {88, 58, 34},    {196, 154, 62},  {224, 214, 188}, {168, 190, 208},
       {196, 192, 182}, {56, 50, 46},   {30, 62, 36},    {238, 234, 220}, {250, 214, 120},
       {46, 92, 52},    {74, 128, 76},  {30, 66, 40},
+      {18, 16, 38},    {44, 34, 66},   {30, 26, 52},    {40, 34, 66},    {22, 18, 36},
+      {244, 208, 110}, {150, 128, 74}, {168, 200, 152}, {128, 160, 116}, {40, 62, 44},
+      {52, 160, 72},   {232, 236, 224}, {196, 32, 48},  {96, 44, 140},   {232, 140, 40},
+      {214, 224, 244}, {176, 40, 48},  {224, 184, 72},
+      {120, 124, 140}, {52, 54, 66},   {20, 20, 30},    {244, 238, 200},
   };
   for (int i = 0; i < CP_COUNT; i++) {
     /* SDL_PIXELFORMAT_RGBA8888 reads the uint32 as (R<<24)|(G<<16)|(B<<8)|A. */
@@ -3291,6 +3306,518 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
   SDL_DestroyTexture(tex);
 }
 
+// ---------------------------------------------------------------------------
+// Kind 4: joker_money — the parade scene. Gotham at night, searchlights, and
+// money raining from the sky; every bill carries the Joker's grinning face
+// (it is his fake money, not real currency). Pixel art on the shared 320x200
+// framebuffer, 90 s loop. The UI is NOT the Faery Tale parchment bar: it is
+// modelled on Ocean's Batman: The Movie (Amiga, 1989) — a dark panel with a
+// cyan frame, the BATMAN wordmark, a yellow score readout, Joker-head lives
+// icons and a gadget row, with the narration typed in white inside the panel.
+// ---------------------------------------------------------------------------
+
+// The Batman-style bottom panel: black plate, double cyan frame, the BATMAN
+// wordmark top-left, SCORE in yellow, three Joker-head icons as the "lives"
+// row, a gadget strip, and the beat's narration typed out in white.
+static void jm_batman_bar(double beat_time, const char *message, int score) {
+  int y0 = CINE_H - CINE_BAR_H;
+  cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_BLACK);
+  // Double frame: cyan outer, dark blue inner — the Ocean panel look.
+  cine_fill(0, y0, CINE_W, 1, CP_WATER_LIT);
+  cine_fill(0, y0 + 1, CINE_W, 1, CP_MENU_BLUE);
+  cine_fill(0, y0, 1, CINE_BAR_H, CP_WATER_LIT);
+  cine_fill(CINE_W - 1, y0, 1, CINE_BAR_H, CP_WATER_LIT);
+  cine_fill(0, CINE_H - 1, CINE_W, 1, CP_WATER_LIT);
+
+  // Left block: wordmark + score + lives, 92 px wide.
+  cine_fill(92, y0 + 2, 1, CINE_BAR_H - 4, CP_MENU_BLUE);  // divider
+  const char *mark = "BATMAN";
+  for (int i = 0, ax = 0; mark[i]; ax += cine_adv(mark[i++]))
+    cine_glyph(6 + ax, y0 + 4, mark[i], CP_WATER_LIT);
+  char score_text[24];
+  snprintf(score_text, sizeof(score_text), "SCORE %06d", score);
+  for (int i = 0, ax = 0; score_text[i]; ax += cine_adv(score_text[i++]))
+    cine_glyph(6 + ax, y0 + 14, score_text[i], CP_PARADE_GOLD);
+  // Lives: three tiny Joker heads (hair, face, grin) — his game, his rules.
+  for (int l = 0; l < 3; l++) {
+    int hx = 6 + l * 10, hy = y0 + 25;
+    cine_fill(hx, hy, 6, 1, CP_JOKER_HAIR);
+    cine_fill(hx, hy + 1, 6, 4, CP_JOKER_FACE);
+    cine_put(hx + 1, hy + 2, CP_BLACK);
+    cine_put(hx + 4, hy + 2, CP_BLACK);
+    cine_fill(hx + 1, hy + 4, 4, 1, CP_JOKER_GRIN);
+  }
+  // Gadget strip along the bottom of the left block: batarang, grapple, gas
+  // mask — three framed slots like the game's weapon selector, first lit.
+  static const char *gadgets[3] = {"B", "G", "M"};
+  for (int g = 0; g < 3; g++) {
+    int gx = 40 + g * 16, gy = y0 + 24;
+    cine_fill(gx - 1, gy - 1, 12, 12, g == 0 ? CP_WATER_LIT : CP_MENU_BLUE);
+    cine_fill(gx, gy, 10, 10, CP_BLACK);
+    cine_glyph(gx + 3, gy + 2, gadgets[g][0], g == 0 ? CP_PARADE_GOLD : CP_WATER_LIT);
+  }
+
+  // Right block: the narration, typed out, wrapped over three lines.
+  const int tx0 = 98, max_w = CINE_W - tx0 - 6;
+  int len = (int)strlen(message);
+  int shown = (int)(beat_time * 24.0);
+  if (shown > len) shown = len;
+  int wrap_at[3];
+  int lines = 1, at = 0;
+  while (at < len && lines < 3) {
+    int end = at, w = 0;
+    while (end < len && w + cine_adv(message[end]) - 1 <= max_w) w += cine_adv(message[end++]);
+    if (end < len) {
+      int sp = end;
+      while (sp > at && message[sp - 1] != ' ') sp--;
+      if (sp > at + 1) end = sp;
+    }
+    wrap_at[lines - 1] = end;
+    at = end;
+    while (at < len && message[at] == ' ') at++;
+    lines++;
+  }
+  wrap_at[lines - 1] = len;
+  int ty = y0 + 5;
+  for (int ln = 0; ln < lines; ln++) {
+    int start = ln ? wrap_at[ln - 1] : 0;
+    while (message[start] == ' ') start++;
+    int end = wrap_at[ln];
+    int n = shown - start;
+    if (n <= 0) break;
+    if (n > end - start) n = end - start;
+    int tx = tx0;
+    for (int i = 0; i < n; i++) {
+      char c = message[start + i];
+      cine_glyph(tx, ty, c, CP_WHITE);
+      if (c == 'g') {  // the 5x7 face's g needs its descender tail
+        int lo, hi;
+        cine_glyph_span('g', &lo, &hi);
+        Uint8 tail = 0x0E;
+        for (int col = 0; col < 5; col++)
+          if (tail & (0x10 >> col)) cine_put(tx + col - lo, ty + 7, CP_WHITE);
+      }
+      tx += cine_adv(c);
+    }
+    if (shown < len && shown <= end && ((int)(beat_time * 3.0) & 1))
+      cine_fill(tx, ty, 5, 7, CP_WHITE);
+    ty += 11;
+  }
+  // The date, small, along the panel's bottom right in dim cyan.
+  static char dline[24];
+  static int cached_yday = -1;
+  time_t raw = time(NULL);
+  struct tm tmn;
+  if (localtime_safe(&raw, &tmn) && tmn.tm_yday != cached_yday) {
+    cached_yday = tmn.tm_yday;
+    strftime(dline, sizeof dline, "%a %d %b", &tmn);
+  }
+  int dw = cine_text_w(dline, (int)strlen(dline));
+  int dx = CINE_W - dw - 6;
+  for (int i = 0, ax = 0; dline[i]; ax += cine_adv(dline[i++]))
+    cine_glyph(dx + ax, CINE_H - 10, dline[i], CP_WATER_LIT);
+}
+
+// Deterministic per-item hash, so every bill's path is fixed by (seed, index).
+static Uint32 jm_hash(Uint32 seed, int i, int salt) {
+  Uint32 h = seed ^ ((Uint32)i * 2654435761u) ^ ((Uint32)salt * 2246822519u);
+  h ^= h >> 15; h *= 2246822519u; h ^= h >> 13;
+  return h;
+}
+
+// The Gotham skyline: three depth bands of flat-roofed towers with lit
+// windows. World-fixed, drawn once per frame from the hash lattice.
+static void jm_skyline(Uint32 seed, double time) {
+  // Sky: two dithered bands, deep night blue.
+  cine_fill(0, 0, CINE_W, 40, CP_GOTHAM_SKY);
+  cine_dither(0, 40, CINE_W, 26, CP_GOTHAM_SKY, CP_GOTHAM_SKY_LOW, 0.5);
+  cine_fill(0, 66, CINE_W, CINE_PLAY_H - 66, CP_GOTHAM_SKY_LOW);
+  // A few stars, twinkling slowly.
+  for (int s = 0; s < 26; s++) {
+    Uint32 h = jm_hash(seed, s, 11);
+    int x = (int)(h % CINE_W), y = (int)((h >> 9) % 52);
+    if (((h >> 4) + (int)(time * 2.0)) % 7 != 0)
+      cine_put(x, y, CP_WHITE);
+  }
+  // Far band: dim silhouettes.
+  int x = -4;
+  for (int b = 0; x < CINE_W; b++) {
+    Uint32 h = jm_hash(seed, b, 21);
+    int w = 14 + (int)(h % 18), top = 34 + (int)((h >> 5) % 26);
+    cine_fill(x, top, w, CINE_PLAY_H - top, CP_GOTHAM_FAR);
+    x += w + 1;
+  }
+  // Mid band with sparse dim windows.
+  x = -8;
+  for (int b = 0; x < CINE_W; b++) {
+    Uint32 h = jm_hash(seed, b, 31);
+    int w = 20 + (int)(h % 22), top = 52 + (int)((h >> 5) % 30);
+    cine_fill(x, top, w, CINE_PLAY_H - top, CP_GOTHAM_MID);
+    for (int wy = top + 3; wy < CINE_PLAY_H - 14; wy += 5)
+      for (int wx = x + 3; wx < x + w - 3; wx += 4)
+        if (jm_hash(seed, wx * 31 + wy, 41) % 5 == 0)
+          cine_fill(wx, wy, 2, 2, CP_GOTHAM_WIN_DIM);
+    x += w + 2;
+  }
+  // Near band: dark towers, brighter windows, rooftop water tanks and masts.
+  x = -12;
+  for (int b = 0; x < CINE_W; b++) {
+    Uint32 h = jm_hash(seed, b, 51);
+    int w = 30 + (int)(h % 30), top = 78 + (int)((h >> 5) % 34);
+    cine_fill(x, top, w, CINE_PLAY_H - top, CP_GOTHAM_NEAR);
+    cine_fill(x, top, w, 1, CP_GOTHAM_MID);  // lit roof edge
+    if (h % 3 == 0) {  // water tank
+      cine_fill(x + w / 2 - 3, top - 6, 7, 6, CP_GOTHAM_NEAR);
+      cine_fill(x + w / 2 - 4, top - 7, 9, 1, CP_GOTHAM_MID);
+    }
+    if (h % 4 == 1) cine_fill(x + w - 6, top - 9, 1, 9, CP_GOTHAM_MID);  // mast
+    for (int wy = top + 4; wy < CINE_PLAY_H - 12; wy += 6)
+      for (int wx = x + 3; wx < x + w - 3; wx += 5) {
+        Uint32 wh = jm_hash(seed, wx * 17 + wy, 61);
+        if (wh % 3 == 0)
+          cine_fill(wx, wy, 2, 3, wh % 9 == 0 ? CP_GOTHAM_WIN_DIM : CP_GOTHAM_WIN);
+      }
+    x += w + 3;
+  }
+}
+
+// Two searchlights sweeping the sky from behind the skyline, drawn as
+// dithered wedge beams so they read as light, not solid triangles.
+static void jm_searchlights(double time) {
+  for (int l = 0; l < 2; l++) {
+    int base_x = l == 0 ? 40 : 280;
+    double angle = -SCENE_PI / 2.0 + sin(time * 0.35 + l * 2.1) * 0.55;
+    for (int d = 8; d < 120; d++) {
+      int px = base_x + (int)(cos(angle) * d);
+      int py = 96 + (int)(sin(angle) * d);
+      int spread = d / 14;
+      for (int s = -spread; s <= spread; s++)
+        if (((px + s + py) & 3) == 0)  // sparse dither: a beam, not a slab
+          cine_put(px + s, py, CP_SEARCHLIGHT);
+    }
+  }
+}
+
+// The Bat-Signal: a beam from the near rooftops up to a bright disc on the
+// cloud deck with the bat silhouette inside it. It switches on when the
+// money starts to fall — somebody has noticed.
+static void jm_bat_signal(double time, double strength) {
+  if (strength <= 0.0) return;
+  int cx = 236, cy = 22, r = 13;
+  int base_x = 150, base_y = 92;
+  // The beam: a dithered wedge from the rooftop projector to the disc.
+  for (int step = 0; step < 60; step++) {
+    double f = step / 60.0;
+    int px = base_x + (int)((cx - base_x) * f);
+    int py = base_y + (int)((cy - base_y) * f);
+    int spread = 1 + (int)(f * 7.0);
+    for (int s = -spread; s <= spread; s++)
+      if (((px + s + py) & 3) == 0)
+        cine_put(px + s, py, CP_BAT_SIGNAL);
+  }
+  // The disc on the clouds, flickering slightly like a real arc lamp.
+  int flicker = ((int)(time * 9.0) % 11) == 0 ? 1 : 0;
+  for (int dy = -r; dy <= r; dy++)
+    for (int dx = -r; dx <= r; dx++)
+      if (dx * dx + dy * dy <= r * r)
+        cine_put(cx + dx, cy + dy, flicker ? CP_WHITE : CP_BAT_SIGNAL);
+  // The bat: wings out, scalloped bottom edge, ears on top. 17x7, centred.
+  static const char *bat[7] = {
+      "....B.......B....",
+      "...BBB.....BBB...",
+      ".BBBBBBBBBBBBBBB.",
+      "BBBBBBBBBBBBBBBBB",
+      "BBBB.BBBBBBB.BBBB",
+      "BB.....BBB.....BB",
+      "B.......B.......B",
+  };
+  for (int r2 = 0; r2 < 7; r2++)
+    for (int c = 0; c < 17; c++)
+      if (bat[r2][c] == 'B') cine_put(cx - 8 + c, cy - 3 + r2, CP_BLACK);
+  // The projector housing on the rooftop.
+  cine_fill(base_x - 3, base_y - 2, 7, 4, CP_BAT_DARK);
+  cine_fill(base_x - 1, base_y - 4, 3, 2, CP_BAT_GREY);
+}
+
+// The Dark Knight on a rooftop ledge at the left, watching the parade: grey
+// suit, black cape hanging in the wind, cowl with ears, the bat on his chest.
+// 14x26, side-on facing right. His cape ripples; he never leaves the ledge.
+static void jm_batman(int x, int y, double time) {
+  int ripple = (int)(sin(time * 1.7) * 2.0);
+  // The cape: a black sheet from the shoulders to below the ledge, its lower
+  // edge swaying with the wind.
+  for (int dy = 0; dy < 22; dy++) {
+    int sway = dy > 8 ? (int)(sin(time * 1.7 + dy * 0.25) * (dy - 8) * 0.25) : 0;
+    int w = 4 + dy / 4;
+    cine_fill(x - w + sway, y + 4 + dy, w, 1, CP_BAT_CAPE);
+  }
+  // Cowl: black, two ears, a pale jaw.
+  cine_fill(x + 2, y, 6, 6, CP_BAT_CAPE);
+  cine_put(x + 2, y - 2, CP_BAT_CAPE);
+  cine_put(x + 7, y - 2, CP_BAT_CAPE);
+  cine_fill(x + 4, y + 4, 4, 2, CP_SKIN);          // jaw
+  cine_put(x + 6, y + 2, CP_WHITE);                // the white eye slit
+  // Body: grey suit, black trunks and boots, gold belt.
+  cine_fill(x + 2, y + 6, 7, 8, CP_BAT_GREY);
+  cine_fill(x + 2, y + 12, 7, 1, CP_PARADE_GOLD);  // belt
+  cine_fill(x + 2, y + 14, 7, 3, CP_BAT_CAPE);     // trunks
+  cine_fill(x + 3, y + 17, 2, 7, CP_BAT_GREY);     // legs
+  cine_fill(x + 6, y + 17, 2, 7, CP_BAT_GREY);
+  cine_fill(x + 3, y + 24, 2, 2, CP_BAT_CAPE);     // boots
+  cine_fill(x + 6, y + 24, 2, 2, CP_BAT_CAPE);
+  // The bat on the chest: 5 px of black.
+  cine_put(x + 4, y + 8, CP_BAT_CAPE);
+  cine_fill(x + 3, y + 9, 5, 1, CP_BAT_CAPE);
+  cine_put(x + 5, y + 10, CP_BAT_CAPE);
+  // One arm folded, the other at his side; the cape covers the shoulders.
+  cine_fill(x + 8, y + 7, 2, 6, CP_BAT_GREY);
+  cine_fill(x + 8, y + 13, 2, 2, CP_BAT_CAPE);     // glove
+  (void)ripple;
+}
+
+// The Joker's face, 13x13: green hair, white skin, dark eyes, the wide red
+// grin. Used both on the big float billboard (scaled) and tiny on each bill.
+static void jm_joker_face(int x, int y, int scale) {
+  // H hair, F face, E eye, G grin, T teeth, . transparent
+  static const char *rows[13] = {
+      "..HHHHHHHHH..",
+      ".HHHHHHHHHHH.",
+      "HHHFFFFFFFHHH",
+      "HHFFFFFFFFFHH",
+      ".FFEEFFFEEFF.",
+      ".FFEEFFFEEFF.",
+      ".FFFFFFFFFFF.",
+      ".FFFFFFFFFFF.",
+      ".FGGGGGGGGGF.",
+      ".FGTGTGTGTGF.",
+      "..FGGGGGGGF..",
+      "...FFFFFFF...",
+      "....FFFFF....",
+  };
+  for (int r = 0; r < 13; r++)
+    for (int c = 0; c < 13; c++) {
+      int colour;
+      switch (rows[r][c]) {
+        case 'H': colour = CP_JOKER_HAIR; break;
+        case 'F': colour = CP_JOKER_FACE; break;
+        case 'E': colour = CP_BLACK; break;
+        case 'G': colour = CP_JOKER_GRIN; break;
+        case 'T': colour = CP_WHITE; break;
+        default: continue;
+      }
+      cine_fill(x + c * scale, y + r * scale, scale, scale, colour);
+    }
+}
+
+// One banknote, 16x9 at full size: pale green paper, dark ink frame, and the
+// Joker's face in the centre oval — his money, not the treasury's. `flip`
+// squashes the width as the bill turns edge-on while it flutters down.
+static void jm_bill(int x, int y, int width, int shade) {
+  if (width < 3) {  // edge-on: a sliver
+    cine_fill(x, y, 1, 7, shade ? CP_BILL_SHADE : CP_BILL);
+    return;
+  }
+  int paper = shade ? CP_BILL_SHADE : CP_BILL;
+  cine_fill(x, y, width, 9, CP_BILL_INK);          // ink frame
+  cine_fill(x + 1, y + 1, width - 2, 7, paper);    // paper
+  if (width >= 12) {
+    // The face: hair, white oval, two eyes, the grin — 6x5 px of Joker.
+    int fx = x + width / 2 - 3;
+    cine_fill(fx, y + 1, 6, 1, CP_JOKER_HAIR);
+    cine_fill(fx, y + 2, 6, 4, CP_JOKER_FACE);
+    cine_put(fx + 1, y + 3, CP_BLACK);
+    cine_put(fx + 4, y + 3, CP_BLACK);
+    cine_fill(fx + 1, y + 5, 4, 1, CP_JOKER_GRIN);
+    // Corner denominations: his grin replaces the number.
+    cine_put(x + 2, y + 2, CP_BILL_INK);
+    cine_put(x + width - 3, y + 6, CP_BILL_INK);
+  } else {  // half-turned: just the grin stripe
+    cine_fill(x + 1, y + 4, width - 2, 1, CP_JOKER_GRIN);
+  }
+}
+
+// The parade float: a big purple-and-gold stage on wheels with the Joker's
+// giant grinning face on the billboard, arms-wide silhouette beneath it.
+static void jm_float(int x, int y, double time) {
+  // Trailer bed and wheels.
+  cine_fill(x, y + 40, 92, 8, CP_JOKER_SUIT);
+  cine_fill(x, y + 40, 92, 2, CP_PARADE_GOLD);
+  for (int w = 0; w < 3; w++) {
+    int wx = x + 12 + w * 30;
+    cine_fill(wx - 4, y + 46, 9, 6, CP_BLACK);
+    cine_fill(wx - 2, y + 48, 5, 2, CP_STONE);
+  }
+  // Billboard frame.
+  cine_fill(x + 6, y - 2, 80, 42, CP_PARADE_GOLD);
+  cine_fill(x + 8, y, 76, 38, CP_JOKER_SUIT);
+  // The giant face (13x13 at 2x = 26x26), high on the board so the man
+  // standing in front of it never covers the grin.
+  jm_joker_face(x + 33, y + 2, 2);
+  // Marquee bulbs around the frame, chasing.
+  for (int b = 0; b < 20; b++) {
+    int bx = x + 6 + (b % 10) * 8, by = b < 10 ? y - 2 : y + 38;
+    int lit = ((b + (int)(time * 6.0)) % 3) == 0;
+    cine_fill(bx, by, 2, 2, lit ? CP_PARADE_GOLD : CP_GOTHAM_WIN_DIM);
+  }
+  // The man himself, arms wide on the bed at the LEFT of the board, clear of
+  // the giant face: purple suit, orange shirt, green hair, white face.
+  int jx = x + 12, jy = y + 18;
+  cine_fill(jx + 5, jy, 6, 2, CP_JOKER_HAIR);          // hair
+  cine_fill(jx + 5, jy + 2, 6, 4, CP_JOKER_FACE);      // face
+  cine_put(jx + 6, jy + 3, CP_BLACK);
+  cine_put(jx + 9, jy + 3, CP_BLACK);
+  cine_fill(jx + 6, jy + 5, 4, 1, CP_JOKER_GRIN);      // grin
+  cine_fill(jx + 4, jy + 6, 8, 9, CP_JOKER_SUIT);      // torso
+  cine_fill(jx + 7, jy + 6, 2, 8, CP_JOKER_SHIRT);     // shirt front
+  // Arms thrown wide, waving with the beat.
+  int wave = (int)(sin(time * 3.0) * 2.0);
+  for (int a = 0; a < 6; a++) {
+    cine_put(jx + 3 - a, jy + 7 - a + wave, CP_JOKER_SUIT);
+    cine_put(jx + 12 + a, jy + 7 - a - wave, CP_JOKER_SUIT);
+  }
+  cine_fill(jx + 4, jy + 15, 3, 6, CP_JOKER_SUIT);     // legs
+  cine_fill(jx + 9, jy + 15, 3, 6, CP_JOKER_SUIT);
+  cine_fill(jx + 3, jy + 21, 4, 1, CP_BLACK);          // shoes
+  cine_fill(jx + 9, jy + 21, 4, 1, CP_BLACK);
+}
+
+// The crowd: dark heads and shoulders along the bottom of the play area,
+// arms up grabbing at the money. Each figure bobs on its own beat.
+static void jm_crowd(Uint32 seed, double time, double frenzy) {
+  for (int i = 0; i < 40; i++) {
+    Uint32 h = jm_hash(seed, i, 71);
+    int x = (int)(h % CINE_W);
+    int bob = (int)(sin(time * (2.0 + frenzy * 3.0) + (h % 628) / 100.0) * (1.0 + frenzy));
+    int y = CINE_PLAY_H - 10 + (int)((h >> 8) % 5) + bob;
+    int tone = (h >> 4) % 2 ? CP_GOTHAM_NEAR : CP_BLACK;
+    cine_fill(x - 2, y + 3, 5, 8, tone);       // shoulders
+    cine_fill(x - 1, y, 3, 3, tone);           // head
+    if (frenzy > 0.3 && (h >> 6) % 3 != 0) {   // arms up, grabbing
+      int reach = (int)(2.0 + frenzy * 3.0);
+      cine_fill(x - 3, y - reach, 1, reach + 2, tone);
+      cine_fill(x + 3, y - reach + 1, 1, reach + 1, tone);
+    }
+  }
+}
+
+// Bills already landed: a drift of pale notes along the street, growing as
+// the scene runs.
+static void jm_litter(Uint32 seed, double cover) {
+  int count = (int)(cover * 90.0);
+  for (int i = 0; i < count; i++) {
+    Uint32 h = jm_hash(seed, i, 81);
+    int x = (int)(h % CINE_W);
+    int y = CINE_PLAY_H - 4 + (int)((h >> 7) % 4);
+    cine_fill(x, y, 4 + (int)(h % 3), 2, (h >> 3) % 2 ? CP_BILL : CP_BILL_SHADE);
+    cine_put(x + 1, y, CP_JOKER_GRIN);  // a flash of the grin on each note
+  }
+}
+
+static void draw_retro_joker_money(RenderTarget *surface, Uint32 phase, int scale, double fade,
+                                   Uint32 seed) {
+  (void)scale;
+  double time = phase / 1000.0;
+  if (time > 90.0) time = fmod(time, 90.0);  // the scene loops
+
+  cine_build_palette();
+  cine_clip_y0 = 0;
+
+  // Beats: 0-15 the promise, 15-35 the rain begins, 35-60 the frenzy,
+  // 60-78 the float rolls through, 78-90 the punchline.
+  int beat = time < 15 ? 0 : time < 35 ? 1 : time < 60 ? 2 : time < 78 ? 3 : 4;
+  double frenzy = beat == 0 ? 0.0 : beat == 1 ? 0.4 : beat == 2 ? 1.0 : beat == 3 ? 0.7 : 0.2;
+  // How much money is in the air: ramps up fast, stays heavy, thins at the end.
+  double rain = time < 8 ? 0.0 : time < 20 ? (time - 8) / 12.0 : time < 74 ? 1.0 :
+                1.0 - (time - 74) / 16.0;
+  double cover = time < 15 ? 0.0 : time < 70 ? (time - 15) / 55.0 : 1.0;
+
+  jm_skyline(seed, time);
+  jm_searchlights(time);
+  // The Bat-Signal switches on once the money starts to fall.
+  jm_bat_signal(time, time < 15 ? 0.0 : time < 20 ? (time - 15) / 5.0 : 1.0);
+  // The Dark Knight watches from a rooftop ledge at the left, above the crowd.
+  cine_fill(0, 118, 34, 4, CP_GOTHAM_NEAR);       // the ledge
+  cine_fill(0, 118, 34, 1, CP_GOTHAM_MID);
+  jm_batman(14, 92, time);
+
+  // The float rolls in from the right during beat 3 and parks centre-stage.
+  if (beat >= 3) {
+    double roll = time < 66 ? (time - 60) / 6.0 : 1.0;
+    int fx = (int)((double)CINE_W - roll * (CINE_W / 2 + 46));
+    jm_float(fx, CINE_PLAY_H - 56, time);
+  }
+
+  jm_litter(seed, cover);
+  jm_crowd(seed, time, frenzy);
+
+  // The money rain: 110 bills, each on its own fixed flutter path. They fall
+  // from above the frame to the street, swaying side to side and turning
+  // edge-on as they flip. Depth layers: far bills smaller, dimmer, slower.
+  int bills = (int)(rain * 110.0);
+  for (int i = 0; i < bills; i++) {
+    Uint32 h = jm_hash(seed, i, 91);
+    int layer = (int)(h % 3);                    // 0 far, 1 mid, 2 near
+    double speed = 14.0 + layer * 9.0 + (h >> 8) % 8;
+    double fall_span = (double)CINE_PLAY_H + 24.0;
+    double y = fmod(((h >> 4) % 1000) / 1000.0 * fall_span + time * speed, fall_span) - 12.0;
+    double sway = sin(time * (1.2 + layer * 0.4) + (h % 628) / 100.0) * (6.0 + layer * 4.0);
+    int x = (int)(((h >> 12) % CINE_W) + sway);
+    // The flutter: width follows |cos| so the bill turns edge-on and back.
+    double flip = cos(time * (2.2 + (h % 100) / 60.0) + (h % 628) / 100.0);
+    int full_w = 10 + layer * 3;
+    int w = (int)(full_w * (flip < 0 ? -flip : flip));
+    jm_bill(x - w / 2, (int)y, w, layer == 0);
+  }
+
+  // Narration: Gotham, the night of the parade. The Dark Knight watches.
+  const char *message;
+  double beat_start;
+  switch (beat) {
+    case 0:
+      message = "Gotham, night. A parade nobody ordered rolls down the avenue. The loudspeaker promises money for everyone.";
+      beat_start = 0.0;
+      break;
+    case 1:
+      message = "It starts to rain money. Every bill has his face on it, grinning. On the clouds, the Bat-Signal comes on.";
+      beat_start = 15.0;
+      break;
+    case 2:
+      message = "The crowd scrambles, pockets full. Nobody asks why the money is laughing. He watches from the rooftop.";
+      beat_start = 35.0;
+      break;
+    case 3:
+      message = "The float rolls through: purple suit, arms wide, that smile ten feet tall. The cape on the ledge goes still.";
+      beat_start = 60.0;
+      break;
+    default:
+      message = "The rain thins. The street is papered in grins. The ledge is empty. Somewhere below, a very quiet ticking.";
+      beat_start = 78.0;
+      break;
+  }
+  // He steps off the ledge for the last beat — the ledge stays, he is gone.
+  if (beat == 4) {
+    cine_fill(0, 92, 34, 26, CP_GOTHAM_SKY_LOW);
+    cine_fill(0, 118, 34, 4, CP_GOTHAM_NEAR);
+    cine_fill(0, 118, 34, 1, CP_GOTHAM_MID);
+  }
+  // The score climbs with the money in the air — his game keeps the count.
+  jm_batman_bar(time - beat_start, message, (int)(cover * 25000.0));
+
+  // Upload the framebuffer, stretched over the surface, blended at the
+  // scheduler's fade like kinds 2 and 3.
+  SDL_Texture *tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA8888,
+                                       SDL_TEXTUREACCESS_STREAMING, CINE_W, CINE_H);
+  if (!tex) return;
+  SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_NEAREST);
+  SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+  SDL_UpdateTexture(tex, NULL, cine_framebuffer, CINE_W * 4);
+  SDL_SetTextureAlphaMod(tex, (Uint8)(255.0 * fade));
+  SDL_FRect src_f = {0, 0, (float)CINE_W, (float)CINE_H};
+  SDL_FRect dst_f = {0, 0, (float)surface->w, (float)surface->h};
+  SDL_RenderTexture(surface->renderer, tex, &src_f, &dst_f);
+  SDL_DestroyTexture(tex);
+}
+
 void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                           Uint32 seed) {
   if (kind < 0 || kind >= RETRO_KIND_COUNT || surface->w <= 0 || surface->h <= 0) return;
@@ -3302,5 +3829,7 @@ void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int sca
     draw_retro_cinematic(surface, phase, scale, fade, seed);
   } else if (kind == RETRO_CROSSROADS) {
     draw_retro_crossroads(surface, phase, scale, fade, seed);
+  } else if (kind == RETRO_JOKER_MONEY) {
+    draw_retro_joker_money(surface, phase, scale, fade, seed);
   }
 }
