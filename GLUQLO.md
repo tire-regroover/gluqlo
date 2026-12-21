@@ -167,8 +167,9 @@ effect list, and play a selection or return to normal scheduling. The menu also 
 and playback settings; choose **Apply settings** to apply them without starting an effect. Space or
 Escape closes the menu; on Android the back button closes it too (with the menu down, back quits the app).
 `-show-info` starts the event information overlay, which can also be toggled
-in the menu or with the **i** key at any time; the **d** key toggles the kind descriptions in the
-overlay (or start with `-no-info-desc`), and the **q** key toggles the next-queued-event field
+in the menu (**Info**) or with the **i** key at any time; the kind descriptions toggle in the menu
+(**Info descriptions**) or with the **d** key (or start with `-no-info-desc`), and the
+next-queued-event field toggles in the menu (**Info next event**) or with the **q** key
 (or start with `-no-info-next`). The overlay's **Next** box names the event the schedule has already
 decided on — every slot's outcome is fixed by its slot number, so the next run and its kind are known
 ahead of time — with a countdown; in a forced `-effect` list it names the next item of the list.

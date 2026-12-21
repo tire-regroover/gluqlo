@@ -176,6 +176,48 @@ int main(void) {
   menu_handle_event(&m, &up);
   CHECK(!m.touch_active && m.fling_velocity == 0, "tap leaves no fling");
 
+  // --- info display toggles: defaults on, tapping the row flips them ---
+  menu_init(&m, window);
+  CHECK(m.info_desc && m.info_next, "info desc/next default to on");
+  frame(&m);
+  // Scan clicks down the label column (left of the 43% value column): a click
+  // on a toggle row flips it immediately. The info toggles sit below the fold,
+  // so page down between scans. Row order/heights are menu-internal.
+  int desc_y = -1, next_y = -1;
+  for (int page = 0; page < 6 && (desc_y < 0 || next_y < 0); ++page) {
+    for (int y = 100; y < 768 && (desc_y < 0 || next_y < 0); y += 8) {
+      menu_init(&m, window);
+      frame(&m);
+      for (int p = 0; p < page; ++p) {
+        SDL_Event pg = key_event(SDLK_PAGEDOWN);
+        menu_handle_event(&m, &pg);
+      }
+      SDL_Event c = mouse_click(100.0f, (float)y);
+      menu_handle_event(&m, &c);
+      if (!m.info_desc && desc_y < 0) desc_y = page * 10000 + y;
+      if (!m.info_next && next_y < 0) next_y = page * 10000 + y;
+    }
+  }
+  CHECK(desc_y >= 0, "found Info descriptions toggle by clicking (page=%d y=%d)", desc_y / 10000, desc_y % 10000);
+  CHECK(next_y >= 0, "found Info next event toggle by clicking (page=%d y=%d)", next_y / 10000, next_y % 10000);
+  if (desc_y >= 0) {
+    menu_init(&m, window);
+    frame(&m);
+    for (int p = 0; p < desc_y / 10000; ++p) {
+      SDL_Event pg = key_event(SDLK_PAGEDOWN);
+      menu_handle_event(&m, &pg);
+    }
+    SDL_Event c = mouse_click(100.0f, (float)(desc_y % 10000));
+    menu_handle_event(&m, &c);
+    CHECK(!m.info_desc, "tap on Info descriptions turns it off");
+    menu_handle_event(&m, &c);
+    CHECK(m.info_desc, "second tap turns it back on");
+    // Keyboard: Enter on the focused toggle row flips it too.
+    SDL_Event enter = key_event(SDLK_RETURN);
+    menu_handle_event(&m, &enter);
+    CHECK(!m.info_desc, "Enter on the focused toggle flips it");
+  }
+
   // --- a new touch grabs a moving fling (catch-to-stop) ---
   menu_init(&m, window);
   fast_swipe(&m);
