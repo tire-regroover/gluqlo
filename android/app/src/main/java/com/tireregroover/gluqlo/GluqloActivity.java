@@ -15,11 +15,11 @@ public class GluqloActivity extends SDLActivity {
 
     /**
      * gluqlo takes screensaver-style flags. The Android build forces fullscreen in
-     * gluqlo.c, so the only argument worth passing is the 12-hour clock, which mirrors
-     * the desktop preview captures. Add flags here to try others.
+     * gluqlo.c and the 12-hour AM/PM clock is the default, so no arguments are needed.
+     * Add flags here to try others (e.g. "-24h" for the 24-hour clock).
      */
     @Override
     protected String[] getArguments() {
-        return new String[] { "-ampm" };
+        return new String[] {};
     }
 }

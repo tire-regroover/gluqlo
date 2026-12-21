@@ -116,7 +116,8 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
 
 ### Run
 
-    ./gluqlo -w 1024 -h 768 -ampm          windowed, 12-hour clock
+    ./gluqlo -w 1024 -h 768                windowed, 12-hour clock (the default)
+    ./gluqlo -24h                          24-hour clock
     ./gluqlo -root                         fullscreen (for XScreenSaver)
     ./gluqlo -effect list                  list effect names and kind ranges
     ./gluqlo -effect NAME:KIND             show one kind only, for its default duration with a
@@ -140,10 +141,10 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
     ./gluqlo -seed N                       reproducible start point (-seed random clears it)
     ./gluqlo -help                         every option
 
-Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH` (the same as `-w` and `-h` together),
+Other options: `-noflip`, `-leadingzero`, `-s SCALE`,
 `-anykeyclose`, `-window-id ID`. Every menu setting also has a launch option, including the
-positive/default forms: `-window`, `-flip`, `-24h`, `-noleadingzero`, `-clock`, `-date`, `-hide-info`,
-`-noshuffle`. `-pause`, `-time` and `-shuffle` are accepted without `-effect` (like the menu, they
+positive/default forms: `-window`, `-flip`, `-noleadingzero`, `-clock`, `-date`, `-hide-info`,
+`-noshuffle`; `-24h` opts out of the default 12-hour AM/PM clock. `-pause`, `-time` and `-shuffle` are accepted without `-effect` (like the menu, they
 stay inert until a sequence is played); `-time 0` means each effect's normal duration.
 Bad options exit with status 1.
 Errors and warnings are colored on supported terminals, but not when stderr is redirected,
@@ -1794,6 +1795,22 @@ file, including `dev/build/`, `downloads/` and the Makefile.
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-21 — CLI: AM/PM is the default; redundant options removed
+
+- **The 12-hour AM/PM clock is now the default** (`twentyfourh` starts false). `-24h` opts into the
+  24-hour clock; `-ampm` is removed because it would only restate the default. The menu's AM/PM row
+  and every other launch option are unchanged.
+- **`-r WxH` removed** — it did exactly what `-w WIDTH -h HEIGHT` together do. `-w` and `-h` stay,
+  including for XScreenSaver compatibility.
+- **Android `getArguments()` passes no flags now** — it used to pass `-ampm`, which would have made
+  the app refuse to launch after the removal.
+- **README merge-conflict markers resolved** (three regions left over from the l-space merge):
+  kept the Android side per the branch's merge rule, and fixed stale option prose (`-sweep` and `-f`
+  never existed in the parser; the real options are `-pause`/`-time`).
+- Verified: desktop CMake build; `-help` shows the new default, `-ampm`/`-r` exit 1, `-24h` and a
+  bare launch both run; an Xvfb capture of the default launch shows the PM badge;
+  `test_menu_fling.sh`, `test_orientation.sh` and `test_effect_info` all pass.
 
 ### 2026-12-21 — v1.2.2f-android: Info descriptions / Info next event toggles
 

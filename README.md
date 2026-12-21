@@ -86,13 +86,7 @@ Gradle 9 on a container's `PATH` is not what it wants — and the first build is
 SDL3_ttf and the vendored freetype and harfbuzz are compiled from source for the NDK. Incremental
 rebuilds of gluqlo's own sources take seconds. `dev/android/README.md` has the details and the gotchas.
 
-<<<<<<< HEAD
 ## Installing
-=======
-Run the focused menu and effect-catalogue checks with `make test`.
-
-Install:
->>>>>>> origin/l-space
 
 The APK is signed with the universal Android debug key, so it installs directly with `adb`:
 
@@ -128,18 +122,19 @@ Play Store and cannot be upgraded by a signed release that does.
 
 ## Options
 
-`GluqloActivity.getArguments()` currently passes `-ampm`, the 12-hour clock with an AM/PM badge; that
-method is where to change what the app starts with. The options that mean something on Android:
+`GluqloActivity.getArguments()` currently passes no flags: the 12-hour clock with an AM/PM badge is
+the default; that method is where to change what the app starts with. The options that mean something
+on Android:
 
-- `-ampm` — 12-hour clock with an AM/PM badge (otherwise 24-hour).
+- `-24h` — 24-hour clock (12-hour with an AM/PM badge is the default).
 - `-leadingzero` — always pad the hour to two digits.
 - `-noflip` — change the time in one frame instead of animating the cards.
 - `-effect NAME[:KIND]` — show only one scheduled effect, repeating. `-effect list` names them.
-- `-sweep SECONDS` — with `-effect NAME`, show each of its kinds in turn, that many seconds each.
+- `-pause SECONDS` / `-time SECONDS` — with `-effect`, the rest between events and the cut-off per event.
 - `-seed N` — start the scenery at a fixed point instead of a random one, so a launch is reproducible.
 - `-anykeyclose` — exit on any key press or mouse movement.
 
-The windowing and screensaver options — `-root`, `-f`, `-w`, `-h`, `-r`, `-s`, `-window-id` and the
+The windowing and screensaver options — `-root`, `-w`, `-h`, `-s`, `-window-id` and the
 `XSCREENSAVER_WINDOW` environment variable — are still parsed but have no effect: the app is always
 fullscreen on the device's own display.
 
@@ -150,8 +145,7 @@ while it runs and the clock cards stay.
 
 To see one effect on the device, add the flags to `GluqloActivity.getArguments()`, rebuild and reinstall:
 
-<<<<<<< HEAD
-    return new String[] { "-ampm", "-effect", "life:26", "-seed", "3" };
+    return new String[] { "-effect", "life:26", "-seed", "3" };
 
 ## Downloads
 
@@ -160,67 +154,6 @@ Prebuilt Android APKs are attached to the
 `.github/workflows/release.yml` — that workflow builds only the desktop packages on `l-space` — so an
 APK is built in the codespace and uploaded to its release by hand. Every Android release so far is
 debug-signed and arm64-v8a only. The whole procedure is under **Cutting a release** below.
-=======
-Under Wayland, XScreenSaver is not yet fully compatible. Elsewhere you can run `gluqlo` directly.
-
-Options: `-root` (fullscreen), `-window-id ID`, `-w WIDTH`, `-h HEIGHT`, `-r WxH`, `-s SCALE`, `-noflip`, `-ampm`,
-`-leadingzero`,
-`-anykeyclose`, `-noclock`, `-nodate`, `-show-info` (with `-no-info-desc`), `-info NAME[:KIND]`, `-seed N` and
-`-effect LIST` (with `-pause SECONDS`, `-time SECONDS` and `-shuffle`). Every menu setting also has a
-launch option, including the default forms `-window`, `-flip`, `-24h`, `-noleadingzero`, `-clock`,
-`-date`, `-hide-info` and `-noshuffle`.
-`-effect` takes `NAME:KIND` for one event, `NAME` for all of its kinds in turn, or a comma separated list with
-ranges such as `retro:0-3,hill_event:5,300-302`; the events are shown in order and repeat, resting 4 seconds
-between them unless `-pause` says otherwise. Run `gluqlo -help` for the full list.
-Terminal diagnostics use red for errors and yellow for warnings; redirected output stays plain.
-Set `NO_COLOR` to a nonempty value to disable colors.
-
-Press Space, click, or tap to open the menu. Browse effects and kinds, play a selection or an effect list,
-return to normal scheduling, and adjust the clock, display, and playback settings. Select **Apply settings**
-to apply edits without starting an effect; playing a selection also applies them. Space or Escape closes the
-menu. `-show-info` starts with the running event and kind information visible; the menu or the **i** key
-toggles it, and the **d** key toggles the kind descriptions.
-On a touch screen, swipe vertically to scroll, tap the large buttons to change values, and tap a value
-to enter it manually. **Apply** and **Close** stay at the top while scrolling.
-Choose an effect and select **Play all kinds** to cycle through its kinds without typing a list.
-Use the −/+ buttons or left/right arrows for pause, time, seed, scale, and resolution presets; select
-the value or press Enter to type a custom one. Time **default** means each effect uses its normal
-duration. Kind −10/+10 buttons (or Shift+left/right) browse faster. **Add kind to list** and
-**Add all kinds to list** build a playlist without typing; **Use random seed** clears a fixed seed.
-Event numbers are zero-based, in the order shown by `-effect list`.
-With `-anykeyclose`, the menu is disabled and keys or mouse movement retain their screensaver exit behavior.
-
-The date follows your system's `LC_TIME` locale, and its text is converted to UTF-8. When the bundled Audiowide
-has a glyph for every character, the date is drawn with it directly, using the font's own kerning. Otherwise the
-date goes to PangoCairo with Fontconfig fallback, so other scripts still render; install the Noto core and CJK
-font packages for broad coverage.
-
-- With a `C` or `POSIX` locale, the date uses the long English weekday-and-month format.
-- If neither the bundled font nor a fontconfig fallback can draw a locale, the date uses the language-independent
-  `YYYY · MM · DD` format instead of showing missing-glyph boxes.
-- Set `GLUQLO_DATE_FONT=/path/to/font.ttf` to override the primary date font.
-
-### Testing effects
-
-Use `gluqlo -effect list` to see the effects and kind ranges. Examples:
-
-    gluqlo -effect fractal:23 -seed 3       # the dendrite Julia set (fractal)
-    gluqlo -effect life:26 -seed 3          # the Pulsar seed
-    gluqlo -effect hill_event:300 -seed 3   # the stair walker
-    gluqlo -effect life -time 2 -pause 0    # every Life kind, 2 seconds each
-    gluqlo -effect life,fractal -shuffle    # every Life and fractal kind, in a new random order each pass
-    gluqlo -effect retro:0-3 -noclock -nodate   # the four retro scenes, bare
-
-Scene effects scale to both windowed and fullscreen views.
-The Conway Life gallery includes a classic Gosper glider gun (`life:20`) and an
-original three-by-three Gosper gun bank (`life:21`).
-
-## Downloads
-
-See the [releases page](https://github.com/tire-regroover/gluqlo/releases/).
-
-Prebuilt packages are listed below and kept in the repository:
->>>>>>> origin/l-space
 
 ## Cutting a release
 
@@ -228,7 +161,6 @@ There is no Android job in `.github/workflows/release.yml` — that workflow bui
 packages and runs on `l-space`. An Android release is a merge, a local build and a hand upload. The
 eight steps below are the whole process; the traps in it are things that have actually gone wrong.
 
-<<<<<<< HEAD
 ### 1. See what is coming
 
 Work from the Android codespace (`gh codespace create --repo tire-regroover/gluqlo --branch android`;
@@ -348,9 +280,6 @@ have been, and one that has not should not read as though it has.
 
 The deeper notes, including the SDL and JNI citations behind every decision above, are in
 `dev/android/README.md`; `dev/memories/repo/android-port.md` is the short-form list of traps.
-=======
-The macOS Intel packages still in [`downloads/l-space/`](https://github.com/tire-regroover/gluqlo/tree/l-space/downloads/l-space) are from an earlier build; Intel Macs are no longer built.
->>>>>>> origin/l-space
 
 ## Repository layout
 

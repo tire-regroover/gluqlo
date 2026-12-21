@@ -25,7 +25,7 @@ const char *TITLE = "Gluqlo L-Space";
 const int DEFAULT_WIDTH = 1024;
 const int DEFAULT_HEIGHT = 768;
 
-bool twentyfourh = true;
+bool twentyfourh = false;
 bool leadingzero = false;
 bool fullscreen = false;
 bool animate = true;
@@ -450,11 +450,9 @@ int main(int argc, char **argv) {
       printf("  -window-id ID\tDraw into an existing window (XScreenSaver)\n");
       printf("  -w WIDTH\tWindow width\n");
       printf("  -h HEIGHT\tWindow height\n");
-      printf("  -r WxH\tWindow resolution, e.g. 1280x720 (same as -w and -h together)\n");
       printf("  -s SCALE\tDisplay scale factor\n");
       printf("  -noflip\tDisable the flip animation (change time in one frame)\n");
       printf("  -anykeyclose\tClose app when mouse move or any key pressed\n");
-      printf("  -ampm\t\tUse 12-hour clock format (AM/PM)\n");
       printf("  -leadingzero\tAlways display hour with two digits\n");
       printf("  -noclock\tDo not display the clock\n");
       printf("  -nodate\tDo not display the date\n");
@@ -463,7 +461,7 @@ int main(int argc, char **argv) {
       printf("  -no-info-next\tWith -show-info, hide the next queued event (q toggles it)\n");
       printf("  -info-next\tWith -show-info, show the next queued event (the default)\n");
       printf("  -info NAME[:KIND]\tPrint an effect's kind names and descriptions, then exit\n");
-      printf("  -24h\t\tUse 24-hour clock format (the default)\n");
+      printf("  -24h\t\tUse 24-hour clock format (12-hour AM/PM is the default)\n");
       printf("  -noleadingzero\tDo not pad the hour (the default)\n");
       printf("  -flip\t\tEnable the flip animation (the default)\n");
       printf("  -clock\tDisplay the clock (the default)\n");
@@ -493,8 +491,6 @@ int main(int argc, char **argv) {
       animate = true;
     } else if (strcmp("-anykeyclose", argv[i]) == 0) {
       anykeyclose = true;
-    } else if (strcmp("-ampm", argv[i]) == 0) {
-      twentyfourh = false;
     } else if (strcmp("-24h", argv[i]) == 0) {
       twentyfourh = true;
     } else if (strcmp("-leadingzero", argv[i]) == 0) {
@@ -519,18 +515,6 @@ int main(int argc, char **argv) {
       info_next_event = false;
     } else if (strcmp("-info-next", argv[i]) == 0) {
       info_next_event = true;
-    } else if (strcmp("-r", argv[i]) == 0) {
-      const char *value = option_value(argc, argv, &i);
-      if (!value) return 1;
-      int parsed_width, parsed_height;
-      char trailing;
-      if (sscanf(value, "%dx%d%c", &parsed_width, &parsed_height, &trailing) != 2 ||
-          parsed_width < 1 || parsed_width > 16384 || parsed_height < 1 || parsed_height > 16384) {
-        diagnostic_error("Invalid resolution -- %s (expected WxH, e.g. 1280x720)\n", value);
-        return 1;
-      }
-      width = parsed_width;
-      height = parsed_height;
     } else if (strcmp("-w", argv[i]) == 0 || strcmp("-h", argv[i]) == 0) {
       bool is_width = argv[i][1] == 'w';
       const char *value = option_value(argc, argv, &i);
