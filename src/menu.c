@@ -1140,25 +1140,34 @@ void menu_render(MenuState *m) {
   m->layout_body_y = l.body_y;
   m->layout_body_h = l.body_h;
   // The fling coast: advance once per rendered frame while the finger is up.
-  // Exponential friction (about 0.998/ms, the feel of Android's OverScroller),
-  // stopping below ~20 px/s or at either edge — no bounce, lists clamp.
+  // Standard constant deceleration (2000 px/s², typical for iOS/Android),
+  // stopping at either edge — no bounce, lists clamp.
   if (!m->touch_active && m->fling_velocity != 0) {
     Uint64 now = SDL_GetTicks();
     Uint64 dt_ms = now - m->fling_last_ticks;
     if (dt_ms > 100) dt_ms = 100;  // a stalled frame must not teleport the list
     m->fling_last_ticks = now;
-    float decay = expf(-0.0025f * (float)dt_ms);
-    // Integrate the decaying velocity over the frame for a smooth distance.
-    float dist = m->fling_velocity * (1.0f - decay) / 0.0025f + m->fling_remainder;
-    int pixels = (int)dist;
-    m->fling_remainder = dist - pixels;
-    int before = m->scroll;
-    m->scroll += pixels;
-    clamp_scroll(m, &l);
-    m->fling_velocity *= decay;
-    if (m->scroll == before || fabsf(m->fling_velocity) < 20.0f) {
-      m->fling_velocity = 0;  // hit the edge or slowed to a stop
+    float dt_s = (float)dt_ms / 1000.0f;
+    float decel = 2000.0f;  // pixels/second²
+    float dv = decel * dt_s;  // change in velocity this frame
+    if (fabsf(m->fling_velocity) <= dv) {
+      m->fling_velocity = 0;  // velocity too small, stop immediately
       m->fling_remainder = 0;
+    } else {
+      float sign = m->fling_velocity > 0 ? 1.0f : -1.0f;
+      m->fling_velocity -= sign * dv;
+      // Distance = average velocity * time = (v0 + v1) / 2 * dt
+      float avg_v = (m->fling_velocity + sign * dv) / 2.0f;
+      float dist = avg_v * dt_s + m->fling_remainder;
+      int pixels = (int)dist;
+      m->fling_remainder = dist - pixels;
+      int before = m->scroll;
+      m->scroll += pixels;
+      clamp_scroll(m, &l);
+      if (m->scroll == before) {
+        m->fling_velocity = 0;  // hit the edge, stop immediately
+        m->fling_remainder = 0;
+      }
     }
   }
   clamp_scroll(m, &l);

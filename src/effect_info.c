@@ -59,7 +59,8 @@ void effect_info_render(void) {
   size_t count;
   const RunningEffect *effects = observed_effects(&count);
   int x = 12, y = 12, max_w = screen->w * 2 / 3;
-  SDL_Rect clip = {x, y, max_w, screen->h / 2};
+  int clip_bottom = screen->h / 2;  // Don't render past halfway down
+  SDL_Rect clip = {x, y, max_w, clip_bottom};
   SDL_SetRenderClipRect(renderer, &clip);
   bool found = false;
   for (size_t i = 0; i < count; i++) {
@@ -132,7 +133,7 @@ void effect_info_render(void) {
     }
   }
   // The next queued event, decided ahead of time by the schedule (q toggles).
-  if (info_next_event && y < clip.y + clip.h) {
+  if (info_next_event && y < clip_bottom) {
     NextEvent next;
     char text[4096];
     if (next_scheduled_event(&next)) {

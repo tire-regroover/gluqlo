@@ -5,10 +5,11 @@
 // menu_handle_event() and advances the fling coast with menu_render(),
 // asserting the observable MenuState.
 //
-// The fling under test is l-space commit 3322711, taken verbatim by the
-// 2026-12-21 merge: velocity is sampled over the last ~100 ms of the drag
-// (SDL_GetTicks at event time), and the exponential-friction coast advances
-// inside menu_render(), once per drawn frame. There is no menu_tick().
+// The fling under test is l-space's shared implementation (3322711 sampling,
+// f24ad8d coast): velocity is sampled over the last ~100 ms of the drag
+// (SDL_GetTicks at event time), and the constant-deceleration coast
+// (2000 px/s²) advances inside menu_render(), once per drawn frame.
+// There is no menu_tick().
 //
 // Build+run: dev/tools/test_menu_fling.sh
 #include "menu.h"

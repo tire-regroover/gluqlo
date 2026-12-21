@@ -25,15 +25,7 @@ permissions:
 
 jobs:
   linux:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: ubuntu-24.04
-            package: linux-x86_64
-          - runner: ubuntu-22.04
-            package: steamdeck-x86_64
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Install build dependencies
@@ -62,7 +54,7 @@ jobs:
         run: make
       - name: Package
         run: |
-          package="gluqlo-${{ matrix.package }}"
+          package="gluqlo-linux-x86_64"
           mkdir -p "dist/$package/assets" "dist/$package/lib"
           cp gluqlo "dist/$package/"
           cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf assets/Audiowide-Regular.ttf \
@@ -77,8 +69,8 @@ jobs:
           tar -C dist -czf "$package.tar.gz" "$package"
       - uses: actions/upload-artifact@v4
         with:
-          name: gluqlo-${{ matrix.package }}
-          path: gluqlo-${{ matrix.package }}.tar.gz
+          name: gluqlo-linux-x86_64
+          path: gluqlo-linux-x86_64.tar.gz
 
   windows:
     runs-on: windows-latest
@@ -202,7 +194,6 @@ jobs:
         run: |
           mkdir -p "downloads/${RELEASE_NAME}"
           cp artifacts/gluqlo-linux-x86_64.tar.gz "downloads/${RELEASE_NAME}/"
-          cp artifacts/gluqlo-steamdeck-x86_64.tar.gz "downloads/${RELEASE_NAME}/"
           cp artifacts/gluqlo-windows-x86_64.zip "downloads/${RELEASE_NAME}/"
           # The macOS archive is copied only if its job produced it.
           for f in artifacts/gluqlo-macos-arm64.tar.gz; do
@@ -225,6 +216,5 @@ jobs:
           fail_on_unmatched_files: false
           files: |
             artifacts/**/gluqlo-linux-x86_64.tar.gz
-            artifacts/**/gluqlo-steamdeck-x86_64.tar.gz
             artifacts/**/gluqlo-windows-x86_64.zip
             artifacts/**/gluqlo-macos-arm64.tar.gz
