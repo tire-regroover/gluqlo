@@ -165,31 +165,44 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
   render_retro_event(surface, ticks, scale);
   render_trees_event(surface, ticks, scale);
   render_fish_event(surface, ticks, scale);
-  render_weather_effects(surface, ticks, &weather, scale);
+  // The fish water covers the whole screen: while it shows, the sky is gone.
+  // Every layer above the water — weather, sun, stars, drifting leaves and
+  // petals, rain, snow, sky battles — dims with the scene's own fade so the
+  // handoff eases instead of cutting.
+  double sky_visibility = 1.0 - fish_event_fade(ticks);
+  if (sky_visibility > 0.01) {
+    SceneWeather fish_weather = weather;
+    fish_weather.aurora *= sky_visibility;
+    fish_weather.fog *= sky_visibility;
+    fish_weather.lightning *= sky_visibility;
+    render_weather_effects(surface, ticks, &fish_weather, scale);
+  }
   render_alien_weather(surface, ticks, scale);
   render_world_jump(surface, ticks, scale);
-  if (weather.sunshine > 0.01) {
+  if (weather.sunshine > 0.01 && sky_visibility > 0.01) {
     int sun_x = surface->w * 3 / 4;
     int sun_y = surface->h * 27 / 100;
     int glow_radius = scale / 11;
-    Uint8 glow_alpha = (Uint8)(weather.sunshine * 10);
+    Uint8 glow_alpha = (Uint8)(weather.sunshine * 10 * sky_visibility);
     filledCircleRGBA(surface, sun_x, sun_y, glow_radius, 211, 171, 112, glow_alpha);
     filledCircleRGBA(surface, sun_x, sun_y, glow_radius / 2, 239, 205, 146,
-                     (Uint8)(weather.sunshine * 20));
+                     (Uint8)(weather.sunshine * 20 * sky_visibility));
     filledCircleRGBA(surface, sun_x, sun_y, glow_radius / 5, 255, 231, 183,
-                     (Uint8)(weather.sunshine * 105));
+                     (Uint8)(weather.sunshine * 105 * sky_visibility));
   }
 
   Uint32 star_seed = 0x4f1bbcdcu;
-  int star_count = (int)(surface->w * surface->h / 2800.0 * (1.0 - weather.sunshine * 0.8));
+  int star_count = (int)(surface->w * surface->h / 2800.0 * (1.0 - weather.sunshine * 0.8) *
+                         sky_visibility);
   for (int i = 0; i < star_count; i++) {
     star_seed = star_seed * 1664525u + 1013904223u;
     int sx = star_seed % surface->w;
     star_seed = star_seed * 1664525u + 1013904223u;
     int sy = star_seed % (surface->h * 54 / 100);
     double twinkle = 0.5 + 0.5 * sin(ticks / (700.0 + i % 13 * 91) + i * 1.73);
-    Uint8 alpha = (Uint8)(35 + twinkle * 95);
-    if (i % 31 == 0) filledCircleRGBA(surface, sx, sy, 3, 126, 158, 226, 13);
+    Uint8 alpha = (Uint8)((35 + twinkle * 95) * sky_visibility);
+    if (i % 31 == 0) filledCircleRGBA(surface, sx, sy, 3, 126, 158, 226,
+                                      (Uint8)(13 * sky_visibility));
     pixelRGBA(surface, sx, sy, 205, 214, 235, alpha);
     if (i % 31 == 0) filledCircleRGBA(surface, sx, sy, 1, 237, 232, 222, alpha);
   }
@@ -222,43 +235,47 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
     }
   }
 
-  // Battles, flyby and rare sky events never overlap (see GROUP_SKY).
-  render_fleet_battle(surface, ticks, scale);
-  render_background_battle(surface, ticks, scale);
-  render_battle_flyby(surface, ticks, scale);
-  render_dogfight_effect(surface, ticks, scale);
-  render_rare_sky_event(surface, ticks, scale);
+  // Battles, flyby and rare sky events never overlap (see GROUP_SKY). They
+  // belong to the sky, so they stay off screen while the fish water shows.
+  if (fish_event_kind(ticks) < 0) {
+    render_fleet_battle(surface, ticks, scale);
+    render_background_battle(surface, ticks, scale);
+    render_battle_flyby(surface, ticks, scale);
+    render_dogfight_effect(surface, ticks, scale);
+    render_rare_sky_event(surface, ticks, scale);
+  }
   render_long_scene(surface, ticks, scale);
   render_hill_event(surface, ticks, scale);
   render_stair_walk(surface, ticks, scale);
 
   // Autumn leaves: 40 at the height of the season, drifting down with a sideways sway.
-  int autumn = weather.season[2] * 40;
+  int autumn = (int)(weather.season[2] * 40 * sky_visibility);
   for (int i = 0; i < autumn; i++) {
     unsigned int seed = (unsigned int)i * 2246822519u + 3266489917u;
     int x = (seed + ticks / (32 + i % 5 * 9)) % surface->w;
     int y = (seed / 11 + ticks * (2 + i % 3) / 55) % surface->h;
     int sway = (int)(sin(ticks / 370.0 + i * 1.7) * scale * 0.012);
-    Uint8 alpha = (Uint8)(55 + 90 * weather.season[2]);
+    Uint8 alpha = (Uint8)((55 + 90 * weather.season[2]) * sky_visibility);
     thickLineRGBA(surface, x, y, x + sway + 2, y + 3, 2, (Uint8)(154 + i % 3 * 20),
                   (Uint8)(76 + i % 4 * 13), 43, alpha);
   }
 
   // Cherry blossoms: pale pink petals that drift down through spring, swaying as they fall.
-  int blossoms = weather.season[0] * 36;
+  int blossoms = (int)(weather.season[0] * 36 * sky_visibility);
   for (int i = 0; i < blossoms; i++) {
     unsigned int seed = (unsigned int)i * 1103515245u + 12345u;
     int x = (seed + ticks / (40 + i % 6 * 8)) % surface->w;
     int y = (seed / 13 + ticks * (1 + i % 3) / 60) % surface->h;
     int sway = (int)(sin(ticks / 520.0 + i * 2.3) * scale * 0.018);
-    Uint8 alpha = (Uint8)(45 + 110 * weather.season[0]);
+    Uint8 alpha = (Uint8)((45 + 110 * weather.season[0]) * sky_visibility);
     filledEllipseRGBA(surface, x + sway, y, 3, 2, 246, 190, 210, alpha);
   }
 
   unsigned int rain_seed = 0x7f4a7c15u;
   double storm_strength = smooth_step(0.25, 0.75, weather.lightning);
   int rain_count =
-      (int)(surface->w * surface->h / 1650.0 * weather.rain * (1.0 + storm_strength * 2.0));
+      (int)(surface->w * surface->h / 1650.0 * weather.rain * (1.0 + storm_strength * 2.0) *
+            sky_visibility);
   if (rain_count > MAX_RAIN_DROPS) rain_count = MAX_RAIN_DROPS;
   for (int i = 0; i < rain_count; i++) {
     rain_seed = rain_seed * 1664525u + 1013904223u;
@@ -273,19 +290,19 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
     // The streak leans the same way the drop travels.
     int x_end = x - (int)(length * (0.16 + weather.wind * 0.22) + 0.5);
     int y_start = y - length;
-    Uint8 alpha = (Uint8)(38 + (rain_seed >> 16) % 48 + weather.rain * 35);
+    Uint8 alpha = (Uint8)((38 + (rain_seed >> 16) % 48 + weather.rain * 35) * sky_visibility);
     thickLineRGBA(surface, x, y, x_end, y_start, 1, 154, 174, 207, alpha);
   }
 
-  int snow_count = (int)(surface->w * surface->h / 3400.0 * weather.snow);
+  int snow_count = (int)(surface->w * surface->h / 3400.0 * weather.snow * sky_visibility);
   for (int i = 0; i < snow_count; i++) {
     unsigned int seed = (unsigned int)i * 1664525u + 1013904223u;
     int x = (seed + ticks / (12 + i % 7 * 4)) % surface->w;
     int y = (seed / 13 + ticks / (18 + i % 5 * 7)) % surface->h;
     filledCircleRGBA(surface, x, y, i % 9 == 0 ? 2 : 1, 202, 216, 231,
-                     (Uint8)(85 + weather.snow * 80));
+                     (Uint8)((85 + weather.snow * 80) * sky_visibility));
   }
-  Uint8 warm_alpha = (Uint8)(warm_blend * (75 + weather.sunshine * 15));
+  Uint8 warm_alpha = (Uint8)(warm_blend * (75 + weather.sunshine * 15) * sky_visibility);
   boxRGBA(surface, 0, 0, surface->w - 1, surface->h - 1, warm_red, warm_green, warm_blue,
           warm_alpha);
 }

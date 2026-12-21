@@ -2648,6 +2648,17 @@ int fish_event_kind(Uint32 ticks) {
   return kind;
 }
 
+// How strongly the fish scene owns the view right now (0..1, the scheduler's
+// fade). The fish water covers the whole screen, so every sky layer — weather,
+// sun, stars, falling leaves and petals, sky battles and rare sky events —
+// dims by this much while it shows, and eases back with the fade-out.
+double fish_event_fade(Uint32 ticks) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_FISH, ticks, &window)) return 0.0;
+  if (fish_event_kind(ticks) < 0) return 0.0;
+  return window.fade;
+}
+
 void render_fish_event(RenderTarget *surface, Uint32 ticks, int scale) {
   EffectWindow window;
   if (!effect_window(&EFFECT_FISH, ticks, &window)) return;

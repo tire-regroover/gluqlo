@@ -4500,7 +4500,10 @@ void render_foreground_event(RenderTarget *surface, Uint32 ticks, int scale) {
   Uint32 seed = window.seed;
   int kind = effect_kind(&EFFECT_FOREGROUND, seed % 4);
   double progress = window.progress;
-  double fade = window.fade;
+  // These are sky particles (leaves, embers, snow); they dim with the sky
+  // while the fish water owns the view.
+  double fade = window.fade * (1.0 - fish_event_fade(ticks));
+  if (fade < 0.01) return;
   int count = 24 + kind * 7;
   for (int particle = 0; particle < count; particle++) {
     Uint32 particle_seed = (Uint32)particle * 1664525u + seed;

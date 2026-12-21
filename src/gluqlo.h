@@ -20,7 +20,7 @@
 // v1.2.0 shipped everything: sky 0-325, hill 0-320, fish 0-19.
 #define RARE_SKY_NEW_KINDS RARE_SKY_KINDS
 #define HILL_EVENT_NEW_KINDS HILL_EVENT_KINDS
-#define FISH_NEW_KINDS 20  // FISH_GALLERY_KIND_COUNT at v1.2.0
+#define FISH_NEW_KINDS 20  // FISH_GALLERY_KIND_COUNT at v1.2.0; kind 20 (Megapina) is new
 #define SCENE_PI 3.14159265359
 #define SCENE_TAU 6.28318530718
 
