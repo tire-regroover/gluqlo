@@ -21,7 +21,7 @@ enum {
   LIFE_GALLERY_KIND_COUNT = LIFE_TILED_FIRST + LIFE_TILED_KIND_COUNT,
   DEMOSCENE_GALLERY_KIND_COUNT = 26, /* line-art gallery, shown as demoscene kinds 32-57 */
   FRACTAL_KIND_COUNT = 56, /* fractal effect kinds 0-55 */
-  RETRO_GALLERY_KIND_COUNT = 4, /* retro effect kinds: classic game scenes, appended */
+  RETRO_GALLERY_KIND_COUNT = 5, /* retro effect kinds: classic game scenes, appended */
   TREES_2D_KIND_COUNT = 5,      /* trees kinds 0-4: 2D scenes */
   TREES_3D_KIND_COUNT = 5,      /* trees kinds 5-9: 3D scenes */
   TREES_GALLERY_KIND_COUNT = TREES_2D_KIND_COUNT + TREES_3D_KIND_COUNT,

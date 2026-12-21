@@ -666,7 +666,7 @@ int main(int argc, char **argv) {
       // Private: play the effects touched in the last day of work. Absent
       // from -help but documented in GLUQLO.md. Update this list by hand as
       // work lands; a curated "recently touched" reel, not release-derived.
-      effect_list = "fish";
+      effect_list = "demoscene:40,retro:4";
     } else {
       diagnostic_error("Invalid option -- %s\n", argv[i]);
       diagnostic_error("Try --help for more information.\n");
