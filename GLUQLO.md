@@ -276,7 +276,7 @@ Times are in seconds. The duration is the base length; some effects add a random
 
 The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds run 28–32 s, through
 `effect_base_duration()`. Retro kinds carry their own scripted lengths through `retro_kind_duration_ms()` —
-40 s for the two reference scenes, 90 s for the cinematic — with no jitter on top.
+40 s for the two reference scenes, 90 s for the later scenes — with no jitter on top.
 
 ### Effect counts (generated)
 
@@ -815,7 +815,7 @@ those scenes are framed game screens; the open-world reference kinds keep both.
 
 *Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 10](#10-atmosphere-foreground-long-scene-world-jump-alien-weather-and-screen-fade) · [section 11](#11-season-and-weather)
 
-- `hill_event` has 311 kinds, described in the generated table in [section 7a](#7a-hill-event-kinds-generated). Kind 300 is the stair walker.
+- `hill_event` has 321 kinds, described in the generated table in [section 7a](#7a-hill-event-kinds-generated). Kind 300 is the stair walker.
   When a hill event is picked, kind 300 is nine times as likely as each other kind.
 - The walker is a charcoal figure in one of 20 hat designs, chosen once per occurrence. The hat is all black,
   has no band, and is tilted 14 degrees. About one figure in five carries a brown walking cane.
