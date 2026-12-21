@@ -7,7 +7,8 @@ enum {
   ROW_EFFECT, ROW_KIND, ROW_PAUSE, ROW_TIME, ROW_PLAY_SELECTED, ROW_PLAY_ALL,
   ROW_DETAIL, ROW_LIST, ROW_LIST_HINT, ROW_ADD_KIND, ROW_ADD_ALL, ROW_PLAY_LIST,
   ROW_CLEAR_LIST, ROW_SEED, ROW_RANDOM_SEED, ROW_SCALE, ROW_RESOLUTION, ROW_SHUFFLE, ROW_FULLSCREEN,
-  ROW_AMPM, ROW_LEADINGZERO, ROW_FLIP, ROW_CLOCK, ROW_DATE, ROW_INFO, ROW_ACTION_HINT,
+  ROW_AMPM, ROW_LEADINGZERO, ROW_FLIP, ROW_CLOCK, ROW_DATE, ROW_INFO, ROW_INFO_DESC,
+  ROW_INFO_NEXT, ROW_ACTION_HINT,
   ROW_SCHEDULED, ROW_APPLY, ROW_QUIT,
   ROW_COUNT
 };
@@ -477,6 +478,8 @@ static bool *toggle(MenuState *m, int row) {
     case ROW_CLOCK: return &m->clock;
     case ROW_DATE: return &m->date;
     case ROW_INFO: return &m->info;
+    case ROW_INFO_DESC: return &m->info_desc;
+    case ROW_INFO_NEXT: return &m->info_next;
     default: return NULL;
   }
 }
@@ -542,6 +545,7 @@ void menu_init(MenuState *m, SDL_Window *window) {
   SDL_strlcpy(m->scale, "1", sizeof(m->scale));
   SDL_strlcpy(m->resolution, "1024x768", sizeof(m->resolution));
   m->flip = m->clock = m->date = true;
+  m->info_desc = m->info_next = true;
 }
 
 void menu_destroy(MenuState *m) {
@@ -832,7 +836,8 @@ static const char *row_label(int row) {
     "Effect", "Kind", "Pause (s)", "Time (s)", "Play selected kind",
     "Play all kinds", "Details", "Effect list", "", "Add kind to list", "Add all kinds to list",
     "Play list", "Clear list", "Seed", "Use random seed", "Scale", "Resolution",
-    "Shuffle", "Fullscreen", "AM/PM", "Leading zero", "Flip", "Clock", "Date", "Info", "",
+    "Shuffle", "Fullscreen", "AM/PM", "Leading zero", "Flip", "Clock", "Date", "Info",
+    "Info descriptions", "Info next event", "",
     "Normal scheduled mode", "Apply settings", "Quit"
   };
   return labels[row];

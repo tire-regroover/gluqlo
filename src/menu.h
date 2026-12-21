@@ -28,6 +28,7 @@ typedef struct MenuState {
   char scale[32];
   char resolution[32];
   bool shuffle, fullscreen, ampm, leadingzero, flip, clock, date, info;
+  bool info_desc, info_next;
   char error[512];
 
   /* Private UI state; initialize and release through the functions below. */

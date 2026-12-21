@@ -342,6 +342,8 @@ static bool apply_menu_settings(Uint32 wid, double *scale, bool *seed_given, Uin
   show_clock = menu.clock;
   show_date = menu.date;
   show_effect_info = menu.info;
+  info_descriptions = menu.info_desc;
+  info_next_event = menu.info_next;
   layout_clock(*scale);
   menu.error[0] = '\0';
   return true;
@@ -763,6 +765,8 @@ int main(int argc, char **argv) {
   menu.clock = show_clock;
   menu.date = show_date;
   menu.info = show_effect_info;
+  menu.info_desc = info_descriptions;
+  menu.info_next = info_next_event;
   menu.shuffle = shuffle_events;
   applied_shuffle = shuffle_events;
   SDL_snprintf(menu.scale, sizeof(menu.scale), "%.17g", display_scale_factor);
@@ -855,10 +859,12 @@ int main(int argc, char **argv) {
             break;
           case SDLK_D:
             info_descriptions = !info_descriptions;
+            menu.info_desc = info_descriptions;
             if (show_effect_info) render_clock(20, 19, true);
             break;
           case SDLK_Q:
             info_next_event = !info_next_event;
+            menu.info_next = info_next_event;
             if (show_effect_info) render_clock(20, 19, true);
             break;
           case SDLK_ESCAPE:

@@ -166,8 +166,9 @@ Space, a mouse click or a screen tap opens the menu. Browse the effect and kind 
 effect list, and play a selection or return to normal scheduling. The menu also edits clock, display
 and playback settings; choose **Apply settings** to apply them without starting an effect. Space or
 Escape closes the menu. `-show-info` starts the event information overlay, which can also be toggled
-in the menu or with the **i** key at any time; the **d** key toggles the kind descriptions in the
-overlay (or start with `-no-info-desc`), and the **q** key toggles the next-queued-event field
+in the menu (**Info**) or with the **i** key at any time; the kind descriptions toggle in the menu
+(**Info descriptions**) or with the **d** key (or start with `-no-info-desc`), and the
+next-queued-event field toggles in the menu (**Info next event**) or with the **q** key
 (or start with `-no-info-next`). The overlay's **Next** box names the event the schedule has already
 decided on — every slot's outcome is fixed by its slot number, so the next run and its kind are known
 ahead of time — with a countdown; in a forced `-effect` list it names the next item of the list.
@@ -1775,6 +1776,18 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-21 — Menu toggles: Info descriptions / Info next event
+
+- **Two new menu toggles after Info**: **Info descriptions** (the overlay's kind descriptions,
+  previously keyboard-only via **d**) and **Info next event** (the next-queued-event field,
+  previously **q** only). Same pattern as Clock/Date: `MenuState.info_desc`/`info_next`,
+  applied with the other settings on Apply/Play, defaults on, and the **d**/**q** keys stay
+  in sync with the menu state both ways. Ported from the android branch (v1.2.2f), where
+  touch users had no way to reach the keyboard-only switches.
+- Verified: full desktop build; `test_effect_info`, `gen_effect_info.py --check`,
+  `test_diagnostics.py`, `test_fling_physics` all pass; an offscreen click/keyboard smoke
+  test finds both rows and flips them by click and Enter.
 
 ### 2026-12-21 — v1.2.2 "Batman Worked on the Fish"
 
