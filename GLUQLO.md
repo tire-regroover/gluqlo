@@ -1794,6 +1794,22 @@ file, including `dev/build/`, `downloads/` and the Makefile.
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-21 — v1.2.2e-android: the real menu-lag fix (per-frame GPU readback)
+
+- **Menu scrolling/fling lag fixed at the source.** The v1.2.2d texture/layout caches removed
+  the menu's own per-frame work, but every visible frame on Android also ran
+  `orientation_capture_frame()`: a full-screen `SDL_RenderReadPixels` plus a texture upload to
+  keep the rotation-crossfade snapshot fresh. `glReadPixels` is a synchronous GPU pipeline
+  stall — a few ms at the clock's idle 10 fps, but tens of ms on every one of the menu's 60 fps
+  drag/fling frames on mobile GLES.
+- **`orientation_transition_suspend()`/`resume()`**: opening the menu suspends the snapshot
+  (the menu covers the scene, so it is worthless there); closing re-arms it like a show/expose.
+  A rotation with the menu open switches instantly; after close the crossfade works as before.
+- **versionCode 6 / versionName 1.2.2e-android.**
+- Verified: `test_orientation.sh` extended with suspend/resume cases — all pass;
+  `test_menu_fling.sh` all pass; clean APK build, `check_apk.sh` PASS. Not yet run on a
+  physical device.
+
 ### 2026-12-21 — v1.2.2d-android: menu lag fix; l-space v1.2.2c merged
 
 - **Menu lag fixed on Android.** Every menu frame re-rendered each label with
