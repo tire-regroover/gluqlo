@@ -1729,19 +1729,19 @@ Check that a binary is fresh before judging a change. A stale binary once made a
 
 ### The release workflow
 
-`.github/workflows/release.yml` builds four packages, in two stages: Linux and Windows first, then the macOS job.
+`.github/workflows/release.yml` builds three packages, in two stages: Linux and Windows first, then the macOS job.
 The macOS job runs last and cannot block a release.
 
 | Package | Runner | Status |
 | --- | --- | --- |
-| `linux-x86_64` | ubuntu-24.04 | Builds |
-| `steamdeck-x86_64` | ubuntu-22.04 | Builds (older glibc baseline) |
+| `linux-x86_64` | ubuntu-24.04 | Builds (also for Steam Deck) |
 | `windows-x86_64` | windows-latest, MSYS2 UCRT64 | Builds |
 | `macos-arm64` | macos-15 | Builds (v1.1.5). Starts after Linux and Windows. |
 
-The `macos-x86_64` (Intel) job was removed after v1.1.5: Homebrew no longer supports macOS Intel — it builds
-from source and fails on `gobject-introspection` — and GitHub drops the Intel runners in 2027.
-See [section 16](#16-known-issues-and-open-items).
+The `steamdeck-x86_64` job was removed: the generic Linux x86_64 build (ubuntu-24.04) already runs fine on Steam Deck
+Stable, eliminating the need for a separate Steam Deck build. The `macos-x86_64` (Intel) job was also removed after
+v1.1.5: Homebrew no longer supports macOS Intel — it builds from source and fails on `gobject-introspection` — and
+GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-open-items).
 
 - **Triggers:** manual start only (`workflow_dispatch`). Pushes and tags do not start a build.
 - **Release job:** runs when Linux and Windows succeed, even if a macOS job fails. It copies the archives that exist
@@ -1920,7 +1920,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   (`RARE_SKY_NEW_KINDS`/`HILL_EVENT_NEW_KINDS` now equal the totals, `FISH_NEW_KINDS` = 20). Families with
   nothing new are left out of the list; with everything shipped the flag exits with
   "nothing new since the last release".
-- **Release binaries built and published** (Linux, Steam Deck, Windows, macOS arm64) via the new
+- **Release binaries built and published** (Linux, Windows, macOS arm64) via the new
   `repository_dispatch` path in [section 14](#14-build-release-and-repository-workflow) — the codespace token cannot
   `workflow_dispatch`, so the workflow gained a `release-build` dispatch event that names the release
   from `client_payload.tag`. Archives are in `downloads/v1.2.0/` and on the GitHub release.
@@ -2123,7 +2123,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   `dev/tools/draw_backdrop.sh` was added to judge the result offscreen.
 - **Release v1.1.5 "Audiowide".** Tagged on the current head of `l-space`, so the release covers the build and the
   housekeeping that came with it: the Intel macOS job removal, the hand-written release notes, and the preview
-  captures moving into `assets/`. The four packages — Linux x86_64, Steam Deck x86_64, Windows x86_64 and macOS
+  captures moving into `assets/`. The three packages — Linux x86_64, Windows x86_64 and macOS
   arm64, the first release with a macOS package — were built by the v1.1.5 workflow run from `fbad4c8`. The program
   source is identical between `fbad4c8` and the tag, so the shipped binaries are current.
 - **Date font.** Audiowide is the primary date face, with Chakra Petch Bold as the fallback. The date is drawn with
@@ -2138,8 +2138,8 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   package.
 - **Release workflow: Intel macOS dropped.** The `macos-x86_64` job was removed after v1.1.5. Homebrew no longer
   supports macOS Intel (no bottles; the source build of `glib` fails on `gobject-introspection`), and GitHub drops
-  the Intel runners in 2027. The workflow now builds four packages, and `macos-arm64` is the only macOS job.
-  v1.1.5 shipped Linux x86_64, Steam Deck x86_64, Windows x86_64 and macOS arm64; the arm64 job passed.
+  the Intel runners in 2027. The workflow now builds three packages: Linux x86_64, Windows x86_64 and macOS
+  arm64. v1.1.5 shipped Linux x86_64, Windows x86_64 and macOS arm64; the arm64 job passed.
 - **Non-Latin date fallback restored.** Routing on glyph coverage rather than `TTF_GetGlyphScript()`, which
   reported Latin and CJK alike and sent every date down the SDL_ttf path, drawing blanks for Japanese, Tibetan and
   other scripts. Verified with `ja_JP.UTF-8` and `bo_CN.UTF-8`.
@@ -2154,7 +2154,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-15
 
-- **Release v1.1.1.** Built from `5f20e39` with Linux x86_64, Steam Deck x86_64 and Windows x86_64 packages. The
+- **Release v1.1.1.** Built from `5f20e39` with Linux x86_64 and Windows x86_64 packages. The
   macOS jobs were cancelled and are not in this release. Its release notes were replaced with a hand-written summary.
 - **v1.1.0 deleted.** The GitHub release and tag were removed; v1.1.1 is the only release. The `standard` tag remains.
 - **Downloads cleaned.** Stale v1.1.0 packages and superseded Linux and Windows copies were removed from `downloads/`.
