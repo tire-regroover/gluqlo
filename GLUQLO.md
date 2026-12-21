@@ -1797,6 +1797,8 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   whole fish family.
 - The ROV HUD glyphs are drawn as scaled rects, not single pixels, so the display stays legible at any
   resolution.
+- After the release the `-unreleased` markers were moved up to the shipped counts (`FISH_NEW_KINDS` = 23);
+  with everything shipped the flag exits with "nothing new since the last release".
 
 ### 2026-12-21 — Fish art pass, weather suppression, Megapina
 

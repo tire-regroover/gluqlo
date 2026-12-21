@@ -44,4 +44,7 @@
   overlay / d toggles descriptions, -new (private reel, currently "fish"), and default-form flags for
   full menu parity (-window -flip -24h -noleadingzero -clock -date -hide-info -noshuffle, -seed random,
   -time 0; -pause/-time/-shuffle accepted without -effect).
+- USER FEEDBACK 2026-12-21 (after v1.2.1): likes the pass, kelp sway especially nice. BUT the sardines
+  (kind 1 bait ball) were BETTER BEFORE the documentary pass — rework later. Fish graphics still need
+  improvement generally. DO NOT work on these yet; user explicitly deferred them.
   effect_info_data.inc needs a {"fish",20,...} row for the -showinfo overlay.
