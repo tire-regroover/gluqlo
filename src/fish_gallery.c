@@ -258,6 +258,38 @@ static double swim_beat(double t, int id, double base, double gain) {
   return base * t + gain * effort_integral(t, id);
 }
 
+// Lazy glide — the fishbounce.js feel done in closed form. A constant cruise
+// plus two slow, bounded sine wobbles in POSITION:
+//   x(t) = v·t + A1·sin(w1·t + p1) + A2·sin(w2·t + p2)
+// Velocity is v + A1·w1·cos(...) + A2·w2·cos(...); the amplitudes are chosen
+// so A·w stays well under v, meaning the fish NEVER stalls, reverses or jumps
+// — it cruises forever with a gently wandering speed. Two incommensurate
+// frequencies keep it from visibly repeating. Pure function of t, O(1).
+// `speed` = base screen-widths per second; returns distance in those units.
+static double glide_distance(double t, int id, double speed) {
+  double w1 = 0.31 + frnd(id, 701) * 0.10;     // ~20 s period
+  double w2 = 0.83 + frnd(id, 702) * 0.14;     // ~7 s period
+  double p1 = frnd(id, 703) * SCENE_TAU;
+  double p2 = frnd(id, 704) * SCENE_TAU;
+  // Wobble velocity amplitude ≤ 0.30·speed total → speed stays in [0.7,1.3]·v.
+  double a1 = 0.18 * speed / w1;
+  double a2 = 0.12 * speed / w2;
+  return speed * t + a1 * sin(w1 * t + p1) + a2 * sin(w2 * t + p2);
+}
+
+// Tail beat for a glider: steady rhythm with a faint slow wander, never a
+// strobe. The tail keeps time with the cruise.
+static double glide_beat(double t, int id, double base) {
+  return base * t + 0.5 * sin(t * (0.6 + frnd(id, 705) * 0.2) + id);
+}
+
+// Vertical drift for a glider: a slow independent sine lane (the JS stepY
+// wandered on its own), amplitude in u units. Never coupled to x.
+static double glide_lane(double t, int id, double amp) {
+  double w = 0.22 + frnd(id, 706) * 0.12;
+  return amp * F.u * sin(w * t + frnd(id, 707) * SCENE_TAU);
+}
+
 // A hovering fish's small hesitations: dart a few pixels, hold, drift back.
 // Returns an offset in u units; smooth, never a jump.
 static double hover_dart(double t, int id, double amp) {
@@ -523,53 +555,45 @@ static void fish_kelp_forest(void) {
     kelp(x, by, F.s->h * (0.75 + frnd(i, 52) * 0.25), 3.0 * F.u, i * 1.3,
          22, 52, 34, 0.55);
   }
-  // Far school: small, dim, high in the water.
+  // Far school: small, dim, high in the water — lazy cruise, never surging.
   for (int i = 0; i < 5; i++) {
-    double dist = swim_distance(F.t, i, 0.052) + i * 0.06;
+    double dist = glide_distance(F.t, i, 0.045) + i * 0.27;
     double f = fmod(dist, 1.3) - 0.15;
-    double effort = swim_effort(F.t, i) * (1.0 - threat);
     double fx = f * F.s->w;
-    double fy = F.s->h * 0.30 + 18.0 * F.u * sin(fx / (60.0 * F.u) + i) * (1.0 - 0.5 * threat) +
-                (1.0 - effort) * 4.0 * F.u;
-    fish(fx, fy, (10.0 + frnd(i, 53) * 4.0) * F.u, 1, -(1.0 - effort) * 0.06,
-         swim_beat(F.t, i, 2.0, 7.0) + i, 90, 110, 108, 0.35, false);
+    double fy = F.s->h * 0.30 + glide_lane(F.t, i, 16.0) * (1.0 - 0.5 * threat);
+    fish(fx, fy, (10.0 + frnd(i, 53) * 4.0) * F.u, 1, 0.0,
+         glide_beat(F.t, i, 5.0), 90, 110, 108, 0.35, false);
   }
-  // The kelp bass: patrols left-right with edge-on turns at the ends.
+  // The kelp bass: a lazy continuous cruise across the territory, turning
+  // edge-on as it passes each end — no burst-and-coast surging.
   {
-    double s = swim_distance(F.t, 100, 0.05);
+    double s = glide_distance(F.t, 100, 0.045);
     double c = fmod(s, 2.0);
     double p = c < 1.0 ? c : 2.0 - c;
     int dir = c < 1.0 ? 1 : -1;
-    double effort = swim_effort(F.t, 100) * (1.0 - threat);
-    double bx = F.s->w * (0.18 + 0.64 * p);
-    double by = F.s->h * 0.55 + 12.0 * F.u * sin(p * SCENE_TAU) + (1.0 - effort) * 4.0 * F.u;
-    double len = 44.0 * F.u, pitch = -(1.0 - effort) * 0.05;
-    // Turn windows at the patrol ends: foreshorten through head-on.
+    double bx = F.s->w * (0.12 + 0.76 * p);
+    double by = F.s->h * 0.55 + glide_lane(F.t, 100, 12.0);
+    double len = 44.0 * F.u, pitch = 0.0;
+    // Foreshorten through head-on near the patrol ends (the turn).
     double tw = -1.0;
     if (c > 0.94 && c < 1.06) tw = (c - 0.94) / 0.12;
     else if (c > 1.94 || c < 0.06) tw = (c > 1.94 ? c - 1.94 : c + 0.06) / 0.12;
     if (tw >= 0.0) {
-      double endp = c < 1.5 ? 1.0 : 0.0;
-      int olddir = c < 1.5 ? 1 : -1;
-      bx = F.s->w * (0.18 + 0.64 * endp) + olddir * 18.0 * F.u * sin(SCENE_PI * tw);
-      by = F.s->h * 0.55 - 18.0 * F.u * (1.0 - cos(SCENE_PI * tw));
       len *= fmax(0.3, fabs(cos(SCENE_PI * tw)));
-      pitch = -0.4 * sin(SCENE_PI * tw);
-      dir = tw < 0.5 ? olddir : -olddir;
+      pitch = -0.3 * sin(SCENE_PI * tw);
+      dir = tw < 0.5 ? dir : -dir;
     }
-    fish(bx, by, len, dir, pitch, swim_beat(F.t, 100, 1.5, 5.0),
+    fish(bx, by, len, dir, pitch, glide_beat(F.t, 100, 4.5),
          128, 110, 70, 0.9, true);
   }
-  // Near school: bigger, brighter, lower.
+  // Near school: bigger, brighter, lower — same lazy cruise.
   for (int i = 5; i < 9; i++) {
-    double dist = swim_distance(F.t, i, 0.052) + i * 0.06;
+    double dist = glide_distance(F.t, i, 0.05) + i * 0.27;
     double f = fmod(dist, 1.3) - 0.15;
-    double effort = swim_effort(F.t, i) * (1.0 - threat);
     double fx = f * F.s->w;
-    double fy = F.s->h * 0.50 + 18.0 * F.u * sin(fx / (60.0 * F.u) + i) * (1.0 - 0.5 * threat) +
-                (1.0 - effort) * 4.0 * F.u;
-    fish(fx, fy, (18.0 + frnd(i, 53) * 6.0) * F.u, 1, -(1.0 - effort) * 0.06,
-         swim_beat(F.t, i, 2.0, 7.0) + i, 176, 196, 196, 0.85, true);
+    double fy = F.s->h * 0.50 + glide_lane(F.t, i, 16.0) * (1.0 - 0.5 * threat);
+    fish(fx, fy, (18.0 + frnd(i, 53) * 6.0) * F.u, 1, 0.0,
+         glide_beat(F.t, i, 5.5), 176, 196, 196, 0.85, true);
   }
   // Two resident rockfish by the holdfasts, breathing, occasional small dart.
   for (int i = 0; i < 2; i++) {
