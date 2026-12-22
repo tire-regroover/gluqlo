@@ -128,7 +128,11 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
   }
 
   SceneWeather weather = get_scene_weather(ticks);
-  double warm_blend = smooth_step(0.72, 0.95, weather.sunshine);
+  // While an intruder alert (retro kinds 5-8) shows, the orange sunset wash
+  // is suppressed: a security alert must not go warm and cosy. Every other
+  // sky layer keeps running over it, like the other full-screen scenes.
+  double alert_cover = retro_alert_fade(ticks);
+  double warm_blend = smooth_step(0.72, 0.95, weather.sunshine) * (1.0 - alert_cover);
   static const Uint8 season_tint[4][3] = {{40, 68, 43}, {72, 77, 43}, {92, 48, 23}, {40, 56, 83}};
   double tint_red = 0.0, tint_green = 0.0, tint_blue = 0.0;
   for (int i = 0; i < 4; i++) {
@@ -144,7 +148,7 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
   tint_red = tint_red * (1.0 - palette_mix) + weather.palette[0] * palette_mix;
   tint_green = tint_green * (1.0 - palette_mix) + weather.palette[1] * palette_mix;
   tint_blue = tint_blue * (1.0 - palette_mix) + weather.palette[2] * palette_mix;
-  double warmth = weather.sunshine * 0.24;
+  double warmth = weather.sunshine * 0.24 * (1.0 - alert_cover);
   tint_red = tint_red * (1.0 - warmth) + 235 * warmth;
   tint_green = tint_green * (1.0 - warmth) + 151 * warmth;
   tint_blue = tint_blue * (1.0 - warmth) + 78 * warmth;
@@ -155,7 +159,7 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
   tint_green = tint_green * (1.0 - warm_blend) + warm_green * warm_blend;
   tint_blue = tint_blue * (1.0 - warm_blend) + warm_blue * warm_blend;
   Uint8 tint_alpha = (Uint8)(19 + weather.cloud * 12 + weather.fog * 18 + weather.lightning * 12 +
-                             weather.aurora * 12 + weather.sunshine * 33);
+                             weather.aurora * 12 + weather.sunshine * 33 * (1.0 - alert_cover));
   boxRGBA(surface, 0, 0, surface->w - 1, surface->h - 1, (Uint8)tint_red, (Uint8)tint_green,
           (Uint8)tint_blue, tint_alpha);
   render_atmosphere_event(surface, ticks, scale, &weather);

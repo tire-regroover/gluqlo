@@ -106,6 +106,7 @@ int retro_event_kind(Uint32 ticks);
 int trees_event_kind(Uint32 ticks);
 int fish_event_kind(Uint32 ticks);
 double fish_event_fade(Uint32 ticks);
+double retro_alert_fade(Uint32 ticks);
 Uint32 scene_time(void);
 Uint32 scene_offset_from_seed(Uint32 seed);
 Uint32 random_scene_offset(void);

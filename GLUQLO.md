@@ -162,16 +162,19 @@ Private development flags (deliberately absent from `-help`, but documented here
 
 Both accept the usual `-pause`, `-time`, `-shuffle` and `-seed` modifiers.
 
-**Remote intruder alert (SIGUSR1).** A running gluqlo switches to the red alert (`retro:5`,
-Intruders Detected) within ~0.1 s of receiving SIGUSR1, from t=0 at its scripted 50 s length,
-repeating until the menu plays something else or resets to the schedule. Trigger it from any
-machine on the network — real intruders, scare them off:
+**Remote intruder alert (SIGUSR1 / SIGUSR2).** A running gluqlo switches to an intruder alert
+within ~0.1 s of receiving either signal, from t=0 at its scripted 50 s length, repeating until
+the menu plays something else or resets to the schedule. Two severity levels, ready to wire into
+a security system — motion at the fence = orange, actual break-in = red:
 
-    ssh you@clockbox 'pkill -USR1 -x gluqlo'
+    ssh you@clockbox 'pkill -USR1 -x gluqlo'    red alert    (retro:5, INTRUDERS DETECTED)
+    ssh you@clockbox 'pkill -USR2 -x gluqlo'    orange alert (retro:6, INTRUDER ALERT, lower level)
 
-The handler only sets a flag; the clock timer forwards it to the main loop, which starts the
-one-item sequence exactly like a menu Play. Works in normal scheduling and during any `-effect`
-list; the menu, if open, closes.
+The handler only records which signal arrived; the clock timer forwards it to the main loop,
+which starts the one-item sequence exactly like a menu Play. Works in normal scheduling and
+during any `-effect` list; the menu, if open, closes. While any alert kind (5–8) shows, the
+backdrop's orange sunset wash is suppressed — a security alert must not go warm and cosy — but
+all other sky effects (rain, snow, stars, battles, rare sky events) keep running over it.
 
 Space, a mouse click or a screen tap opens the menu. Browse the effect and kind catalogue, edit an
 effect list, and play a selection or return to normal scheduling. The menu also edits clock, display
@@ -303,7 +306,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `demoscene` | 58 |
 | `fractal` | 56 |
 | `life` | 97 |
-| `retro` | 6 |
+| `retro` | 9 |
 | `trees` | 10 |
 | `fish` | 23 |
 | `foreground` | 4 |
@@ -774,7 +777,7 @@ abyssal dark, a whale fall. (Kind 22 is the one exception: it is deliberately wh
 
 ## 6a. Retro game scenes
 
-_Retro: 6 kinds (0–5)._
+_Retro: 9 kinds (0–8)._
 
 [Back to contents](#contents)
 
@@ -818,7 +821,10 @@ those scenes are framed game screens; the open-world reference kinds keep both.
 | 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, narrated to the player as "you", one continuous shot down a straight grey-cobble road in six beats: you start in your crowded home village of Tambry — split-rail fences, a well, a cart and haystacks among the houses — follow the old stone road north over a plank bridge across a scenic creek (where a duck floats by) and a cobbled village lane, past smoking cottages, firs, elms, rocks, stumps, mud, wildflowers, daisies and weeds with a bee buzzing past (one tree carries a single apple, and a worm wiggles from a hole in the grass), then stop to chat on the road just left of centre, standing close to a waving villager who has come out of his house ("The road to the castle is closed. The goblins have taken the bridge."), hear the reply ("Then you must find another way north."), walk on toward a goblin-held bridge over a dark moat, felled logs and two goblins across the deck, while a big ominous castle with crenellated towers and rippling flags grows nearer on the horizon — a solid colour that matches the sky while it is far off and turns pale grey stone as he approaches — and the buildings thin out to none along the final stretch, as the sky deepens to indigo, the windows glow and stars come out ("Somewhere to the north, past the dark water, the goblins wait."). A sun rides the sky by day and a half moon by night, and a black cat sits outside one of the first houses. Buildings and trees appear fully formed right on the horizon, never overlap, and slide off behind the bar; the creek and the moat carry a still outer shore that does not move with the water. The hero wears a black belt and carries a sword; the whole bar — message, verb buttons, stat line and the current date without the year drawn centred on the dark stone — is set in the original 5×7 bitmap font (`dev/tools/cine_font_5x7.inc`), with a descender tail drawn below the `g`. The scene eases in and out by blending over the backdrop at the scheduler's fade rather than fading through black, and while it shows the clock cards stay but the date line and bird flocks hide. Lighting is a palette swap, not per-pixel interpolation. |
 | 3 | The Crossroads Outside Elvenwood | 90 s | The same framebuffer, palette, 5×7 UI bar and village props as kind 2, but turned sideways: a rain-soaked evening at a crossroads where the road lies ACROSS the screen as a band of fixed rows of trodden mud, cart ruts, stone edging and puddles that hold the grey sky, so the camera pans along it in world x and the world streams past from the side. Six scripted beats narrated to the player as "you": a hooded bandit on foot stops ten paces off and asks, very quietly, if a woman in a mud-stained cloak — seated on an overturned cart wheel with her back against a dead birch, a spilled satchel and a cracked pocket watch at her feet — has anything worth taking; you come in from the right and draw your sword (the same hero sprite, now with the blade raised overhead); he flinches and runs off into the treeline in three strides, kicking spray out of the puddles; she does not thank you, just holds out the watch ("It is broken. I cannot fix it and I cannot throw it away. Take it."), its hands showing the current local time; then she tucks the letter away and walks up the right-hand lane toward the lamp-lit roofs of Elvenwood while the camera pans with her and you follow at a distance. Two lanes branch off the junction, a fir wall lines the far bank at half parallax, a leaning finger post names the crossroads, and a single lantern throws the only warm light. The whole scene is built from dithered palette bands: a low cloud deck with a dying amber break, two-layer rain (dim behind the cast, bright in front) on a fixed wind angle, and a wet sheen over the road. A horse snorts in the treeline after he is gone. It eases in and out over the backdrop at the scheduler's fade like kind 2, and hides the date line and birds while it shows. |
 | 4 | Joker Money | 90 s | The parade scene from Batman, pixel art on the same 320×200 framebuffer but with its OWN UI, modelled on Ocean's Batman: The Movie (Amiga, 1989): a black panel with a double cyan frame, the BATMAN wordmark, a yellow SCORE readout that climbs with the money in the air, three Joker-head lives icons, a B/G/M gadget selector and the date in dim cyan — NOT the Faery Tale parchment bar. Gotham at night: three depth bands of flat-roofed towers with lit windows, water tanks and masts, stars, two searchlights sweeping dithered beams. A loudspeaker promises money for everyone — then it rains money: 110 banknotes in three depth layers flutter down on fixed sway-and-flip paths, turning edge-on as they fall, and EVERY bill carries the Joker's grinning face (green hair, white face, red grin — his fake money, not real currency). The Bat-Signal switches on as the rain begins: a dithered beam from a rooftop projector to a flickering disc on the clouds with the bat silhouette inside. The Dark Knight himself watches from a rooftop ledge at the left — grey suit, black cape rippling in the wind, cowl with ears, gold belt, the bat on his chest — and steps off the ledge for the last beat. The crowd along the bottom bobs and throws its arms up grabbing, the street papers over with landed notes, and in the fourth beat the parade float rolls in from the right: a purple-and-gold trailer with chasing marquee bulbs, the Joker's face ten feet tall on the billboard, and the man himself in purple suit and orange shirt waving arms-wide beside it. Five narrated beats typed in white inside the panel, ending on a very quiet ticking. Loops over 90 s and blends over the backdrop at the scheduler's fade like kinds 2–3. |
-| 5 | Intruders Detected | 50 s | The red alert: a starbase security console screams INTRUDERS DETECTED, pixel art on the same 320×200 framebuffer with its OWN red-framed console UI — SECURITY wordmark, a THREAT bar that fills as the contacts close, three P/S/C status lamps that go red one by one, an amber LOCKDOWN countdown that flashes white in its last five seconds, and the beat's status line typed out in bright red with a blinking cursor. Attention-grabbing by design: everything moves or flashes. Two klaxon domes high on the wall spin counter-rotating beacons that throw sweeping dithered red beams, the whole screen pulses red with the klaxon (faster and jittering on the final beat), red-and-black hazard tape crawls above the console, and a radar on the right sweeps with a dithered afterglow trail over three intruder blips that flare white and bracket when the sweep paints them, closing on the amber core as the scene runs. Five beats: klaxons spin up under a flickering amber WARNING, the big 2× INTRUDERS DETECTED headline hard-flashes with a chasing underline, tracking readouts count the range down, the lockdown countdown runs with ALL HANDS TO DEFENCE STATIONS blinking, and the last six seconds they are inside. Loops over 50 s and blends over the backdrop at the scheduler's fade like kinds 2–4; hides the date line and birds while it shows. |
+| 5 | Intruders Detected | 50 s | The red alert, dead serious — a real security console, no gags. Pixel art on the same 320×200 framebuffer with its OWN red-framed console UI — SECURITY wordmark, a THREAT bar that fills as the contacts close, three P/S/C status lamps that light one by one, an amber LOCKDOWN countdown that flashes white in its last five seconds, and the message INTRUDERS DETECTED typed in bright red with a blinking cursor (no narration). Everything moves or flashes: two klaxon domes spin counter-rotating beacons with sweeping dithered red beams, the whole screen pulses red (faster and jittering on the final beat), red-and-black hazard tape crawls above the console, and a radar sweeps with a dithered afterglow trail over three intruder blips that flare white and bracket when painted, closing on the amber core. Five beats: WARNING spin-up, the big 2× INTRUDERS DETECTED headline hard-flashing with a chasing underline, CONTACTS/RANGE tracking, the lockdown countdown with ALL HANDS TO DEFENCE STATIONS blinking, and the final six seconds at full tempo. Fires remotely on SIGUSR1. Loops over 50 s; hides the date line and birds; the orange sunset wash is suppressed while it shows, but all other sky effects keep running over it. |
+| 6 | Intruder Alert (orange) | 50 s | The lower-level alert: the same security console in ORANGE instead of red — orange beacons, beams, hazard tape, radar sweep, blips, frame and THREAT bar — with the headline and console message reading INTRUDER ALERT. The klaxon tempo is slower (0.65×): urgent, not yet critical. Same five beats, same 50 s loop, same sunset suppression with the other sky effects running. Fires remotely on SIGUSR2 — the two-level trigger for wiring into a security system (motion at the fence = orange, actual break-in = red). |
+| 7 | Intruder Alert (orange, offset) | 50 s | The same orange lower-level alert as kind 6, but running half a sweep out of phase (t + 1.9 s): two screens side by side never flash in lockstep, so a multi-display installation reads as independent klaxons rather than one mirrored image. Identical UI, tempo, beats and 50 s loop. |
+| 8 | Intruder Alert (critical) | 50 s | The maximum-severity red alert: the same console as kind 5 but reading INTRUDER ALERT, at 1.5× klaxon tempo — faster beacon rotation, faster pulse, faster headline strobe, harder jitter on the final beat. For when they are definitely inside. Same 50 s loop, same sunset suppression with the other sky effects running. Reachable from the menu or -effect retro:8 (the signals fire kinds 5 and 6). |
 
 ---
 
@@ -1788,6 +1794,23 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-22 — Alert levels: retro:6–8, two-level signals, sunset suppression
+
+- **Three more intruder-alert kinds, all dead serious** (user direction: this is a real burglar
+  deterrent, no gags, no narration). The console message is just the alert itself — the flowery
+  per-beat status sentences are gone. `retro:6` orange INTRUDER ALERT at 0.65× tempo (lower
+  level), `retro:7` the same orange alert half a sweep out of phase (multi-screen installs never
+  flash in lockstep), `retro:8` red INTRUDER ALERT at 1.5× tempo (critical). One shared renderer
+  (`draw_retro_intruders_level`) with an `IaScheme` colour struct; kind 5 unchanged in behaviour.
+- **SIGUSR2 now fires the orange alert** (`retro:6`); SIGUSR1 stays red (`retro:5`) — a two-level
+  remote trigger to wire into a security system. The handler records which signal arrived and
+  the event carries the kind.
+- **The orange sunset wash is suppressed while any alert kind shows** (`retro_alert_fade()`
+  scales down the backdrop's warm blend, warmth and sunshine tint alpha). All other sky effects
+  keep running over the alert, like the other recent full-screen scenes.
+- Palette raised to 160 entries; four orange roles appended (`CP_ALERT_ORANGE*`).
+  `RETRO_KIND_COUNT` / `RETRO_GALLERY_KIND_COUNT` go to 9; three 50 s duration entries.
 
 ### 2026-12-22 — retro:5 Intruders Detected (the red alert)
 

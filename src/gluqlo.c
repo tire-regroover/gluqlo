@@ -55,18 +55,18 @@ static MenuState menu;
 static bool menu_open = false;
 static bool applied_shuffle = false;
 
-// SIGUSR1 or SIGUSR2 fires the intruder alert (retro:5) on demand, e.g. over ssh:
-//   ssh you@clockbox 'pkill -USR1 -x gluqlo'
-// Both are handled so either works. The handler only sets a flag; the timer
-// callback (main-thread context, at most AMBIENT_FRAME_INTERVAL later) pushes
-// a wakeup event, and the main loop does the sequence switch, like a menu Play.
-static volatile sig_atomic_t alert_requested = 0;
+// Remote intruder alert, e.g. over ssh:
+//   ssh you@clockbox 'pkill -USR1 -x gluqlo'   red alert    (retro:5)
+//   ssh you@clockbox 'pkill -USR2 -x gluqlo'   orange alert (retro:6, lower level)
+// The handler only records which signal arrived; the timer callback
+// (main-thread context, at most AMBIENT_FRAME_INTERVAL later) pushes a wakeup
+// event, and the main loop does the sequence switch, like a menu Play.
+static volatile sig_atomic_t alert_requested = 0;  // 0 none, 5 red, 6 orange
 static Uint32 alert_event_type = 0;
-enum { RETRO_INTRUDERS_ALERT_KIND = 5 };  // retro:5, Intruders Detected
+enum { RETRO_INTRUDERS_ALERT_KIND = 5, RETRO_INTRUDERS_ORANGE_KIND = 6 };
 
 static void alert_signal_handler(int sig) {
-  (void)sig;
-  alert_requested = 1;
+  alert_requested = sig == SIGUSR2 ? RETRO_INTRUDERS_ORANGE_KIND : RETRO_INTRUDERS_ALERT_KIND;
 }
 
 void render_application_overlay(void) {
@@ -77,12 +77,13 @@ void render_application_overlay(void) {
 Uint32 SDLCALL update_time(void *userdata, SDL_TimerID timerID, Uint32 interval) {
   (void)userdata;
   (void)timerID;
-  // A SIGUSR1 asked for the intruder alert: forward it to the main loop.
+  // A SIGUSR1/SIGUSR2 asked for an intruder alert: forward it to the main loop.
   if (alert_requested) {
-    alert_requested = 0;
     SDL_Event alert;
     SDL_zero(alert);
     alert.type = alert_event_type;
+    alert.user.code = (int)alert_requested;
+    alert_requested = 0;
     SDL_PushEvent(&alert);
   }
   SDL_Event e;
@@ -785,7 +786,7 @@ int main(int argc, char **argv) {
     SDL_DestroyWindow(window);
     return 1;
   }
-  // SIGUSR1 / SIGUSR2 = show the intruder alert now (see alert_signal_handler).
+  // SIGUSR1 = red alert, SIGUSR2 = orange alert (see alert_signal_handler).
   struct sigaction sa;
   memset(&sa, 0, sizeof(sa));
   sa.sa_handler = alert_signal_handler;
@@ -846,12 +847,15 @@ int main(int argc, char **argv) {
 
   while (!done && SDL_WaitEvent(&event)) {
     if (event.type == alert_event_type) {
-      // SIGUSR1: play the intruder alert (retro:5) from t=0 at its scripted
-      // 50 s length, like a menu Play of a one-item list. It repeats until
-      // the menu plays something else or resets to the scheduled events.
+      // SIGUSR1 = red alert (retro:5), SIGUSR2 = orange lower-level alert
+      // (retro:6). Plays from t=0 at its scripted 50 s length, like a menu
+      // Play of a one-item list; repeats until the menu plays something
+      // else or resets to the scheduled events.
+      int alert_kind = event.user.code == RETRO_INTRUDERS_ORANGE_KIND
+                           ? RETRO_INTRUDERS_ORANGE_KIND : RETRO_INTRUDERS_ALERT_KIND;
       const EffectSpec *spec = find_effect("retro");
-      if (spec && RETRO_INTRUDERS_ALERT_KIND < spec->kind_count) {
-        SequenceItem item = {spec, RETRO_INTRUDERS_ALERT_KIND};
+      if (spec && alert_kind < spec->kind_count) {
+        SequenceItem item = {spec, alert_kind};
         set_event_sequence(&item, 1, event_pause_ms, event_limit_ms, false,
                            seed_given ? scene_seed : random_scene_offset());
         scene_offset = (Uint32)(0 - SDL_GetTicks());

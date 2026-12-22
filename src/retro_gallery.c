@@ -17,15 +17,17 @@
 
 enum {
   RETRO_FAERY_TALE = 0, RETRO_TAMBRY = 1, RETRO_CINEMATIC = 2, RETRO_CROSSROADS = 3,
-  RETRO_JOKER_MONEY = 4, RETRO_INTRUDERS = 5
+  RETRO_JOKER_MONEY = 4, RETRO_INTRUDERS = 5,
+  RETRO_INTRUDERS_AMBER = 6, RETRO_INTRUDERS_CAUTION = 7, RETRO_INTRUDERS_CRITICAL = 8
 };
-#define RETRO_KIND_COUNT 6
+#define RETRO_KIND_COUNT 9
 
 /* Length of one retro kind in milliseconds. The two reference scenes run for
    40 s, the scripted cinematic plays its scripted 90 s length, and kinds added
    later default to the retro type length until they get an entry here. */
 Uint32 retro_kind_duration_ms(int kind) {
-  static const Uint32 durations[] = {40000, 40000, 90000, 90000, 90000, 50000};
+  static const Uint32 durations[] = {40000, 40000, 90000, 90000, 90000, 50000,
+                                     50000, 50000, 50000};
   int count = (int)(sizeof(durations) / sizeof(durations[0]));
   if (kind < 0 || kind >= count) return 90000;
   return durations[kind];
@@ -694,7 +696,7 @@ enum { CINE_PLAY_H = CINE_H - CINE_BAR_H };
 // pixel on screen indexes into this table. Kind 3 appends a block of
 // wet-evening roles (rain, mud, puddles, the cloak, the pocket
 // watch) after CP_CAT, so none of kind 2's rows ever move.
-static Uint32 cine_palette[128];
+static Uint32 cine_palette[160];
 enum {
   CP_BLACK, CP_WHITE, CP_OUTLINE, CP_OUTLINE_SOFT,
   CP_SKY_DAY, CP_SKY_DAY_LOW, CP_SKY_AMBER, CP_SKY_AMBER_LOW,
@@ -732,6 +734,9 @@ enum {
      no earlier kind's rows ever move. */
   CP_ALERT_BG, CP_ALERT_BG_LOW, CP_ALERT_GRID, CP_ALERT_RED, CP_ALERT_RED_HI,
   CP_ALERT_RED_DIM, CP_ALERT_BEAM, CP_ALERT_AMBER, CP_ALERT_PANEL, CP_ALERT_STEEL,
+  /* Kinds 6-7 (lower-level intruder alerts) swap the red roles for orange;
+     the background/grid/panel/steel roles are shared with kind 5. */
+  CP_ALERT_ORANGE, CP_ALERT_ORANGE_HI, CP_ALERT_ORANGE_DIM, CP_ALERT_ORANGE_BEAM,
   CP_COUNT
 };
 
@@ -769,6 +774,7 @@ static void cine_build_palette(void) {
       {120, 124, 140}, {52, 54, 66},   {20, 20, 30},    {244, 238, 200},
       {24, 6, 8},      {48, 10, 12},   {64, 16, 18},    {200, 32, 36},   {255, 84, 64},
       {120, 24, 26},   {255, 150, 120},{255, 190, 80},  {16, 4, 6},      {110, 30, 32},
+      {224, 120, 24},  {255, 176, 48}, {128, 68, 16},   {255, 210, 130},
   };
   for (int i = 0; i < CP_COUNT; i++) {
     /* SDL_PIXELFORMAT_RGBA8888 reads the uint32 as (R<<24)|(G<<16)|(B<<8)|A. */
@@ -3868,34 +3874,43 @@ static void ia_text(int x, int y, const char *s, int colour) {
     cine_glyph(x + ax, y, s[i], colour);
 }
 
+// The alert colour scheme: the four alert roles that change between the red
+// kinds (5, 8) and the orange lower-level kinds (6, 7). Everything else —
+// background, grid, panel, steel, the amber countdown — is shared.
+typedef struct { int main_c, hi, dim, beam; } IaScheme;
+static const IaScheme IA_RED = {CP_ALERT_RED, CP_ALERT_RED_HI, CP_ALERT_RED_DIM,
+                                CP_ALERT_BEAM};
+static const IaScheme IA_ORANGE = {CP_ALERT_ORANGE, CP_ALERT_ORANGE_HI, CP_ALERT_ORANGE_DIM,
+                                   CP_ALERT_ORANGE_BEAM};
+
 // The alert backdrop: near-black red room, a faint console grid, and a
-// full-screen red wash that pulses with the klaxon phase. `pulse` 0..1.
-static void ia_backdrop(double time, double pulse) {
+// full-screen wash that pulses with the klaxon phase. `pulse` 0..1.
+static void ia_backdrop(double time, double pulse, const IaScheme *s) {
   cine_fill(0, 0, CINE_W, CINE_H, CP_ALERT_BG);
   cine_dither(0, CINE_H - 70, CINE_W, 70, CP_ALERT_BG, CP_ALERT_BG_LOW, 0.5);
-  // Console wall grid: dim red seams every 20 px, slowly scrolling down.
+  // Console wall grid: dim seams every 20 px, slowly scrolling down.
   int drift = (int)(time * 3.0) % 20;
   for (int gy = drift - 20; gy < CINE_H; gy += 20)
     cine_fill(0, gy, CINE_W, 1, CP_ALERT_GRID);
   for (int gx = 10; gx < CINE_W; gx += 20)
     cine_fill(gx, 0, 1, CINE_H, CP_ALERT_GRID);
-  // The klaxon wash: the whole room breathes red, denser at the edges.
+  // The klaxon wash: the whole room breathes the alert colour, denser at the edges.
   int amt = (int)(pulse * 3.0);
   if (amt > 0) {
-    cine_dither(0, 0, CINE_W, 14, CP_ALERT_BG, CP_ALERT_RED_DIM, amt / 3.0);
-    cine_dither(0, CINE_H - 14, CINE_W, 14, CP_ALERT_BG, CP_ALERT_RED_DIM, amt / 3.0);
-    cine_dither(0, 0, 10, CINE_H, CP_ALERT_BG, CP_ALERT_RED_DIM, amt / 3.0);
-    cine_dither(CINE_W - 10, 0, 10, CINE_H, CP_ALERT_BG, CP_ALERT_RED_DIM, amt / 3.0);
+    cine_dither(0, 0, CINE_W, 14, CP_ALERT_BG, s->dim, amt / 3.0);
+    cine_dither(0, CINE_H - 14, CINE_W, 14, CP_ALERT_BG, s->dim, amt / 3.0);
+    cine_dither(0, 0, 10, CINE_H, CP_ALERT_BG, s->dim, amt / 3.0);
+    cine_dither(CINE_W - 10, 0, 10, CINE_H, CP_ALERT_BG, s->dim, amt / 3.0);
   }
-  if (pulse > 0.75)  // the peak of each flash: a sparse red sprinkle everywhere
+  if (pulse > 0.75)  // the peak of each flash: a sparse sprinkle everywhere
     for (int y = 0; y < CINE_H; y += 2)
       for (int x = (y >> 1) & 3; x < CINE_W; x += 4)
-        cine_put(x, y, CP_ALERT_RED_DIM);
+        cine_put(x, y, s->dim);
 }
 
 // A klaxon dome on the wall with a rotating beacon: the bright face of the
 // lamp orbits the dome and throws a dithered wedge beam that sweeps around.
-static void ia_beacon(int cx, int cy, double angle, double pulse) {
+static void ia_beacon(int cx, int cy, double angle, double pulse, const IaScheme *sc) {
   // The beam: a sparse wedge from the lamp, sweeping with the rotation.
   for (int d = 6; d < 150; d++) {
     int px = cx + (int)(cos(angle) * d);
@@ -3903,30 +3918,29 @@ static void ia_beacon(int cx, int cy, double angle, double pulse) {
     int spread = d / 16;
     for (int s = -spread; s <= spread; s++)
       if (((px + s + py) & 3) == 0)
-        cine_put(px + s, py, pulse > 0.5 ? CP_ALERT_BEAM : CP_ALERT_RED_DIM);
+        cine_put(px + s, py, pulse > 0.5 ? sc->beam : sc->dim);
   }
   // Housing: steel bracket and dark base.
   cine_fill(cx - 7, cy + 4, 15, 3, CP_ALERT_STEEL);
   cine_fill(cx - 5, cy + 7, 11, 2, CP_ALERT_BG_LOW);
-  // The dome: a red half-circle, its lit side following the rotation.
+  // The dome: an alert-coloured half-circle, its lit side following the rotation.
   int lit_dx = (int)(cos(angle) * 3.0);
   for (int dy = -6; dy <= 4; dy++)
     for (int dx = -6; dx <= 6; dx++)
       if (dx * dx + dy * dy <= 36) {
         int lit = (dx - lit_dx) * (dx - lit_dx) + dy * dy <= 9;
-        cine_put(cx + dx, cy + dy, lit ? (pulse > 0.5 ? CP_ALERT_RED_HI : CP_ALERT_RED)
-                                       : CP_ALERT_RED_DIM);
+        cine_put(cx + dx, cy + dy, lit ? (pulse > 0.5 ? sc->hi : sc->main_c) : sc->dim);
       }
   cine_fill(cx - 6, cy + 4, 13, 1, CP_ALERT_STEEL);
 }
 
-// Scrolling hazard stripes: the diagonal red/black warning tape, top and
-// bottom of the play area, crawling sideways the whole scene.
-static void ia_stripes(int y, double time) {
+// Scrolling hazard stripes: the diagonal alert/black warning tape above the
+// console, crawling sideways the whole scene.
+static void ia_stripes(int y, double time, const IaScheme *s) {
   int shift = (int)(time * 14.0) % 12;
   for (int x = 0; x < CINE_W; x++)
     for (int dy = 0; dy < 5; dy++)
-      cine_put(x, y + dy, ((x + dy + shift) % 12) < 6 ? CP_ALERT_RED : CP_BLACK);
+      cine_put(x, y + dy, ((x + dy + shift) % 12) < 6 ? s->main_c : CP_BLACK);
   cine_fill(0, y - 1, CINE_W, 1, CP_ALERT_STEEL);
   cine_fill(0, y + 5, CINE_W, 1, CP_ALERT_STEEL);
 }
@@ -3934,7 +3948,7 @@ static void ia_stripes(int y, double time) {
 // The radar: rings, crosshair, a rotating sweep with a dithered afterglow
 // trail, and three intruder blips closing on the core. Blips flare white as
 // the sweep passes them and blink faster the nearer they get.
-static void ia_radar(int cx, int cy, int r, double time, double close) {
+static void ia_radar(int cx, int cy, int r, double time, double close, const IaScheme *s) {
   // Dish face and rings.
   for (int dy = -r; dy <= r; dy++)
     for (int dx = -r; dx <= r; dx++)
@@ -3951,7 +3965,7 @@ static void ia_radar(int cx, int cy, int r, double time, double close) {
   double sweep = fmod(time * 1.6, SCENE_TAU);
   for (int t = 0; t < 14; t++) {
     double a = sweep - t * 0.05;
-    int col = t == 0 ? CP_ALERT_RED_HI : t < 5 ? CP_ALERT_RED : CP_ALERT_RED_DIM;
+    int col = t == 0 ? s->hi : t < 5 ? s->main_c : s->dim;
     for (int d = 2; d < r; d++)
       if (t == 0 || ((d + t) & 1) == 0)
         cine_put(cx + (int)(cos(a) * d), cy + (int)(sin(a) * d), col);
@@ -3968,11 +3982,11 @@ static void ia_radar(int cx, int cy, int r, double time, double close) {
     double da = fmod(sweep - bearing + SCENE_TAU, SCENE_TAU);
     int flare = da < 0.6;
     int blink = ((int)(time * (3.0 + close * 5.0)) + b) & 1;
-    int col = flare ? CP_WHITE : blink ? CP_ALERT_RED_HI : CP_ALERT_RED;
+    int col = flare ? CP_WHITE : blink ? s->hi : s->main_c;
     cine_fill(bx - 1, by - 1, 3, 3, col);
     if (flare) {  // target brackets around a freshly-painted blip
-      cine_put(bx - 3, by - 3, CP_ALERT_RED_HI); cine_put(bx + 3, by - 3, CP_ALERT_RED_HI);
-      cine_put(bx - 3, by + 3, CP_ALERT_RED_HI); cine_put(bx + 3, by + 3, CP_ALERT_RED_HI);
+      cine_put(bx - 3, by - 3, s->hi); cine_put(bx + 3, by - 3, s->hi);
+      cine_put(bx - 3, by + 3, s->hi); cine_put(bx + 3, by + 3, s->hi);
     }
   }
   // Rim.
@@ -3985,32 +3999,33 @@ static void ia_radar(int cx, int cy, int r, double time, double close) {
 // The console panel along the bottom: red double frame, a SECURITY wordmark,
 // a THREAT bar that fills as the intruders close, the LOCKDOWN countdown, and
 // the beat's status line typed out with a blinking cursor.
-static void ia_console(double beat_time, const char *message, double close, int countdown) {
+static void ia_console(double beat_time, const char *message, double close, int countdown,
+                       const IaScheme *s) {
   int y0 = CINE_H - CINE_BAR_H;
   cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_ALERT_PANEL);
-  cine_fill(0, y0, CINE_W, 1, CP_ALERT_RED_HI);
-  cine_fill(0, y0 + 1, CINE_W, 1, CP_ALERT_RED_DIM);
-  cine_fill(0, y0, 1, CINE_BAR_H, CP_ALERT_RED);
-  cine_fill(CINE_W - 1, y0, 1, CINE_BAR_H, CP_ALERT_RED);
-  cine_fill(0, CINE_H - 1, CINE_W, 1, CP_ALERT_RED);
+  cine_fill(0, y0, CINE_W, 1, s->hi);
+  cine_fill(0, y0 + 1, CINE_W, 1, s->dim);
+  cine_fill(0, y0, 1, CINE_BAR_H, s->main_c);
+  cine_fill(CINE_W - 1, y0, 1, CINE_BAR_H, s->main_c);
+  cine_fill(0, CINE_H - 1, CINE_W, 1, s->main_c);
 
   // Left block: wordmark, threat meter, countdown. 96 px wide.
-  cine_fill(96, y0 + 2, 1, CINE_BAR_H - 4, CP_ALERT_RED_DIM);
-  ia_text(6, y0 + 4, "SECURITY", CP_ALERT_RED_HI);
-  ia_text(6, y0 + 14, "THREAT", CP_ALERT_RED);
+  cine_fill(96, y0 + 2, 1, CINE_BAR_H - 4, s->dim);
+  ia_text(6, y0 + 4, "SECURITY", s->hi);
+  ia_text(6, y0 + 14, "THREAT", s->main_c);
   cine_fill(42, y0 + 14, 48, 7, CP_ALERT_BG);
-  cine_fill(42, y0 + 14, (int)(48.0 * close), 7, close > 0.8 ? CP_ALERT_RED_HI : CP_ALERT_RED);
+  cine_fill(42, y0 + 14, (int)(48.0 * close), 7, close > 0.8 ? s->hi : s->main_c);
   for (int sx = 42; sx < 90; sx += 6) cine_fill(sx, y0 + 14, 1, 7, CP_ALERT_PANEL);
   char cd[24];
   snprintf(cd, sizeof(cd), "LOCKDOWN %02d", countdown);
   ia_text(6, y0 + 25, cd, ((countdown <= 5) && ((int)(beat_time * 4.0) & 1)) ? CP_WHITE
                                                                             : CP_ALERT_AMBER);
-  // Three status lamps: perimeter, sensors, core — they go red one by one.
+  // Three status lamps: perimeter, sensors, core — they light one by one.
   for (int l = 0; l < 3; l++) {
     int lit = close > 0.15 + l * 0.3;
-    cine_fill(6 + l * 10, y0 + 35, 6, 4, lit ? CP_ALERT_RED_HI : CP_ALERT_RED_DIM);
+    cine_fill(6 + l * 10, y0 + 35, 6, 4, lit ? s->hi : s->dim);
   }
-  ia_text(40, y0 + 34, "P S C", CP_ALERT_RED_DIM);
+  ia_text(40, y0 + 34, "P S C", s->dim);
 
   // Right block: the status line, typed out, wrapped over three lines.
   const int tx0 = 102, max_w = CINE_W - tx0 - 6;
@@ -4044,17 +4059,23 @@ static void ia_console(double beat_time, const char *message, double close, int 
     int tx = tx0;
     for (int i = 0; i < n; i++) {
       char c = message[start + i];
-      cine_glyph(tx, ty, c, CP_ALERT_RED_HI);
+      cine_glyph(tx, ty, c, s->hi);
       tx += cine_adv(c);
     }
     if (shown < len && shown <= end && ((int)(beat_time * 3.0) & 1))
-      cine_fill(tx, ty, 5, 7, CP_ALERT_RED_HI);
+      cine_fill(tx, ty, 5, 7, s->hi);
     ty += 11;
   }
 }
 
-static void draw_retro_intruders(RenderTarget *surface, Uint32 phase, int scale, double fade,
-                                 Uint32 seed) {
+// The shared intruder-alert renderer. `level` picks the severity:
+//   0 = kind 5, red    INTRUDERS DETECTED — the original alert
+//   1 = kind 6, orange INTRUDER ALERT — lower level, slower pulse
+//   2 = kind 7, orange INTRUDER ALERT — lower level, offset sweep phase
+//   3 = kind 8, red    INTRUDER ALERT — critical, fastest pulse, full strobe
+// Dead serious in every level: a real security console, no gags.
+static void draw_retro_intruders_level(RenderTarget *surface, Uint32 phase, int scale,
+                                       double fade, Uint32 seed, int level) {
   (void)scale; (void)seed;
   double time = phase / 1000.0;
   if (time > 50.0) time = fmod(time, 50.0);  // the scene loops
@@ -4062,93 +4083,77 @@ static void draw_retro_intruders(RenderTarget *surface, Uint32 phase, int scale,
   cine_build_palette();
   cine_clip_y0 = 0;
 
-  // Beats: 0-6 klaxons spin up, 6-18 INTRUDERS DETECTED, 18-32 tracking,
+  const IaScheme *s = (level == 1 || level == 2) ? &IA_ORANGE : &IA_RED;
+  // Severity scales the tempo: orange levels breathe slower, critical faster.
+  double tempo = level == 3 ? 1.5 : level == 0 ? 1.0 : 0.65;
+  // Kind 7 runs the same orange alert half a sweep out of phase, so two
+  // screens side by side never flash in lockstep.
+  double t = level == 2 ? time + 1.9 : time;
+
+  // Beats: 0-6 klaxons spin up, 6-18 the headline, 18-32 tracking,
   // 32-44 lockdown countdown, 44-50 they are inside.
   int beat = time < 6 ? 0 : time < 18 ? 1 : time < 32 ? 2 : time < 44 ? 3 : 4;
-  // The klaxon pulse: ~1.1 Hz breathing, sharper as the threat closes.
-  double rate = beat == 0 ? 0.7 : beat == 4 ? 1.8 : 1.1;
-  double pulse = 0.5 + 0.5 * sin(time * rate * SCENE_TAU);
+  // The klaxon pulse: breathing, sharper as the threat closes.
+  double rate = (beat == 0 ? 0.7 : beat == 4 ? 1.8 : 1.1) * tempo;
+  double pulse = 0.5 + 0.5 * sin(t * rate * SCENE_TAU);
   // How close the intruders are: ramps the whole scene, pins at 1 for beat 4.
   double close = time < 6 ? 0.05 : time < 44 ? 0.05 + (time - 6) / 38.0 * 0.9 : 1.0;
 
-  ia_backdrop(time, pulse);
+  ia_backdrop(t, pulse, s);
 
   // Two klaxon domes high on the wall, beacons counter-rotating.
-  ia_beacon(48, 26, time * 2.4, pulse);
-  ia_beacon(272, 26, -time * 2.4 + SCENE_PI, pulse);
+  ia_beacon(48, 26, t * 2.4 * tempo, pulse, s);
+  ia_beacon(272, 26, -t * 2.4 * tempo + SCENE_PI, pulse, s);
 
   // Hazard tape above the console, crawling the whole time.
-  ia_stripes(CINE_H - CINE_BAR_H - 8, time);
+  ia_stripes(CINE_H - CINE_BAR_H - 8, t, s);
 
   // The radar on the right, tracking the three blips. The label sits above
   // the dish, clear of the hazard tape below it.
-  ia_text(232, 50, "SECTOR 7", CP_ALERT_RED);
-  ia_radar(252, 100, 40, time, close);
+  ia_text(232, 50, "SECTOR 7", s->main_c);
+  ia_radar(252, 100, 40, t, close, s);
 
   // The headline block on the left, clear of the clock cards' centre.
-  const char *head1 = "INTRUDERS";
-  const char *head2 = "DETECTED";
+  const char *head1 = level == 0 ? "INTRUDERS" : "INTRUDER";
+  const char *head2 = level == 0 ? "DETECTED" : "ALERT";
+  int n1 = level == 0 ? 9 : 8, n2 = level == 0 ? 8 : 5;
   int hscale = 2;
-  int hw1 = ia_big_w(head1, 9, hscale);
+  int hw1 = ia_big_w(head1, n1, hscale);
   int hx = 12;
   if (beat == 0) {
     // Spin-up: WARNING flickers on as the klaxons come up to speed.
-    if (((int)(time * 3.0) & 1) || time > 4.0)
+    if (((int)(t * 3.0) & 1) || time > 4.0)
       ia_big_text(hx, 66, "WARNING", 7, hscale, CP_ALERT_AMBER);
-    ia_text(hx, 96, "PERIMETER SENSORS TRIPPED", CP_ALERT_RED);
+    ia_text(hx, 96, "PERIMETER SENSORS TRIPPED", s->main_c);
   } else {
-    // The big red headline: hard flash between bright and dim, with a
-    // one-pixel jitter on the fastest beat so it reads as a klaxon, not a lamp.
-    int flash = ((int)(time * (beat == 4 ? 6.0 : 3.0)) & 1);
-    int jx = beat == 4 ? (((int)(time * 12.0) & 1) ? 1 : 0) : 0;
-    int col = flash ? CP_ALERT_RED_HI : CP_ALERT_RED_DIM;
-    ia_big_text(hx + jx, 60, head1, 9, hscale, col);
-    ia_big_text(hx + jx, 78, head2, 8, hscale, col);
+    // The big headline: hard flash between bright and dim, with a one-pixel
+    // jitter on the fastest beat so it reads as a klaxon, not a lamp.
+    int flash = ((int)(t * (beat == 4 ? 6.0 : 3.0) * tempo) & 1);
+    int jx = beat == 4 ? (((int)(t * 12.0) & 1) ? 1 : 0) : 0;
+    int col = flash ? s->hi : s->dim;
+    ia_big_text(hx + jx, 60, head1, n1, hscale, col);
+    ia_big_text(hx + jx, 78, head2, n2, hscale, col);
     // Underline bar chasing left to right beneath the headline.
-    int chase = (int)(time * 40.0) % (hw1 + 20);
-    cine_fill(hx, 94, hw1, 2, CP_ALERT_RED_DIM);
-    cine_fill(hx + (chase < hw1 ? chase : hw1 - 1), 94, chase < hw1 ? 12 : 1, 2,
-              CP_ALERT_RED_HI);
+    int chase = (int)(t * 40.0) % (hw1 + 20);
+    cine_fill(hx, 94, hw1, 2, s->dim);
+    cine_fill(hx + (chase < hw1 ? chase : hw1 - 1), 94, chase < hw1 ? 12 : 1, 2, s->hi);
     if (beat >= 2) {
       char contacts[32];
       snprintf(contacts, sizeof(contacts), "CONTACTS 3  RANGE %03dM",
                (int)((1.0 - close) * 400.0));
-      ia_text(hx, 102, contacts, CP_ALERT_RED);
+      ia_text(hx, 102, contacts, s->main_c);
     }
     if (beat >= 3)
       ia_text(hx, 114, "ALL HANDS TO DEFENCE STATIONS",
-              ((int)(time * 2.0) & 1) ? CP_ALERT_AMBER : CP_ALERT_RED);
+              ((int)(t * 2.0) & 1) ? CP_ALERT_AMBER : s->main_c);
   }
 
-  // Status lines per beat, typed into the console.
-  const char *message;
-  double beat_start;
-  switch (beat) {
-    case 0:
-      message = "Perimeter breach. Unknown contacts inside the outer grid. Klaxons online.";
-      beat_start = 0.0;
-      break;
-    case 1:
-      message = "INTRUDERS DETECTED. Three contacts, sector seven. They are not answering hails.";
-      beat_start = 6.0;
-      break;
-    case 2:
-      message = "Tracking. Contacts closing on the core. Weapons free on my mark.";
-      beat_start = 18.0;
-      break;
-    case 3:
-      message = "Lockdown imminent. Seal every bulkhead. This is not a drill.";
-      beat_start = 32.0;
-      break;
-    default:
-      message = "They are inside. All hands, defence stations. Hold the core.";
-      beat_start = 44.0;
-      break;
-  }
+  // The console message is just the alert itself — no narration, no prose.
+  const char *message = level == 0 ? "INTRUDERS DETECTED" : "INTRUDER ALERT";
   // The countdown: 44 s of grace, then zero — it never goes negative.
   int countdown = 44 - (int)time;
   if (countdown < 0) countdown = 0;
-  ia_console(time - beat_start, message, close, countdown);
+  ia_console(time, message, close, countdown, s);
 
   // Upload the framebuffer, stretched over the surface, blended at the
   // scheduler's fade like kinds 2-4.
@@ -4163,6 +4168,26 @@ static void draw_retro_intruders(RenderTarget *surface, Uint32 phase, int scale,
   SDL_FRect dst_f = {0, 0, (float)surface->w, (float)surface->h};
   SDL_RenderTexture(surface->renderer, tex, &src_f, &dst_f);
   SDL_DestroyTexture(tex);
+}
+
+static void draw_retro_intruders(RenderTarget *surface, Uint32 phase, int scale, double fade,
+                                 Uint32 seed) {
+  draw_retro_intruders_level(surface, phase, scale, fade, seed, 0);
+}
+
+static void draw_retro_intruders_amber(RenderTarget *surface, Uint32 phase, int scale,
+                                       double fade, Uint32 seed) {
+  draw_retro_intruders_level(surface, phase, scale, fade, seed, 1);
+}
+
+static void draw_retro_intruders_caution(RenderTarget *surface, Uint32 phase, int scale,
+                                         double fade, Uint32 seed) {
+  draw_retro_intruders_level(surface, phase, scale, fade, seed, 2);
+}
+
+static void draw_retro_intruders_critical(RenderTarget *surface, Uint32 phase, int scale,
+                                          double fade, Uint32 seed) {
+  draw_retro_intruders_level(surface, phase, scale, fade, seed, 3);
 }
 
 void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
@@ -4180,5 +4205,11 @@ void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int sca
     draw_retro_joker_money(surface, phase, scale, fade, seed);
   } else if (kind == RETRO_INTRUDERS) {
     draw_retro_intruders(surface, phase, scale, fade, seed);
+  } else if (kind == RETRO_INTRUDERS_AMBER) {
+    draw_retro_intruders_amber(surface, phase, scale, fade, seed);
+  } else if (kind == RETRO_INTRUDERS_CAUTION) {
+    draw_retro_intruders_caution(surface, phase, scale, fade, seed);
+  } else if (kind == RETRO_INTRUDERS_CRITICAL) {
+    draw_retro_intruders_critical(surface, phase, scale, fade, seed);
   }
 }

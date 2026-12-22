@@ -2750,6 +2750,19 @@ double fish_event_fade(Uint32 ticks) {
   return window.fade;
 }
 
+// How strongly an intruder-alert retro scene (kinds 5-8) owns the view right
+// now (0..1). Only the backdrop's orange sunset/sunshine wash is suppressed
+// by this: a security alert must not go warm and cosy. All the other sky
+// layers — rain, snow, stars, battles, rare sky events — keep running over
+// it, like the other recent full-screen scenes.
+double retro_alert_fade(Uint32 ticks) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_RETRO, ticks, &window)) return 0.0;
+  int kind = retro_event_kind(ticks);
+  if (kind < 5) return 0.0;
+  return window.fade;
+}
+
 void render_fish_event(RenderTarget *surface, Uint32 ticks, int scale) {
   EffectWindow window;
   if (!effect_window(&EFFECT_FISH, ticks, &window)) return;
