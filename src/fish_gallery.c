@@ -103,89 +103,104 @@ static void kelp(double x, double base_y, double height, double width, double ph
   }
 }
 
-// A fish: the whole body rotates with `pitch` — tail, fins and eye ride the
-// same axis. dir = +1 swims right. The body is drawn as overlapping ellipse
-// slices along a spine that bends with the tail beat (head steady, tail
-// swinging), and the tail fin is rooted INSIDE the rear slice, so it can
-// never detach. Shaded: dark back, pale belly, flank sheen, forked tail,
-// dorsal and pectoral fins, gill line, dark eye with a glint.
+// A fish, subcarangiform: a travelling wave runs head-to-tail down the spine
+// (amplitude ~f², about half a wavelength on the body — the head barely
+// yaws, the rear third does the work). The caudal fin is a separate joint
+// rooted inside the rear slice: it pitches about the root with a phase LAG
+// behind the body wave, so it sweeps like a foil instead of flapping like a
+// flag. dir = +1 swims right; pitch tilts the whole animal. Countershaded:
+// dark back, silver flank, pale belly, lateral line, gill cover, dark eye.
 static void fish(double x, double y, double len, double dir, double pitch, double tail_beat,
                  double r, double g, double b, double a, bool eye) {
   double hgt = len * 0.32;
   double cp = cos(pitch), sp = sin(pitch);
   // Body-local (along, across) -> screen. `along` grows toward the head.
   #define FP(ox, oy) (x + dir * (ox) * cp - (oy) * sp), (y + dir * (ox) * sp + (oy) * cp)
-  // Spine bend: 0 at the head, growing toward the tail, phased with the beat.
-  double bend = sin(tail_beat) * hgt * 0.30;
-  #define SPINE(f) (bend * (f) * (f))   /* f: 0 at nose .. 1 at tail root */
-  double flap = sin(tail_beat) * hgt * 0.42;
-  double beat2 = sin(tail_beat - 0.9) * hgt * 0.18;
+  // Travelling wave: phase lags toward the tail, envelope grows as f².
+  #define SPINE(f) (sin(tail_beat - (f) * 3.6) * hgt * 0.22 * (f) * (f))
+  double beat2 = sin(tail_beat - 2.6) * hgt * 0.10;
   Uint8 fr = (Uint8)r, fg = (Uint8)g, fb = (Uint8)b;
-  Uint8 dr = (Uint8)(r * 0.72), dg = (Uint8)(g * 0.72), db = (Uint8)(b * 0.74);
-  Uint8 lr = (Uint8)(r + (255 - r) * 0.35), lg = (Uint8)(g + (255 - g) * 0.35),
-        lb = (Uint8)(b + (255 - b) * 0.35);
-  // Tail root sits on the bent spine, well inside the body's rear slice.
-  double root_f = 0.86;
-  double root_x = -len * 0.36, root_y = SPINE(root_f);
-  double tip_y = SPINE(1.0) + flap;
-  // Forked tail: two lobes from the root, notch between them.
+  Uint8 dr = (Uint8)(r * 0.62), dg = (Uint8)(g * 0.64), db = (Uint8)(b * 0.68);
+  Uint8 lr = (Uint8)(r + (255 - r) * 0.42), lg = (Uint8)(g + (255 - g) * 0.42),
+        lb = (Uint8)(b + (255 - b) * 0.42);
+  // Caudal fin: root inside the rear slice, fin angle = local spine slope
+  // plus a lagged extra pitch (the fin trails the peduncle by ~0.9 rad).
+  double root_x = -len * 0.36, root_y = SPINE(0.86);
+  double slope = (SPINE(1.0) - SPINE(0.72)) / (len * 0.22);
+  double fa2 = slope + sin(tail_beat - 4.4) * 0.55;
+  double fc = cos(fa2), fs = sin(fa2);
+  // Caudal fin points go straight to screen: the fin frame (root + pitch)
+  // then the body frame (pitch + position) in one macro expansion — nesting
+  // two comma-expanding macros would split the outer one's arguments.
+  #define FFIN(ox, oy) \
+    (x + dir * (root_x - (ox) * fc - (oy) * fs) * cp - (root_y - (ox) * fs + (oy) * fc) * sp), \
+    (y + dir * (root_x - (ox) * fc - (oy) * fs) * sp + (root_y - (ox) * fs + (oy) * fc) * cp)
+  // Forked tail: two lobes with a notch, swept in the fin's own frame.
   filledTrigonRGBA(F.s, (int)FP(root_x, root_y),
-                   (int)FP(-len * 0.72, tip_y - hgt * 0.6),
-                   (int)FP(-len * 0.55, tip_y * 0.7), dr, dg, db, fa(a * 0.9));
+                   (int)FFIN(len * 0.34, -hgt * 0.62),
+                   (int)FFIN(len * 0.20, -hgt * 0.04), dr, dg, db, fa(a * 0.85));
   filledTrigonRGBA(F.s, (int)FP(root_x, root_y),
-                   (int)FP(-len * 0.72, tip_y + hgt * 0.6),
-                   (int)FP(-len * 0.55, tip_y * 0.7), dr, dg, db, fa(a * 0.9));
-  // Dorsal fin, swept back, riding the spine.
+                   (int)FFIN(len * 0.34, hgt * 0.62),
+                   (int)FFIN(len * 0.20, hgt * 0.04), dr, dg, db, fa(a * 0.85));
+  // Fin membrane between the lobes, translucent — rays, not a solid flag.
+  filledTrigonRGBA(F.s, (int)FP(root_x, root_y),
+                   (int)FFIN(len * 0.30, -hgt * 0.5),
+                   (int)FFIN(len * 0.30, hgt * 0.5), dr, dg, db, fa(a * 0.35));
+  // Dorsal fin, swept back, riding the wave.
   filledTrigonRGBA(F.s, (int)FP(len * 0.12, -hgt * 0.34 + SPINE(0.3)),
                    (int)FP(-len * 0.16, -hgt * 0.38 + SPINE(0.55)),
                    (int)FP(-len * 0.24, -hgt * 0.95 + SPINE(0.6) + beat2), dr, dg, db,
-                   fa(a * 0.9));
+                   fa(a * 0.85));
   // Anal fin, small, mirrored below.
   filledTrigonRGBA(F.s, (int)FP(-len * 0.14, hgt * 0.32 + SPINE(0.55)),
                    (int)FP(-len * 0.3, hgt * 0.34 + SPINE(0.7)),
                    (int)FP(-len * 0.32, hgt * 0.7 + SPINE(0.72) + beat2), dr, dg, db,
-                   fa(a * 0.8));
-  // Body: overlapping slices along the bent spine. Each slice is a dark
-  // ellipse with a smaller pale belly ellipse inside; neighbours overlap by
-  // ~40% so the silhouette reads as one smooth, flexing body.
-  static const double slice_f[] = {0.0, 0.18, 0.36, 0.54, 0.72, 0.86};
-  static const double slice_w[] = {0.30, 0.42, 0.50, 0.46, 0.34, 0.20};
-  static const double slice_h[] = {0.62, 0.86, 1.00, 0.92, 0.66, 0.38};
-  for (int sl = 0; sl < 6; sl++) {
+                   fa(a * 0.75));
+  // Body: overlapping slices along the waving spine, dense enough to read as
+  // one smooth flexing animal. Dark back ellipse, silver flank, pale belly.
+  static const double slice_f[] = {0.0, 0.11, 0.22, 0.34, 0.46, 0.58, 0.70, 0.82, 0.92};
+  static const double slice_w[] = {0.26, 0.36, 0.44, 0.48, 0.47, 0.42, 0.33, 0.22, 0.12};
+  static const double slice_h[] = {0.52, 0.74, 0.90, 1.00, 0.98, 0.88, 0.70, 0.48, 0.28};
+  for (int sl = 0; sl < 9; sl++) {
     double f = slice_f[sl];
-    double ox = len * (0.34 - f * 0.78);          // nose +0.34 .. tail -0.33
+    double ox = len * (0.34 - f * 0.78);          // nose +0.34 .. tail -0.38
     double oy = SPINE(f);
     double rw = len * 0.5 * slice_w[sl];
     double rh = hgt * 0.5 * slice_h[sl];
     filledEllipseRGBA(F.s, (int)FP(ox, oy), (int)rw, (int)rh, dr, dg, db, fa(a));
-    filledEllipseRGBA(F.s, (int)FP(ox, oy + rh * 0.34), (int)(rw * 0.86), (int)(rh * 0.6),
+    filledEllipseRGBA(F.s, (int)FP(ox, oy + rh * 0.22), (int)(rw * 0.92), (int)(rh * 0.66),
                       fr, fg, fb, fa(a));
-    if (sl >= 1 && sl <= 3)
-      filledEllipseRGBA(F.s, (int)FP(ox, oy + rh * 0.52), (int)(rw * 0.66), (int)(rh * 0.34),
-                        lr, lg, lb, fa(a * 0.7));
+    filledEllipseRGBA(F.s, (int)FP(ox, oy + rh * 0.52), (int)(rw * 0.78), (int)(rh * 0.36),
+                      lr, lg, lb, fa(a * 0.8));
   }
-  // Flank sheen: a bright lateral line following the spine.
-  for (int sl = 0; sl < 5; sl++) {
+  // Lateral line: a fine bright seam following the wave, nose to peduncle.
+  for (int sl = 0; sl < 8; sl++) {
     double f0 = slice_f[sl], f1 = slice_f[sl + 1];
-    lineRGBA(F.s, (int)FP(len * (0.34 - f0 * 0.78), SPINE(f0) - hgt * 0.04),
-             (int)FP(len * (0.34 - f1 * 0.78), SPINE(f1) - hgt * 0.04),
+    lineRGBA(F.s, (int)FP(len * (0.34 - f0 * 0.78), SPINE(f0) - hgt * 0.02),
+             (int)FP(len * (0.34 - f1 * 0.78), SPINE(f1) - hgt * 0.02),
              (Uint8)(r + (255 - r) * 0.55), (Uint8)(g + (255 - g) * 0.55),
-             (Uint8)(b + (255 - b) * 0.55), fa(a * 0.45));
+             (Uint8)(b + (255 - b) * 0.55), fa(a * 0.35));
   }
-  // Pectoral fin, paddling gently behind the gill.
-  double paddle = sin(tail_beat * 0.7) * hgt * 0.12;
+  // Pectoral fin, sculling gently behind the gill (slower than the tail).
+  double paddle = sin(tail_beat * 0.5) * hgt * 0.14;
   filledTrigonRGBA(F.s, (int)FP(len * 0.14, hgt * 0.1),
                    (int)FP(-len * 0.02, hgt * 0.5 + paddle),
-                   (int)FP(len * 0.02, hgt * 0.16), dr, dg, db, fa(a * 0.85));
-  // Gill line.
+                   (int)FP(len * 0.02, hgt * 0.16), dr, dg, db, fa(a * 0.8));
+  // Gill cover: a curved shade line, plus a faint opercular highlight.
   lineRGBA(F.s, (int)FP(len * 0.2, -hgt * 0.26), (int)FP(len * 0.16, hgt * 0.26),
            dr, dg, db, fa(a * 0.6));
+  lineRGBA(F.s, (int)FP(len * 0.23, -hgt * 0.2), (int)FP(len * 0.2, hgt * 0.18),
+           lr, lg, lb, fa(a * 0.25));
   if (eye) {
     int er = len > 24.0 * F.u ? (int)(1.6 * F.u) : 1;
     if (er < 1) er = 1;
-    filledCircleRGBA(F.s, (int)FP(len * 0.3, -hgt * 0.12), er, 18, 22, 28, fa(a * 0.9));
-    pixelRGBA(F.s, (int)FP(len * 0.31, -hgt * 0.16), 225, 232, 240, fa(a * 0.9));
+    filledCircleRGBA(F.s, (int)FP(len * 0.28, -hgt * 0.10), er, 14, 18, 24, fa(a * 0.95));
+    if (er > 1)
+      filledCircleRGBA(F.s, (int)FP(len * 0.28, -hgt * 0.10), er + 1, 90, 100, 110,
+                       fa(a * 0.25));
+    pixelRGBA(F.s, (int)FP(len * 0.29, -hgt * 0.14), 225, 232, 240, fa(a * 0.9));
   }
+  #undef FFIN
   #undef FP
   #undef SPINE
 }
@@ -357,32 +372,53 @@ static double turn_face(double vx, double vy, double *pitch) {
 static void shark(double x, double y, double len, double dir, double beat, double shade,
                   double a) {
   double hgt = len * 0.22;
-  double flap = sin(beat) * hgt * 0.7;
-  // Tail root INSIDE the torso (rx = 0.5 len) so it can never detach.
-  double tx = x - dir * len * 0.46;
   Uint8 br = (Uint8)shade, bg = (Uint8)(shade + 4), bb = (Uint8)(shade + 8);
   Uint8 vr = (Uint8)(shade + 46), vg = (Uint8)(shade + 50), vb = (Uint8)(shade + 52);
-  // Crescent tail: upper lobe long, lower short.
-  filledTrigonRGBA(F.s, (int)tx, (int)y,
-                   (int)(tx - dir * len * 0.22), (int)(y - hgt * 1.3 + flap),
-                   (int)(tx - dir * len * 0.08), (int)(y + flap * 0.3), br, bg, bb, fa(a));
-  filledTrigonRGBA(F.s, (int)tx, (int)y,
-                   (int)(tx - dir * len * 0.14), (int)(y + hgt * 0.7 + flap),
-                   (int)(tx - dir * len * 0.04), (int)(y + flap * 0.3), br, bg, bb, fa(a));
+  // Thunniform: front two-thirds rigid, wave only in the rear third.
+  // f: 0 at mid-body, 1 at tail root; envelope f² keeps the head dead steady.
+  #define SW(f) (sin(beat - (f) * 2.8) * hgt * 0.16 * (f) * (f))
+  double root_y = SW(1.0);
+  double tx = x - dir * len * 0.46;
+  // Crescent tail on its own joint: pitches about the root, lagging the wave.
+  double ta = (SW(1.0) - SW(0.6)) / (len * 0.18) + sin(beat - 3.6) * 0.45;
+  double tc = cos(ta), ts = sin(ta);
+  #define TF(ox, oy) (tx - dir * ((ox) * tc - (oy) * ts)), (y + root_y + (ox) * ts + (oy) * tc)
+  filledTrigonRGBA(F.s, (int)tx, (int)(y + root_y),
+                   (int)TF(len * 0.22, -hgt * 1.3),
+                   (int)TF(len * 0.08, -hgt * 0.1), br, bg, bb, fa(a));
+  filledTrigonRGBA(F.s, (int)tx, (int)(y + root_y),
+                   (int)TF(len * 0.14, hgt * 0.7),
+                   (int)TF(len * 0.04, hgt * 0.05), br, bg, bb, fa(a));
   // Second dorsal + anal fin, small, far back — the real shark silhouette.
-  filledTrigonRGBA(F.s, (int)(x - dir * len * 0.3), (int)(y - hgt * 0.32),
-                   (int)(x - dir * len * 0.2), (int)(y - hgt * 0.32),
-                   (int)(x - dir * len * 0.31), (int)(y - hgt * 0.75), br, bg, bb, fa(a));
-  filledTrigonRGBA(F.s, (int)(x - dir * len * 0.3), (int)(y + hgt * 0.3),
-                   (int)(x - dir * len * 0.22), (int)(y + hgt * 0.3),
-                   (int)(x - dir * len * 0.3), (int)(y + hgt * 0.65), br, bg, bb, fa(a));
-  // Torso: dark back, pale belly, the countershade waterline along the flank.
-  filledEllipseRGBA(F.s, (int)x, (int)y, (int)(len * 0.5), (int)(hgt * 0.5), br, bg, bb, fa(a));
-  filledEllipseRGBA(F.s, (int)(x + dir * len * 0.02), (int)(y + hgt * 0.18),
-                    (int)(len * 0.44), (int)(hgt * 0.3), vr, vg, vb, fa(a * 0.9));
-  lineRGBA(F.s, (int)(x - dir * len * 0.42), (int)(y + hgt * 0.04),
-           (int)(x + dir * len * 0.4), (int)(y + hgt * 0.02),
-           (Uint8)(shade + 26), (Uint8)(shade + 30), (Uint8)(shade + 34), fa(a * 0.5));
+  // Both ride the rear-third wave (f ~ 0.6..0.7 of the tail half).
+  filledTrigonRGBA(F.s, (int)(x - dir * len * 0.3), (int)(y - hgt * 0.32 + SW(0.62)),
+                   (int)(x - dir * len * 0.2), (int)(y - hgt * 0.32 + SW(0.5)),
+                   (int)(x - dir * len * 0.31), (int)(y - hgt * 0.75 + SW(0.64)), br, bg, bb, fa(a));
+  filledTrigonRGBA(F.s, (int)(x - dir * len * 0.3), (int)(y + hgt * 0.3 + SW(0.62)),
+                   (int)(x - dir * len * 0.22), (int)(y + hgt * 0.3 + SW(0.52)),
+                   (int)(x - dir * len * 0.3), (int)(y + hgt * 0.65 + SW(0.62)), br, bg, bb, fa(a));
+  // Torso: overlapping slices along the spine — front two-thirds dead rigid
+  // (SW ~ f² is tiny there), rear third flexes into the tail root. Dark back,
+  // pale belly, countershade waterline following the same bend.
+  static const double sh_f[] = {0.0, 0.18, 0.36, 0.54, 0.72, 0.88, 1.0};
+  static const double sh_w[] = {0.24, 0.26, 0.24, 0.20, 0.15, 0.10, 0.06};
+  static const double sh_h[] = {0.92, 1.00, 0.96, 0.84, 0.64, 0.44, 0.28};
+  for (int sl = 0; sl < 7; sl++) {
+    double f = sh_f[sl];
+    double ox = x + dir * len * (0.24 - f * 0.70);   // +0.24 .. tail root -0.46
+    double oy = y + SW(f);
+    double rw = len * 0.5 * sh_w[sl];
+    double rh = hgt * 0.5 * sh_h[sl];
+    filledEllipseRGBA(F.s, (int)ox, (int)oy, (int)rw, (int)rh, br, bg, bb, fa(a));
+    filledEllipseRGBA(F.s, (int)ox, (int)(oy + rh * 0.36), (int)(rw * 0.9), (int)(rh * 0.6),
+                      vr, vg, vb, fa(a * 0.9));
+  }
+  for (int sl = 0; sl < 6; sl++) {
+    double f0 = sh_f[sl], f1 = sh_f[sl + 1];
+    lineRGBA(F.s, (int)(x + dir * len * (0.24 - f0 * 0.70)), (int)(y + SW(f0) + hgt * 0.04),
+             (int)(x + dir * len * (0.24 - f1 * 0.70)), (int)(y + SW(f1) + hgt * 0.04),
+             (Uint8)(shade + 26), (Uint8)(shade + 30), (Uint8)(shade + 34), fa(a * 0.5));
+  }
   // Snout, countershaded too.
   filledTrigonRGBA(F.s, (int)(x + dir * len * 0.42), (int)(y - hgt * 0.2),
                    (int)(x + dir * len * 0.62), (int)(y + hgt * 0.05),
@@ -419,6 +455,8 @@ static void shark(double x, double y, double len, double dir, double beat, doubl
   // The eye: small, black, dead calm.
   filledCircleRGBA(F.s, (int)(x + dir * len * 0.44), (int)(y - hgt * 0.06),
                    len > 100.0 * F.u ? 2 : 1, 6, 8, 10, fa(a * 0.95));
+  #undef TF
+  #undef SW
 }
 
 // Rising bubble column.

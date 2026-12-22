@@ -20,7 +20,7 @@
 // v1.2.2 shipped everything: sky 0-325, hill 0-320, fish 0-22, retro 0-4.
 #define RARE_SKY_NEW_KINDS RARE_SKY_KINDS
 #define HILL_EVENT_NEW_KINDS HILL_EVENT_KINDS
-#define FISH_NEW_KINDS 23  // FISH_GALLERY_KIND_COUNT at v1.2.2; nothing new
+#define FISH_NEW_KINDS 0  // WIP realism pass reworks fish 0- (uncommitted); restore to 23 at release
 #define RETRO_NEW_KINDS 5  // RETRO_GALLERY_KIND_COUNT at v1.2.2; nothing new
 #define SCENE_PI 3.14159265359
 #define SCENE_TAU 6.28318530718
