@@ -564,8 +564,9 @@ static void fish_kelp_forest(void) {
     fish(fx, fy, (10.0 + frnd(i, 53) * 4.0) * F.u, 1, 0.0,
          glide_beat(F.t, i, 5.0), 90, 110, 108, 0.35, false);
   }
-  // The kelp bass: a lazy continuous cruise across the territory, turning
-  // edge-on as it passes each end — no burst-and-coast surging.
+  // The kelp bass: a lazy continuous cruise across the territory. At each end
+  // it rounds the turn with a brief eased pitch dip — constant size, never
+  // shrinks — then swims back the other way.
   {
     double s = glide_distance(F.t, 100, 0.045);
     double c = fmod(s, 2.0);
@@ -573,17 +574,12 @@ static void fish_kelp_forest(void) {
     int dir = c < 1.0 ? 1 : -1;
     double bx = F.s->w * (0.12 + 0.76 * p);
     double by = F.s->h * 0.55 + glide_lane(F.t, 100, 12.0);
-    double len = 44.0 * F.u, pitch = 0.0;
-    // Foreshorten through head-on near the patrol ends (the turn).
-    double tw = -1.0;
-    if (c > 0.94 && c < 1.06) tw = (c - 0.94) / 0.12;
-    else if (c > 1.94 || c < 0.06) tw = (c > 1.94 ? c - 1.94 : c + 0.06) / 0.12;
-    if (tw >= 0.0) {
-      len *= fmax(0.3, fabs(cos(SCENE_PI * tw)));
-      pitch = -0.3 * sin(SCENE_PI * tw);
-      dir = tw < 0.5 ? dir : -dir;
-    }
-    fish(bx, by, len, dir, pitch, glide_beat(F.t, 100, 4.5),
+    double pitch = 0.0;
+    // Smooth turn: a sine pitch dip over the last/first 6% of each leg.
+    double edge = c < 1.0 ? c : 2.0 - c;          // 0 at either end, 1 mid-leg
+    double turn = 1.0 - smooth_step(0.0, 0.06, edge);
+    pitch = -0.35 * turn * (c < 1.0 ? 1 : -1);
+    fish(bx, by, 44.0 * F.u, dir, pitch, glide_beat(F.t, 100, 4.5),
          128, 110, 70, 0.9, true);
   }
   // Near school: bigger, brighter, lower — same lazy cruise.
