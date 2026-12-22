@@ -4,7 +4,7 @@
 # Use 0 0 for a type to skip it. Writes $OUT/sheet_TAG_hill.jpg / sheet_TAG_sky.jpg
 # and copies each frame to dev/captures/events/ as a jpg.
 ROOT=/workspaces/gluqlo
-OUT=${OUT:-/tmp/kindtest/out}
+OUT=${OUT:-/workspaces/gluqlo/dev/kindtest/out}
 export OUT
 tag=$1
 cd "$ROOT" || exit 1

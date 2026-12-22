@@ -4,7 +4,7 @@
 # Sky events are short (4-7 s), so they are captured after 2 s by default; hill
 # events last half a minute or more, so they are captured after 10 s.
 ROOT=/workspaces/gluqlo
-OUT=${OUT:-/tmp/kindtest/out}
+OUT=${OUT:-/workspaces/gluqlo/dev/kindtest/out}
 mkdir -p "$OUT"
 type=$1
 kind=$2

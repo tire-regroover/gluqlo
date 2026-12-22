@@ -1,9 +1,9 @@
 #!/bin/bash
 # usage: draw_retro.sh FIRST LAST [PHASE_MS]
-#   -> /tmp/kindtest/out/retroharness-N.png and a labelled contact sheet
-#      /tmp/kindtest/out/sheet_retro_FIRST_LAST.png
+#   -> /workspaces/gluqlo/dev/kindtest/out/retroharness-N.png and a labelled contact sheet
+#      /workspaces/gluqlo/dev/kindtest/out/sheet_retro_FIRST_LAST.png
 ROOT=/workspaces/gluqlo
-OUT=${OUT:-/tmp/kindtest/out}
+OUT=${OUT:-/workspaces/gluqlo/dev/kindtest/out}
 PHASE=${3:-20000}
 mkdir -p "$OUT"
 make -s -C "$ROOT" -j4 || exit 1

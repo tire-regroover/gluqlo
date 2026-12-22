@@ -18,14 +18,14 @@
 #   BIN=/tmp/gluqlo_asan/gluqlo dev/tools/test_kinds.sh life   the same, under sanitizers
 #
 # Output: OUT/EFFECT-KIND.png per kind, a log per kind, and OUT/sheet-EFFECT-FIRST-LAST.png.
-# OUT defaults to /tmp/kindtest/kinds. Exit status is 1 if any kind failed.
+# OUT defaults to /workspaces/gluqlo/dev/kindtest/kinds. Exit status is 1 if any kind failed.
 set -u
 
 EFFECT=${1:?usage: test_kinds.sh EFFECT [FIRST] [LAST] [SECONDS]}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 BIN=${BIN:-$ROOT/gluqlo}
 DISP=${DISPLAY:-:90}
-OUT=${OUT:-/tmp/kindtest/kinds}
+OUT=${OUT:-/workspaces/gluqlo/dev/kindtest/kinds}
 SECS=${4:-4}
 mkdir -p "$OUT"
 

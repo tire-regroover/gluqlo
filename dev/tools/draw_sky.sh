@@ -1,7 +1,7 @@
 #!/bin/bash
-# usage: draw_sky.sh FIRST LAST   -> /tmp/kindtest/out/skyharness-N.png and a contact sheet
+# usage: draw_sky.sh FIRST LAST   -> /workspaces/gluqlo/dev/kindtest/out/skyharness-N.png and a contact sheet
 ROOT=/workspaces/gluqlo
-OUT=${OUT:-/tmp/kindtest/out}
+OUT=${OUT:-/workspaces/gluqlo/dev/kindtest/out}
 mkdir -p "$OUT"
 make -s -C "$ROOT" -j4 || exit 1
 OBJS=$(ls "$ROOT/src/"*.o | grep -v '/gluqlo\.o$')

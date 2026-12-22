@@ -1,9 +1,9 @@
 #!/bin/bash
 # usage: draw_life.sh FIRST LAST [PHASE_MS]
-#   -> /tmp/kindtest/out/lifeharness-N.png and a labelled contact sheet
-#      /tmp/kindtest/out/sheet_life_FIRST_LAST.png
+#   -> /workspaces/gluqlo/dev/kindtest/out/lifeharness-N.png and a labelled contact sheet
+#      /workspaces/gluqlo/dev/kindtest/out/sheet_life_FIRST_LAST.png
 ROOT=/workspaces/gluqlo
-OUT=${OUT:-/tmp/kindtest/out}
+OUT=${OUT:-/workspaces/gluqlo/dev/kindtest/out}
 PHASE=${3:-6000}
 mkdir -p "$OUT"
 make -s -C "$ROOT" -j4 || exit 1

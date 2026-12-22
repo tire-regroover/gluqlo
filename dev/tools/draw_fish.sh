@@ -9,7 +9,7 @@
 # objects already built in src/ (run `make` once first, by hand, if src/*.o are missing).
 # Set OUT to a private directory so parallel runs do not overwrite each other's pictures.
 ROOT=/workspaces/gluqlo
-OUT=${OUT:-/tmp/kindtest/out}
+OUT=${OUT:-/workspaces/gluqlo/dev/kindtest/out}
 PHASES=${3:-20000}
 SIZE=${4:-1024x768}
 mkdir -p "$OUT"
