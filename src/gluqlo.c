@@ -55,11 +55,11 @@ static MenuState menu;
 static bool menu_open = false;
 static bool applied_shuffle = false;
 
-// SIGUSR1 fires the intruder alert (retro:5) on demand, e.g. over ssh:
+// SIGUSR1 or SIGUSR2 fires the intruder alert (retro:5) on demand, e.g. over ssh:
 //   ssh you@clockbox 'pkill -USR1 -x gluqlo'
-// The handler only sets a flag; the timer callback (main-thread context, at
-// most AMBIENT_FRAME_INTERVAL later) pushes a wakeup event, and the main loop
-// does the sequence switch, like a menu Play.
+// Both are handled so either works. The handler only sets a flag; the timer
+// callback (main-thread context, at most AMBIENT_FRAME_INTERVAL later) pushes
+// a wakeup event, and the main loop does the sequence switch, like a menu Play.
 static volatile sig_atomic_t alert_requested = 0;
 static Uint32 alert_event_type = 0;
 enum { RETRO_INTRUDERS_ALERT_KIND = 5 };  // retro:5, Intruders Detected
@@ -785,7 +785,7 @@ int main(int argc, char **argv) {
     SDL_DestroyWindow(window);
     return 1;
   }
-  // SIGUSR1 = show the intruder alert now (see alert_signal_handler).
+  // SIGUSR1 / SIGUSR2 = show the intruder alert now (see alert_signal_handler).
   struct sigaction sa;
   memset(&sa, 0, sizeof(sa));
   sa.sa_handler = alert_signal_handler;
@@ -793,6 +793,8 @@ int main(int argc, char **argv) {
   sa.sa_flags = SA_RESTART;
   if (sigaction(SIGUSR1, &sa, NULL) != 0)
     diagnostic_warning("Unable to install the SIGUSR1 alert handler: %s\n", strerror(errno));
+  if (sigaction(SIGUSR2, &sa, NULL) != 0)
+    diagnostic_warning("Unable to install the SIGUSR2 alert handler: %s\n", strerror(errno));
 
   layout_clock(display_scale_factor);
   menu_init(&menu, window);
