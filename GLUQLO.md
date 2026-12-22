@@ -157,10 +157,21 @@ Private development flags (deliberately absent from `-help`, but documented here
                                            new it exits with an error (status 1), never playback
     ./gluqlo -new                          play the effects touched in the last day of work —
                                            a curated "recently touched" reel, updated by hand in
-                                           src/gluqlo.c as work lands (currently: demoscene:40
-                                           copper twister and retro:4 joker_money)
+                                           src/gluqlo.c as work lands (currently: retro:5
+                                           intruders detected)
 
 Both accept the usual `-pause`, `-time`, `-shuffle` and `-seed` modifiers.
+
+**Remote intruder alert (SIGUSR1).** A running gluqlo switches to the red alert (`retro:5`,
+Intruders Detected) within ~0.1 s of receiving SIGUSR1, from t=0 at its scripted 50 s length,
+repeating until the menu plays something else or resets to the schedule. Trigger it from any
+machine on the network — real intruders, scare them off:
+
+    ssh you@clockbox 'pkill -USR1 -x gluqlo'
+
+The handler only sets a flag; the clock timer forwards it to the main loop, which starts the
+one-item sequence exactly like a menu Play. Works in normal scheduling and during any `-effect`
+list; the menu, if open, closes.
 
 Space, a mouse click or a screen tap opens the menu. Browse the effect and kind catalogue, edit an
 effect list, and play a selection or return to normal scheduling. The menu also edits clock, display
@@ -292,7 +303,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `demoscene` | 58 |
 | `fractal` | 56 |
 | `life` | 97 |
-| `retro` | 5 |
+| `retro` | 6 |
 | `trees` | 10 |
 | `fish` | 23 |
 | `foreground` | 4 |
@@ -763,7 +774,7 @@ abyssal dark, a whale fall. (Kind 22 is the one exception: it is deliberately wh
 
 ## 6a. Retro game scenes
 
-_Retro: 5 kinds (0–4)._
+_Retro: 6 kinds (0–5)._
 
 [Back to contents](#contents)
 
@@ -807,6 +818,7 @@ those scenes are framed game screens; the open-world reference kinds keep both.
 | 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, narrated to the player as "you", one continuous shot down a straight grey-cobble road in six beats: you start in your crowded home village of Tambry — split-rail fences, a well, a cart and haystacks among the houses — follow the old stone road north over a plank bridge across a scenic creek (where a duck floats by) and a cobbled village lane, past smoking cottages, firs, elms, rocks, stumps, mud, wildflowers, daisies and weeds with a bee buzzing past (one tree carries a single apple, and a worm wiggles from a hole in the grass), then stop to chat on the road just left of centre, standing close to a waving villager who has come out of his house ("The road to the castle is closed. The goblins have taken the bridge."), hear the reply ("Then you must find another way north."), walk on toward a goblin-held bridge over a dark moat, felled logs and two goblins across the deck, while a big ominous castle with crenellated towers and rippling flags grows nearer on the horizon — a solid colour that matches the sky while it is far off and turns pale grey stone as he approaches — and the buildings thin out to none along the final stretch, as the sky deepens to indigo, the windows glow and stars come out ("Somewhere to the north, past the dark water, the goblins wait."). A sun rides the sky by day and a half moon by night, and a black cat sits outside one of the first houses. Buildings and trees appear fully formed right on the horizon, never overlap, and slide off behind the bar; the creek and the moat carry a still outer shore that does not move with the water. The hero wears a black belt and carries a sword; the whole bar — message, verb buttons, stat line and the current date without the year drawn centred on the dark stone — is set in the original 5×7 bitmap font (`dev/tools/cine_font_5x7.inc`), with a descender tail drawn below the `g`. The scene eases in and out by blending over the backdrop at the scheduler's fade rather than fading through black, and while it shows the clock cards stay but the date line and bird flocks hide. Lighting is a palette swap, not per-pixel interpolation. |
 | 3 | The Crossroads Outside Elvenwood | 90 s | The same framebuffer, palette, 5×7 UI bar and village props as kind 2, but turned sideways: a rain-soaked evening at a crossroads where the road lies ACROSS the screen as a band of fixed rows of trodden mud, cart ruts, stone edging and puddles that hold the grey sky, so the camera pans along it in world x and the world streams past from the side. Six scripted beats narrated to the player as "you": a hooded bandit on foot stops ten paces off and asks, very quietly, if a woman in a mud-stained cloak — seated on an overturned cart wheel with her back against a dead birch, a spilled satchel and a cracked pocket watch at her feet — has anything worth taking; you come in from the right and draw your sword (the same hero sprite, now with the blade raised overhead); he flinches and runs off into the treeline in three strides, kicking spray out of the puddles; she does not thank you, just holds out the watch ("It is broken. I cannot fix it and I cannot throw it away. Take it."), its hands showing the current local time; then she tucks the letter away and walks up the right-hand lane toward the lamp-lit roofs of Elvenwood while the camera pans with her and you follow at a distance. Two lanes branch off the junction, a fir wall lines the far bank at half parallax, a leaning finger post names the crossroads, and a single lantern throws the only warm light. The whole scene is built from dithered palette bands: a low cloud deck with a dying amber break, two-layer rain (dim behind the cast, bright in front) on a fixed wind angle, and a wet sheen over the road. A horse snorts in the treeline after he is gone. It eases in and out over the backdrop at the scheduler's fade like kind 2, and hides the date line and birds while it shows. |
 | 4 | Joker Money | 90 s | The parade scene from Batman, pixel art on the same 320×200 framebuffer but with its OWN UI, modelled on Ocean's Batman: The Movie (Amiga, 1989): a black panel with a double cyan frame, the BATMAN wordmark, a yellow SCORE readout that climbs with the money in the air, three Joker-head lives icons, a B/G/M gadget selector and the date in dim cyan — NOT the Faery Tale parchment bar. Gotham at night: three depth bands of flat-roofed towers with lit windows, water tanks and masts, stars, two searchlights sweeping dithered beams. A loudspeaker promises money for everyone — then it rains money: 110 banknotes in three depth layers flutter down on fixed sway-and-flip paths, turning edge-on as they fall, and EVERY bill carries the Joker's grinning face (green hair, white face, red grin — his fake money, not real currency). The Bat-Signal switches on as the rain begins: a dithered beam from a rooftop projector to a flickering disc on the clouds with the bat silhouette inside. The Dark Knight himself watches from a rooftop ledge at the left — grey suit, black cape rippling in the wind, cowl with ears, gold belt, the bat on his chest — and steps off the ledge for the last beat. The crowd along the bottom bobs and throws its arms up grabbing, the street papers over with landed notes, and in the fourth beat the parade float rolls in from the right: a purple-and-gold trailer with chasing marquee bulbs, the Joker's face ten feet tall on the billboard, and the man himself in purple suit and orange shirt waving arms-wide beside it. Five narrated beats typed in white inside the panel, ending on a very quiet ticking. Loops over 90 s and blends over the backdrop at the scheduler's fade like kinds 2–3. |
+| 5 | Intruders Detected | 50 s | The red alert: a starbase security console screams INTRUDERS DETECTED, pixel art on the same 320×200 framebuffer with its OWN red-framed console UI — SECURITY wordmark, a THREAT bar that fills as the contacts close, three P/S/C status lamps that go red one by one, an amber LOCKDOWN countdown that flashes white in its last five seconds, and the beat's status line typed out in bright red with a blinking cursor. Attention-grabbing by design: everything moves or flashes. Two klaxon domes high on the wall spin counter-rotating beacons that throw sweeping dithered red beams, the whole screen pulses red with the klaxon (faster and jittering on the final beat), red-and-black hazard tape crawls above the console, and a radar on the right sweeps with a dithered afterglow trail over three intruder blips that flare white and bracket when the sweep paints them, closing on the amber core as the scene runs. Five beats: klaxons spin up under a flickering amber WARNING, the big 2× INTRUDERS DETECTED headline hard-flashes with a chasing underline, tracking readouts count the range down, the lockdown countdown runs with ALL HANDS TO DEFENCE STATIONS blinking, and the last six seconds they are inside. Loops over 50 s and blends over the backdrop at the scheduler's fade like kinds 2–4; hides the date line and birds while it shows. |
 
 ---
 
@@ -1776,6 +1788,26 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-22 — retro:5 Intruders Detected (the red alert)
+
+- **New retro kind 5: Intruders Detected**, appended so no kind number moves. A 50 s attention-grabbing
+  red alert on the shared 320×200 framebuffer: counter-rotating klaxon beacons with sweeping dithered
+  beams, a full-screen red pulse, crawling hazard tape, a radar sweep tracking three intruder blips
+  closing on the core, and a hard-flashing 2× INTRUDERS DETECTED headline with a chasing underline.
+- **Its own console UI**: red double frame, SECURITY wordmark, filling THREAT bar, P/S/C status lamps,
+  amber LOCKDOWN countdown (flashes white under five seconds), status lines typed in bright red with a
+  blinking cursor. Five beats over 50 s; everything on screen moves or flashes.
+- Ten new palette roles appended after kind 4's block (`CP_ALERT_*`), filling the 128-entry palette
+  exactly. `RETRO_KIND_COUNT` / `RETRO_GALLERY_KIND_COUNT` go to 6; `retro_kind_duration_ms` gains a
+  50 s entry. `RETRO_NEW_KINDS` (5) means `-unreleased` now plays `retro:5`; `-new` plays `retro:5`.
+- **SIGUSR1 fires the alert on a running clock**, for real intruders: from any machine on the
+  network, `ssh you@clockbox 'pkill -USR1 -x gluqlo'` switches the screen to `retro:5` within
+  ~0.1 s, from t=0, repeating until the menu plays something else or resets to the schedule.
+  The handler only sets a flag; the clock timer forwards it as an SDL event and the main loop
+  starts the one-item sequence like a menu Play (closing the menu if open). Verified live under
+  Xvfb: normal clock → signal → full red alert (`dev/captures/alert/before_signal.png` /
+  `after_signal.png`).
 
 ### 2026-12-22 — v1.2.2g: fish glide motion
 

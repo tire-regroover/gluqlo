@@ -13,6 +13,7 @@
 
 #include <errno.h>
 #include <locale.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <time.h>
 
@@ -54,6 +55,20 @@ static MenuState menu;
 static bool menu_open = false;
 static bool applied_shuffle = false;
 
+// SIGUSR1 fires the intruder alert (retro:5) on demand, e.g. over ssh:
+//   ssh you@clockbox 'pkill -USR1 -x gluqlo'
+// The handler only sets a flag; the timer callback (main-thread context, at
+// most AMBIENT_FRAME_INTERVAL later) pushes a wakeup event, and the main loop
+// does the sequence switch, like a menu Play.
+static volatile sig_atomic_t alert_requested = 0;
+static Uint32 alert_event_type = 0;
+enum { RETRO_INTRUDERS_ALERT_KIND = 5 };  // retro:5, Intruders Detected
+
+static void alert_signal_handler(int sig) {
+  (void)sig;
+  alert_requested = 1;
+}
+
 void render_application_overlay(void) {
   if (show_effect_info) effect_info_render();
   if (menu_open) menu_render(&menu);
@@ -62,6 +77,14 @@ void render_application_overlay(void) {
 Uint32 SDLCALL update_time(void *userdata, SDL_TimerID timerID, Uint32 interval) {
   (void)userdata;
   (void)timerID;
+  // A SIGUSR1 asked for the intruder alert: forward it to the main loop.
+  if (alert_requested) {
+    alert_requested = 0;
+    SDL_Event alert;
+    SDL_zero(alert);
+    alert.type = alert_event_type;
+    SDL_PushEvent(&alert);
+  }
   SDL_Event e;
   SDL_Event pending_event;
   int pending = SDL_PeepEvents(&pending_event, 1, SDL_PEEKEVENT, user_event_type, user_event_type);
@@ -668,7 +691,7 @@ int main(int argc, char **argv) {
       // Private: play the effects touched in the last day of work. Absent
       // from -help but documented in GLUQLO.md. Update this list by hand as
       // work lands; a curated "recently touched" reel, not release-derived.
-      effect_list = "demoscene:40,retro:4";
+      effect_list = "retro:5";
     } else {
       diagnostic_error("Invalid option -- %s\n", argv[i]);
       diagnostic_error("Try --help for more information.\n");
@@ -755,6 +778,21 @@ int main(int argc, char **argv) {
     SDL_DestroyWindow(window);
     return 1;
   }
+  alert_event_type = SDL_RegisterEvents(1);
+  if (alert_event_type == 0) {
+    diagnostic_error("Unable to register alert event: %s\n", SDL_GetError());
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    return 1;
+  }
+  // SIGUSR1 = show the intruder alert now (see alert_signal_handler).
+  struct sigaction sa;
+  memset(&sa, 0, sizeof(sa));
+  sa.sa_handler = alert_signal_handler;
+  sigemptyset(&sa.sa_mask);
+  sa.sa_flags = SA_RESTART;
+  if (sigaction(SIGUSR1, &sa, NULL) != 0)
+    diagnostic_warning("Unable to install the SIGUSR1 alert handler: %s\n", strerror(errno));
 
   layout_clock(display_scale_factor);
   menu_init(&menu, window);
@@ -805,6 +843,21 @@ int main(int argc, char **argv) {
   float mouse_y = -1.0f;
 
   while (!done && SDL_WaitEvent(&event)) {
+    if (event.type == alert_event_type) {
+      // SIGUSR1: play the intruder alert (retro:5) from t=0 at its scripted
+      // 50 s length, like a menu Play of a one-item list. It repeats until
+      // the menu plays something else or resets to the scheduled events.
+      const EffectSpec *spec = find_effect("retro");
+      if (spec && RETRO_INTRUDERS_ALERT_KIND < spec->kind_count) {
+        SequenceItem item = {spec, RETRO_INTRUDERS_ALERT_KIND};
+        set_event_sequence(&item, 1, event_pause_ms, event_limit_ms, false,
+                           seed_given ? scene_seed : random_scene_offset());
+        scene_offset = (Uint32)(0 - SDL_GetTicks());
+        if (menu_open) close_menu(wid);
+        render_animation();
+      }
+      continue;
+    }
     if (event.type == user_event_type) {
       time_t rawtime;
       struct tm current_time;
