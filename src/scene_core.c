@@ -282,6 +282,7 @@ static Uint32 sequence_limit_ms = 0;
 static bool sequence_shuffle = false;
 static Uint32 sequence_shuffle_seed = 0;
 static Uint64 sequence_order_loop = UINT64_MAX;  // the pass the order above is for
+static bool sequence_hold = false;  // the alert latch: one item, forever, no fades
 
 /*
  * Scene time is the clock every effect, season and weather runs on. It is the
@@ -393,9 +394,20 @@ void set_event_sequence(const SequenceItem *items, size_t count, Uint32 pause_ms
   }
   memcpy(sequence_items, items, count * sizeof(SequenceItem));
   sequence_count = count;
+  sequence_hold = false;
   configure_event_sequence(pause_ms, limit_ms, shuffle, shuffle_seed);
   forced_effect = items[0].spec;
   forced_kind = items[0].kind;
+}
+
+// The alert latch (SIGUSR1/SIGUSR2): clear whatever was queued and show this
+// one kind INDEFINITELY — no duration, no pause, no fade-out, nothing else on
+// screen — until the user plays something else or resets to the schedule
+// (set_event_sequence / clear_event_sequence both release the latch).
+void hold_event(const EffectSpec *spec, int kind) {
+  SequenceItem item = {spec, kind};
+  set_event_sequence(&item, 1, 0, 0, false, 0);
+  sequence_hold = true;
 }
 
 void configure_event_sequence(Uint32 pause_ms, Uint32 limit_ms, bool shuffle, Uint32 shuffle_seed) {
@@ -426,6 +438,7 @@ void clear_event_sequence(void) {
   sequence_count = 0;
   sequence_total = 0;
   sequence_limit_ms = 0;
+  sequence_hold = false;
   forced_effect = NULL;
   forced_kind = -1;
 }
@@ -528,6 +541,18 @@ static bool effect_blocked(const EffectSpec *spec, const EffectRun *run) {
 
 bool effect_window(const EffectSpec *spec, Uint32 ticks, EffectWindow *window) {
   Uint32 slot = 0;
+  if (sequence_hold) {
+    // The alert latch: one kind, forever, at FULL strength from the first
+    // frame — no fade-in either. A real alarm slams on; it does not ease in.
+    if (forced_effect != spec) return false;
+    window->slot = 0;
+    window->seed = 0x9e3779b9u;
+    window->phase = ticks;
+    window->duration = UINT32_MAX;
+    window->progress = 0.0;
+    window->fade = 1.0;
+    return true;
+  }
   if (sequence_count > 0) ticks = sequence_advance(ticks, &slot);
   bool forced = forced_effect == spec;
   if (forced_effect && !forced) return false;

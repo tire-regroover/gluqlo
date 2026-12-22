@@ -67,6 +67,9 @@ void set_event_sequence(const SequenceItem *items, size_t count, Uint32 pause_ms
 void configure_event_sequence(Uint32 pause_ms, Uint32 limit_ms, bool shuffle, Uint32 shuffle_seed);
 bool event_sequence_active(void);
 void clear_event_sequence(void);
+// The alert latch: clear the queue and hold one kind indefinitely, at full
+// strength, until set_event_sequence or clear_event_sequence releases it.
+void hold_event(const EffectSpec *spec, int kind);
 
 typedef struct {
   const EffectSpec *spec;

@@ -848,18 +848,21 @@ int main(int argc, char **argv) {
   while (!done && SDL_WaitEvent(&event)) {
     if (event.type == alert_event_type) {
       // SIGUSR1 = red alert (retro:5), SIGUSR2 = orange lower-level alert
-      // (retro:6). Plays from t=0 at its scripted 50 s length, like a menu
-      // Play of a one-item list; repeats until the menu plays something
-      // else or resets to the scheduled events.
+      // (retro:6). Latches INDEFINITELY from t=0: the queue is cleared and
+      // nothing else shows until the user plays something else or resets
+      // to the schedule from the menu.
       int alert_kind = event.user.code == RETRO_INTRUDERS_ORANGE_KIND
                            ? RETRO_INTRUDERS_ORANGE_KIND : RETRO_INTRUDERS_ALERT_KIND;
       const EffectSpec *spec = find_effect("retro");
       if (spec && alert_kind < spec->kind_count) {
-        SequenceItem item = {spec, alert_kind};
-        set_event_sequence(&item, 1, event_pause_ms, event_limit_ms, false,
-                           seed_given ? scene_seed : random_scene_offset());
+        hold_event(spec, alert_kind);
         scene_offset = (Uint32)(0 - SDL_GetTicks());
         if (menu_open) close_menu(wid);
+        // The alert owns the screen: hide the info overlay (i brings it
+        // back). The clock cards STAY — the time ticking calmly over the
+        // alarm is the frightening part.
+        show_effect_info = false;
+        menu.info = false;
         render_animation();
       }
       continue;

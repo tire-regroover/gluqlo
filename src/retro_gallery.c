@@ -26,8 +26,8 @@ enum {
    40 s, the scripted cinematic plays its scripted 90 s length, and kinds added
    later default to the retro type length until they get an entry here. */
 Uint32 retro_kind_duration_ms(int kind) {
-  static const Uint32 durations[] = {40000, 40000, 90000, 90000, 90000, 50000,
-                                     50000, 50000, 50000};
+  static const Uint32 durations[] = {40000, 40000, 90000, 90000, 90000, 180000,
+                                     180000, 180000, 180000};
   int count = (int)(sizeof(durations) / sizeof(durations[0]));
   if (kind < 0 || kind >= count) return 90000;
   return durations[kind];
@@ -3911,15 +3911,16 @@ static void ia_backdrop(double time, double pulse, const IaScheme *s) {
 // A klaxon dome on the wall with a rotating beacon: the bright face of the
 // lamp orbits the dome and throws a dithered wedge beam that sweeps around.
 static void ia_beacon(int cx, int cy, double angle, double pulse, const IaScheme *sc) {
-  // The beam: a sparse wedge from the lamp, sweeping with the rotation.
-  for (int d = 6; d < 150; d++) {
-    int px = cx + (int)(cos(angle) * d);
-    int py = cy + (int)(sin(angle) * d * 0.6);  // flattened: a wall, not a floor
-    int spread = d / 16;
-    for (int s = -spread; s <= spread; s++)
-      if (((px + s + py) & 3) == 0)
-        cine_put(px + s, py, pulse > 0.5 ? sc->beam : sc->dim);
-  }
+  // A real klaxon dome, no theatrical beams: the lamp flashes with the pulse
+  // and a tight dithered glow breathes around it. The rotation still moves
+  // the hot spot around the dome, like a real rotating beacon seen head-on.
+  int glow_r = 10 + (int)(pulse * 5.0);
+  for (int dy = -glow_r; dy <= glow_r; dy++)
+    for (int dx = -glow_r; dx <= glow_r; dx++) {
+      int d2 = dx * dx + dy * dy;
+      if (d2 <= glow_r * glow_r && d2 > 49 && ((cx + dx + cy + dy) & 1) == 0)
+        cine_put(cx + dx, cy + dy, pulse > 0.6 ? sc->beam : sc->dim);
+    }
   // Housing: steel bracket and dark base.
   cine_fill(cx - 7, cy + 4, 15, 3, CP_ALERT_STEEL);
   cine_fill(cx - 5, cy + 7, 11, 2, CP_ALERT_BG_LOW);
@@ -4078,7 +4079,9 @@ static void draw_retro_intruders_level(RenderTarget *surface, Uint32 phase, int 
                                        double fade, Uint32 seed, int level) {
   (void)scale; (void)seed;
   double time = phase / 1000.0;
-  if (time > 50.0) time = fmod(time, 50.0);  // the scene loops
+  // The alert runs 180 s: the 50 s script plays three times, so the klaxons
+  // never stop while the scheduler's window is open.
+  if (time > 50.0) time = fmod(time, 50.0);
 
   cine_build_palette();
   cine_clip_y0 = 0;
