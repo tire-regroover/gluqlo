@@ -6,3 +6,6 @@ dev/tools/test_effect_info
 # Python bytecode from dev tools
 __pycache__/
 *.pyc
+
+# Gradle build cache left on the desktop branch by android-branch work
+android/.gradle/
