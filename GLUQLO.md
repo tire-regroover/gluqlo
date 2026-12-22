@@ -1777,6 +1777,20 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-22 — v1.2.2g: fish glide motion
+
+- **Lazy glide for the kelp-forest residents.** New `glide_distance`/`glide_beat`/`glide_lane`
+  helpers: a constant cruise plus a bounded two-sine position wobble (velocity stays in
+  0.7–1.3× base, never stalls, reverses or jumps), replacing the burst-and-coast surge that read
+  as jumpy. The far and near schools and the kelp bass glide; the bass rounds each end with an
+  eased pitch dip at constant size (no shrink/grow). Rockfish keep their hover. Modelled on the
+  user's old `fishbounce.html` (saved in `dev/reference/`); fish swim through the edges, not bounce.
+- **Travelling-wave `fish()` and thunniform `shark()` finished** (ported from android): the rear
+  third flexes into a jointed tail; `FFIN` macro fixes the nested-macro compile error.
+- **Harness previews now write to `dev/kindtest/`** instead of `/tmp`, so captures are visible and
+  committed. Safety tag `pre-fish-js-port` marks the state before the glide port.
+- Other fish scenes still use the older motion; the glide propagates to them in a later pass.
+
 ### 2026-12-21 — Menu toggles: Info descriptions / Info next event
 
 - **Two new menu toggles after Info**: **Info descriptions** (the overlay's kind descriptions,
