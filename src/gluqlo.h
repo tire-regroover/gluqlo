@@ -22,6 +22,14 @@
 #define HILL_EVENT_NEW_KINDS HILL_EVENT_KINDS
 #define FISH_NEW_KINDS 0  // WIP realism pass reworks fish 0- (uncommitted); restore to 23 at release
 #define RETRO_NEW_KINDS 5  // RETRO_GALLERY_KIND_COUNT at v1.2.2; nothing new
+/* Intruder-alert retro kinds. Signal-only: never picked by the normal
+   schedule. SIGUSR1 fires the red alert (which steps down to orange after
+   three minutes); SIGUSR2 fires the orange alert directly. */
+enum {
+  RETRO_INTRUDERS_ALERT_KIND = 5,     // red INTRUDERS DETECTED
+  RETRO_INTRUDERS_ORANGE_KIND = 6,    // orange INTRUDER ALERT
+  RETRO_INTRUDERS_CRITICAL_KIND = 8   // last of the alert family (5-8)
+};
 #define SCENE_PI 3.14159265359
 #define SCENE_TAU 6.28318530718
 

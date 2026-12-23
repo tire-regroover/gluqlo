@@ -67,9 +67,14 @@ void set_event_sequence(const SequenceItem *items, size_t count, Uint32 pause_ms
 void configure_event_sequence(Uint32 pause_ms, Uint32 limit_ms, bool shuffle, Uint32 shuffle_seed);
 bool event_sequence_active(void);
 void clear_event_sequence(void);
-// The alert latch: clear the queue and hold one kind indefinitely, at full
-// strength, until set_event_sequence or clear_event_sequence releases it.
+// The signal alert: clear the queue and hold one kind at full strength, no
+// fades. Timed stages of three minutes: a red alert steps down to orange for
+// a second stage, then the schedule returns; orange releases directly.
+// set_event_sequence / clear_event_sequence also release it early.
 void hold_event(const EffectSpec *spec, int kind);
+// Advance the alert stages; true when the alert just finished and the caller
+// should repaint (the schedule is already restored).
+bool alert_hold_tick(void);
 
 typedef struct {
   const EffectSpec *spec;
@@ -90,6 +95,11 @@ typedef struct {
   Uint32 in_ms;
 } NextEvent;
 bool next_scheduled_event(NextEvent *next);
+
+// Scene tour: jump scene time to the start of the next (+1) or previous (-1)
+// scheduled scene and report it in `scene` (may be NULL). Returns false when
+// there is nothing to step to, or a signal alert owns the screen.
+bool scene_step(int direction, NextEvent *scene);
 
 extern const EffectSpec EFFECT_FLEET_BATTLE;
 extern const EffectSpec EFFECT_BACKGROUND_BATTLE;

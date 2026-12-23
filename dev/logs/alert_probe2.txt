@@ -1,0 +1,32 @@
+ok    find_effect(retro)
+ok    red slams on at full strength
+ok    stage 1 kind is red (5)
+ok    red still on before 3 min
+ok    stage boundary does not release
+ok    sequence still active after step-down
+ok    stage 2 kind is orange (6)
+ok    orange restarts at t=0, full strength
+ok    orange still on before its 3 min
+ok    final stage releases
+ok    sequence cleared on release
+ok    pre-alert scene time restored
+ok    re-trigger back to red
+ok    re-triggered red steps down after ITS 3 min
+ok    menu reset releases the alert
+ok    USR2 shows orange
+ok    USR2 releases after 3 min (no red stage)
+ok    USR2 restores schedule
+ok    menu play replaces the alert
+ok    no alert kind in 4000 scheduled retro slots
+FAIL  kinds 0-4 still scheduled
+scheduled kinds seen: 3 4
+ok    Right finds a next scene
+ok    tour lands at the scene's start
+ok    Left finds a previous scene
+ok    Left moves scene time backward
+ok    Right after Left returns to the same scene
+ok    Right again advances
+ok    200 forward steps never land on an alert kind
+ok    tour blocked during an alert
+PROBE FAILED (1)
+probe2 exit: 1

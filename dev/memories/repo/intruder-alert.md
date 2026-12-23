@@ -11,15 +11,24 @@
 - `retro_alert_fade()` (scene_core) suppresses ONLY the backdrop's orange sunset/sunshine wash
   during kinds 5-8; all other sky effects keep running over the alert (user wanted them).
 
-## Signals (the security-system hook)
+## Signals (the security-system hook) — TIMED STAGES since 2026-12-23
 - SIGUSR1 = red retro:5, SIGUSR2 = orange retro:6. From any machine:
   `ssh you@clockbox 'pkill -USR1 -x gluqlo'`
-- LATCHES INDEFINITELY via `hold_event()` (scene_core): queue cleared, fade=1.0 from the first
-  frame (NO fade-in — it slams on), no duration/pause/fade-out. Only a menu play or reset to
-  the schedule releases it. The signal also hides the info overlay; the clock cards STAY
-  ("the time ticking calmly over the alarm is the frightening part").
+- NO LONGER an indefinite latch (user order 2026-12-23). `hold_event()` still slams on at
+  fade=1.0 from t=0 (no fade-in), queue cleared, info overlay hidden, clock cards STAY — but
+  stages are TIMED on raw SDL_GetTicks (ALERT_STAGE_MS=180000, wrap-safe subtraction):
+  USR1: red 3 min -> orange (kind 6) 3 min -> release; USR2: orange 3 min -> release.
+  `alert_hold_tick()` (scene_core, called from effect_window + main loop) does the step-down
+  and release; release restores alert_saved_offset (the pre-signal scene time). Re-signal
+  restarts from t=0 (can escalate orange->red). Menu play/reset still release early.
+- Kinds 5-8 NEVER scheduled: retro_accept rejects retro kinds 5..8 (slots stay empty, block
+  nothing). Only signals or explicit menu play / -effect show them (played run = 180 s).
+- Main loop renders every 100 ms tick while event_sequence_active() (any forced sequence),
+  so stage boundaries land within ~0.1 s and -effect playback animates smoothly.
 - Handler records the kind; update_time timer forwards an SDL event (user.code=kind); the main
-  loop does the switch. ~0.1 s latency. Scheduled (non-signal) runs = 180 s, 50 s script loops.
+  loop does the switch. ~0.1 s latency. Kind constants live in gluqlo.h now.
+- Probe: `bash dev/tools/alert_probe.sh` (headless, ~9 real min; dev/logs/alert_probe.txt).
+  Sweep of 4000 retro slots proves 0-4 scheduled, 5-8 never.
 - Gotcha: the signal CLOSES old binaries (default SIGUSR action = terminate). Pull, make,
   RESTART the app; if autostart uses the installed copy, `sudo make install` too. Check
   `/proc/$(pgrep -x gluqlo)/exe` to see which binary actually runs.

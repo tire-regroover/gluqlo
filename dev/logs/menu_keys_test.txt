@@ -1,0 +1,4 @@
+nohup: ignoring input
+X connection to :90 broken (explicit kill or server shutdown).
+XIO:  fatal IO error 110 (Connection timed out) on X server ":90"
+      after 8030 requests (6 known processed) with 0 events remaining.

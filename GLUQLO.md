@@ -163,11 +163,17 @@ Private development flags (deliberately absent from `-help`, but documented here
 Both accept the usual `-pause`, `-time`, `-shuffle` and `-seed` modifiers.
 
 **Remote intruder alert (SIGUSR1 / SIGUSR2).** A running gluqlo switches to an intruder alert
-within ~0.1 s of receiving either signal and **latches it indefinitely at full strength**:
-the alert slams on with no fade-in, the event queue is cleared and nothing else shows — no
-duration, no pause, no fade-out — until the user opens the menu and plays something else or
-resets to the scheduled events. The 50 s script loops inside the latch. The signal also hides the info overlay (**i** brings it back); the clock cards stay
-— the time ticking calmly over the alarm is the frightening part. Two severity levels, ready
+within ~0.1 s of receiving either signal and **slams it on at full strength**: no fade-in, the
+event queue is cleared and nothing else shows — no pause, no fade-out. The alert is **timed, in
+three-minute stages**: a red alert (SIGUSR1) shows the red console for 3 minutes, then steps down
+to the orange alert for 3 more minutes, then returns to whatever was showing before the signal;
+an orange alert (SIGUSR2) shows orange for 3 minutes and returns to the schedule directly.
+Another signal during an alert restarts the whole sequence from t=0 (and can escalate orange back
+to red). A menu play or reset releases it early. The 50 s script loops inside each stage. The
+signal also hides the info overlay (**i** brings it back); the clock cards stay
+— the time ticking calmly over the alarm is the frightening part. **The alert kinds (5–8) are
+never part of the normal schedule** — they fire only on a signal or an explicit menu play /
+`-effect` item. Two severity levels, ready
 to wire into a security system — motion at the fence = orange, actual break-in = red:
 
     ssh you@clockbox 'pkill -USR1 -x gluqlo'    red alert    (retro:5, INTRUDERS DETECTED)
@@ -190,7 +196,29 @@ next-queued-event field toggles in the menu (**Info next event**) or with the **
 decided on — every slot's outcome is fixed by its slot number, so the next run and its kind are known
 ahead of time — with a countdown; in a forced `-effect` list it names the next item of the list.
 **Esc** or **x** quits the application (**q** no longer quits). `-anykeyclose` disables the menu and
-retains its key and mouse-motion exit behavior. Effect metadata is generated from
+retains its key and mouse-motion exit behavior.
+
+**Keyboard shortcuts.** Every menu toggle also has a direct key, shown as a `[key]` hint on its
+row, and it applies immediately — no Apply needed. The same keys work on the clock with the menu
+closed:
+
+| Key | Setting | Key | Setting |
+| --- | --- | --- | --- |
+| **s** | Shuffle | **c** | Clock |
+| **f** | Fullscreen | **t** | Date |
+| **a** | AM/PM | **i** | Info overlay |
+| **z** | Leading zero | **d** | Info descriptions |
+| **l** | Flip animation | **q** | Info next event |
+
+Action keys work while the menu is open: **p** play selected kind, **k** play all kinds,
+**e** play list, **n** normal scheduled mode, **b** previous scene, **g** next scene.
+**Left** and **Right** on the clock (menu closed) step back or forward to the previous / next
+scheduled scene — the scene tour jumps scene time to that run's start, so it plays with its
+normal fades, and stepping again continues from there. The tour never lands on an intruder
+alert (those are signal-only) and never interrupts one. In the menu, Left/Right keep their
+value-editing role; use the **Previous scene** / **Next scene** rows (or **b** / **g**) instead.
+
+Effect metadata is generated from
 these tables with `python3 dev/tools/gen_effect_info.py`; `--check` verifies it against the build.
 On touch screens, swipe vertically to scroll, tap buttons to change values, or tap a value to enter it.
 **Apply** and **Close** remain at the top while scrolling.
@@ -257,6 +285,7 @@ slot if a higher-priority effect of the same group runs during it.
 
 **Accept predicates.** `rare_sky_accept`, `atmosphere_accept`, `demoscene_accept`, `life_accept` and
 `retro_accept` and `trees_accept` make quiet slots genuinely empty, so they do not block other effects.
+`retro_accept` also rejects the intruder-alert kinds (5–8) outright: they are signal-only and never scheduled.
 
 ---
 
@@ -280,7 +309,7 @@ Times are in seconds. The duration is the base length; some effects add a random
 | `demoscene` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene) |
 | `fractal` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene) |
 | `life` | 90 | every slot | 18 | takeover | 3 | Runs about 18–24 s, see [section 6](#6-conways-game-of-life) |
-| `retro` | 300 | every slot | per kind | takeover | 3 | Scripted scenes with their own lengths, see [section 6a](#6a-retro-game-scenes) |
+| `retro` | 300 | every slot | per kind | takeover | 3 | Scripted scenes with their own lengths; alert kinds 5–8 never scheduled, see [section 6a](#6a-retro-game-scenes) |
 | `trees` | 300 | every slot | 60 | takeover | 3 | Ten whole-screen tree scenes, see [section 6b](#6b-tree-scenes) |
 | `stair_walk` | 1650 (27.5 min) | every slot | 50 | takeover | 0 | Timed walker, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `hill_event` | 120 | 1 in 2 | 36 | takeover | 4 | Runs 30 s or more, see [section 7](#7-hill-events-and-the-stair-walker) |
@@ -789,7 +818,9 @@ _Retro: 9 kinds (0–8)._
 Whole-screen homages to classic games, one scene per kind, drawn in `src/retro_gallery.c`. Each kind carries its
 own scripted length (`retro_kind_duration_ms()`), so a kind runs exactly as long as its script needs; kinds
 without an entry get the retro type length of 90 s. New scenes are appended at the end so existing kind numbers
-never move.
+never move. Kinds 5–8 are the intruder-alert family: they are **never picked by the normal schedule** — they
+fire only on SIGUSR1/SIGUSR2 or an explicit menu play / `-effect` item (see **Remote intruder alert** in
+section 2).
 
 Kinds 0 and 1 are reference scenes in the older Amiga EHB-palette style, kept as a base to build from and likely
 to be removed eventually. Kind 2 begins the going-forward style, drawn the way an Amiga game actually drew its
@@ -824,10 +855,10 @@ those scenes are framed game screens; the open-world reference kinds keep both.
 | 2 | The Hero Arrives at Tambry at Dusk | 90 s | A scripted cinematic matched to the real game's screenshots, narrated to the player as "you", one continuous shot down a straight grey-cobble road in six beats: you start in your crowded home village of Tambry — split-rail fences, a well, a cart and haystacks among the houses — follow the old stone road north over a plank bridge across a scenic creek (where a duck floats by) and a cobbled village lane, past smoking cottages, firs, elms, rocks, stumps, mud, wildflowers, daisies and weeds with a bee buzzing past (one tree carries a single apple, and a worm wiggles from a hole in the grass), then stop to chat on the road just left of centre, standing close to a waving villager who has come out of his house ("The road to the castle is closed. The goblins have taken the bridge."), hear the reply ("Then you must find another way north."), walk on toward a goblin-held bridge over a dark moat, felled logs and two goblins across the deck, while a big ominous castle with crenellated towers and rippling flags grows nearer on the horizon — a solid colour that matches the sky while it is far off and turns pale grey stone as he approaches — and the buildings thin out to none along the final stretch, as the sky deepens to indigo, the windows glow and stars come out ("Somewhere to the north, past the dark water, the goblins wait."). A sun rides the sky by day and a half moon by night, and a black cat sits outside one of the first houses. Buildings and trees appear fully formed right on the horizon, never overlap, and slide off behind the bar; the creek and the moat carry a still outer shore that does not move with the water. The hero wears a black belt and carries a sword; the whole bar — message, verb buttons, stat line and the current date without the year drawn centred on the dark stone — is set in the original 5×7 bitmap font (`dev/tools/cine_font_5x7.inc`), with a descender tail drawn below the `g`. The scene eases in and out by blending over the backdrop at the scheduler's fade rather than fading through black, and while it shows the clock cards stay but the date line and bird flocks hide. Lighting is a palette swap, not per-pixel interpolation. |
 | 3 | The Crossroads Outside Elvenwood | 90 s | The same framebuffer, palette, 5×7 UI bar and village props as kind 2, but turned sideways: a rain-soaked evening at a crossroads where the road lies ACROSS the screen as a band of fixed rows of trodden mud, cart ruts, stone edging and puddles that hold the grey sky, so the camera pans along it in world x and the world streams past from the side. Six scripted beats narrated to the player as "you": a hooded bandit on foot stops ten paces off and asks, very quietly, if a woman in a mud-stained cloak — seated on an overturned cart wheel with her back against a dead birch, a spilled satchel and a cracked pocket watch at her feet — has anything worth taking; you come in from the right and draw your sword (the same hero sprite, now with the blade raised overhead); he flinches and runs off into the treeline in three strides, kicking spray out of the puddles; she does not thank you, just holds out the watch ("It is broken. I cannot fix it and I cannot throw it away. Take it."), its hands showing the current local time; then she tucks the letter away and walks up the right-hand lane toward the lamp-lit roofs of Elvenwood while the camera pans with her and you follow at a distance. Two lanes branch off the junction, a fir wall lines the far bank at half parallax, a leaning finger post names the crossroads, and a single lantern throws the only warm light. The whole scene is built from dithered palette bands: a low cloud deck with a dying amber break, two-layer rain (dim behind the cast, bright in front) on a fixed wind angle, and a wet sheen over the road. A horse snorts in the treeline after he is gone. It eases in and out over the backdrop at the scheduler's fade like kind 2, and hides the date line and birds while it shows. |
 | 4 | Joker Money | 90 s | The parade scene from Batman, pixel art on the same 320×200 framebuffer but with its OWN UI, modelled on Ocean's Batman: The Movie (Amiga, 1989): a black panel with a double cyan frame, the BATMAN wordmark, a yellow SCORE readout that climbs with the money in the air, three Joker-head lives icons, a B/G/M gadget selector and the date in dim cyan — NOT the Faery Tale parchment bar. Gotham at night: three depth bands of flat-roofed towers with lit windows, water tanks and masts, stars, two searchlights sweeping dithered beams. A loudspeaker promises money for everyone — then it rains money: 110 banknotes in three depth layers flutter down on fixed sway-and-flip paths, turning edge-on as they fall, and EVERY bill carries the Joker's grinning face (green hair, white face, red grin — his fake money, not real currency). The Bat-Signal switches on as the rain begins: a dithered beam from a rooftop projector to a flickering disc on the clouds with the bat silhouette inside. The Dark Knight himself watches from a rooftop ledge at the left — grey suit, black cape rippling in the wind, cowl with ears, gold belt, the bat on his chest — and steps off the ledge for the last beat. The crowd along the bottom bobs and throws its arms up grabbing, the street papers over with landed notes, and in the fourth beat the parade float rolls in from the right: a purple-and-gold trailer with chasing marquee bulbs, the Joker's face ten feet tall on the billboard, and the man himself in purple suit and orange shirt waving arms-wide beside it. Five narrated beats typed in white inside the panel, ending on a very quiet ticking. Loops over 90 s and blends over the backdrop at the scheduler's fade like kinds 2–3. |
-| 5 | Intruders Detected | 180 s | The red alert, dead serious — a real security console, no gags. Pixel art on the same 320×200 framebuffer with its OWN red-framed console UI — SECURITY wordmark, a THREAT bar that fills as the contacts close, three P/S/C status lamps that light one by one, an amber LOCKDOWN countdown that flashes white in its last five seconds, and the message INTRUDERS DETECTED typed in bright red with a blinking cursor (no narration). Everything moves or flashes: two klaxon domes with rotating hot spots and tight dithered glows (no theatrical beams — this is a real alarm, not a premiere), the whole screen pulses red (faster and jittering on the final beat), red-and-black hazard tape crawls above the console, and a radar sweeps with a dithered afterglow trail over three intruder blips that flare white and bracket when painted, closing on the amber core. Five beats: WARNING spin-up, the big 2× INTRUDERS DETECTED headline hard-flashing with a chasing underline, CONTACTS/RANGE tracking, the lockdown countdown with ALL HANDS TO DEFENCE STATIONS blinking, and the final six seconds at full tempo. Fires remotely on SIGUSR1, which latches it indefinitely at full strength (no fades; info overlay hides, clock cards stay) until the user resets from the menu; the 50 s script loops inside the latch. Scheduled runs last 3 minutes. Hides the date line and birds; the orange sunset wash is suppressed while it shows, but all other sky effects keep running over it. |
-| 6 | Intruder Alert (orange) | 180 s | The lower-level alert: the same security console in ORANGE instead of red — orange klaxon glows, hazard tape, radar sweep, blips, frame and THREAT bar — with the headline and console message reading INTRUDER ALERT. The klaxon tempo is slower (0.65×): urgent, not yet critical. Same five beats, same 50 s script, same sunset suppression with the other sky effects running. Fires remotely on SIGUSR2, latched indefinitely at full strength until the user resets (info overlay hides, clock stays); scheduled runs last 3 minutes — the two-level trigger for wiring into a security system (motion at the fence = orange, actual break-in = red). |
-| 7 | Intruder Alert (orange, offset) | 180 s | The same orange lower-level alert as kind 6, but running half a sweep out of phase (t + 1.9 s): two screens side by side never flash in lockstep, so a multi-display installation reads as independent klaxons rather than one mirrored image. Identical UI, tempo, beats and 50 s script looping inside the 3-minute window. |
-| 8 | Intruder Alert (critical) | 180 s | The maximum-severity red alert: the same console as kind 5 but reading INTRUDER ALERT, at 1.5× klaxon tempo — faster beacon rotation, faster pulse, faster headline strobe, harder jitter on the final beat. For when they are definitely inside. Same 50 s script looping inside the 3-minute window, same sunset suppression with the other sky effects running. Reachable from the menu or -effect retro:8 (the signals fire kinds 5 and 6). |
+| 5 | Intruders Detected | 180 s | The red alert, dead serious — a real security console, no gags. Pixel art on the same 320×200 framebuffer with its OWN red-framed console UI — SECURITY wordmark, a THREAT bar that fills as the contacts close, three P/S/C status lamps that light one by one, an amber LOCKDOWN countdown that flashes white in its last five seconds, and the message INTRUDERS DETECTED typed in bright red with a blinking cursor (no narration). Everything moves or flashes: two klaxon domes with rotating hot spots and tight dithered glows (no theatrical beams — this is a real alarm, not a premiere), the whole screen pulses red (faster and jittering on the final beat), red-and-black hazard tape crawls above the console, and a radar sweeps with a dithered afterglow trail over three intruder blips that flare white and bracket when painted, closing on the amber core. Five beats: WARNING spin-up, the big 2× INTRUDERS DETECTED headline hard-flashing with a chasing underline, CONTACTS/RANGE tracking, the lockdown countdown with ALL HANDS TO DEFENCE STATIONS blinking, and the final six seconds at full tempo. Fires remotely on SIGUSR1, which slams it on at full strength (no fades; info overlay hides, clock cards stay) for a timed 3-minute red stage, then steps down to the orange alert (kind 6) for 3 more minutes before the schedule returns; another signal restarts the sequence, a menu play or reset releases it early. The 50 s script loops inside each stage. Never picked by the normal schedule — signal or explicit play only; a played run lasts 3 minutes. Hides the date line and birds; the orange sunset wash is suppressed while it shows, but all other sky effects keep running over it. |
+| 6 | Intruder Alert (orange) | 180 s | The lower-level alert: the same security console in ORANGE instead of red — orange klaxon glows, hazard tape, radar sweep, blips, frame and THREAT bar — with the headline and console message reading INTRUDER ALERT. The klaxon tempo is slower (0.65×): urgent, not yet critical. Same five beats, same 50 s script, same sunset suppression with the other sky effects running. Fires remotely on SIGUSR2, at full strength for a timed 3 minutes and then straight back to the schedule (info overlay hides, clock stays); a SIGUSR1 red alert also steps down to this orange stage for its final 3 minutes. Never picked by the normal schedule — signal or explicit play only; a played run lasts 3 minutes. The two-level trigger for wiring into a security system (motion at the fence = orange, actual break-in = red). |
+| 7 | Intruder Alert (orange, offset) | 180 s | The same orange lower-level alert as kind 6, but running half a sweep out of phase (t + 1.9 s): two screens side by side never flash in lockstep, so a multi-display installation reads as independent klaxons rather than one mirrored image. Identical UI, tempo, beats and 50 s script looping inside the 3-minute window. Like the whole alert family (kinds 5–8) it is never picked by the normal schedule — only an explicit menu play or -effect item shows it. |
+| 8 | Intruder Alert (critical) | 180 s | The maximum-severity red alert: the same console as kind 5 but reading INTRUDER ALERT, at 1.5× klaxon tempo — faster beacon rotation, faster pulse, faster headline strobe, harder jitter on the final beat. For when they are definitely inside. Same 50 s script looping inside the 3-minute window, same sunset suppression with the other sky effects running. Reachable from the menu or -effect retro:8 (the signals fire kinds 5 and 6); like the whole alert family it is never picked by the normal schedule. |
 
 ---
 
@@ -1797,6 +1828,46 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-23 — Keyboard shortcuts for every toggle, key hints, and the scene tour
+
+- **Every menu toggle has a direct key now**, shown as a `[key]` hint on its row and applying
+  immediately (no Apply needed): s shuffle, f fullscreen, a AM/PM, z leading zero, l flip,
+  c clock, t date — joining the existing i / d / q info keys. The same letters work on the
+  clock with the menu closed. Action keys in the menu: p play selected, k play all, e play
+  list, n normal scheduled mode, b previous scene, g next scene. Toggle buttons read
+  `ON [S]` / `OFF [S]`; the header line explains the hints.
+- **Left / Right step through scenes** (user: "left and right were supposed to go back or
+  forward a scene"). On the clock they jump scene time to the previous / next scheduled run
+  (`scene_step()` in scene_core, walking the same pure slot schedule the info overlay's Next
+  box uses), so the scene plays from its start with normal fades and stepping again continues
+  from there. The tour never lands on an intruder alert and never interrupts one. In the menu
+  Left/Right keep their value-editing role; the new **Previous scene** / **Next scene** rows
+  (b / g) do the tour there and close the menu so the scene plays.
+- Menu toggle keys apply through the same state copy as Apply settings (value fields still
+  wait for Apply); fullscreen reuses the validated apply path. Probe: alert_probe.cpp now
+  also checks the tour (forward/backward consistency, 200 steps never hit an alert kind,
+  blocked during a signal alert).
+
+### 2026-12-23 — Alerts are timed and signal-only: red → orange → schedule
+
+- **The indefinite latch is gone.** A signal alert now runs in timed three-minute stages on the
+  raw SDL tick clock (`ALERT_STAGE_MS`, `alert_hold_tick()` in scene_core): SIGUSR1 shows the red
+  alert (retro:5) for 3 minutes, steps down to the orange alert (retro:6) for 3 more minutes,
+  then releases; SIGUSR2 shows orange for 3 minutes and releases straight back. Release restores
+  the exact scene time that was showing before the signal, so the schedule resumes where it left
+  off. Another signal restarts the whole sequence from t=0 (orange can escalate back to red);
+  a menu play or reset still releases early. Full strength, no fades, clock cards stay — unchanged.
+- **Alert kinds 5–8 are never part of the normal schedule.** `retro_accept` rejects them outright,
+  so their slots stay genuinely empty and block nothing; only a signal or an explicit menu play /
+  `-effect` item shows them (a played run keeps its 180 s length). Verified by a 4000-slot sweep
+  in `dev/tools/alert_probe.cpp`: kinds 0–4 still scheduled, zero alert hits.
+- **Forced sequences animate every timer tick.** The main loop now renders a frame every
+  `AMBIENT_FRAME_INTERVAL` while any `-effect` sequence is active (not just the alert), so stage
+  boundaries land within ~0.1 s and `-effect` playback is smooth instead of one frame per minute.
+- Shared kind constants (`RETRO_INTRUDERS_ALERT_KIND`/`ORANGE`/`CRITICAL`) moved to gluqlo.h;
+  the latch window now reports its real 180 s stage duration/progress to the info overlay.
+  Probe: `bash dev/tools/alert_probe.sh` (~9 min, headless, log in dev/logs/alert_probe.txt).
 
 ### 2026-12-22 — v1.2.3 "Intruder Alert": the alarm goes live
 

@@ -63,7 +63,6 @@ static bool applied_shuffle = false;
 // event, and the main loop does the sequence switch, like a menu Play.
 static volatile sig_atomic_t alert_requested = 0;  // 0 none, 5 red, 6 orange
 static Uint32 alert_event_type = 0;
-enum { RETRO_INTRUDERS_ALERT_KIND = 5, RETRO_INTRUDERS_ORANGE_KIND = 6 };
 
 static void alert_signal_handler(int sig) {
   alert_requested = sig == SIGUSR2 ? RETRO_INTRUDERS_ORANGE_KIND : RETRO_INTRUDERS_ALERT_KIND;
@@ -279,6 +278,19 @@ static void close_menu(Uint32 wid) {
   if (fullscreen || wid) SDL_HideCursor();
 }
 
+// The menu's toggle shortcuts (S F A Z L C T) apply immediately: copy the
+// menu's flags into the running state and re-layout, exactly like Apply
+// settings but without touching the value fields. I / D / Q keep their own
+// global handlers.
+static void apply_menu_toggles(double scale) {
+  twentyfourh = !menu.ampm;
+  leadingzero = menu.leadingzero;
+  animate = menu.flip;
+  show_clock = menu.clock;
+  show_date = menu.date;
+  layout_clock(scale);
+}
+
 static void open_menu(void) {
   if (!fullscreen) {
     int current_width, current_height;
@@ -383,6 +395,12 @@ static bool handle_menu_action(MenuAction action, Uint32 wid, double *scale, boo
   if (action == MENU_ACTION_QUIT) {
     *done = true;
     return false;
+  }
+  if (action == MENU_ACTION_SCENE_PREV || action == MENU_ACTION_SCENE_NEXT) {
+    // The scene tour: jump to the previous/next scheduled scene and close
+    // the menu so it plays. A signal alert owns the screen — not interrupted.
+    if (scene_step(action == MENU_ACTION_SCENE_NEXT ? 1 : -1, NULL)) close_menu(wid);
+    return true;
   }
   ItemList list = {NULL, 0, 0};
   if (action == MENU_ACTION_PLAY_SELECTED || action == MENU_ACTION_PLAY_ALL) {
@@ -848,9 +866,10 @@ int main(int argc, char **argv) {
   while (!done && SDL_WaitEvent(&event)) {
     if (event.type == alert_event_type) {
       // SIGUSR1 = red alert (retro:5), SIGUSR2 = orange lower-level alert
-      // (retro:6). Latches INDEFINITELY from t=0: the queue is cleared and
-      // nothing else shows until the user plays something else or resets
-      // to the schedule from the menu.
+      // (retro:6). Slams on at full strength from t=0 and runs in timed
+      // stages: red for 3 minutes, then orange for 3 more, then back to the
+      // schedule; orange alone runs 3 minutes. Another signal restarts the
+      // sequence; a menu play or reset releases it early.
       int alert_kind = event.user.code == RETRO_INTRUDERS_ORANGE_KIND
                            ? RETRO_INTRUDERS_ORANGE_KIND : RETRO_INTRUDERS_ALERT_KIND;
       const EffectSpec *spec = find_effect("retro");
@@ -876,7 +895,12 @@ int main(int argc, char **argv) {
         continue;
       }
       bool time_changed = current_time.tm_hour != past_h || current_time.tm_min != past_m;
-      if (time_changed) {
+      if (event_sequence_active()) {
+        // A forced sequence (signal alert or -effect list) animates every
+        // tick; alert_hold_tick inside the render path steps the alert
+        // stages down and releases them on time.
+        render_clock(20, 19, false);
+      } else if (time_changed) {
         render_animation();
       } else {
         render_clock(20, 19, true);
@@ -889,9 +913,14 @@ int main(int argc, char **argv) {
          event.type == SDL_EVENT_FINGER_DOWN || event.type == SDL_EVENT_FINGER_MOTION ||
          event.type == SDL_EVENT_FINGER_UP || event.type == SDL_EVENT_FINGER_CANCELED)) {
       MenuAction action = menu_handle_event(&menu, &event);
-      if (handle_menu_action(action, wid, &display_scale_factor, &seed_given, &scene_seed,
-                             &event_pause_ms, &event_limit_ms, &done) && !done)
+      bool handled = handle_menu_action(action, wid, &display_scale_factor, &seed_given, &scene_seed,
+                                        &event_pause_ms, &event_limit_ms, &done);
+      if (!done) {
+        // Toggle shortcuts apply at once; other menu changes still wait for
+        // Apply settings / Play.
+        if (!handled && event.type == SDL_EVENT_KEY_DOWN) apply_menu_toggles(display_scale_factor);
         render_clock(20, 19, true);
+      }
       continue;
     }
     switch (event.type) {
@@ -914,6 +943,12 @@ int main(int argc, char **argv) {
           case SDLK_SPACE:
             open_menu();
             break;
+          case SDLK_LEFT:
+          case SDLK_RIGHT:
+            // Scene tour: back / forward to the previous / next scheduled
+            // scene (never an intruder alert — those are signal-only).
+            if (scene_step(event.key.key == SDLK_RIGHT ? 1 : -1, NULL)) render_animation();
+            break;
           case SDLK_I:
             show_effect_info = !show_effect_info;
             menu.info = show_effect_info;
@@ -928,6 +963,48 @@ int main(int argc, char **argv) {
             info_next_event = !info_next_event;
             menu.info_next = info_next_event;
             if (show_effect_info) render_clock(20, 19, true);
+            break;
+          case SDLK_S:
+            shuffle_events = !shuffle_events;
+            menu.shuffle = shuffle_events;
+            applied_shuffle = shuffle_events;
+            if (event_sequence_active())
+              configure_event_sequence(event_pause_ms, event_limit_ms, shuffle_events,
+                                       seed_given ? scene_seed : random_scene_offset());
+            render_clock(20, 19, true);
+            break;
+          case SDLK_F:
+            menu.fullscreen = !fullscreen;
+            if (apply_menu_settings(wid, &display_scale_factor, &seed_given, &scene_seed,
+                                    &event_pause_ms, &event_limit_ms))
+              render_clock(20, 19, true);
+            break;
+          case SDLK_A:
+            twentyfourh = !twentyfourh;
+            menu.ampm = !twentyfourh;
+            layout_clock(display_scale_factor);
+            render_clock(20, 19, true);
+            break;
+          case SDLK_Z:
+            leadingzero = !leadingzero;
+            menu.leadingzero = leadingzero;
+            layout_clock(display_scale_factor);
+            render_clock(20, 19, true);
+            break;
+          case SDLK_L:
+            animate = !animate;
+            menu.flip = animate;
+            render_clock(20, 19, true);
+            break;
+          case SDLK_C:
+            show_clock = !show_clock;
+            menu.clock = show_clock;
+            render_clock(20, 19, true);
+            break;
+          case SDLK_T:
+            show_date = !show_date;
+            menu.date = show_date;
+            render_clock(20, 19, true);
             break;
           case SDLK_ESCAPE:
           case SDLK_X:
