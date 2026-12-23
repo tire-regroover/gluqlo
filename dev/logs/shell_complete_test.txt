@@ -1,0 +1,12 @@
+ok    gluqlo -ef -> -effect
+ok    gluqlo -ro -> -root
+ok    gluqlo -effect fi -> fish
+ok    gluqlo -effect fra -> fractal
+ok    gluqlo -effect l -> list long_scene life
+ok    gluqlo -effect retro,fi -> retro,fish
+ok    gluqlo -effect fish:2 -> fish:2 fish:20 fish:21 fish:22
+ok    gluqlo -info retro:5 -> retro:5
+ok    gluqlo -seed r -> random
+ok    gluqlo -r 19 -> 1920x1080
+ok    gluqlo -pause 3 -> 30 300
+ALL PASS

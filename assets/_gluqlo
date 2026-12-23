@@ -1,0 +1,86 @@
+#compdef gluqlo
+# zsh completion for gluqlo. Install to a directory on $fpath as _gluqlo
+# (make install uses /usr/share/zsh/site-functions).
+_gluqlo() {
+  local -a opts
+  opts=(
+    '-help[print usage and exit]'
+    '--help[print usage and exit]'
+    '-root[fullscreen]'
+    '-window[windowed mode]'
+    '-window-id[draw into an existing window]:window id:'
+    '-w[window width]:width:'
+    '-h[window height]:height:'
+    '-r[window resolution WxH]:resolution:(640x480 800x600 1024x768 1280x720 1920x1080 2560x1440 3840x2160)'
+    '-s[display scale factor]:scale:(0.5 0.75 1 1.25 1.5 2 3 4)'
+    '-noflip[no flip animation]'
+    '-flip[flip animation]'
+    '-anykeyclose[close on any key or mouse move]'
+    '-ampm[12-hour clock]'
+    '-24h[24-hour clock]'
+    '-leadingzero[pad the hour]'
+    '-noleadingzero[do not pad the hour]'
+    '-noclock[hide the clock]'
+    '-clock[show the clock]'
+    '-nodate[hide the date]'
+    '-date[show the date]'
+    '-show-info[show the event overlay]'
+    '-hide-info[hide the event overlay]'
+    '-no-info-desc[hide kind descriptions]'
+    '-info-next[show the next event]'
+    '-no-info-next[hide the next event]'
+    '-info[print effect kind info and exit]:effect:->effect'
+    '-seed[fixed scenery start]:seed:(random)'
+    '-effect[play only these effects]:list:->list'
+    '-pause[rest between events]:seconds:(0 0.5 1 2 4 5 10 15 30 60 120 300)'
+    '-time[cut each event off]:seconds:(0 0.5 1 2 4 5 10 15 30 60 120 300)'
+    '-shuffle[random order each pass]'
+    '-noshuffle[keep list order]'
+  )
+  _arguments -s $opts && return 0
+
+  local name kinds line range lo hi k
+  local -a names matches
+  case $state in
+    effect)
+      names=(${(f)"$(gluqlo -effect list 2>/dev/null | awk '{print $1}')"})
+      if [[ $PREFIX == *:* ]]; then
+        name=${PREFIX%%:*}
+        kinds=${PREFIX#*:}
+        line=$(gluqlo -effect list 2>/dev/null | grep "^$name ")
+        range=${line#*kinds }; range=${range%\)}
+        lo=${range%-*}; hi=${range#*-}
+        if [[ -n $line && $lo == <-> && $hi == <-> ]]; then
+          for ((k = lo; k <= hi; k++)); do
+            [[ $k == ${kinds}* ]] && matches+=("$name:$k")
+          done
+          compadd -a matches
+        fi
+      else
+        compadd -a names
+      fi
+      ;;
+    list)
+      # Comma-separated NAME[:KINDS] tokens; complete the last one.
+      local token=${PREFIX##*,} prefix=${PREFIX%,*}
+      [[ $PREFIX == *,* ]] && prefix="$prefix," || prefix=""
+      if [[ $token == *:* ]]; then
+        name=${token%%:*}
+        kinds=${token#*:}
+        line=$(gluqlo -effect list 2>/dev/null | grep "^$name ")
+        range=${line#*kinds }; range=${range%\)}
+        lo=${range%-*}; hi=${range#*-}
+        if [[ -n $line && $lo == <-> && $hi == <-> ]]; then
+          for ((k = lo; k <= hi; k++)); do
+            [[ $k == ${kinds}* ]] && matches+=("$name:$k")
+          done
+          compadd -P "$prefix" -a matches
+        fi
+      else
+        names=(list ${(f)"$(gluqlo -effect list 2>/dev/null | awk '{print $1}')"})
+        compadd -P "$prefix" -a names
+      fi
+      ;;
+  esac
+}
+_gluqlo "$@"
