@@ -340,7 +340,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `life` | 97 |
 | `retro` | 9 |
 | `trees` | 10 |
-| `fish` | 23 |
+| `fish` | 25 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
@@ -757,7 +757,7 @@ into a buffer of at most 720 px on the long side that is uploaded as one texture
 
 ## 6c. Fish scenes
 
-_Fish: 23 kinds (0–22)._
+_Fish: 25 kinds (0–24)._
 
 [Back to contents](#contents)
 
@@ -765,8 +765,8 @@ _Fish: 23 kinds (0–22)._
 
 Whole-screen underwater scenes on a 300 s cycle, drawn behind the flip cards with the date line kept — each a
 little deep-sea documentary: a focal animal with real behaviour, supporting life, undulating terrain and a
-looping narrative beat. Most kinds run 60 s; the two Megapina scenes run 180 s so the whole hunt plays out
-(`fish_kind_duration_ms()`). While one is showing the whole sky stands down: bird flocks hide, and weather
+looping narrative beat. Most kinds run 60 s; the two Megapina scenes and the two sea-cucumber scenes run
+180 s so the whole hunt / the slow feeding plays out (`fish_kind_duration_ms()`). While one is showing the whole sky stands down: bird flocks hide, and weather
 (rain, snow, fog, lightning, aurora), the sun, stars, falling leaves and petals, sky battles, rare sky events
 and the foreground particles all dim with the scene's own fade (`fish_event_fade()`), easing back as the water
 fades out. Each scene is a pure function of (kind, phase, scale, fade, seed) in `src/fish_gallery.c`, built
@@ -804,6 +804,8 @@ abyssal dark, a whale fall. (Kind 22 is the one exception: it is deliberately wh
 | 20 | Megapina (180 s): the bigfin squid hunting — a prey fish drifts into the arm curtain, the arms part, two whips close on it, the mantle flushes, then stillness returns; a far animal hangs in the distance |
 | 21 | Megapina: ROV view (180 s): the same hunt through a rover's camera — lamp-lit animal, snow blowing past, navigation display overlaid: depth, heading, temperature, compass tape, crosshair, REC dot and timecode |
 | 22 | Bancho, David and Duff: a whimsical Blue Hole day trip — Dave paddles the reef with his harpoon, Bancho drifts by in a giant sushi roll slicing as he goes, Duff the dolphin loops around them both; bubbles, sparkles, a paper boat, sushi rain |
+| 23 | California sea cucumber (180 s): Apostichopus californicus, camera-close on a cold sediment plain — a large warty red-orange holothurian creeping on a slow peristaltic wave, tube feet working the sole, a crown of peltate tentacles sweeping sand to the mouth; kelp fronds sway in the green-gold light, a rockfish holds station for scale, a hermit crab crosses the foreground |
+| 24 | Black sea cucumber (180 s): Holothuria atra on a bright tropical sand flat — a long smooth charcoal cylinder dusted with a fine film of sand, low sparse knobs, tentacles dabbing the sediment; coral rubble and a lit coral head, small damselfish flicking in the shallow water above. The still centre of a busy reef |
 
 ---
 

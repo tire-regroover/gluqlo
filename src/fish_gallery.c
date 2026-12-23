@@ -3859,10 +3859,306 @@ static void fish_dave(void) {
   particulate(30, 220, 235, 220, 0.25);
 }
 
+// --- Sea cucumbers (kinds 23-24) -------------------------------------------
+// A holothurian: a leathery muscular cylinder lying on the sediment, mouth
+// end crowned with peltate feeding tentacles that sweep the sand, anus end
+// slightly raised. The body wall creeps with a slow peristaltic wave; the
+// sole bears rows of tube feet; the back carries papillae (warty in the
+// California species, low and sparse in the tropical black one). Everything
+// is a pure function of t — the animal barely moves, so the detail IS the
+// scene. `warty` picks the species look; colours come in as the base triple.
+static void sea_cucumber(double cx, double cy, double len, double dir, int warty,
+                         double br, double bg, double bb, double a) {
+  double hgt = len * 0.20;                 // body depth (a fat cylinder)
+  // Peristalsis: a slow contraction wave travels mouth->anus, ~14 s period.
+  // Local radius swells where the wave is; the whole body barely shifts.
+  double wave_t = F.t * 0.45;
+  #define CU_R(f) (1.0 + 0.08 * sin(wave_t - (f) * 5.0) * (0.3 + 0.7 * (f)))
+  // Spine: the animal LIES on the sediment — a long low cylinder with only a
+  // faint natural bow, not an arch. Mouth (f=0) and anus (f=1) rest at the
+  // same level; the middle rises a touch.
+  #define CU_Y(f) (cy - hgt * (0.12 * sin((f) * SCENE_PI)))
+  #define CU_X(f) (cx + dir * len * ((f) - 0.5))
+  int slices = 30;
+  // Contact shadow: a wide thin band hugging the sole, not a detached disc.
+  filledEllipseRGBA(F.s, (int)cx, (int)(cy + hgt * 0.52), (int)(len * 0.52),
+                    (int)(hgt * 0.14), 8, 10, 12, fa(a * 0.45));
+  // Body: ONE smooth filled silhouette. Sample the top and bottom profiles
+  // into a closed polygon and fill it with a triangle fan — no per-slice
+  // ellipses, so the outline is a continuous leathery cylinder, not coins.
+  // Rounded ends: the radius falls off toward mouth and anus (sin^0.6 keeps
+  // the middle full but narrows the tips), so the silhouette is a sausage,
+  // not a loaf. A small floor keeps the very ends from vanishing to a point.
+  #define CU_TAPER(f) (0.18 + 0.82 * pow(sin((f) * SCENE_PI), 0.6))
+  #define CU_RH(f) (hgt * 0.5 * CU_TAPER(f) * CU_R(f))
+  enum { CU_N = 30 };
+  double top_x[CU_N + 1], top_y[CU_N + 1], bot_x[CU_N + 1], bot_y[CU_N + 1];
+  for (int i = 0; i <= CU_N; i++) {
+    double f = (double)i / CU_N;
+    double x = CU_X(f), y = CU_Y(f), rh = CU_RH(f);
+    top_x[i] = x; top_y[i] = y - rh;
+    bot_x[i] = x; bot_y[i] = y + rh;
+  }
+  // Fill the body as a quad strip between the top and bottom profiles — each
+  // quad is two triangles, never degenerate, so the silhouette is solid.
+  SDL_SetRenderDrawBlendMode(F.s->renderer, SDL_BLENDMODE_BLEND);
+  {
+    SDL_Vertex v[2 * (CU_N + 1)];
+    SDL_Color c = {(Uint8)br, (Uint8)bg, (Uint8)bb, fa(a)};
+    for (int i = 0; i <= CU_N; i++) {
+      v[i * 2].position = {(float)top_x[i], (float)top_y[i]};
+      v[i * 2 + 1].position = {(float)bot_x[i], (float)bot_y[i]};
+      v[i * 2].color = v[i * 2 + 1].color =
+          (SDL_FColor){c.r / 255.0f, c.g / 255.0f, c.b / 255.0f, c.a / 255.0f};
+      v[i * 2].tex_coord = v[i * 2 + 1].tex_coord = {0, 0};
+    }
+    int idx[6 * CU_N];
+    for (int i = 0; i < CU_N; i++) {
+      int a0 = i * 2, b0 = i * 2 + 1, a1 = (i + 1) * 2, b1 = (i + 1) * 2 + 1;
+      idx[i * 6] = a0; idx[i * 6 + 1] = b0; idx[i * 6 + 2] = a1;
+      idx[i * 6 + 3] = a1; idx[i * 6 + 4] = b0; idx[i * 6 + 5] = b1;
+    }
+    SDL_RenderGeometry(F.s->renderer, NULL, v, 2 * (CU_N + 1), idx, 6 * CU_N);
+  }
+  // Sole: a continuous paler ventral band (quad strip, lower half of body).
+  {
+    SDL_Vertex v[2 * (CU_N + 1)];
+    SDL_FColor c = {(float)((br * 1.22 + 16) / 255.0), (float)((bg * 1.18 + 14) / 255.0),
+                    (float)((bb * 1.12 + 12) / 255.0), (float)(fa(a * 0.7) / 255.0)};
+    for (int i = 0; i <= CU_N; i++) {
+      double f = (double)i / CU_N, rh = CU_RH(f);
+      v[i * 2].position = {(float)CU_X(f), (float)(CU_Y(f) + rh * 0.15)};
+      v[i * 2 + 1].position = {(float)bot_x[i], (float)bot_y[i]};
+      v[i * 2].color = v[i * 2 + 1].color = c;
+      v[i * 2].tex_coord = v[i * 2 + 1].tex_coord = {0, 0};
+    }
+    int idx[6 * CU_N];
+    for (int i = 0; i < CU_N; i++) {
+      int a0 = i * 2, b0 = i * 2 + 1, a1 = (i + 1) * 2, b1 = (i + 1) * 2 + 1;
+      idx[i * 6] = a0; idx[i * 6 + 1] = b0; idx[i * 6 + 2] = a1;
+      idx[i * 6 + 3] = a1; idx[i * 6 + 4] = b0; idx[i * 6 + 5] = b1;
+    }
+    SDL_RenderGeometry(F.s->renderer, NULL, v, 2 * (CU_N + 1), idx, 6 * CU_N);
+  }
+  // Dorsal sheen: a soft lit band along the top of the back (quad strip).
+  {
+    SDL_Vertex v[2 * (CU_N + 1)];
+    SDL_FColor c = {(float)((br * 1.35 + 22) / 255.0), (float)((bg * 1.3 + 18) / 255.0),
+                    (float)((bb * 1.25 + 14) / 255.0), (float)(fa(a * 0.3) / 255.0)};
+    for (int i = 0; i <= CU_N; i++) {
+      double f = (double)i / CU_N, rh = CU_RH(f);
+      v[i * 2].position = {(float)top_x[i], (float)top_y[i]};
+      v[i * 2 + 1].position = {(float)CU_X(f), (float)(CU_Y(f) - rh * 0.1)};
+      v[i * 2].color = v[i * 2 + 1].color = c;
+      v[i * 2].tex_coord = v[i * 2 + 1].tex_coord = {0, 0};
+    }
+    int idx[6 * CU_N];
+    for (int i = 0; i < CU_N; i++) {
+      int a0 = i * 2, b0 = i * 2 + 1, a1 = (i + 1) * 2, b1 = (i + 1) * 2 + 1;
+      idx[i * 6] = a0; idx[i * 6 + 1] = b0; idx[i * 6 + 2] = a1;
+      idx[i * 6 + 3] = a1; idx[i * 6 + 4] = b0; idx[i * 6 + 5] = b1;
+    }
+    SDL_RenderGeometry(F.s->renderer, NULL, v, 2 * (CU_N + 1), idx, 6 * CU_N);
+  }
+  // Faint leather mottle: a few soft darker patches, not per-slice bands.
+  for (int i = 0; i < 10; i++) {
+    double f = 0.1 + frnd(i, 806) * 0.8;
+    double mx = CU_X(f), my = CU_Y(f) + (frnd(i, 807) - 0.5) * hgt * 0.5;
+    filledEllipseRGBA(F.s, (int)mx, (int)my, (int)(len * 0.05), (int)(hgt * 0.18),
+                      (Uint8)(br * 0.85), (Uint8)(bg * 0.85), (Uint8)(bb * 0.85), fa(a * 0.25));
+  }
+  // Ambulacral grooves: five faint longitudinal lines (the tube-feet rows).
+  for (int row = 0; row < 3; row++) {
+    double off = (row - 1) * hgt * 0.28;
+    for (int i = 0; i < slices; i++) {
+      double f0 = (double)i / slices, f1 = (double)(i + 1) / slices;
+      lineRGBA(F.s, (int)CU_X(f0), (int)(CU_Y(f0) + off * CU_R(f0)),
+               (int)CU_X(f1), (int)(CU_Y(f1) + off * CU_R(f1)),
+               (Uint8)(br * 0.7), (Uint8)(bg * 0.7), (Uint8)(bb * 0.7), fa(a * 0.35));
+    }
+  }
+  // Tube feet: small pale podia along the sole, each gently waving.
+  for (int i = 0; i < 22; i++) {
+    double f = 0.06 + (i / 21.0) * 0.88;
+    double x = CU_X(f), y = CU_Y(f) + hgt * 0.5 * CU_R(f);
+    double wig = sin(F.t * 1.3 + i * 0.9) * 2.0 * F.u;
+    double fl = (3.0 + frnd(i, 802) * 3.0) * F.u;
+    thickLineRGBA(F.s, (int)x, (int)y, (int)(x + wig), (int)(y + fl),
+                  (int)(1.4 * F.u), (Uint8)(br * 1.3 + 30), (Uint8)(bg * 1.25 + 26),
+                  (Uint8)(bb * 1.2 + 22), fa(a * 0.8));
+    filledCircleRGBA(F.s, (int)(x + wig), (int)(y + fl), (int)(1.2 * F.u),
+                     (Uint8)(br * 1.4 + 40), (Uint8)(bg * 1.35 + 34),
+                     (Uint8)(bb * 1.3 + 28), fa(a * 0.8));
+  }
+  // Papillae: the dorsal bumps. Warty species = tall conical warts in rows;
+  // tropical = low sparse knobs. Each catches a little light on its tip.
+  int pap_n = warty ? 34 : 16;
+  for (int i = 0; i < pap_n; i++) {
+    double f = 0.08 + frnd(i, 803) * 0.84;
+    double x = CU_X(f);
+    double top = CU_Y(f) - hgt * 0.5 * CU_R(f);
+    double ph = (warty ? 5.0 + frnd(i, 804) * 7.0 : 2.0 + frnd(i, 804) * 2.5) * F.u;
+    double pw = (warty ? 2.6 : 2.0) * F.u;
+    double sway = sin(F.t * 0.8 + i) * 0.8 * F.u;
+    Uint8 pr = (Uint8)(br * 1.15 + 14), pg = (Uint8)(bg * 1.1 + 12), pb = (Uint8)(bb * 1.05 + 10);
+    filledTrigonRGBA(F.s, (int)(x - pw), (int)top, (int)(x + pw), (int)top,
+                     (int)(x + sway), (int)(top - ph), pr, pg, pb, fa(a * 0.9));
+    // Lit tip (the wart's pale apex in the California species).
+    pixelRGBA(F.s, (int)(x + sway), (int)(top - ph),
+              (Uint8)(br * 1.5 + 50), (Uint8)(bg * 1.45 + 44), (Uint8)(bb * 1.4 + 38),
+              fa(a * (warty ? 0.85 : 0.5)));
+  }
+  // Mouth end (f=0): a slightly recessed oral disc.
+  double mx = CU_X(0.0), my = CU_Y(0.0);
+  filledEllipseRGBA(F.s, (int)mx, (int)my, (int)(hgt * 0.30), (int)(hgt * 0.34),
+                    (Uint8)(br * 0.6), (Uint8)(bg * 0.6), (Uint8)(bb * 0.6), fa(a * 0.9));
+  // Feeding tentacles: a crown of peltate (shield-tipped) arms sweeping the
+  // sediment. Each extends, dabs, and retracts on its own slow cycle; the
+  // tips are little branched pads that pick up sediment.
+  int tent_n = warty ? 12 : 10;
+  for (int i = 0; i < tent_n; i++) {
+    double spread = (i / (tent_n - 1.0) - 0.5) * 1.5;   // fan around the mouth
+    double cyc = fmod(F.t * 0.22 + frnd(i, 805), 1.0);
+    double reach = smooth_step(0.0, 0.35, cyc) * (1.0 - smooth_step(0.55, 0.95, cyc));
+    double tl = (10.0 + reach * 16.0) * F.u;
+    double ang = spread + sin(F.t * 0.5 + i * 1.3) * 0.12;
+    // Tentacles point forward/down from the mouth toward the sand.
+    double tx = mx + dir * cos(ang) * tl * 0.4 - dir * tl * 0.6;
+    double ty = my + sin(ang) * tl * 0.5 + tl * 0.55;
+    Uint8 tr = (Uint8)(br * 1.2 + 24), tg = (Uint8)(bg * 1.15 + 20), tb = (Uint8)(bb * 1.1 + 16);
+    thickLineRGBA(F.s, (int)mx, (int)my, (int)tx, (int)ty, (int)(1.6 * F.u),
+                  tr, tg, tb, fa(a * 0.85));
+    // Peltate tip: a small fan of 3-4 dabs.
+    for (int d = 0; d < 3; d++) {
+      double da = ang + (d - 1) * 0.5;
+      double dx = tx + cos(da) * 3.5 * F.u, dy = ty + sin(da) * 3.5 * F.u + 2.0 * F.u;
+      filledCircleRGBA(F.s, (int)dx, (int)dy, (int)(1.6 * F.u),
+                       (Uint8)(br * 1.35 + 36), (Uint8)(bg * 1.3 + 30),
+                       (Uint8)(bb * 1.25 + 24), fa(a * 0.85));
+    }
+    // A picked-up sediment grain riding back to the mouth on retraction.
+    if (cyc > 0.55 && cyc < 0.95) {
+      double back = (cyc - 0.55) / 0.4;
+      pixelRGBA(F.s, (int)(tx + (mx - tx) * back), (int)(ty + (my - ty) * back),
+                150, 135, 100, fa(a * 0.7));
+    }
+  }
+  // Anus end (f=1): a small raised opening, occasionally a respiratory bubble.
+  double ax = CU_X(1.0), ay = CU_Y(1.0);
+  filledEllipseRGBA(F.s, (int)ax, (int)ay, (int)(hgt * 0.16), (int)(hgt * 0.18),
+                    (Uint8)(br * 0.55), (Uint8)(bg * 0.55), (Uint8)(bb * 0.55), fa(a * 0.9));
+  #undef CU_TAPER
+  #undef CU_RH
+  #undef CU_R
+  #undef CU_Y
+  #undef CU_X
+}
+
+// Kind 23: the California sea cucumber (Apostichopus californicus). A big
+// warty red-orange animal on a cold sediment plain, camera-close in the lower
+// third. Kelp fronds drift in the green-gold light above; a rockfish hangs
+// nearby for scale; the cucumber's tentacles work the sand. Slow, real, large.
+static void fish_cucumber_california(void) {
+  water(16, 46, 40, 6, 18, 16, 0.96);
+  surface_shimmer(180, 210, 150, 0.22);
+  god_rays(5, F.s->w * 0.2, F.s->w * 0.55, 150, 190, 120, 0.09);
+  double floor_y = F.s->h * 0.80;
+  floor_undulate(floor_y, 12.0 * F.u, 40, 46, 34, 70, 76, 56, 0.95);
+  // Sediment detail: scattered grains and a few small pebbles.
+  for (int i = 0; i < 60; i++) {
+    double gx = frnd(i, 811) * F.s->w;
+    double gy = floor_h(gx, floor_y, 12.0 * F.u) + frnd(i, 812) * (F.s->h - floor_y) * 0.8;
+    pixelRGBA(F.s, (int)gx, (int)gy, 90, 88, 60, fa(0.3 + frnd(i, 813) * 0.3));
+  }
+  boulder(F.s->w * 0.12, floor_h(F.s->w * 0.12, floor_y, 12.0 * F.u) - 6.0 * F.u,
+          26.0 * F.u, 46, 52, 44, 0.9);
+  boulder(F.s->w * 0.9, floor_h(F.s->w * 0.9, floor_y, 12.0 * F.u) - 4.0 * F.u,
+          20.0 * F.u, 42, 48, 40, 0.9);
+  // A couple of kelp fronds rising from behind, swaying (the gold standard).
+  kelp(F.s->w * 0.06, floor_y, F.s->h * 0.7, 3.0 * F.u, 1.3, 26, 58, 36, 0.5);
+  kelp(F.s->w * 0.95, floor_y, F.s->h * 0.65, 3.0 * F.u, 4.1, 24, 54, 34, 0.45);
+  // A rockfish holding station above the cucumber, for scale.
+  double rx = F.s->w * 0.72, ry = F.s->h * 0.42 + glide_lane(F.t, 820, 10.0);
+  fish(rx + hover_dart(F.t, 821, 5.0), ry, 26.0 * F.u, -1, 0.0,
+       glide_beat(F.t, 820, 4.0), 120, 80, 55, 0.8, true);
+  // THE cucumber: large, spanning most of the width, mouth to the left.
+  double len = F.s->w * 0.62;
+  double cx = F.s->w * 0.46, cy = floor_h(cx, floor_y, 12.0 * F.u) - 6.0 * F.u;
+  sea_cucumber(cx, cy, len, 1, 1, 150, 62, 34, 0.95);
+  // A hermit crab crossing the foreground, tiny against the cucumber.
+  {
+    double hx = F.s->w * (-0.1 + fmod(glide_distance(F.t, 822, 0.02), 1.3));
+    double hy = floor_h(hx, floor_y, 12.0 * F.u) + 10.0 * F.u;
+    filledEllipseRGBA(F.s, (int)hx, (int)hy, (int)(7.0 * F.u), (int)(5.0 * F.u),
+                      120, 90, 60, fa(0.85));
+    filledCircleRGBA(F.s, (int)(hx - 5.0 * F.u), (int)(hy + 1.0 * F.u), (int)(2.4 * F.u),
+                     150, 80, 50, fa(0.85));
+    for (int l = 0; l < 3; l++) {
+      double lx = hx - 2.0 * F.u + l * 3.0 * F.u;
+      lineRGBA(F.s, (int)lx, (int)(hy + 3.0 * F.u),
+               (int)(lx + sin(F.t * 6.0 + l) * 2.0 * F.u), (int)(hy + 6.0 * F.u),
+               130, 70, 45, fa(0.8));
+    }
+  }
+  particulate(45, 180, 200, 160, 0.3);
+  depth_fog(6, 16, 14, 0.35);
+}
+
+// Kind 24: the black sea cucumber (Holothuria atra) on a tropical sand flat.
+// Smooth, dark, almost matte — a long charcoal cylinder with low sparse knobs,
+// dusted with a fine film of sand. Bright shallow water, coral rubble, a few
+// small damselfish flicking above. The animal is the still centre.
+static void fish_cucumber_tropical(void) {
+  water(20, 70, 90, 10, 40, 52, 0.96);
+  surface_shimmer(200, 235, 240, 0.3);
+  god_rays(6, F.s->w * 0.15, F.s->w * 0.7, 170, 215, 225, 0.11);
+  double floor_y = F.s->h * 0.78;
+  floor_undulate(floor_y, 8.0 * F.u, 150, 140, 110, 190, 180, 150, 0.95);
+  // Coral rubble: pale broken fragments scattered on the sand.
+  for (int i = 0; i < 26; i++) {
+    double gx = frnd(i, 831) * F.s->w;
+    double gy = floor_h(gx, floor_y, 8.0 * F.u) + frnd(i, 832) * (F.s->h - floor_y) * 0.7;
+    double gw = (3.0 + frnd(i, 833) * 6.0) * F.u;
+    filledTrigonRGBA(F.s, (int)gx, (int)gy, (int)(gx + gw), (int)(gy + 1.0 * F.u),
+                     (int)(gx + gw * 0.4), (int)(gy - gw * 0.5),
+                     180, 175, 150, fa(0.5 + frnd(i, 834) * 0.3));
+  }
+  // A small coral head to one side, with a few lit polyps.
+  boulder(F.s->w * 0.85, floor_h(F.s->w * 0.85, floor_y, 8.0 * F.u) - 8.0 * F.u,
+          30.0 * F.u, 110, 95, 80, 0.9);
+  for (int i = 0; i < 8; i++) {
+    double px = F.s->w * 0.85 + (frnd(i, 835) - 0.5) * 40.0 * F.u;
+    double py = floor_h(F.s->w * 0.85, floor_y, 8.0 * F.u) - 14.0 * F.u - frnd(i, 836) * 16.0 * F.u;
+    filledCircleRGBA(F.s, (int)px, (int)py, (int)(1.6 * F.u),
+                     220, 180, 120, fa(0.5 + 0.3 * sin(F.t * 1.5 + i)));
+  }
+  // Damselfish: three small bright fish flicking in the upper water.
+  for (int i = 0; i < 3; i++) {
+    double fx = F.s->w * (0.2 + 0.25 * i) + glide_lane(F.t, 840 + i, 20.0);
+    double fy = F.s->h * (0.25 + 0.08 * i) + glide_lane(F.t, 843 + i, 12.0);
+    fish(fx, fy, 12.0 * F.u, i % 2 ? 1 : -1, 0.0, glide_beat(F.t, 840 + i, 6.0),
+         70, 130, 200, 0.7, false);
+  }
+  // THE cucumber: long, dark, smooth, mouth to the right this time.
+  double len = F.s->w * 0.66;
+  double cx = F.s->w * 0.48, cy = floor_h(cx, floor_y, 8.0 * F.u) - 4.0 * F.u;
+  sea_cucumber(cx, cy, len, -1, 0, 40, 38, 40, 0.95);
+  // A fine sand film dusting the back (the species' signature matte look).
+  for (int i = 0; i < 40; i++) {
+    double f = frnd(i, 837);
+    double sx = cx - len * 0.5 + f * len;
+    double sy = cy - len * 0.20 * (0.55 * sin(f * SCENE_PI) + 0.18 * f) - len * 0.10;
+    pixelRGBA(F.s, (int)sx, (int)sy, 160, 150, 120, fa(0.25 + frnd(i, 838) * 0.2));
+  }
+  particulate(35, 210, 225, 215, 0.28);
+  depth_fog(8, 34, 44, 0.3);
+}
+
 // Length of one fish kind in milliseconds. The Megapina scenes run long
-// (180 s) so the whole hunt plays out; the rest keep the family default.
+// (180 s) so the whole hunt plays out; the cucumber scenes run long too so
+// the slow feeding reads; the rest keep the family default.
 Uint32 fish_kind_duration_ms(int kind) {
-  if (kind == 20 || kind == 21) return 180000;
+  if (kind == 20 || kind == 21 || kind == 23 || kind == 24) return 180000;
   return 60000;
 }
 
@@ -3898,6 +4194,9 @@ void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     case 19: fish_trench(); break;
     case 20: fish_megapina(); break;
     case 21: fish_megapina_rov(); break;
-    default: fish_dave(); break;
+    case 22: fish_dave(); break;
+    case 23: fish_cucumber_california(); break;
+    case 24: fish_cucumber_tropical(); break;
+    default: break;
   }
 }
