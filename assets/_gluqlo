@@ -1,7 +1,21 @@
 #compdef gluqlo
 # zsh completion for gluqlo. Install to a directory on $fpath as _gluqlo
 # (make install uses /usr/share/zsh/site-functions).
+
+# Locate the gluqlo binary: PATH first, then the xscreensaver install dirs.
+_gluqlo_bin() {
+  local c
+  c=$(command -v gluqlo 2>/dev/null) && { echo "$c"; return; }
+  for c in /usr/libexec/xscreensaver/gluqlo /usr/lib/xscreensaver/gluqlo \
+           /usr/local/libexec/xscreensaver/gluqlo; do
+    [[ -x "$c" ]] && { echo "$c"; return; }
+  done
+  echo gluqlo
+}
+
 _gluqlo() {
+  local bin
+  bin=$(_gluqlo_bin)
   local -a opts
   opts=(
     '-help[print usage and exit]'
@@ -43,11 +57,11 @@ _gluqlo() {
   local -a names matches
   case $state in
     effect)
-      names=(${(f)"$(gluqlo -effect list 2>/dev/null | awk '{print $1}')"})
+      names=(${(f)"$("$bin" -effect list 2>/dev/null | awk '{print $1}')"})
       if [[ $PREFIX == *:* ]]; then
         name=${PREFIX%%:*}
         kinds=${PREFIX#*:}
-        line=$(gluqlo -effect list 2>/dev/null | grep "^$name ")
+        line=$("$bin" -effect list 2>/dev/null | grep "^$name ")
         range=${line#*kinds }; range=${range%\)}
         lo=${range%-*}; hi=${range#*-}
         if [[ -n $line && $lo == <-> && $hi == <-> ]]; then
@@ -67,7 +81,7 @@ _gluqlo() {
       if [[ $token == *:* ]]; then
         name=${token%%:*}
         kinds=${token#*:}
-        line=$(gluqlo -effect list 2>/dev/null | grep "^$name ")
+        line=$("$bin" -effect list 2>/dev/null | grep "^$name ")
         range=${line#*kinds }; range=${range%\)}
         lo=${range%-*}; hi=${range#*-}
         if [[ -n $line && $lo == <-> && $hi == <-> ]]; then
@@ -77,7 +91,7 @@ _gluqlo() {
           compadd -P "$prefix" -a matches
         fi
       else
-        names=(list ${(f)"$(gluqlo -effect list 2>/dev/null | awk '{print $1}')"})
+        names=(list ${(f)"$("$bin" -effect list 2>/dev/null | awk '{print $1}')"})
         compadd -P "$prefix" -a names
       fi
       ;;

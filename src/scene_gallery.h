@@ -25,7 +25,7 @@ enum {
   TREES_2D_KIND_COUNT = 5,      /* trees kinds 0-4: 2D scenes */
   TREES_3D_KIND_COUNT = 5,      /* trees kinds 5-9: 3D scenes */
   TREES_GALLERY_KIND_COUNT = TREES_2D_KIND_COUNT + TREES_3D_KIND_COUNT,
-  FISH_GALLERY_KIND_COUNT = 23  /* fish kinds 0-22: whole-screen underwater scenes */
+  FISH_GALLERY_KIND_COUNT = 25  /* fish kinds 0-24: whole-screen underwater scenes */
 };
 
 void render_fractal_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,

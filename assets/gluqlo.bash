@@ -1,8 +1,22 @@
 # bash completion for gluqlo. Source it, or install to
 # /usr/share/bash-completion/completions/gluqlo (make install does this).
+
+# Locate the gluqlo binary: PATH first, then the xscreensaver install dirs.
+_gluqlo_bin() {
+  local c
+  c=$(command -v gluqlo 2>/dev/null) && { echo "$c"; return; }
+  for c in /usr/libexec/xscreensaver/gluqlo /usr/lib/xscreensaver/gluqlo \
+           /usr/local/libexec/xscreensaver/gluqlo; do
+    [[ -x "$c" ]] && { echo "$c"; return; }
+  done
+  echo gluqlo
+}
+
 _gluqlo() {
   local cur prev words cword
   _init_completion || return
+  local bin
+  bin=$(_gluqlo_bin)
 
   local opts="-help --help -root -window -window-id -w -h -r -s -noflip -flip
     -anykeyclose -ampm -24h -leadingzero -noleadingzero -noclock -clock
@@ -17,7 +31,7 @@ _gluqlo() {
       [[ "$cur" == *,* ]] && prefix="${cur%,*},"
       if [[ "$token" == *:* ]]; then
         local name="${token%%:*}" kinds="${token#*:}" line range lo hi k
-        line=$(gluqlo -effect list 2>/dev/null | grep "^$name ")
+        line=$("$bin" -effect list 2>/dev/null | grep "^$name ")
         range="${line#*kinds }"; range="${range%)}"
         lo="${range%-*}"; hi="${range#*-}"
         if [[ -n "$line" && "$lo" =~ ^[0-9]+$ && "$hi" =~ ^[0-9]+$ ]]; then
@@ -31,7 +45,7 @@ _gluqlo() {
         COMPREPLY=()
         return
       fi
-      local names="list $(gluqlo -effect list 2>/dev/null | awk '{print $1}')"
+      local names="list $("$bin" -effect list 2>/dev/null | awk '{print $1}')"
       COMPREPLY=($(compgen -W "$names" -P "$prefix" -- "$token"))
       return
       ;;
@@ -40,7 +54,7 @@ _gluqlo() {
       if [[ "$token" == *:* ]]; then
         name="${token%%:*}"
         local kinds="${token#*:}" line range lo hi k
-        line=$(gluqlo -effect list 2>/dev/null | grep "^$name ")
+        line=$("$bin" -effect list 2>/dev/null | grep "^$name ")
         range="${line#*kinds }"; range="${range%)}"
         lo="${range%-*}"; hi="${range#*-}"
         if [[ -n "$line" && "$lo" =~ ^[0-9]+$ && "$hi" =~ ^[0-9]+$ ]]; then
@@ -54,7 +68,7 @@ _gluqlo() {
         COMPREPLY=()
         return
       fi
-      COMPREPLY=($(compgen -W "$(gluqlo -effect list 2>/dev/null | awk '{print $1}')" -- "$cur"))
+      COMPREPLY=($(compgen -W "$("$bin" -effect list 2>/dev/null | awk '{print $1}')" -- "$cur"))
       return
       ;;
     -seed)

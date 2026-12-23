@@ -38,6 +38,7 @@ gluqlo: $(OBJS)
 install:
 	strip gluqlo
 	install -o root -m 0755 -D gluqlo $(DESTDIR)/usr/libexec/xscreensaver/gluqlo
+	ln -sf /usr/libexec/xscreensaver/gluqlo $(DESTDIR)/usr/local/bin/gluqlo
 	install -o root -m 0644 -D assets/gluqlo.ttf $(FONTDIR)/gluqlo.ttf
 	install -o root -m 0644 -D assets/ChakraPetch-Bold.ttf $(DATE_FONT_INSTALL_PATH)
 	install -o root -m 0644 -D assets/ChakraPetch-OFL.txt $(FONTDIR)/ChakraPetch-OFL.txt
@@ -56,7 +57,8 @@ uninstall:
 		$(DESTDIR)/usr/libexec/xscreensaver/gluqlo $(FONTDIR)/gluqlo.ttf $(DATE_FONT_INSTALL_PATH) \
 		$(FONTDIR)/ChakraPetch-OFL.txt $(DATE_FONT_PRIMARY_INSTALL_PATH) $(FONTDIR)/Audiowide-OFL.txt $(DESTDIR)/usr/share/pixmaps/gluqlo.png \
 		$(DESTDIR)/usr/share/man/man1/gluqlo.1.gz \
-		$(DESTDIR)/usr/share/bash-completion/completions/gluqlo $(DESTDIR)/usr/share/zsh/site-functions/_gluqlo
+		$(DESTDIR)/usr/share/bash-completion/completions/gluqlo $(DESTDIR)/usr/share/zsh/site-functions/_gluqlo \
+		$(DESTDIR)/usr/local/bin/gluqlo
 
 clean:
 	rm -f gluqlo $(OBJS) $(DEPS) dev/tools/test_effect_info dev/tools/test_effect_info.d dev/tools/test_fling_physics
