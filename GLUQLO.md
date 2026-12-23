@@ -187,6 +187,9 @@ click a value or press Enter to edit it precisely. Time **default** uses each ef
 duration. The kind controls also have −10/+10 buttons and Shift+left/right shortcuts. Use
 **Add kind to list** or **Add all kinds to list** to build a playlist, and **Use random seed**
 to clear a fixed seed. The header's **Apply** button applies settings without scrolling.
+The menu's toggle shortcuts are **S** (shuffle), **F** (fullscreen), **A** (12/24-hour clock),
+**Z** (leading zero), **L** (flip), **C** (clock) and **T** (date); their key hints are shown
+in the menu. With the menu closed, **Left/Right** steps through scheduled scenes.
 
 Examples:
 
@@ -1795,6 +1798,14 @@ file, including `dev/build/`, `downloads/` and the Makefile.
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-23 — v1.2.4-android "Clockwork Jollo"
+
+- **Intruder-alert scenes and timed stages.** Red alerts step down to yellow, then return to the schedule; a yellow alert runs for three minutes. The alert family has distinct severity palettes and room tints.
+- **Fish glide motion.** Underwater scenes now use continuous, gently varying cruising motion instead of burst-and-coast movement.
+- **Scene tour and keyboard controls.** Left/Right moves between scheduled scenes, and menu toggle shortcuts apply immediately.
+- **versionCode 8 / versionName 1.2.4-android.**
+- **Verified:** clean arm64 APK and `check_apk.sh`, `test_menu_fling.sh`, and `test_orientation.sh` pass. Not run on a physical Android device.
 
 ### 2026-12-21 — CLI: AM/PM is the default; redundant options removed
 

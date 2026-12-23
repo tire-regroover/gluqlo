@@ -9,7 +9,7 @@ enum {
   ROW_CLEAR_LIST, ROW_SEED, ROW_RANDOM_SEED, ROW_SCALE, ROW_RESOLUTION, ROW_SHUFFLE, ROW_FULLSCREEN,
   ROW_AMPM, ROW_LEADINGZERO, ROW_FLIP, ROW_CLOCK, ROW_DATE, ROW_INFO, ROW_INFO_DESC,
   ROW_INFO_NEXT, ROW_ACTION_HINT,
-  ROW_SCHEDULED, ROW_APPLY, ROW_QUIT,
+  ROW_SCHEDULED, ROW_SCENE_PREV, ROW_SCENE_NEXT, ROW_APPLY, ROW_QUIT,
   ROW_COUNT
 };
 
@@ -30,6 +30,41 @@ static const char *const LIST_HINT =
     "Add the selected kind or all kinds below, or enter a list such as life:0-3,fractal:23.";
 static const char *const ACTION_HINT =
     "Changes take effect when Apply settings, Play all kinds, Play selected, Play list, or Normal scheduled mode is selected.";
+
+/* Direct keyboard shortcuts, shown as hints beside the rows. Toggle keys
+   flip the setting and apply it immediately; action keys run the row's
+   action through the parent, exactly like clicking it. Letters are matched
+   case-insensitively; Ctrl/Alt combinations are left to the system. */
+typedef struct {
+  SDL_Keycode key;
+  int row;
+  const char *hint;
+} RowKey;
+
+static const RowKey row_keys[] = {
+    {SDLK_S, ROW_SHUFFLE, "S"},
+    {SDLK_F, ROW_FULLSCREEN, "F"},
+    {SDLK_A, ROW_AMPM, "A"},
+    {SDLK_Z, ROW_LEADINGZERO, "Z"},
+    {SDLK_L, ROW_FLIP, "L"},
+    {SDLK_C, ROW_CLOCK, "C"},
+    {SDLK_T, ROW_DATE, "T"},
+    {SDLK_I, ROW_INFO, "I"},
+    {SDLK_D, ROW_INFO_DESC, "D"},
+    {SDLK_Q, ROW_INFO_NEXT, "Q"},
+    {SDLK_P, ROW_PLAY_SELECTED, "P"},
+    {SDLK_K, ROW_PLAY_ALL, "K"},
+    {SDLK_E, ROW_PLAY_LIST, "E"},
+    {SDLK_N, ROW_SCHEDULED, "N"},
+    {SDLK_B, ROW_SCENE_PREV, "B"},
+    {SDLK_G, ROW_SCENE_NEXT, "G"},
+};
+
+static const RowKey *row_key(int row) {
+  for (size_t i = 0; i < sizeof(row_keys) / sizeof(row_keys[0]); i++)
+    if (row_keys[i].row == row) return &row_keys[i];
+  return NULL;
+}
 
 enum {
   LOG_FONT_COPY, LOG_FONT_PRIMARY, LOG_FONT_DATE, LOG_FONT_BUNDLED, LOG_FONT_SIZE,
@@ -532,6 +567,36 @@ static bool *toggle(MenuState *m, int row) {
   }
 }
 
+/* A direct shortcut key: toggles apply immediately (the parent applies the
+   settings on any menu event); action rows return their action like a click.
+   Returns true when the key was consumed. */
+static bool shortcut_key(MenuState *m, SDL_Keycode key, MenuAction *action) {
+  *action = MENU_ACTION_NONE;
+  /* SDL reports letter keys as uppercase keycodes regardless of Shift. */
+  for (size_t i = 0; i < sizeof(row_keys) / sizeof(row_keys[0]); i++) {
+    if (row_keys[i].key != key) continue;
+    int row = row_keys[i].row;
+    change_focus(m, row);
+    bool *value = toggle(m, row);
+    if (value) {
+      *value = !*value;
+      m->error[0] = '\0';
+    } else {
+      switch (row) {
+        case ROW_PLAY_SELECTED: *action = MENU_ACTION_PLAY_SELECTED; break;
+        case ROW_PLAY_ALL: *action = MENU_ACTION_PLAY_ALL; break;
+        case ROW_PLAY_LIST: *action = MENU_ACTION_PLAY_LIST; break;
+        case ROW_SCHEDULED: *action = MENU_ACTION_RESET_SCHEDULED; break;
+        case ROW_SCENE_PREV: *action = MENU_ACTION_SCENE_PREV; break;
+        case ROW_SCENE_NEXT: *action = MENU_ACTION_SCENE_NEXT; break;
+        default: break;
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
 static MenuAction activate(MenuState *m, int direction) {
   size_t capacity;
   if (m->focus == ROW_EFFECT) {
@@ -553,6 +618,8 @@ static MenuAction activate(MenuState *m, int direction) {
         case ROW_CLEAR_LIST: m->effect_list[0] = '\0'; m->error[0] = '\0'; break;
         case ROW_RANDOM_SEED: m->seed[0] = '\0'; m->error[0] = '\0'; break;
         case ROW_SCHEDULED: return MENU_ACTION_RESET_SCHEDULED;
+        case ROW_SCENE_PREV: return MENU_ACTION_SCENE_PREV;
+        case ROW_SCENE_NEXT: return MENU_ACTION_SCENE_NEXT;
         case ROW_APPLY: return MENU_ACTION_APPLY_SETTINGS;
         case ROW_QUIT: return MENU_ACTION_QUIT;
       }
@@ -804,6 +871,9 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
       if (has_stepper(m->focus))
         step_field(m, m->focus, m->focus == ROW_KIND && (event->key.mod & SDL_KMOD_SHIFT) ? dir * 10 : dir);
       else if (m->focus == ROW_EFFECT || toggle(m, m->focus)) return activate(m, dir);
+    } else if (!(event->key.mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI))) {
+      MenuAction action;
+      if (shortcut_key(m, key, &action)) return action;
     }
   } else if (event->type == SDL_EVENT_TEXT_INPUT && m->editing && event->text.text) {
     size_t capacity;
@@ -1070,7 +1140,7 @@ static const char *row_label(int row) {
     "Play list", "Clear list", "Seed", "Use random seed", "Scale", "Resolution",
     "Shuffle", "Fullscreen", "AM/PM", "Leading zero", "Flip", "Clock", "Date", "Info",
     "Info descriptions", "Info next event", "",
-    "Normal scheduled mode", "Apply settings", "Quit"
+    "Normal scheduled mode", "Previous scene", "Next scene", "Apply settings", "Quit"
   };
   return labels[row];
 }
@@ -1078,7 +1148,8 @@ static const char *row_label(int row) {
 static bool action_row(int row) {
   return row == ROW_PLAY_SELECTED || row == ROW_PLAY_ALL || row == ROW_ADD_KIND ||
          row == ROW_ADD_ALL || row == ROW_PLAY_LIST || row == ROW_CLEAR_LIST || row == ROW_RANDOM_SEED ||
-         row == ROW_SCHEDULED || row == ROW_APPLY || row == ROW_QUIT;
+         row == ROW_SCHEDULED || row == ROW_SCENE_PREV || row == ROW_SCENE_NEXT ||
+         row == ROW_APPLY || row == ROW_QUIT;
 }
 
 static void draw_field(MenuState *m, int row, const char *value, float x, float y, float width,
@@ -1226,7 +1297,9 @@ void menu_render(MenuState *m) {
       wrapped_text_at(m, m->ui_font, m->error, (float)(l.x + l.padding), (float)message_y,
                       l.width - 2 * l.padding, error);
     else
-      text_at(m, m->ui_font, l.stacked ? "Tap a value to edit" : "Arrows / Enter   |   Space or Esc: close",
+      text_at(m, m->ui_font,
+              l.stacked ? "Tap a value to edit"
+                        : "Arrows / Enter   |   [key] shortcuts apply at once   |   Space or Esc: close",
               (float)(l.x + l.padding), (float)message_y, muted);
     SDL_Rect body = {l.x, l.body_y, l.width, l.body_h};
     for (int row = 0; row < ROW_COUNT; ++row) {
@@ -1275,6 +1348,15 @@ void menu_render(MenuState *m) {
         }
         text_at(m, m->ui_font, label, (float)(l.x + l.padding), ty,
                 row == m->focus || action_row(row) ? white : muted);
+        const RowKey *key = row_key(row);
+        if (key && !stacked) {
+          char hint[16];
+          SDL_snprintf(hint, sizeof(hint), "[%s]", key->hint);
+          int hint_w = 0;
+          if (TTF_GetStringSize(m->ui_font, hint, 0, &hint_w, NULL))
+            text_at(m, m->ui_font, hint,
+                    (float)(l.x + l.width - l.padding - hint_w), ty, muted);
+        }
       }
       if (action_row(row)) continue;
       set_clip(m, &body);
@@ -1287,7 +1369,13 @@ void menu_render(MenuState *m) {
         SDL_strlcpy(value, spec ? spec->name : "(none)", sizeof(value));
       else if (on) {
         SDL_Rect toggle_rect = {value_x, y, l.x + l.width - value_x, l.row_h};
-        draw_button(m, &toggle_rect, *on ? "ON" : "OFF",
+        char toggle_label[24];
+        const RowKey *key = row_key(row);
+        if (key)
+          SDL_snprintf(toggle_label, sizeof(toggle_label), "%s  [%s]", *on ? "ON" : "OFF", key->hint);
+        else
+          SDL_strlcpy(toggle_label, *on ? "ON" : "OFF", sizeof(toggle_label));
+        draw_button(m, &toggle_rect, toggle_label,
                     *on ? (SDL_Color){38, 90, 92, 255} : (SDL_Color){55, 68, 89, 255},
                     &body, l.padding);
         continue;

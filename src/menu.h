@@ -11,6 +11,8 @@ typedef enum {
   MENU_ACTION_PLAY_LIST,
   MENU_ACTION_RESET_SCHEDULED,
   MENU_ACTION_APPLY_SETTINGS,
+  MENU_ACTION_SCENE_PREV,
+  MENU_ACTION_SCENE_NEXT,
   MENU_ACTION_QUIT
 } MenuAction;
 
@@ -84,7 +86,7 @@ typedef struct MenuState {
     int padding, label_h, footer_h;
     bool stacked, split_kind;
     float scale;
-    int heights[32], offsets[33];  /* room for ROW_COUNT (29) rows */
+    int heights[33], offsets[34];  /* room for ROW_COUNT (33) rows */
   } layout_cache;
 } MenuState;
 

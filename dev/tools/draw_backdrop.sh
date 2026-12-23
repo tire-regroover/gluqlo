@@ -1,9 +1,9 @@
 #!/bin/bash
-# usage: draw_backdrop.sh  -> /tmp/kindtest/out/backdrop-N.png and sheet_backdrop.png
+# usage: draw_backdrop.sh  -> /workspaces/gluqlo/dev/kindtest/out/backdrop-N.png and sheet_backdrop.png
 # Renders the default backdrop offscreen at several points of the season/weather
 # schedule, so sky colour can be checked without a display (SDL dummy driver).
 ROOT=/workspaces/gluqlo
-OUT=${OUT:-/tmp/kindtest/out}
+OUT=${OUT:-/workspaces/gluqlo/dev/kindtest/out}
 mkdir -p "$OUT"
 make -s -C "$ROOT" -j4 || exit 1
 # clock_render.c needs the globals defined in gluqlo.c, so leave both out.

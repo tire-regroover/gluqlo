@@ -152,7 +152,12 @@ static bool life_accept(Uint32 slot, Uint32 seed) {
 static bool retro_accept(Uint32 slot, Uint32 seed) {
   (void)slot;
   int kind = scheduled_visual_kind(seed);
-  return accepted_visual_slot(seed) && kind >= RETRO_START && kind < TREES_START;
+  if (!accepted_visual_slot(seed) || kind < RETRO_START || kind >= TREES_START) return false;
+  /* The intruder alerts (kinds 5-8) are NEVER part of the normal schedule:
+     they fire only on SIGUSR1/SIGUSR2, or an explicit menu play / -effect
+     item. Their slots stay genuinely empty so they block nothing. */
+  int retro_kind = kind - RETRO_START;
+  return retro_kind < RETRO_INTRUDERS_ALERT_KIND || retro_kind > RETRO_INTRUDERS_CRITICAL_KIND;
 }
 
 
@@ -282,6 +287,18 @@ static Uint32 sequence_limit_ms = 0;
 static bool sequence_shuffle = false;
 static Uint32 sequence_shuffle_seed = 0;
 static Uint64 sequence_order_loop = UINT64_MAX;  // the pass the order above is for
+static bool sequence_hold = false;  // the signal alert: staged, timed, no fades
+
+/* The intruder-alert latch (SIGUSR1/SIGUSR2). Each stage lasts exactly three
+   minutes on the raw SDL tick clock — immune to scene_offset changes and to
+   the 49.7-day tick wrap (unsigned subtraction). A red alert (SIGUSR1) runs
+   red for 3 minutes, then steps down to the orange alert for 3 more minutes,
+   then releases back to the schedule. An orange alert (SIGUSR2) runs orange
+   for 3 minutes and releases. Another signal restarts the whole sequence. */
+enum { ALERT_STAGE_MS = 180000 };
+static Uint32 alert_stage_started = 0;  // SDL_GetTicks() when this stage began
+static bool alert_step_down = false;    // red stage: orange follows before release
+static Uint32 alert_saved_offset = 0;   // scene time to return to on release
 
 /*
  * Scene time is the clock every effect, season and weather runs on. It is the
@@ -393,9 +410,49 @@ void set_event_sequence(const SequenceItem *items, size_t count, Uint32 pause_ms
   }
   memcpy(sequence_items, items, count * sizeof(SequenceItem));
   sequence_count = count;
+  sequence_hold = false;
   configure_event_sequence(pause_ms, limit_ms, shuffle, shuffle_seed);
   forced_effect = items[0].spec;
   forced_kind = items[0].kind;
+}
+
+// The signal alert (SIGUSR1/SIGUSR2): clear whatever was queued and show this
+// one kind at FULL strength from the first frame — no fade-in, no pause, no
+// fade-out. It is timed, not indefinite: each stage lasts ALERT_STAGE_MS.
+// A red alert steps down to the orange alert for a second stage before the
+// schedule returns; an orange alert releases straight back. Another signal
+// restarts the sequence from t=0. set_event_sequence / clear_event_sequence
+// (menu play / reset) also release it early.
+void hold_event(const EffectSpec *spec, int kind) {
+  SequenceItem item = {spec, kind};
+  if (!sequence_hold) alert_saved_offset = scene_offset;
+  set_event_sequence(&item, 1, 0, 0, false, 0);
+  sequence_hold = true;
+  alert_stage_started = SDL_GetTicks();
+  alert_step_down = kind == RETRO_INTRUDERS_ALERT_KIND;
+}
+
+// Advance the alert stages on the raw tick clock. Called from the main loop
+// (every timer tick) and from effect_window, so the stage boundary lands
+// within one frame no matter which path renders. Returns true when the alert
+// has just finished and the caller should restore the schedule and repaint.
+bool alert_hold_tick(void) {
+  if (!sequence_hold) return false;
+  if (SDL_GetTicks() - alert_stage_started < ALERT_STAGE_MS) return false;
+  if (alert_step_down) {
+    // Red is over: step down to the orange alert for three more minutes.
+    alert_step_down = false;
+    forced_kind = RETRO_INTRUDERS_ORANGE_KIND;
+    sequence_items[0].kind = RETRO_INTRUDERS_ORANGE_KIND;
+    alert_stage_started = SDL_GetTicks();
+    scene_offset = (Uint32)(0 - alert_stage_started);  // orange restarts at t=0
+    return false;
+  }
+  // The last stage is over: back to whatever was showing before the signal.
+  Uint32 restore = alert_saved_offset;
+  clear_event_sequence();
+  scene_offset = restore;
+  return true;
 }
 
 void configure_event_sequence(Uint32 pause_ms, Uint32 limit_ms, bool shuffle, Uint32 shuffle_seed) {
@@ -426,6 +483,7 @@ void clear_event_sequence(void) {
   sequence_count = 0;
   sequence_total = 0;
   sequence_limit_ms = 0;
+  sequence_hold = false;
   forced_effect = NULL;
   forced_kind = -1;
 }
@@ -528,6 +586,21 @@ static bool effect_blocked(const EffectSpec *spec, const EffectRun *run) {
 
 bool effect_window(const EffectSpec *spec, Uint32 ticks, EffectWindow *window) {
   Uint32 slot = 0;
+  alert_hold_tick();  // stage boundaries land within one frame on any path
+  if (sequence_hold) {
+    // The signal alert: one kind at FULL strength from the first frame — no
+    // fade-in either. A real alarm slams on; it does not ease in. Each stage
+    // runs ALERT_STAGE_MS (red steps down to orange, then the schedule
+    // returns); `ticks` is the time since the current stage began.
+    if (forced_effect != spec) return false;
+    window->slot = 0;
+    window->seed = 0x9e3779b9u;
+    window->phase = ticks;
+    window->duration = ALERT_STAGE_MS;
+    window->progress = (double)ticks / ALERT_STAGE_MS;
+    window->fade = 1.0;
+    return true;
+  }
   if (sequence_count > 0) ticks = sequence_advance(ticks, &slot);
   bool forced = forced_effect == spec;
   if (forced_effect && !forced) return false;
@@ -648,6 +721,125 @@ bool next_scheduled_event(NextEvent *next) {
   }
   if (found) next->in_ms = (Uint32)(best_start - now);
   return found;
+}
+
+
+// --- Scene tour: Left/Right step through the schedule ----------------------
+// --- Scene tour: Left/Right step through the schedule ----------------------
+// Every run's outcome is a pure function of its slot, so "the next scene" is
+// found by walking the schedule forward from now, and "the previous scene"
+// by walking backward. Stepping moves scene time itself (scene_offset), so
+// the scene plays from its own start with its normal fades, and stepping
+// again continues from there. The intruder alerts are never scheduled, so
+// the tour never lands on one.
+//
+// Only GROUP_TAKEOVER effects count as scenes. Sky events, battles and
+// foreground particles layer OVER a scene and several can run at once; if
+// they counted, "back" would often land on a 4-second sky blip inside the
+// same main scene and look like nothing happened.
+
+// The soonest takeover run that starts strictly after `after`, or false if
+// none was found within the walk horizon (4096 slots per effect covers years).
+static bool soonest_run_after(Uint32 after, Uint64 *start, const EffectSpec **spec_out,
+                              Uint32 *seed_out) {
+  bool found = false;
+  Uint64 best = UINT64_MAX;
+  for (size_t i = 0; i < effect_count; i++) {
+    const EffectSpec *spec = effect_table[i];
+    if (spec->group != GROUP_TAKEOVER) continue;
+    Uint64 slot = (Uint64)after / spec->cycle;
+    for (int step = 0; step < 4096; step++, slot++) {
+      EffectRun run;
+      if (!effect_run(spec, (Uint32)slot, false, &run)) continue;
+      if (run.start <= after) continue;
+      if (effect_blocked(spec, &run)) continue;
+      if (run.start < best) {
+        best = run.start;
+        *spec_out = spec;
+        *seed_out = run.seed;
+        found = true;
+      }
+      break;  // this effect's soonest future run is found
+    }
+  }
+  *start = best;
+  return found;
+}
+
+// The latest takeover run that starts strictly before `before`: walk each
+// effect's slots backward until one runs. Runs that started long enough ago
+// to have finished are still the answer — the tour replays them from start.
+static bool latest_run_before(Uint32 before, Uint64 *start, const EffectSpec **spec_out,
+                              Uint32 *seed_out) {
+  bool found = false;
+  Uint64 best = 0;
+  for (size_t i = 0; i < effect_count; i++) {
+    const EffectSpec *spec = effect_table[i];
+    if (spec->group != GROUP_TAKEOVER) continue;
+    Uint64 slot = (Uint64)before / spec->cycle;
+    for (int step = 0; step < 4096; step++) {
+      EffectRun run;
+      if (effect_run(spec, (Uint32)slot, false, &run) && run.start < before &&
+          !effect_blocked(spec, &run)) {
+        if (!found || run.start > best) {
+          best = run.start;
+          *spec_out = spec;
+          *seed_out = run.seed;
+          found = true;
+        }
+        break;  // this effect's latest past run is found
+      }
+      if (slot == 0) break;
+      slot--;
+    }
+  }
+  *start = best;
+  return found;
+}
+
+// The start of the takeover scene showing at `now`, if any. Group exclusivity
+// means at most one takeover scene is on screen, so the first hit is the one.
+static bool active_takeover_start(Uint32 now, Uint64 *start) {
+  for (size_t i = 0; i < effect_count; i++) {
+    const EffectSpec *spec = effect_table[i];
+    if (spec->group != GROUP_TAKEOVER) continue;
+    EffectRun run;
+    if (!effect_run(spec, now / spec->cycle, false, &run)) continue;
+    if (now < run.start || now >= run.start + run.duration) continue;
+    if (effect_blocked(spec, &run)) continue;
+    *start = run.start;
+    return true;
+  }
+  return false;
+}
+
+// Jump scene time to the start of the next (+1) or previous (-1) scheduled
+// scene and report it. "Back" skips the scene already on screen: it steps
+// from that scene's start, so Left always reaches a DIFFERENT scene (Right
+// after Left returns to where you were). Returns false when there is nothing
+// to step to (or a signal alert owns the screen — no interrupting an alarm).
+bool scene_step(int direction, NextEvent *scene) {
+  if (sequence_hold) return false;
+  Uint32 now = scene_time();
+  Uint64 start = 0;
+  const EffectSpec *spec = NULL;
+  Uint32 seed = 0;
+  bool found;
+  if (direction >= 0) {
+    found = soonest_run_after(now, &start, &spec, &seed);
+  } else {
+    Uint64 before = now, current;
+    if (active_takeover_start(now, &current)) before = current;
+    found = latest_run_before((Uint32)before, &start, &spec, &seed);
+  }
+  if (!found) return false;
+  scene_offset += (Uint32)(start - (Uint64)now);
+  if (scene) {
+    scene->spec = spec;
+    scene->kind = scheduled_kind_for(spec, seed);
+    scene->in_ms = 0;
+  }
+  return true;
 }
 
 
@@ -2747,6 +2939,19 @@ double fish_event_fade(Uint32 ticks) {
   EffectWindow window;
   if (!effect_window(&EFFECT_FISH, ticks, &window)) return 0.0;
   if (fish_event_kind(ticks) < 0) return 0.0;
+  return window.fade;
+}
+
+// How strongly an intruder-alert retro scene (kinds 5-8) owns the view right
+// now (0..1). Only the backdrop's orange sunset/sunshine wash is suppressed
+// by this: a security alert must not go warm and cosy. All the other sky
+// layers — rain, snow, stars, battles, rare sky events — keep running over
+// it, like the other recent full-screen scenes.
+double retro_alert_fade(Uint32 ticks) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_RETRO, ticks, &window)) return 0.0;
+  int kind = retro_event_kind(ticks);
+  if (kind < 5) return 0.0;
   return window.fade;
 }
 
