@@ -157,11 +157,10 @@ Toggle the next-event line in the overlay.
 .PP
 Inside the menu, Up/Down or Tab move between rows, Enter edits or activates,
 Left/Right step values, and letter shortcuts (shown beside the rows) toggle
-settings or run actions. In the
-.B Effect list
-field, Tab completes effect names and kinds the way a shell does: a unique
-match completes fully, several matches extend to their common prefix and are
-listed, and repeated Tab cycles through them (Shift+Tab cycles backwards).
+settings or run actions.
+.PP
+Shell completion for the command line is installed for bash and zsh: flags,
+effect names and kind numbers complete with Tab.
 .SH SIGNALS
 On POSIX systems the intruder alert can be triggered remotely, e.g. from a
 security system:
