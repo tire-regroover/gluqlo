@@ -48,10 +48,14 @@ scene rhythms are the score, the viewer's brain supplies the music. "We've been 
 conductors." Any real alarm sound is the user's own buzzers/Arduinos, not the program.
 
 ## Release state
-v1.2.3 "Intruder Alert": the repository_dispatch build ran (user: let it run), but the tag was
-deleted during cleanup of the premature dispatch — the release may exist tagless. Restore the
-tag at the v1.2.3 commit ONLY on the user's explicit word. HARD RULE: no tags/dispatches/
-cancels without a fresh, explicit release request (a "wait" revokes an earlier one).
+v1.2.4 "Clockwork Jollo" (2026-12-23): tag pushed at l-space tip, repository_dispatch
+release-build run 51224050645 started; on completion set release title to
+'v1.2.4 "Clockwork Jollo"' (gh release edit v1.2.4 --title ...). Ships timed staged alerts,
+signal-only kinds 5-8, crimson red / true yellow palettes, menu key shortcuts + hints,
+scene tour. Markers bumped: RETRO_NEW_KINDS=9, FISH_NEW_KINDS=23.
+Supersedes the tagless v1.2.3 "Intruder Alert" build (its indefinite latch is gone).
+HARD RULE: no tags/dispatches/cancels without a fresh, explicit release request (a "wait"
+revokes an earlier one).
 
 ## Queued idea
 A subway train scene based on The Taking of Pelham One Two Three (1974) — "in the near
