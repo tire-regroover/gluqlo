@@ -55,18 +55,20 @@ static MenuState menu;
 static bool menu_open = false;
 static bool applied_shuffle = false;
 
-// Remote intruder alert, e.g. over ssh:
+// Remote intruder alert, e.g. over ssh (POSIX only — Windows has no SIGUSR):
 //   ssh you@clockbox 'pkill -USR1 -x gluqlo'   red alert    (retro:5)
-//   ssh you@clockbox 'pkill -USR2 -x gluqlo'   orange alert (retro:6, lower level)
+//   ssh you@clockbox 'pkill -USR2 -x gluqlo'   yellow alert (retro:6, lower level)
 // The handler only records which signal arrived; the timer callback
 // (main-thread context, at most AMBIENT_FRAME_INTERVAL later) pushes a wakeup
 // event, and the main loop does the sequence switch, like a menu Play.
-static volatile sig_atomic_t alert_requested = 0;  // 0 none, 5 red, 6 orange
+#ifdef SIGUSR1
+static volatile sig_atomic_t alert_requested = 0;  // 0 none, 5 red, 6 yellow
 static Uint32 alert_event_type = 0;
 
 static void alert_signal_handler(int sig) {
   alert_requested = sig == SIGUSR2 ? RETRO_INTRUDERS_ORANGE_KIND : RETRO_INTRUDERS_ALERT_KIND;
 }
+#endif
 
 void render_application_overlay(void) {
   if (show_effect_info) effect_info_render();
@@ -76,6 +78,7 @@ void render_application_overlay(void) {
 Uint32 SDLCALL update_time(void *userdata, SDL_TimerID timerID, Uint32 interval) {
   (void)userdata;
   (void)timerID;
+#ifdef SIGUSR1
   // A SIGUSR1/SIGUSR2 asked for an intruder alert: forward it to the main loop.
   if (alert_requested) {
     SDL_Event alert;
@@ -85,6 +88,7 @@ Uint32 SDLCALL update_time(void *userdata, SDL_TimerID timerID, Uint32 interval)
     alert_requested = 0;
     SDL_PushEvent(&alert);
   }
+#endif
   SDL_Event e;
   SDL_Event pending_event;
   int pending = SDL_PeepEvents(&pending_event, 1, SDL_PEEKEVENT, user_event_type, user_event_type);
@@ -797,6 +801,7 @@ int main(int argc, char **argv) {
     SDL_DestroyWindow(window);
     return 1;
   }
+#ifdef SIGUSR1
   alert_event_type = SDL_RegisterEvents(1);
   if (alert_event_type == 0) {
     diagnostic_error("Unable to register alert event: %s\n", SDL_GetError());
@@ -804,7 +809,7 @@ int main(int argc, char **argv) {
     SDL_DestroyWindow(window);
     return 1;
   }
-  // SIGUSR1 = red alert, SIGUSR2 = orange alert (see alert_signal_handler).
+  // SIGUSR1 = red alert, SIGUSR2 = yellow alert (see alert_signal_handler).
   struct sigaction sa;
   memset(&sa, 0, sizeof(sa));
   sa.sa_handler = alert_signal_handler;
@@ -814,6 +819,7 @@ int main(int argc, char **argv) {
     diagnostic_warning("Unable to install the SIGUSR1 alert handler: %s\n", strerror(errno));
   if (sigaction(SIGUSR2, &sa, NULL) != 0)
     diagnostic_warning("Unable to install the SIGUSR2 alert handler: %s\n", strerror(errno));
+#endif
 
   layout_clock(display_scale_factor);
   menu_init(&menu, window);
@@ -864,11 +870,12 @@ int main(int argc, char **argv) {
   float mouse_y = -1.0f;
 
   while (!done && SDL_WaitEvent(&event)) {
+#ifdef SIGUSR1
     if (event.type == alert_event_type) {
-      // SIGUSR1 = red alert (retro:5), SIGUSR2 = orange lower-level alert
+      // SIGUSR1 = red alert (retro:5), SIGUSR2 = yellow lower-level alert
       // (retro:6). Slams on at full strength from t=0 and runs in timed
-      // stages: red for 3 minutes, then orange for 3 more, then back to the
-      // schedule; orange alone runs 3 minutes. Another signal restarts the
+      // stages: red for 3 minutes, then yellow for 3 more, then back to the
+      // schedule; yellow alone runs 3 minutes. Another signal restarts the
       // sequence; a menu play or reset releases it early.
       int alert_kind = event.user.code == RETRO_INTRUDERS_ORANGE_KIND
                            ? RETRO_INTRUDERS_ORANGE_KIND : RETRO_INTRUDERS_ALERT_KIND;
@@ -886,6 +893,7 @@ int main(int argc, char **argv) {
       }
       continue;
     }
+#endif
     if (event.type == user_event_type) {
       time_t rawtime;
       struct tm current_time;
