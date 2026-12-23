@@ -47,6 +47,9 @@ It is not affiliated with, or endorsed by, the upstream project.
 - Fractals (Julia sets, Mandelbrot variants, Newton basins), scheduled as their own effect.
 - Conway's Game of Life, including the Gosper guns, the famous Sir Robin knightship and Snark reflector, and seeds such as Pentadecathlon, a spaceship, Acorn and Pulsar.
 - Rare sky events, hill events, battles, autumn leaves and cherry blossoms.
+- Retro game scenes: Amiga-style pixel-art homages, from a Faery Tale Adventure cinematic to a Batman '89 money parade.
+- A remote intruder alert for a security system: `SIGUSR1` slams on a red alert for 3 minutes, steps down to yellow for 3 more, then returns to the schedule; `SIGUSR2` shows yellow for 3 minutes. Alerts are never part of the normal schedule (`ssh you@clockbox 'pkill -USR1 -x gluqlo'`).
+- Keyboard shortcuts for every menu toggle with on-screen key hints, and Left/Right to step back or forward through the scheduled scenes.
 
 The full documentation is in `GLUQLO.md`: how it works, every effect, the release process and the change history.
 
