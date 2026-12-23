@@ -1,0 +1,200 @@
+.TH GLUQLO 1 "December 2026" "gluqlo" "User Commands"
+.SH NAME
+gluqlo \- a flip-clock screensaver with a living demoscene landscape
+.SH SYNOPSIS
+.B gluqlo
+.RI [ OPTION .\|.\|.]
+.SH DESCRIPTION
+.B gluqlo
+is a flip-clock in the style of the classic Fliqlo, drawn over a procedurally
+generated landscape: seasons, weather, sky events, battles, retro game
+homages, Life galleries, tree scenes and underwater scenes all take their
+turn on a deterministic schedule. The clock cards flip over the scene; the
+scene never stops.
+.PP
+With no options it opens a window at a random point of the schedule. Every
+launch starts somewhere different unless
+.B \-seed
+fixes the starting point.
+.PP
+The program never plays audio. Scene rhythms and pulse rates imply the music;
+the viewer supplies it.
+.SH OPTIONS
+.TP
+.BR \-help ", " \-\-help
+Print a usage summary and exit.
+.TP
+.B \-root
+Fullscreen.
+.TP
+.B \-window
+Windowed mode (the default).
+.TP
+.BI \-window\-id " ID"
+Draw into an existing window (XScreenSaver compatibility). The
+.B XSCREENSAVER_WINDOW
+environment variable is honoured as well.
+.TP
+.BI \-w " WIDTH"
+Window width in pixels (1\(en16384).
+.TP
+.BI \-h " HEIGHT"
+Window height in pixels (1\(en16384).
+.TP
+.BI \-r " WxH"
+Window resolution, e.g. 1280x720; the same as
+.B \-w
+and
+.B \-h
+together.
+.TP
+.BI \-s " SCALE"
+Display scale factor, above 0 and up to 16.
+.TP
+.B \-flip
+Enable the flip animation (the default).
+.TP
+.B \-noflip
+Change the time in one frame, without the flip animation.
+.TP
+.B \-anykeyclose
+Close on any key press or mouse movement.
+.TP
+.B \-ampm
+12-hour clock with AM/PM (the default).
+.TP
+.B \-24h
+24-hour clock.
+.TP
+.B \-leadingzero
+Always display the hour with two digits.
+.TP
+.B \-noleadingzero
+Do not pad the hour (the default).
+.TP
+.B \-clock
+Display the clock (the default).
+.TP
+.B \-noclock
+Do not display the clock; the scene runs alone.
+.TP
+.B \-date
+Display the date line (the default).
+.TP
+.B \-nodate
+Do not display the date line.
+.TP
+.B \-show\-info
+Show the running-event information overlay.
+.TP
+.B \-hide\-info
+Hide the information overlay (the default).
+.TP
+.B \-no\-info\-desc
+With the overlay shown, hide the kind descriptions.
+.TP
+.B \-info\-next
+With the overlay shown, show the next queued event (the default).
+.TP
+.B \-no\-info\-next
+With the overlay shown, hide the next queued event.
+.TP
+.BI \-info " NAME\fR[\fP:KIND\fR]\fP"
+Print an effect's kind names and descriptions to the terminal, then exit.
+Without a kind, all of the effect's kinds are printed.
+.TP
+.BI \-seed " N"
+Start the scenery (season, weather, effect schedule) at a fixed point instead
+of a random one.
+.B \-seed random
+restores the random start.
+.TP
+.BI \-effect " LIST"
+Show only these effects, in order, repeating. LIST is
+.IR NAME [: KINDS ][, NAME [: KINDS ].\|.\|.]
+where KINDS is N, A\-B, A\- or
+.BR all ;
+NAME alone means all of its kinds. For example:
+.B \-effect retro:0\-3,hill_event:300,5
+or
+.BR "\-effect fish:0,kelp" .
+.B \-effect list
+lists the available effects and their kind ranges, then exits.
+.TP
+.BI \-pause " SECONDS"
+With
+.BR \-effect ,
+the rest between events (0\(en3600, default 4).
+.TP
+.BI \-time " SECONDS"
+With
+.BR \-effect ,
+cut each event off after SECONDS (0 = each event's own length).
+.TP
+.B \-shuffle
+With
+.BR \-effect ,
+show the events in a new random order each pass.
+.TP
+.B \-noshuffle
+Keep the effect list in order (the default).
+.SH KEYBOARD
+.TP
+.B Space
+Open the menu. Escape or Space closes it.
+.TP
+.B Left / Right
+Scene tour: step to the previous / next scheduled scene.
+.TP
+.B i
+Toggle the event information overlay.
+.TP
+.B d
+Toggle the kind descriptions in the overlay.
+.TP
+.B q
+Toggle the next-event line in the overlay.
+.PP
+Inside the menu, Up/Down or Tab move between rows, Enter edits or activates,
+Left/Right step values, and letter shortcuts (shown beside the rows) toggle
+settings or run actions. In the
+.B Effect list
+field, Tab completes effect names and kinds the way a shell does: a unique
+match completes fully, several matches extend to their common prefix and are
+listed, and repeated Tab cycles through them (Shift+Tab cycles backwards).
+.SH SIGNALS
+On POSIX systems the intruder alert can be triggered remotely, e.g. from a
+security system:
+.TP
+.B SIGUSR1
+Red alert (retro kind 5) slams on at full strength: red for three minutes,
+then it steps straight down to the yellow alert (kind 6) for three more
+minutes, then the schedule returns.
+.TP
+.B SIGUSR2
+Yellow alert (retro kind 6) for three minutes, then the schedule returns.
+.PP
+Another signal restarts the sequence from the beginning (yellow can escalate
+to red). A menu play or reset releases the alert early. The clock cards stay
+on screen through an alert. Example:
+.PP
+.RS
+.nf
+ssh you@clockbox 'pkill \-USR1 \-x gluqlo'
+.fi
+.RE
+.SH FILES
+.TP
+.I /usr/share/gluqlo/
+Fonts (gluqlo.ttf, ChakraPetch\-Bold.ttf, Audiowide\-Regular.ttf).
+.TP
+.I /usr/share/xscreensaver/config/gluqlo.xml
+XScreenSaver configuration.
+.SH SEE ALSO
+.BR xscreensaver (1),
+.BR xscreensaver\-demo (1)
+.PP
+The full design notes live in GLUQLO.md in the source repository.
+.SH AUTHORS
+Gluqlo is based on Fliqlo-style flip clocks; the landscape, scenes and alert
+system are original work. See the repository for credits.

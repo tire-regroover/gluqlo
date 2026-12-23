@@ -295,7 +295,7 @@ static bool sequence_hold = false;  // the signal alert: staged, timed, no fades
    red for 3 minutes, then steps down to the orange alert for 3 more minutes,
    then releases back to the schedule. An orange alert (SIGUSR2) runs orange
    for 3 minutes and releases. Another signal restarts the whole sequence. */
-enum { ALERT_STAGE_MS = 180000 };
+static const Uint32 ALERT_STAGE_MS = 180000;
 static Uint32 alert_stage_started = 0;  // SDL_GetTicks() when this stage began
 static bool alert_step_down = false;    // red stage: orange follows before release
 static Uint32 alert_saved_offset = 0;   // scene time to return to on release
@@ -440,12 +440,10 @@ bool alert_hold_tick(void) {
   if (!sequence_hold) return false;
   if (SDL_GetTicks() - alert_stage_started < ALERT_STAGE_MS) return false;
   if (alert_step_down) {
-    // Red is over: step down to the orange alert for three more minutes.
-    alert_step_down = false;
-    forced_kind = RETRO_INTRUDERS_ORANGE_KIND;
-    sequence_items[0].kind = RETRO_INTRUDERS_ORANGE_KIND;
-    alert_stage_started = SDL_GetTicks();
-    scene_offset = (Uint32)(0 - alert_stage_started);  // orange restarts at t=0
+    // Red is over: chop straight into the yellow alert — the same instant-on
+    // path as a fresh signal, so there is never a between-events frame.
+    hold_event(forced_effect, RETRO_INTRUDERS_ORANGE_KIND);
+    scene_offset = (Uint32)(0 - SDL_GetTicks());  // yellow restarts at t=0
     return false;
   }
   // The last stage is over: back to whatever was showing before the signal.
