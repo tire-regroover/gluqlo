@@ -1,0 +1,38 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.ubuntu.com>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+[New Thread 0x7fffe554d6c0 (LWP 24846)]
+[New Thread 0x7fffe4d4c6c0 (LWP 24847)]
+[New Thread 0x7fffdffff6c0 (LWP 24848)]
+[New Thread 0x7fffdf7fe6c0 (LWP 24849)]
+[New Thread 0x7fffdeffd6c0 (LWP 24850)]
+[New Thread 0x7fffde7fc6c0 (LWP 24851)]
+[New Thread 0x7fffddffb6c0 (LWP 24852)]
+[New Thread 0x7fffdd7fa6c0 (LWP 24853)]
+[New Thread 0x7fffdcff96c0 (LWP 24854)]
+[New Thread 0x7fffc3fff6c0 (LWP 24855)]
+[New Thread 0x7fffc20666c0 (LWP 24856)]
+[New Thread 0x7fffc18656c0 (LWP 24857)]
+[New Thread 0x7fffaf82f6c0 (LWP 24858)]
+[New Thread 0x7fffaf02e6c0 (LWP 24859)]
+[Thread 0x7fffc18656c0 (LWP 24857) exited]
+[Thread 0x7fffc20666c0 (LWP 24856) exited]
+[New Thread 0x7fffc18656c0 (LWP 24860)]
+
+Thread 1 "gluqlo" received signal SIGUSR1, User defined signal 1.
+0x00007ffff7686cd0 in __GI_ppoll (fds=0x7fffffffc818, nfds=1, timeout=<optimized out>, sigmask=0x0) at ../sysdeps/unix/sysv/linux/ppoll.c:42
+warning: 42	../sysdeps/unix/sysv/linux/ppoll.c: No such file or directory
+#0  0x00007ffff7686cd0 in __GI_ppoll (fds=0x7fffffffc818, nfds=1, timeout=<optimized out>, sigmask=0x0) at ../sysdeps/unix/sysv/linux/ppoll.c:42
+#1  0x00007ffff7e6445b in SDL_IOReady () at /usr/local/lib/libSDL3.so.0
+#2  0x00007ffff7e4e038 in X11_WaitEventTimeout () at /usr/local/lib/libSDL3.so.0
+#3  0x00007ffff7caa852 in SDL_WaitEventTimeoutNS () at /usr/local/lib/libSDL3.so.0
+#4  0x0000555555570ffd in main ()
+sc_ret = 1
+sc_cancel_oldtype = 0
+sc_ret = <optimized out>
+tval = {tv_sec = 140737488340960, tv_nsec = 0}

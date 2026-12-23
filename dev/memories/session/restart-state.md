@@ -33,21 +33,22 @@
    (gen_effect_info.py --check OK, gen_catalogue.py --check OK).
 
 ## IN FLIGHT / NOT DONE at restart
-- **Live key smoke test STUCK**: xdotool keys not reaching app. ROOT CAUSE FOUND just
-  before restart: real SDL window is CHILD 0x200011 "Gluqlo L-Space" (class gluqlo),
-  NOT the 0x600175 frame I was targeting (openbox decoration parent, has no name).
-  NEXT: DISPLAY=:90 xdotool search --class gluqlo -> windowfocus --sync <id> ->
-  key --clearmodifiers space etc. App was running: ./gluqlo -w 1280 -h 800 -seed 3
-  (pid 14176, log dev/logs/menu_keys_test.txt). Xvfb :90 + openbox were running in
-  their own terminals (both die on restart — restart Xvfb in OWN async terminal,
-  then openbox, then app with nohup).
-- probe2 (old sweep bug + tour tests) and probe3 (fixed) were running ~9 min each;
-  logs dev/logs/alert_probe2.txt / alert_probe3.txt. Tour checks in probe: fwd/back
-  consistency, 200 steps no alert kind, blocked during hold. If logs incomplete,
-  rerun: bash dev/tools/alert_probe.sh (~9 min).
-- Live signal test (USR1 -> red capture -> orange at 3min -> normal at 6min) NOT
-  yet done on the rebuilt app. Recipe in user memory (Xvfb + nohup + pkill -USR1).
-- Final commit/push of any remaining test logs/captures after restart.
+- **RESOLVED after recovery**: keys work when targeting the real SDL child window
+  (`xdotool search --class gluqlo`, NOT the openbox frame). Menu hints verified live
+  (dev/captures/menu_keys_menu3.png, menu_keys_toggles.png — Date OFF [T] proves instant
+  apply). Scene tour verified live: Right -> alien weather scene, Left -> back
+  (menu_keys_scene_next2.png / scene_prev2.png). No segfault with correct targeting;
+  the earlier crash was keys hitting the wrong window / gdb stopping at SIGUSR1.
+- Live USR1 test running: app pid in dev/logs/alert_live_test.txt, t0 in
+  dev/logs/alert_live_t0.txt; red captured (alert_live_red.png — full strength, cards stay);
+  async capture job takes alert_live_orange.png at t0+185s and alert_live_normal.png at
+  t0+365s. CHECK THESE after restart; if missing, rerun the signal recipe.
+- probe3 (fixed sweep + tour tests) still running at recovery time (~9 min total);
+  log dev/logs/alert_probe3.txt. probe2 log shows tour checks ok (its only FAIL was the
+  old sweep bug). If probe3 log incomplete, rerun bash dev/tools/alert_probe.sh.
+- Remaining: verify orange/normal captures, commit new captures/logs/memories, push.
+- gdb gotcha: -batch stops at SIGUSR1 and quits the app — use `handle SIGUSR1 nostop
+  nopass print` or test signals without gdb.
 
 ## Test environment facts
 - xdotool + openbox + x11-utils installed via apt this session (filesystem persists
