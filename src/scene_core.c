@@ -725,21 +725,28 @@ bool next_scheduled_event(NextEvent *next) {
 
 
 // --- Scene tour: Left/Right step through the schedule ----------------------
+// --- Scene tour: Left/Right step through the schedule ----------------------
 // Every run's outcome is a pure function of its slot, so "the next scene" is
 // found by walking the schedule forward from now, and "the previous scene"
 // by walking backward. Stepping moves scene time itself (scene_offset), so
 // the scene plays from its own start with its normal fades, and stepping
 // again continues from there. The intruder alerts are never scheduled, so
 // the tour never lands on one.
+//
+// Only GROUP_TAKEOVER effects count as scenes. Sky events, battles and
+// foreground particles layer OVER a scene and several can run at once; if
+// they counted, "back" would often land on a 4-second sky blip inside the
+// same main scene and look like nothing happened.
 
-// The soonest run that starts strictly after `after`, or false if none was
-// found within the walk horizon (4096 slots per effect covers years).
+// The soonest takeover run that starts strictly after `after`, or false if
+// none was found within the walk horizon (4096 slots per effect covers years).
 static bool soonest_run_after(Uint32 after, Uint64 *start, const EffectSpec **spec_out,
                               Uint32 *seed_out) {
   bool found = false;
   Uint64 best = UINT64_MAX;
   for (size_t i = 0; i < effect_count; i++) {
     const EffectSpec *spec = effect_table[i];
+    if (spec->group != GROUP_TAKEOVER) continue;
     Uint64 slot = (Uint64)after / spec->cycle;
     for (int step = 0; step < 4096; step++, slot++) {
       EffectRun run;
@@ -759,15 +766,16 @@ static bool soonest_run_after(Uint32 after, Uint64 *start, const EffectSpec **sp
   return found;
 }
 
-// The latest run that starts strictly before `before`: walk each effect's
-// slots backward until one runs. Runs that started long enough ago to have
-// finished are still the answer — the tour replays them from their start.
+// The latest takeover run that starts strictly before `before`: walk each
+// effect's slots backward until one runs. Runs that started long enough ago
+// to have finished are still the answer — the tour replays them from start.
 static bool latest_run_before(Uint32 before, Uint64 *start, const EffectSpec **spec_out,
                               Uint32 *seed_out) {
   bool found = false;
   Uint64 best = 0;
   for (size_t i = 0; i < effect_count; i++) {
     const EffectSpec *spec = effect_table[i];
+    if (spec->group != GROUP_TAKEOVER) continue;
     Uint64 slot = (Uint64)before / spec->cycle;
     for (int step = 0; step < 4096; step++) {
       EffectRun run;
@@ -789,17 +797,41 @@ static bool latest_run_before(Uint32 before, Uint64 *start, const EffectSpec **s
   return found;
 }
 
+// The start of the takeover scene showing at `now`, if any. Group exclusivity
+// means at most one takeover scene is on screen, so the first hit is the one.
+static bool active_takeover_start(Uint32 now, Uint64 *start) {
+  for (size_t i = 0; i < effect_count; i++) {
+    const EffectSpec *spec = effect_table[i];
+    if (spec->group != GROUP_TAKEOVER) continue;
+    EffectRun run;
+    if (!effect_run(spec, now / spec->cycle, false, &run)) continue;
+    if (now < run.start || now >= run.start + run.duration) continue;
+    if (effect_blocked(spec, &run)) continue;
+    *start = run.start;
+    return true;
+  }
+  return false;
+}
+
 // Jump scene time to the start of the next (+1) or previous (-1) scheduled
-// scene and report it. Returns false when there is nothing to step to (or a
-// signal alert owns the screen — the tour does not interrupt an alarm).
+// scene and report it. "Back" skips the scene already on screen: it steps
+// from that scene's start, so Left always reaches a DIFFERENT scene (Right
+// after Left returns to where you were). Returns false when there is nothing
+// to step to (or a signal alert owns the screen — no interrupting an alarm).
 bool scene_step(int direction, NextEvent *scene) {
   if (sequence_hold) return false;
   Uint32 now = scene_time();
   Uint64 start = 0;
   const EffectSpec *spec = NULL;
   Uint32 seed = 0;
-  bool found = direction >= 0 ? soonest_run_after(now, &start, &spec, &seed)
-                              : latest_run_before(now, &start, &spec, &seed);
+  bool found;
+  if (direction >= 0) {
+    found = soonest_run_after(now, &start, &spec, &seed);
+  } else {
+    Uint64 before = now, current;
+    if (active_takeover_start(now, &current)) before = current;
+    found = latest_run_before((Uint32)before, &start, &spec, &seed);
+  }
   if (!found) return false;
   scene_offset += (Uint32)(start - (Uint64)now);
   if (scene) {

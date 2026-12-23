@@ -734,9 +734,10 @@ enum {
      no earlier kind's rows ever move. */
   CP_ALERT_BG, CP_ALERT_BG_LOW, CP_ALERT_GRID, CP_ALERT_RED, CP_ALERT_RED_HI,
   CP_ALERT_RED_DIM, CP_ALERT_BEAM, CP_ALERT_AMBER, CP_ALERT_PANEL, CP_ALERT_STEEL,
-  /* Kinds 6-7 (lower-level intruder alerts) swap the red roles for orange;
-     the background/grid/panel/steel roles are shared with kind 5. */
+  /* Kinds 6-7 (lower-level intruder alerts) swap the red roles for yellow;
+     they also get their own room tint so the scene never reads orange. */
   CP_ALERT_ORANGE, CP_ALERT_ORANGE_HI, CP_ALERT_ORANGE_DIM, CP_ALERT_ORANGE_BEAM,
+  CP_ALERT_YBG, CP_ALERT_YBG_LOW, CP_ALERT_YGRID, CP_ALERT_YPANEL, CP_ALERT_YSTEEL,
   CP_COUNT
 };
 
@@ -772,9 +773,10 @@ static void cine_build_palette(void) {
       {52, 160, 72},   {232, 236, 224}, {196, 32, 48},  {96, 44, 140},   {232, 140, 40},
       {214, 224, 244}, {176, 40, 48},  {224, 184, 72},
       {120, 124, 140}, {52, 54, 66},   {20, 20, 30},    {244, 238, 200},
-      {24, 6, 8},      {48, 10, 12},   {64, 16, 18},    {200, 32, 36},   {255, 84, 64},
-      {120, 24, 26},   {255, 150, 120},{255, 190, 80},  {16, 4, 6},      {110, 30, 32},
-      {224, 120, 24},  {255, 176, 48}, {128, 68, 16},   {255, 210, 130},
+      {24, 6, 8},      {48, 10, 12},   {64, 16, 18},    {216, 16, 24},  {255, 48, 48},
+      {128, 12, 16},   {255, 80, 80},  {255, 190, 80},  {16, 4, 6},     {110, 30, 32},
+      {232, 184, 20},  {255, 224, 64}, {136, 104, 12},  {255, 236, 120},
+      {22, 18, 4},     {44, 36, 8},    {60, 50, 14},    {14, 12, 4},     {104, 92, 36},
   };
   for (int i = 0; i < CP_COUNT; i++) {
     /* SDL_PIXELFORMAT_RGBA8888 reads the uint32 as (R<<24)|(G<<16)|(B<<8)|A. */
@@ -3875,32 +3877,36 @@ static void ia_text(int x, int y, const char *s, int colour) {
 }
 
 // The alert colour scheme: the four alert roles that change between the red
-// kinds (5, 8) and the orange lower-level kinds (6, 7). Everything else —
-// background, grid, panel, steel, the amber countdown — is shared.
-typedef struct { int main_c, hi, dim, beam; } IaScheme;
+// kinds (5, 8) and the yellow lower-level kinds (6, 7), plus the room's
+// background/grid/panel wash so the whole scene reads red or yellow — the
+// shared room roles were red-tinted, which made the yellow alert look orange.
+// The steel brackets and the amber countdown stay shared.
+typedef struct { int main_c, hi, dim, beam, bg, bg_low, grid, panel, steel; } IaScheme;
 static const IaScheme IA_RED = {CP_ALERT_RED, CP_ALERT_RED_HI, CP_ALERT_RED_DIM,
-                                CP_ALERT_BEAM};
+                                CP_ALERT_BEAM, CP_ALERT_BG, CP_ALERT_BG_LOW,
+                                CP_ALERT_GRID, CP_ALERT_PANEL, CP_ALERT_STEEL};
 static const IaScheme IA_ORANGE = {CP_ALERT_ORANGE, CP_ALERT_ORANGE_HI, CP_ALERT_ORANGE_DIM,
-                                   CP_ALERT_ORANGE_BEAM};
+                                   CP_ALERT_ORANGE_BEAM, CP_ALERT_YBG, CP_ALERT_YBG_LOW,
+                                   CP_ALERT_YGRID, CP_ALERT_YPANEL, CP_ALERT_YSTEEL};
 
 // The alert backdrop: near-black red room, a faint console grid, and a
 // full-screen wash that pulses with the klaxon phase. `pulse` 0..1.
 static void ia_backdrop(double time, double pulse, const IaScheme *s) {
-  cine_fill(0, 0, CINE_W, CINE_H, CP_ALERT_BG);
-  cine_dither(0, CINE_H - 70, CINE_W, 70, CP_ALERT_BG, CP_ALERT_BG_LOW, 0.5);
+  cine_fill(0, 0, CINE_W, CINE_H, s->bg);
+  cine_dither(0, CINE_H - 70, CINE_W, 70, s->bg, s->bg_low, 0.5);
   // Console wall grid: dim seams every 20 px, slowly scrolling down.
   int drift = (int)(time * 3.0) % 20;
   for (int gy = drift - 20; gy < CINE_H; gy += 20)
-    cine_fill(0, gy, CINE_W, 1, CP_ALERT_GRID);
+    cine_fill(0, gy, CINE_W, 1, s->grid);
   for (int gx = 10; gx < CINE_W; gx += 20)
-    cine_fill(gx, 0, 1, CINE_H, CP_ALERT_GRID);
+    cine_fill(gx, 0, 1, CINE_H, s->grid);
   // The klaxon wash: the whole room breathes the alert colour, denser at the edges.
   int amt = (int)(pulse * 3.0);
   if (amt > 0) {
-    cine_dither(0, 0, CINE_W, 14, CP_ALERT_BG, s->dim, amt / 3.0);
-    cine_dither(0, CINE_H - 14, CINE_W, 14, CP_ALERT_BG, s->dim, amt / 3.0);
-    cine_dither(0, 0, 10, CINE_H, CP_ALERT_BG, s->dim, amt / 3.0);
-    cine_dither(CINE_W - 10, 0, 10, CINE_H, CP_ALERT_BG, s->dim, amt / 3.0);
+    cine_dither(0, 0, CINE_W, 14, s->bg, s->dim, amt / 3.0);
+    cine_dither(0, CINE_H - 14, CINE_W, 14, s->bg, s->dim, amt / 3.0);
+    cine_dither(0, 0, 10, CINE_H, s->bg, s->dim, amt / 3.0);
+    cine_dither(CINE_W - 10, 0, 10, CINE_H, s->bg, s->dim, amt / 3.0);
   }
   if (pulse > 0.75)  // the peak of each flash: a sparse sprinkle everywhere
     for (int y = 0; y < CINE_H; y += 2)
@@ -3922,8 +3928,8 @@ static void ia_beacon(int cx, int cy, double angle, double pulse, const IaScheme
         cine_put(cx + dx, cy + dy, pulse > 0.6 ? sc->beam : sc->dim);
     }
   // Housing: steel bracket and dark base.
-  cine_fill(cx - 7, cy + 4, 15, 3, CP_ALERT_STEEL);
-  cine_fill(cx - 5, cy + 7, 11, 2, CP_ALERT_BG_LOW);
+  cine_fill(cx - 7, cy + 4, 15, 3, sc->steel);
+  cine_fill(cx - 5, cy + 7, 11, 2, sc->bg_low);
   // The dome: an alert-coloured half-circle, its lit side following the rotation.
   int lit_dx = (int)(cos(angle) * 3.0);
   for (int dy = -6; dy <= 4; dy++)
@@ -3932,7 +3938,7 @@ static void ia_beacon(int cx, int cy, double angle, double pulse, const IaScheme
         int lit = (dx - lit_dx) * (dx - lit_dx) + dy * dy <= 9;
         cine_put(cx + dx, cy + dy, lit ? (pulse > 0.5 ? sc->hi : sc->main_c) : sc->dim);
       }
-  cine_fill(cx - 6, cy + 4, 13, 1, CP_ALERT_STEEL);
+  cine_fill(cx - 6, cy + 4, 13, 1, sc->steel);
 }
 
 // Scrolling hazard stripes: the diagonal alert/black warning tape above the
@@ -3942,8 +3948,8 @@ static void ia_stripes(int y, double time, const IaScheme *s) {
   for (int x = 0; x < CINE_W; x++)
     for (int dy = 0; dy < 5; dy++)
       cine_put(x, y + dy, ((x + dy + shift) % 12) < 6 ? s->main_c : CP_BLACK);
-  cine_fill(0, y - 1, CINE_W, 1, CP_ALERT_STEEL);
-  cine_fill(0, y + 5, CINE_W, 1, CP_ALERT_STEEL);
+  cine_fill(0, y - 1, CINE_W, 1, s->steel);
+  cine_fill(0, y + 5, CINE_W, 1, s->steel);
 }
 
 // The radar: rings, crosshair, a rotating sweep with a dithered afterglow
@@ -3954,14 +3960,14 @@ static void ia_radar(int cx, int cy, int r, double time, double close, const IaS
   for (int dy = -r; dy <= r; dy++)
     for (int dx = -r; dx <= r; dx++)
       if (dx * dx + dy * dy <= r * r)
-        cine_put(cx + dx, cy + dy, CP_ALERT_PANEL);
+        cine_put(cx + dx, cy + dy, s->panel);
   for (int ring = r; ring >= r / 3; ring -= r / 3)
     for (int a = 0; a < 360; a += 2) {
       double rad = a * SCENE_PI / 180.0;
-      cine_put(cx + (int)(cos(rad) * ring), cy + (int)(sin(rad) * ring), CP_ALERT_GRID);
+      cine_put(cx + (int)(cos(rad) * ring), cy + (int)(sin(rad) * ring), s->grid);
     }
-  cine_fill(cx - r, cy, 2 * r + 1, 1, CP_ALERT_GRID);
-  cine_fill(cx, cy - r, 1, 2 * r + 1, CP_ALERT_GRID);
+  cine_fill(cx - r, cy, 2 * r + 1, 1, s->grid);
+  cine_fill(cx, cy - r, 1, 2 * r + 1, s->grid);
   // The sweep: one bright spoke plus a fading trail behind it.
   double sweep = fmod(time * 1.6, SCENE_TAU);
   for (int t = 0; t < 14; t++) {
@@ -3993,7 +3999,7 @@ static void ia_radar(int cx, int cy, int r, double time, double close, const IaS
   // Rim.
   for (int a = 0; a < 360; a++) {
     double rad = a * SCENE_PI / 180.0;
-    cine_put(cx + (int)(cos(rad) * r), cy + (int)(sin(rad) * r), CP_ALERT_STEEL);
+    cine_put(cx + (int)(cos(rad) * r), cy + (int)(sin(rad) * r), s->steel);
   }
 }
 
@@ -4003,7 +4009,7 @@ static void ia_radar(int cx, int cy, int r, double time, double close, const IaS
 static void ia_console(double beat_time, const char *message, double close, int countdown,
                        const IaScheme *s) {
   int y0 = CINE_H - CINE_BAR_H;
-  cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_ALERT_PANEL);
+  cine_fill(0, y0, CINE_W, CINE_BAR_H, s->panel);
   cine_fill(0, y0, CINE_W, 1, s->hi);
   cine_fill(0, y0 + 1, CINE_W, 1, s->dim);
   cine_fill(0, y0, 1, CINE_BAR_H, s->main_c);
@@ -4014,9 +4020,9 @@ static void ia_console(double beat_time, const char *message, double close, int 
   cine_fill(96, y0 + 2, 1, CINE_BAR_H - 4, s->dim);
   ia_text(6, y0 + 4, "SECURITY", s->hi);
   ia_text(6, y0 + 14, "THREAT", s->main_c);
-  cine_fill(42, y0 + 14, 48, 7, CP_ALERT_BG);
+  cine_fill(42, y0 + 14, 48, 7, s->bg);
   cine_fill(42, y0 + 14, (int)(48.0 * close), 7, close > 0.8 ? s->hi : s->main_c);
-  for (int sx = 42; sx < 90; sx += 6) cine_fill(sx, y0 + 14, 1, 7, CP_ALERT_PANEL);
+  for (int sx = 42; sx < 90; sx += 6) cine_fill(sx, y0 + 14, 1, 7, s->panel);
   char cd[24];
   snprintf(cd, sizeof(cd), "LOCKDOWN %02d", countdown);
   ia_text(6, y0 + 25, cd, ((countdown <= 5) && ((int)(beat_time * 4.0) & 1)) ? CP_WHITE

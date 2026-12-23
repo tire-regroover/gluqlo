@@ -121,6 +121,12 @@ int main(void) {
   check(scene_step(1, &scene) && scene_time() == forward_time,
         "Right after Left returns to the same scene");
   check(scene_step(1, &scene) && scene_time() > forward_time, "Right again advances");
+  // Left from the MIDDLE of a scene must skip that scene (several effects can
+  // layer over one scene; back means the previous takeover scene, not a blip).
+  scene_offset += forward_time - scene_time() + 1000;  // 1 s into that scene
+  check(scene_time() == forward_time + 1000, "positioned mid-scene");
+  check(scene_step(-1, &scene) && scene_time() < forward_time,
+        "Left mid-scene skips the current scene");
   // Stepping never lands on an intruder alert (they are unscheduled).
   bool tour_alert = false;
   for (int i = 0; i < 200; i++) {

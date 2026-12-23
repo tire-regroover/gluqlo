@@ -1,8 +1,13 @@
 # Intruder alert family (retro:5-8, added 2026-12-22)
 
-- retro:5 red INTRUDERS DETECTED; 6 orange INTRUDER ALERT 0.65x tempo; 7 = 6 offset t+1.9s
+- retro:5 red INTRUDERS DETECTED; 6 YELLOW INTRUDER ALERT 0.65x tempo; 7 = 6 offset t+1.9s
   (multi-screen never flashes in lockstep); 8 red INTRUDER ALERT 1.5x tempo. One renderer
   `draw_retro_intruders_level` + `IaScheme` colour struct in src/retro_gallery.c.
+- COLOURS (user, 2026-12-23): red must be PURE red (old hi 255,84,64 / beam 255,150,120 read
+  orange on one screen -> now 255,48,48 / 255,80,80, main 216,16,24). Lower level is YELLOW
+  not orange (232,184,20 / 255,224,64) with its OWN room tint: IaScheme carries
+  bg/bg_low/grid/panel/steel per level (CP_ALERT_Y* appended, palette 160 still fits).
+  Shared red-tinted room roles were washing the yellow scene orange. Amber countdown shared.
   USER DIRECTION: dead serious, NO gags/narration — the console message is just the alert text.
   A real burglar deterrent; the user wires the signals to his security system himself.
 - NO sweeping spotlight beams (user: real alarm, not the Batman premiere) — the klaxon domes
