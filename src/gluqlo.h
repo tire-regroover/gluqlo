@@ -17,11 +17,11 @@
 #define HILL_EVENT_KINDS 321       // things that happen on the hills (see render_hill_event)
 // Internal: first kind added since the last release, for the private -unreleased
 // test flag. Move these up to the new counts when a release ships.
-// v1.2.2 shipped everything: sky 0-325, hill 0-320, fish 0-22, retro 0-4.
+// v1.2.4 "Clockwork Jollo" shipped everything: sky 0-325, hill 0-320, fish 0-22, retro 0-8.
 #define RARE_SKY_NEW_KINDS RARE_SKY_KINDS
 #define HILL_EVENT_NEW_KINDS HILL_EVENT_KINDS
-#define FISH_NEW_KINDS 0  // WIP realism pass reworks fish 0- (uncommitted); restore to 23 at release
-#define RETRO_NEW_KINDS 5  // RETRO_GALLERY_KIND_COUNT at v1.2.2; nothing new
+#define FISH_NEW_KINDS 23  // restored at the v1.2.4 release; the glide rework shipped
+#define RETRO_NEW_KINDS 9  // RETRO_GALLERY_KIND_COUNT at v1.2.4; nothing new
 /* Intruder-alert retro kinds. Signal-only: never picked by the normal
    schedule. SIGUSR1 fires the red alert (which steps down to orange after
    three minutes); SIGUSR2 fires the orange alert directly. */

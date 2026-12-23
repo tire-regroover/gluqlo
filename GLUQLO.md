@@ -1829,6 +1829,17 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-23 — v1.2.4 "Clockwork Jollo": the alarm learns manners
+
+- **Release v1.2.4 "Clockwork Jollo"** ships the intruder-alert family with timed stages
+  (red 3 min → yellow 3 min → schedule; yellow alone 3 min), signal-only alert kinds,
+  pure-red / true-yellow alert palettes with per-level room tints, keyboard shortcuts for
+  every menu toggle with on-screen key hints, and the Left/Right scene tour that steps
+  whole takeover scenes. The `-unreleased` markers moved up to the shipped counts
+  (`RETRO_NEW_KINDS` = 9, `FISH_NEW_KINDS` restored to 23 — the glide rework ships).
+- Supersedes the tagless v1.2.3 "Intruder Alert" build: the indefinite latch it shipped
+  with is gone — alerts now expire on their own unless re-triggered, exactly as asked.
+
 ### 2026-12-23 — Truer alert colours; the scene tour steps whole scenes
 
 - **The red alert is redder and the lower-level alert is now YELLOW, not orange** (user: the red
