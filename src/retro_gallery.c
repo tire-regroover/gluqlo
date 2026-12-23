@@ -773,8 +773,8 @@ static void cine_build_palette(void) {
       {52, 160, 72},   {232, 236, 224}, {196, 32, 48},  {96, 44, 140},   {232, 140, 40},
       {214, 224, 244}, {176, 40, 48},  {224, 184, 72},
       {120, 124, 140}, {52, 54, 66},   {20, 20, 30},    {244, 238, 200},
-      {24, 6, 8},      {48, 10, 12},   {64, 16, 18},    {216, 16, 24},  {255, 48, 48},
-      {128, 12, 16},   {255, 80, 80},  {255, 190, 80},  {16, 4, 6},     {110, 30, 32},
+      {24, 2, 8},      {48, 4, 12},    {64, 8, 16},     {224, 0, 16},   {255, 24, 40},
+      {136, 4, 16},    {255, 56, 72},  {255, 190, 80},  {16, 2, 6},     {92, 20, 30},
       {232, 184, 20},  {255, 224, 64}, {136, 104, 12},  {255, 236, 120},
       {22, 18, 4},     {44, 36, 8},    {60, 50, 14},    {14, 12, 4},     {104, 92, 36},
   };
@@ -3977,8 +3977,8 @@ static void ia_radar(int cx, int cy, int r, double time, double close, const IaS
       if (t == 0 || ((d + t) & 1) == 0)
         cine_put(cx + (int)(cos(a) * d), cy + (int)(sin(a) * d), col);
   }
-  // The core: the base being approached, a steady bright pip.
-  cine_fill(cx - 1, cy - 1, 3, 3, CP_ALERT_AMBER);
+  // The core: the base being approached, a steady bright pip in the alert colour.
+  cine_fill(cx - 1, cy - 1, 3, 3, s->hi);
   // Three intruders on fixed bearings, drifting inward as `close` grows.
   for (int b = 0; b < 3; b++) {
     double bearing = 0.7 + b * 2.1;
@@ -4026,7 +4026,7 @@ static void ia_console(double beat_time, const char *message, double close, int 
   char cd[24];
   snprintf(cd, sizeof(cd), "LOCKDOWN %02d", countdown);
   ia_text(6, y0 + 25, cd, ((countdown <= 5) && ((int)(beat_time * 4.0) & 1)) ? CP_WHITE
-                                                                            : CP_ALERT_AMBER);
+                                                                            : s->hi);
   // Three status lamps: perimeter, sensors, core — they light one by one.
   for (int l = 0; l < 3; l++) {
     int lit = close > 0.15 + l * 0.3;
@@ -4132,7 +4132,7 @@ static void draw_retro_intruders_level(RenderTarget *surface, Uint32 phase, int 
   if (beat == 0) {
     // Spin-up: WARNING flickers on as the klaxons come up to speed.
     if (((int)(t * 3.0) & 1) || time > 4.0)
-      ia_big_text(hx, 66, "WARNING", 7, hscale, CP_ALERT_AMBER);
+      ia_big_text(hx, 66, "WARNING", 7, hscale, s->hi);
     ia_text(hx, 96, "PERIMETER SENSORS TRIPPED", s->main_c);
   } else {
     // The big headline: hard flash between bright and dim, with a one-pixel
@@ -4154,7 +4154,7 @@ static void draw_retro_intruders_level(RenderTarget *surface, Uint32 phase, int 
     }
     if (beat >= 3)
       ia_text(hx, 114, "ALL HANDS TO DEFENCE STATIONS",
-              ((int)(t * 2.0) & 1) ? CP_ALERT_AMBER : s->main_c);
+              ((int)(t * 2.0) & 1) ? s->hi : s->main_c);
   }
 
   // The console message is just the alert itself — no narration, no prose.
