@@ -28,7 +28,10 @@
 - Handler records the kind; update_time timer forwards an SDL event (user.code=kind); the main
   loop does the switch. ~0.1 s latency. Kind constants live in gluqlo.h now.
 - Probe: `bash dev/tools/alert_probe.sh` (headless, ~9 real min; dev/logs/alert_probe.txt).
-  Sweep of 4000 retro slots proves 0-4 scheduled, 5-8 never.
+  Sweep of 4000 retro slots proves 0-4 scheduled, 5-8 never. probe3 = ALL PASS.
+- LIVE-VERIFIED 2026-12-23 (dev/captures/alert_live_*.png): USR1 -> red instantly (cards
+  stay), +3:05 orange INTRUDER ALERT, +6:05 normal landscape + date + birds back.
+  Menu keys/hints + scene tour also live-verified (menu_keys_*.png).
 - Gotcha: the signal CLOSES old binaries (default SIGUSR action = terminate). Pull, make,
   RESTART the app; if autostart uses the installed copy, `sudo make install` too. Check
   `/proc/$(pgrep -x gluqlo)/exe` to see which binary actually runs.

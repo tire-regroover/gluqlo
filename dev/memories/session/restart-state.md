@@ -1,4 +1,11 @@
-# Session state 2026-12-23 — codespace restart (github/app#4757)
+# Session state 2026-12-23 — COMPLETE, all verified and pushed
+
+Everything below is DONE and live-verified; this file is a historical record.
+- Staged alerts: probe3 ALL PASS + live captures alert_live_red/orange/normal.png
+  (USR1 red instant -> orange at +3:05 -> normal schedule at +6:05, date/birds back).
+- Menu keys + hints + scene tour: live captures menu_keys_menu3/toggles/scene_rows/
+  scene_next2/scene_prev2.png. All committed+pushed to l-space.
+- If resuming: nothing pending except optional USR2-only live capture (probe covers it).
 
 ## DONE (built clean, committed+pushed to l-space before restart)
 1. **Staged intruder alerts** (user orders, in sequence):
