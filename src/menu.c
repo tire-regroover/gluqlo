@@ -22,7 +22,8 @@ typedef struct {
 } MenuLayout;
 
 static const char *const LIST_HINT =
-    "Add the selected kind or all kinds below, or enter a list such as life:0-3,fractal:23.";
+    "Add the selected kind or all kinds below, or enter a list such as life:0-3,fractal:23. "
+    "Tab completes effect names and kinds; repeated Tab cycles the matches.";
 static const char *const ACTION_HINT =
     "Changes take effect when Apply settings, Play all kinds, Play selected, Play list, or Normal scheduled mode is selected.";
 
@@ -251,12 +252,15 @@ static const EffectSpec *selected_effect(const MenuState *m) {
   return effect_count && m->effect_index < effect_count ? effect_table[m->effect_index] : NULL;
 }
 
+static void complete_reset(MenuState *m);
+
 static void stop_edit(MenuState *m) {
   if (m->editing && m->window && !SDL_StopTextInput(m->window))
     log_failure(m, LOG_TEXT_INPUT, "stopping text input");
   m->editing = false;
   m->select_all = false;
   m->text_area_set = false;
+  complete_reset(m);
 }
 
 static void start_edit(MenuState *m) {
@@ -420,6 +424,126 @@ static void step_field(MenuState *m, int row, int direction) {
     }
     m->error[0] = '\0';
   }
+}
+
+/* --- Tab completion in the effect-list field, the way bash/zsh do it ------
+   Tab completes the comma-token under the cursor against the effect names
+   (and name:kind once a colon is typed). A unique match completes fully;
+   several matches extend to their longest common prefix, list the candidates
+   in the hint line, and repeated Tab cycles through them. Any other edit
+   resets the cycle. */
+static void complete_reset(MenuState *m) {
+  m->complete_count = 0;
+  m->complete_cycling = false;
+}
+
+static size_t token_start(const char *text, size_t cursor) {
+  size_t start = cursor;
+  while (start > 0 && text[start - 1] != ',') start--;
+  return start;
+}
+
+static void complete_list(MenuState *m, char *text, size_t capacity) {
+  size_t start = token_start(text, m->cursor);
+  size_t plen = m->cursor - start;
+  if (plen >= sizeof(m->complete_prefix)) plen = sizeof(m->complete_prefix) - 1;
+  memcpy(m->complete_prefix, text + start, plen);
+  m->complete_prefix[plen] = '\0';
+  m->complete_start = start;
+  m->complete_count = 0;
+  m->complete_index = 0;
+  const char *colon = strchr(m->complete_prefix, ':');
+  static char kind_candidates[64][160];  // stable storage for name:kind matches
+  for (size_t i = 0; i < effect_count && m->complete_count < 64; i++) {
+    const EffectSpec *spec = effect_table[i];
+    if (colon) {
+      // name:kind — complete the kind number against the effect's kinds.
+      size_t nlen = (size_t)(colon - m->complete_prefix);
+      if (strlen(spec->name) != nlen || strncmp(spec->name, m->complete_prefix, nlen))
+        continue;
+      for (int k = 0; k < spec->kind_count && m->complete_count < 64; k++) {
+        char *slot = kind_candidates[m->complete_count];
+        SDL_snprintf(slot, sizeof(kind_candidates[0]), "%s:%d", spec->name, k);
+        if (!strncmp(slot, m->complete_prefix, plen))
+          m->complete_matches[m->complete_count++] = slot;
+      }
+    } else if (!strncmp(spec->name, m->complete_prefix, plen)) {
+      m->complete_matches[m->complete_count++] = spec->name;
+    }
+  }
+  (void)capacity;
+}
+
+// Replace the token [complete_start, cursor) with `match`.
+static void complete_apply(MenuState *m, char *text, size_t capacity, const char *match) {
+  size_t len = strlen(text), mlen = strlen(match);
+  size_t tail = len - m->cursor;
+  if (m->complete_start + mlen + tail >= capacity) return;
+  memmove(text + m->complete_start + mlen, text + m->cursor, tail + 1);
+  memcpy(text + m->complete_start, match, mlen);
+  m->cursor = m->complete_start + mlen;
+}
+
+static void complete_tab(MenuState *m, char *text, size_t capacity, bool back) {
+  size_t start = token_start(text, m->cursor);
+  size_t plen = m->cursor - start;
+  // The cycle stays live while the token is exactly the common prefix or the
+  // candidate last shown; any other edit rebuilds the candidate list.
+  bool cycling = m->complete_cycling && m->complete_count > 1 &&
+                 start == m->complete_start &&
+                 ((plen == strlen(m->complete_prefix) &&
+                   !strncmp(text + start, m->complete_prefix, plen)) ||
+                  (plen == strlen(m->complete_matches[m->complete_index]) &&
+                   !strncmp(text + start, m->complete_matches[m->complete_index], plen)));
+  if (!cycling) complete_list(m, text, capacity);
+  if (!m->complete_count) return;
+  if (m->complete_count == 1) {
+    complete_apply(m, text, capacity, m->complete_matches[0]);
+    complete_reset(m);
+    m->error[0] = '\0';
+    return;
+  }
+  if (!cycling) {
+    // First Tab: extend to the longest common prefix of all candidates and
+    // remember it, so the next Tab starts cycling from candidate 0.
+    size_t common = strlen(m->complete_matches[0]);
+    for (size_t i = 1; i < m->complete_count; i++) {
+      size_t j = 0;
+      while (j < common && m->complete_matches[i][j] == m->complete_matches[0][j]) j++;
+      common = j;
+    }
+    if (common >= sizeof(m->complete_prefix)) common = sizeof(m->complete_prefix) - 1;
+    memcpy(m->complete_prefix, m->complete_matches[0], common);
+    m->complete_prefix[common] = '\0';
+    if (common > plen) complete_apply(m, text, capacity, m->complete_prefix);
+    m->complete_cycling = true;
+    m->complete_index = 0;
+  } else {
+    size_t shown = strlen(m->complete_matches[m->complete_index]);
+    bool on_candidate = plen == shown &&
+                        !strncmp(text + start, m->complete_matches[m->complete_index], plen);
+    if (on_candidate)
+      m->complete_index = (m->complete_index + (back ? m->complete_count - 1 : 1)) %
+                          m->complete_count;
+    else if (back)
+      m->complete_index = m->complete_count - 1;
+    complete_apply(m, text, capacity, m->complete_matches[m->complete_index]);
+  }
+  // Show the candidates in the hint line, bash-style.
+  char listing[512] = "";
+  size_t used = 0;
+  for (size_t i = 0; i < m->complete_count; i++) {
+    size_t n = strlen(m->complete_matches[i]);
+    if (used + n + 2 >= sizeof(listing)) {
+      SDL_strlcat(listing, " ...", sizeof(listing));
+      break;
+    }
+    if (used) listing[used++] = ' ';
+    memcpy(listing + used, m->complete_matches[i], n);
+    used += n;
+    listing[used] = '\0';
+  }
+  SDL_strlcpy(m->error, listing, sizeof(m->error));
 }
 
 static void add_to_list(MenuState *m, bool all) {
@@ -677,6 +801,18 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
       clamp_scroll(m, &l);
       return MENU_ACTION_NONE;
     }
+    if (key == SDLK_TAB && m->editing && m->focus == ROW_LIST) {
+      // Shell-style completion inside the effect-list field.
+      size_t capacity;
+      char *text = field(m, m->focus, &capacity);
+      if (text) {
+        text[capacity - 1] = '\0';
+        if (m->cursor > strlen(text)) m->cursor = strlen(text);
+        m->select_all = false;
+        complete_tab(m, text, capacity, (event->key.mod & SDL_KMOD_SHIFT) != 0);
+      }
+      return MENU_ACTION_NONE;
+    }
     if (key == SDLK_UP || key == SDLK_DOWN || key == SDLK_TAB) {
       int dir = key == SDLK_UP || (key == SDLK_TAB && (event->key.mod & SDL_KMOD_SHIFT)) ? -1 : 1;
       change_focus(m, (m->focus + dir + ROW_COUNT) % ROW_COUNT);
@@ -689,6 +825,7 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
       text[capacity - 1] = '\0';
       size_t len = strlen(text);
       if (m->cursor > len) m->cursor = len;
+      if (key != SDLK_TAB) complete_reset(m);
       if (key == SDLK_RETURN || key == SDLK_KP_ENTER) {
         stop_edit(m);
       } else if (key == SDLK_A && (event->key.mod & SDL_KMOD_CTRL)) {
@@ -724,6 +861,7 @@ MenuAction menu_handle_event(MenuState *m, const SDL_Event *event) {
     size_t capacity;
     char *text = field(m, m->focus, &capacity);
     if (text) {
+      complete_reset(m);
       text[capacity - 1] = '\0';
       size_t len = strlen(text), added = strlen(event->text.text);
       if (m->cursor > len) m->cursor = len;

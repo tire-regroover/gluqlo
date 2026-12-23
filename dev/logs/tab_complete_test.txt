@@ -1,0 +1,17 @@
+ERROR: Menu: opening primary menu font: Library not initialized
+ERROR: Menu: opening fallback date font: Library not initialized
+ERROR: Menu: opening bundled menu font: Library not initialized
+ok    unique prefix ret -> retro
+ok    ambiguous f lists candidates in the hint line
+      f -> "f"  candidates: fractal fish foreground fleet_battle
+ok    second Tab cycles to a candidate
+      cycle -> "fractal"
+ok    third Tab advances the cycle
+      cycle -> "fish"
+ok    Shift+Tab cycles backwards
+ok    fish completes uniquely
+ok    fish:2 + Tab stays/extends within fish kinds
+      kind -> "fish:2"
+ok    second comma token completes
+ok    Tab outside editing moves focus only
+ALL PASS
