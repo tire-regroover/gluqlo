@@ -3461,18 +3461,44 @@ static void jm_batman_bar(double beat_time, const char *message, int score) {
     cine_glyph(gx + 3, gy + 2, gadgets[g][0], g == 0 ? CP_PARADE_GOLD : CP_WATER_LIT);
   }
 
-  // Right block: the narration, typed out, wrapped over three lines.
+  // The date, small, along the panel's bottom right in dim cyan. UTF-8 aware:
+  // French carries accents ("jeudi 24 déc.") that must draw as single glyphs.
+  // The full weekday is the priority: if the whole line doesn't fit, drop the
+  // month before abbreviating the day. Computed before the narration so the
+  // last text line can wrap around it.
+  static char dline[48];
+  static int cached_yday = -1;
+  time_t raw = time(NULL);
+  struct tm tmn;
+  if (localtime_safe(&raw, &tmn) && tmn.tm_yday != cached_yday) {
+    cached_yday = tmn.tm_yday;
+    strftime(dline, sizeof dline, "%A %d %b", &tmn);
+    if (cine_text_w_utf8(dline, -1) > CINE_W - 12) {
+      strftime(dline, sizeof dline, "%A %d", &tmn);
+      if (cine_text_w_utf8(dline, -1) > CINE_W - 12)
+        strftime(dline, sizeof dline, "%a %d", &tmn);
+    }
+  }
+  int dw = cine_text_w_utf8(dline, -1);
+  int dx = CINE_W - dw - 6;
+
+  // Right block: the narration, typed out, wrapped over up to four lines.
   // Decoded to codepoints so UTF-8 accents type and wrap as single characters.
+  // Lines sit at y0+4, +14, +24, +34 (7px glyphs, 10px leading). The date row
+  // shares the last line's row, so that line wraps short of the date — no
+  // overlap, and no text is ever dropped: four lines hold the longest beat.
   const int tx0 = 98, max_w = CINE_W - tx0 - 6;
+  const int last_w = dx - 4 - tx0;  // room left of the date on the bottom row
   int cps[512];
   int len = cine_decode(message, cps, 512);
   int shown = (int)(beat_time * 24.0);
   if (shown > len) shown = len;
-  int wrap_at[3];
+  int wrap_at[4];
   int lines = 1, at = 0;
-  while (at < len && lines < 3) {
+  while (at < len && lines < 4) {
+    int lim = lines == 3 ? last_w : max_w;  // line 4 shares the date's row
     int end = at, w = 0;
-    while (end < len && w + cine_adv_cp(cps[end]) - 1 <= max_w) w += cine_adv_cp(cps[end++]);
+    while (end < len && w + cine_adv_cp(cps[end]) - 1 <= lim) w += cine_adv_cp(cps[end++]);
     if (end < len) {
       int sp = end;
       while (sp > at && cps[sp - 1] != ' ') sp--;
@@ -3484,7 +3510,7 @@ static void jm_batman_bar(double beat_time, const char *message, int score) {
     lines++;
   }
   wrap_at[lines - 1] = len;
-  int ty = y0 + 5;
+  int ty = y0 + 4;
   for (int ln = 0; ln < lines; ln++) {
     int start = ln ? wrap_at[ln - 1] : 0;
     while (start < len && cps[start] == ' ') start++;
@@ -3507,27 +3533,8 @@ static void jm_batman_bar(double beat_time, const char *message, int score) {
     }
     if (shown < len && shown <= end && ((int)(beat_time * 3.0) & 1))
       cine_fill(tx, ty, 5, 7, CP_WHITE);
-    ty += 11;
+    ty += 10;  // 7px glyphs + 3px gap
   }
-  // The date, small, along the panel's bottom right in dim cyan. UTF-8 aware:
-  // French carries accents ("jeudi 24 déc.") that must draw as single glyphs.
-  // The full weekday is the priority: if the whole line doesn't fit, drop the
-  // month before abbreviating the day.
-  static char dline[48];
-  static int cached_yday = -1;
-  time_t raw = time(NULL);
-  struct tm tmn;
-  if (localtime_safe(&raw, &tmn) && tmn.tm_yday != cached_yday) {
-    cached_yday = tmn.tm_yday;
-    strftime(dline, sizeof dline, "%A %d %b", &tmn);
-    if (cine_text_w_utf8(dline, -1) > CINE_W - 12) {
-      strftime(dline, sizeof dline, "%A %d", &tmn);
-      if (cine_text_w_utf8(dline, -1) > CINE_W - 12)
-        strftime(dline, sizeof dline, "%a %d", &tmn);
-    }
-  }
-  int dw = cine_text_w_utf8(dline, -1);
-  int dx = CINE_W - dw - 6;
   cine_text_utf8(dx, CINE_H - 10, dline, CP_WATER_LIT);
 }
 
