@@ -32,6 +32,9 @@ A flip clock that sits inside a night landscape. Things happen behind it while i
 ![Gluqlo L-Space: the menu](assets/preview_menu.png)
 *Space menu.*
 
+![The Batman '89 parade scene with the date in French](assets/preview_batman_fr.png)
+*The Joker Money (`retro:4`): the Batman parade with the Bat-Signal and Joker bills, the date in French (`LC_TIME=fr_FR.UTF-8`).*
+
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of the
 [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is itself based on
 [noflipqlo](https://github.com/bhm/noflipqlo) (Now Open Flipqlo 2.0) by [Jacek Kuźniarski](https://github.com/bhm).

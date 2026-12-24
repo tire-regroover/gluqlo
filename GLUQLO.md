@@ -73,11 +73,11 @@ fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 *The Amiga-RPG cinematic (`retro:2`): you stop on the cobbled road to chat with a villager, framed as a game
 screen with the parchment message box, verb buttons and date.*
 
-![The Batman '89 parade scene with the date in French](assets/preview_batman_fr.png)
-*The Joker Money (`retro:4`): the Batman parade scene with the Bat-Signal and Joker bills, showing the date in French (`LC_TIME=fr_FR.UTF-8`) with the Ocean-style Batman UI panel.*
-
 ![Gluqlo L-Space: the menu](assets/preview_menu.png)
 *Space menu.*
+
+![The Batman '89 parade scene with the date in French](assets/preview_batman_fr.png)
+*The Joker Money (`retro:4`): the Batman parade scene with the Bat-Signal and Joker bills, showing the date in French (`LC_TIME=fr_FR.UTF-8`) with the Ocean-style Batman UI panel.*
 
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of
 the [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is based on
