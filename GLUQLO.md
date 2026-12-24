@@ -1857,6 +1857,20 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-24 — v1.2.5 "Pre Fish Retoodling": French polish before the fish pass
+
+- **Release v1.2.5 "Pre Fish Retoodling"** caps the pre-fish state of the branch: the complete
+  French UI, the AM/PM default clock, the Custom time/pause toggle, and a Joker Money panel
+  that types every word of its narration in both languages.
+- **Retro date readouts are UTF-8 aware**: the Batman panel and the RPG bar drew dates
+  byte-by-byte, so French accents came out as `??` ("jeudi" fine, "déc." broken). Both now
+  decode codepoints and draw through the accent glyphs; the full weekday is prioritized,
+  dropping the month before abbreviating the day if space runs out.
+- **Joker Money narration never truncates**: the panel wraps over four lines (was three,
+  which silently dropped the tail of longer beats — the French ones run longer), the fourth
+  line wraps short of the date so nothing overlaps, and the leading tightened to 10 px.
+  All five beats verified on screen in French and English.
+
 ### 2026-12-24 — AM/PM is the default clock; Custom time/pause toggle
 
 - **12-hour AM/PM is now the default** (`twentyfourh = false`): midnight reads "12 AM", not "0".
