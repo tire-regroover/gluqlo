@@ -138,6 +138,7 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
     ./gluqlo -info NAME[:KIND]             print an effect's kind names and descriptions,
                                            then exit (the menu's kind detail, on the terminal)
     ./gluqlo -seed N                       reproducible start point (-seed random clears it)
+    ./gluqlo -lang fr                      UI text in French (default: the system locale)
     ./gluqlo -help                         every option
 
 Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH` (the same as `-w` and `-h` together),
@@ -146,6 +147,22 @@ positive/default forms: `-window`, `-flip`, `-24h`, `-noleadingzero`, `-clock`, 
 `-noshuffle`. `-pause`, `-time` and `-shuffle` are accepted without `-effect` (like the menu, they
 stay inert until a sequence is played); `-time 0` means each effect's normal duration.
 Bad options exit with status 1.
+
+**Languages.** All UI text — menu, help, errors, info overlay and the retro scenes' narration — is
+decoupled from the code into translation catalogues (`translations/*.po`, compiled to `.mo`).
+English is built in as the fallback; French ships as the first translation (Montréal register:
+*tu* in the narration, gritty Gotham, classy UI). The language follows the system locale
+(`LC_ALL`, `LC_MESSAGES`, `LANGUAGE`, `LANG`, in that order); `-lang LANG` or `GLUQLO_LANG=fr`
+overrides it without touching the locale. The `.mo` reader is built into the binary — no gettext
+needed at runtime, and `make` works without gettext too (the compiled catalogues are committed;
+install `gettext` only to rebuild a `.po` after editing it). Catalogues are searched in
+`GLUQLO_LOCALEDIR`, the system install dirs, and `translations/` next to the executable or the
+working directory; a requested language with no catalogue warns on stderr and falls back to
+English. The retro scenes' 5×7 pixel font carries the French accents (26 added glyphs), and the
+same face ships as a standalone TrueType font, `assets/LSpaceCine5x7.ttf` ("L-Space Cine 5x7",
+pixel-exact at grid-multiple sizes; the scenes still render the bitmap directly). The clock's date
+line follows the system's `LC_TIME` locale, which must be generated on the host (e.g. `fr_FR.UTF-8`
+in `/etc/locale.gen` on Arch) — without it the date falls back to the numeric format with a warning.
 Errors and warnings are colored on supported terminals, but not when stderr is redirected,
 `TERM=dumb`, or `NO_COLOR` is set to a nonempty value.
 
@@ -157,8 +174,8 @@ Private development flags (deliberately absent from `-help`, but documented here
                                            new it exits with an error (status 1), never playback
     ./gluqlo -new                          play the effects touched in the last day of work —
                                            a curated "recently touched" reel, updated by hand in
-                                           src/gluqlo.c as work lands (currently: retro:5
-                                           intruders detected)
+                                           src/gluqlo.c as work lands (currently: fish:23-24
+                                           sea cucumbers)
 
 Both accept the usual `-pause`, `-time`, `-shuffle` and `-seed` modifiers.
 
@@ -1830,6 +1847,31 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-24 — i18n: the UI learns French; the retro font gets accents and a TTF
+
+- **All English UI text decoupled** into a Qt-style i18n layer (no Qt, no gettext runtime): every
+  menu label, help line, error, info-overlay string and retro-scene narration goes through
+  `i18n()` with the English text as the key (`src/i18n.c/h`, a built-in `.mo` reader).
+  171 call sites across `menu.c`, `gluqlo.c`, `effect_info.c`, `retro_gallery.c`.
+- **French ships complete**: 181 strings in `translations/fr.po` (Montréal register — *tu*,
+  dropped *ne*, "habit mauve", gritty Gotham, classy UI). English stays the built-in fallback.
+  Locale from `LC_ALL`/`LC_MESSAGES`/`LANGUAGE`/`LANG`; new `-lang LANG` flag and `GLUQLO_LANG`
+  override; `GLUQLO_LOCALEDIR` for custom catalogue locations. Verified on Arch and Raspberry Pi.
+- **Lookup fixed for real-world launches**: catalogues are now found next to the executable, not
+  only relative to the working directory (the old code silently stayed English when launched
+  from elsewhere); a requested language with no catalogue warns instead of failing silently.
+- **Builds without gettext**: the compiled `.mo` files are committed; `make` uses them as-is when
+  `msgfmt` is absent (restoring from git if deleted), and `make clean` no longer removes them.
+  Only editing a `.po` requires installing gettext.
+- **Retro 5×7 font: 26 accent glyphs** (é è ê ë à â ç î ï ô û ù ü, caps, Œ/œ, « ») appended without
+  moving any existing glyph; UTF-8 decoding lets accents type and wrap as single characters in
+  all three retro text bars. The `g` descender stays fixed.
+- **The face ships as a TrueType font**: `assets/LSpaceCine5x7.ttf` ("L-Space Cine 5x7"),
+  generated pixel-exact from the bitmap tables by `dev/tools/gen_cine_ttf.py`, credit and MIT
+  license in the name table. The scenes still render the bitmap directly (crisp pixels); the
+  TTF is the standalone, installable artifact.
+- French preview captures: `dev/captures/batman_fr.png`, `alert_fr.png`, TTF proofs.
 
 ### 2026-12-23 — v1.2.4 "Clockwork Jollo": the alarm learns manners
 
