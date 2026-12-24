@@ -934,13 +934,6 @@ static int cine_adv_cp(int cp) {
 
 static int cine_adv(char ch) { return cine_adv_cp((unsigned char)ch); }
 
-// Width in pixels of the first n characters of s, without the trailing gap.
-static int cine_text_w(const char *s, int n) {
-  int w = 0;
-  for (int i = 0; i < n && s[i]; i++) w += cine_adv(s[i]);
-  return w > 0 ? w - 1 : 0;
-}
-
 // UTF-8 aware width of the whole string (n < 0) or its first n characters.
 static int cine_text_w_utf8(const char *s, int n) {
   int w = 0, count = 0;
@@ -1860,10 +1853,9 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
   int blk_h = 12 + 7;  // two lines: 12px leading plus the 7px glyph height
   int ipy = y0 + (CINE_BAR_H - blk_h) / 2;
   for (int ln = 0; ln < 2; ln++) {
-    int len = (int)strlen(dline[ln]);
-    int sx = dx0 + (dwr - cine_text_w(dline[ln], len)) / 2;  // centred in the region
-    for (int i = 0, ax = 0; dline[ln][i]; ax += cine_adv(dline[ln][i++]))
-      cine_glyph(sx + ax, ipy + ln * 12, dline[ln][i], CP_PARCH);
+    // UTF-8 aware: French weekdays/months carry accents ("jeudi", "décembre").
+    int sx = dx0 + (dwr - cine_text_w_utf8(dline[ln], -1)) / 2;  // centred in the region
+    cine_text_utf8(sx, ipy + ln * 12, dline[ln], CP_PARCH);
   }
   // --- parchment text panel ----------------------------------------------
   int pw = 184;
@@ -3517,19 +3509,26 @@ static void jm_batman_bar(double beat_time, const char *message, int score) {
       cine_fill(tx, ty, 5, 7, CP_WHITE);
     ty += 11;
   }
-  // The date, small, along the panel's bottom right in dim cyan.
-  static char dline[24];
+  // The date, small, along the panel's bottom right in dim cyan. UTF-8 aware:
+  // French carries accents ("jeudi 24 déc.") that must draw as single glyphs.
+  // The full weekday is the priority: if the whole line doesn't fit, drop the
+  // month before abbreviating the day.
+  static char dline[48];
   static int cached_yday = -1;
   time_t raw = time(NULL);
   struct tm tmn;
   if (localtime_safe(&raw, &tmn) && tmn.tm_yday != cached_yday) {
     cached_yday = tmn.tm_yday;
-    strftime(dline, sizeof dline, "%a %d %b", &tmn);
+    strftime(dline, sizeof dline, "%A %d %b", &tmn);
+    if (cine_text_w_utf8(dline, -1) > CINE_W - 12) {
+      strftime(dline, sizeof dline, "%A %d", &tmn);
+      if (cine_text_w_utf8(dline, -1) > CINE_W - 12)
+        strftime(dline, sizeof dline, "%a %d", &tmn);
+    }
   }
-  int dw = cine_text_w(dline, (int)strlen(dline));
+  int dw = cine_text_w_utf8(dline, -1);
   int dx = CINE_W - dw - 6;
-  for (int i = 0, ax = 0; dline[i]; ax += cine_adv(dline[i++]))
-    cine_glyph(dx + ax, CINE_H - 10, dline[i], CP_WATER_LIT);
+  cine_text_utf8(dx, CINE_H - 10, dline, CP_WATER_LIT);
 }
 
 // Deterministic per-item hash, so every bill's path is fixed by (seed, index).
