@@ -19,15 +19,29 @@ DEPS=$(OBJS:.o=.d)
 
 # Translations: .po (human-editable) compiled to .mo (runtime binary).
 # English is the built-in fallback; only non-English locales ship a .mo.
+# The compiled .mo files are committed, so msgfmt (gettext) is only needed
+# when a .po is actually newer than its .mo — a fresh checkout or a box
+# without gettext still builds, using the shipped catalogues as-is.
 PO_FILES=$(wildcard translations/*.po)
 MO_FILES=$(PO_FILES:.po=.mo)
+STALE_MO=$(shell for po in $(PO_FILES); do mo=$${po%.po}.mo; \
+	if [ ! -f "$$mo" ] || [ "$$po" -nt "$$mo" ]; then echo $$mo; fi; done)
 
 all: gluqlo translations
 
-translations: $(MO_FILES)
+translations: $(STALE_MO)
+	@touch $(MO_FILES)
 
 translations/%.mo: translations/%.po
-	msgfmt -o $@ $<
+	@if command -v msgfmt >/dev/null 2>&1; then \
+		msgfmt -o $@ $<; \
+	elif [ -f $@ ]; then \
+		echo "warning: msgfmt not found (install gettext to rebuild translations); using the committed $@"; \
+		touch $@; \
+	else \
+		echo "error: msgfmt not found and no committed $@ to fall back on; install gettext"; \
+		exit 1; \
+	fi
 
 test: gluqlo
 	$(CXX) $(CXXFLAGS) dev/tools/test_effect_info.cpp $(filter-out src/gluqlo.o src/menu.o,$(OBJS)) -o dev/tools/test_effect_info $(LDFLAGS)
