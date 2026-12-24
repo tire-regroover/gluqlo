@@ -1,0 +1,572 @@
+# French translation for Gluqlo L-Space.
+# Montréal: tu in the narration, gritty Gotham, classy UI.
+# English msgid is the key; empty msgstr falls back to English.
+msgid ""
+msgstr ""
+"Project-Id-Version: gluqlo l-space\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+# --- Menu labels ---
+msgid "Effect"
+msgstr "Effet"
+
+msgid "Kind"
+msgstr "Type"
+
+msgid "Pause (s)"
+msgstr "Pause (s)"
+
+msgid "Time (s)"
+msgstr "Durée (s)"
+
+msgid "Play selected kind"
+msgstr "Jouer le type choisi"
+
+msgid "Play all kinds"
+msgstr "Jouer tous les types"
+
+msgid "Details"
+msgstr "Détails"
+
+msgid "Details:"
+msgstr "Détails :"
+
+msgid "Effect list"
+msgstr "Liste d'effets"
+
+msgid "Add kind to list"
+msgstr "Ajouter le type à la liste"
+
+msgid "Add all kinds to list"
+msgstr "Ajouter tous les types"
+
+msgid "Play list"
+msgstr "Jouer la liste"
+
+msgid "Clear list"
+msgstr "Vider la liste"
+
+msgid "Seed"
+msgstr "Graine"
+
+msgid "Use random seed"
+msgstr "Graine aléatoire"
+
+msgid "Scale"
+msgstr "Échelle"
+
+msgid "Resolution"
+msgstr "Résolution"
+
+msgid "Shuffle"
+msgstr "Aléatoire"
+
+msgid "Fullscreen"
+msgstr "Plein écran"
+
+msgid "AM/PM"
+msgstr "AM/PM"
+
+msgid "Leading zero"
+msgstr "Zéro initial"
+
+msgid "Flip"
+msgstr "Animation"
+
+msgid "Clock"
+msgstr "Horloge"
+
+msgid "Date"
+msgstr "Date"
+
+msgid "Info"
+msgstr "Infos"
+
+msgid "Info descriptions"
+msgstr "Descriptions des types"
+
+msgid "Info next event"
+msgstr "Prochain événement"
+
+msgid "Normal scheduled mode"
+msgstr "Mode programmé normal"
+
+msgid "Previous scene"
+msgstr "Scène précédente"
+
+msgid "Next scene"
+msgstr "Scène suivante"
+
+msgid "Apply settings"
+msgstr "Appliquer les réglages"
+
+msgid "Quit"
+msgstr "Quitter"
+
+msgid "Apply"
+msgstr "Appliquer"
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "ON"
+msgstr "OUI"
+
+msgid "OFF"
+msgstr "NON"
+
+msgid "random"
+msgstr "aléatoire"
+
+msgid "default"
+msgstr "défaut"
+
+msgid "(none)"
+msgstr "(aucun)"
+
+msgid "Kind (0-%d)"
+msgstr "Type (0-%d)"
+
+# --- Menu hints and instructions ---
+msgid "Add the selected kind or all kinds below, or enter a list such as life:0-3,fractal:23. Tab completes effect names and kinds; repeated Tab cycles the matches."
+msgstr "Ajoute le type choisi ou tous les types ci-dessous, ou entre une liste comme life:0-3,fractal:23. Tab complète les noms d'effets et les types; Tab encore fait défiler les choix."
+
+msgid "Changes take effect when Apply settings, Play all kinds, Play selected, Play list, or Normal scheduled mode is selected."
+msgstr "Les changements s'appliquent avec Appliquer les réglages, Jouer tous les types, Jouer le type choisi, Jouer la liste ou Mode programmé normal."
+
+msgid "Tap a value to edit"
+msgstr "Touche une valeur pour la modifier"
+
+msgid "Arrows / Enter   |   [key] shortcuts apply at once   |   Space or Esc: close"
+msgstr "Flèches / Entrée   |   les raccourcis [touche] s'appliquent tout de suite   |   Espace ou Échap : fermer"
+
+msgid "Swipe to scroll"
+msgstr "Glisse pour défiler"
+
+msgid "PgUp/Dn / wheel / swipe: scroll"
+msgstr "PgPréc/Suiv / molette / glisser : défiler"
+
+# --- Menu errors ---
+msgid "No effect selected"
+msgstr "Aucun effet choisi"
+
+msgid "Enter a kind from 0 to %d"
+msgstr "Entre un type de 0 à %d"
+
+msgid "%s kind must be from 0 to %d."
+msgstr "Le type de %s doit être entre 0 et %d."
+
+msgid "Enter a valid value before choosing a preset."
+msgstr "Entre une valeur valide avant de choisir un préréglage."
+
+msgid "Seed must be an integer from 0 to 4294967295."
+msgstr "La graine doit être un entier de 0 à 4294967295."
+
+msgid "Resolution must be WxH, from 1 to 16384 pixels."
+msgstr "La résolution doit être LxH, de 1 à 16384 pixels."
+
+msgid "Select an effect."
+msgstr "Choisis un effet."
+
+msgid "Effect list is full."
+msgstr "La liste d'effets est pleine."
+
+msgid "The launch effect list is too long to edit here."
+msgstr "La liste d'effets du lancement est trop longue pour être modifiée ici."
+
+# --- Info overlay ---
+msgid "Unknown kind"
+msgstr "Type inconnu"
+
+msgid "No description available."
+msgstr "Aucune description disponible."
+
+msgid "Event %zu: %s  |  %.1f / %.1f s\n%s"
+msgstr "Événement %zu : %s  |  %.1f / %.1f s\n%s"
+
+msgid "Event %zu: %s  |  %.1f / %.1f s"
+msgstr "Événement %zu : %s  |  %.1f / %.1f s"
+
+msgid "Event %zu: %s  |  Kind %d: %s  |  %.1f / %.1f s\n%s"
+msgstr "Événement %zu : %s  |  Type %d : %s  |  %.1f / %.1f s\n%s"
+
+msgid "Event %zu: %s  |  Kind %d: %s  |  %.1f / %.1f s"
+msgstr "Événement %zu : %s  |  Type %d : %s  |  %.1f / %.1f s"
+
+msgid "Between events"
+msgstr "Entre les événements"
+
+msgid "No events running"
+msgstr "Aucun événement en cours"
+
+msgid "in %.0f s"
+msgstr "dans %.0f s"
+
+msgid "in %.1f min"
+msgstr "dans %.1f min"
+
+msgid "Next: %s  |  Kind %d: %s  |  %s"
+msgstr "Suivant : %s  |  Type %d : %s  |  %s"
+
+msgid "Next: %s  |  %s"
+msgstr "Suivant : %s  |  %s"
+
+msgid "Next: nothing queued"
+msgstr "Suivant : rien en file"
+
+# --- Command line help ---
+msgid "Usage: %s [OPTION...]\nOptions:\n"
+msgstr "Utilisation : %s [OPTION...]\nOptions :\n"
+
+msgid "Display this\n"
+msgstr "Afficher cette aide\n"
+
+msgid "Fullscreen\n"
+msgstr "Plein écran\n"
+
+msgid "Draw into an existing window (XScreenSaver)\n"
+msgstr "Dessiner dans une fenêtre existante (XScreenSaver)\n"
+
+msgid "Window width\n"
+msgstr "Largeur de la fenêtre\n"
+
+msgid "Window height\n"
+msgstr "Hauteur de la fenêtre\n"
+
+msgid "Window resolution, e.g. 1280x720 (same as -w and -h together)\n"
+msgstr "Résolution de la fenêtre, p. ex. 1280x720 (comme -w et -h ensemble)\n"
+
+msgid "Display scale factor\n"
+msgstr "Facteur d'échelle d'affichage\n"
+
+msgid "Disable the flip animation (change time in one frame)\n"
+msgstr "Désactiver l'animation de bascule (changer l'heure en une image)\n"
+
+msgid "Close app when mouse move or any key pressed\n"
+msgstr "Fermer l'appli au mouvement de souris ou à toute touche\n"
+
+msgid "Use 12-hour clock format (AM/PM)\n"
+msgstr "Format 12 heures (AM/PM)\n"
+
+msgid "Always display hour with two digits\n"
+msgstr "Toujours afficher l'heure sur deux chiffres\n"
+
+msgid "Do not display the clock\n"
+msgstr "Ne pas afficher l'horloge\n"
+
+msgid "Do not display the date\n"
+msgstr "Ne pas afficher la date\n"
+
+msgid "Show the running event and kind information (i toggles it)\n"
+msgstr "Afficher l'événement en cours et son type (i le bascule)\n"
+
+msgid "With -show-info, hide the kind descriptions (d toggles them)\n"
+msgstr "Avec -show-info, cacher les descriptions des types (d les bascule)\n"
+
+msgid "With -show-info, hide the next queued event (q toggles it)\n"
+msgstr "Avec -show-info, cacher le prochain événement (q le bascule)\n"
+
+msgid "With -show-info, show the next queued event (the default)\n"
+msgstr "Avec -show-info, montrer le prochain événement (par défaut)\n"
+
+msgid "Print an effect's kind names and descriptions, then exit\n"
+msgstr "Afficher les noms et descriptions des types d'un effet, puis quitter\n"
+
+msgid "Use 24-hour clock format (the default)\n"
+msgstr "Format 24 heures (par défaut)\n"
+
+msgid "Do not pad the hour (the default)\n"
+msgstr "Ne pas compléter l'heure (par défaut)\n"
+
+msgid "Enable the flip animation (the default)\n"
+msgstr "Activer l'animation de bascule (par défaut)\n"
+
+msgid "Display the clock (the default)\n"
+msgstr "Afficher l'horloge (par défaut)\n"
+
+msgid "Display the date (the default)\n"
+msgstr "Afficher la date (par défaut)\n"
+
+msgid "Hide the event information overlay (the default)\n"
+msgstr "Cacher le panneau d'information (par défaut)\n"
+
+msgid "Windowed mode (the default)\n"
+msgstr "Mode fenêtré (par défaut)\n"
+
+msgid "Keep the effect list in order (the default)\n"
+msgstr "Garder la liste d'effets en ordre (par défaut)\n"
+
+msgid "Start the scenery (season, weather, effects) at a fixed point instead of a random one\n"
+msgstr "Démarrer le décor (saison, météo, effets) à un point fixe plutôt qu'au hasard\n"
+
+msgid "Show only these effects, in order, repeating. LIST is NAME[:KINDS][,NAME[:KINDS]...]\n\t\twhere KINDS is N, A-B, A- or all (NAME alone means all its kinds), e.g.\n\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects\n"
+msgstr "Montrer seulement ces effets, en ordre, en boucle. LISTE est NOM[:TYPES][,NOM[:TYPES]...]\n\t\toù TYPES est N, A-B, A- ou all (NOM seul = tous ses types), p. ex.\n\t\t-effect retro:0-3,hill_event:300,5. -effect list liste les effets\n"
+
+msgid "With -effect, the rest between events (default 4)\n"
+msgstr "Avec -effect, la pause entre les événements (défaut 4)\n"
+
+msgid "With -effect, cut each event off after SECONDS (0 = default length)\n"
+msgstr "Avec -effect, couper chaque événement après SECONDES (0 = durée normale)\n"
+
+msgid "With -effect, show the events in a new random order each pass\n"
+msgstr "Avec -effect, montrer les événements dans un nouvel ordre aléatoire à chaque passe\n"
+
+msgid "%s (kinds 0-%d)\n"
+msgstr "%s (types 0-%d)\n"
+
+# --- Command line errors ---
+msgid "Option %s needs a value\n"
+msgstr "L'option %s a besoin d'une valeur\n"
+
+msgid "Invalid resolution -- %s (expected WxH, e.g. 1280x720)\n"
+msgstr "Résolution invalide -- %s (attendu LxH, p. ex. 1280x720)\n"
+
+msgid "Invalid %s -- %s\n"
+msgstr "%s invalide -- %s\n"
+
+msgid "width"
+msgstr "largeur"
+
+msgid "height"
+msgstr "hauteur"
+
+msgid "Invalid scale factor -- %s (expected a number above 0)\n"
+msgstr "Échelle invalide -- %s (attendu un nombre plus grand que 0)\n"
+
+msgid "Invalid window id -- %s\n"
+msgstr "ID de fenêtre invalide -- %s\n"
+
+msgid "Invalid seed -- %s (expected a number or 'random')\n"
+msgstr "Graine invalide -- %s (attendu un nombre ou 'random')\n"
+
+msgid "%s takes a number of seconds from 0 to 3600\n"
+msgstr "%s prend un nombre de secondes de 0 à 3600\n"
+
+msgid "Try -effect list for the available effects.\n"
+msgstr "Essaie -effect list pour les effets disponibles.\n"
+
+msgid "Unknown effect -- %s (try -effect list)\n"
+msgstr "Effet inconnu -- %s (essaie -effect list)\n"
+
+msgid "Unknown effect -- %s\nTry -effect list for the available effects."
+msgstr "Effet inconnu -- %s\nEssaie -effect list pour les effets disponibles."
+
+msgid "Kind %s needs an effect name before it (NAME:KINDS)"
+msgstr "Le type %s a besoin d'un nom d'effet avant lui (NOM:TYPES)"
+
+msgid "Effect %s has no kind %d\n"
+msgstr "L'effet %s n'a pas de type %d\n"
+
+msgid "Invalid option -- %s\n"
+msgstr "Option invalide -- %s\n"
+
+msgid "Try --help for more information.\n"
+msgstr "Essaie --help pour plus d'information.\n"
+
+msgid "Out of memory for the -effect list"
+msgstr "Plus de mémoire pour la liste -effect"
+
+msgid "Effect %s has no kinds"
+msgstr "L'effet %s n'a aucun type"
+
+msgid "Invalid kind -- %s (expected N, A-B, A- or all)"
+msgstr "Type invalide -- %s (attendu N, A-B, A- ou all)"
+
+msgid "Effect %s takes kinds from 0 to %ld"
+msgstr "L'effet %s prend des types de 0 à %ld"
+
+msgid "Unable to set the date locale; using the numeric date format.\n"
+msgstr "Impossible de régler la locale de la date; format numérique utilisé.\n"
+
+msgid "Cannot read window size: %s\n"
+msgstr "Impossible de lire la taille de la fenêtre : %s\n"
+
+msgid "Cannot change fullscreen: %s"
+msgstr "Impossible de changer le plein écran : %s"
+
+msgid "Cannot make window resizable: %s"
+msgstr "Impossible de rendre la fenêtre redimensionnable : %s"
+
+msgid "Cannot resize window: %s"
+msgstr "Impossible de redimensionner la fenêtre : %s"
+
+msgid "Unable to init SDL: %s\n"
+msgstr "Impossible d'initialiser SDL : %s\n"
+
+msgid "Unable to init SDL_ttf: %s\n"
+msgstr "Impossible d'initialiser SDL_ttf : %s\n"
+
+msgid "Unable to create window: %s\n"
+msgstr "Impossible de créer la fenêtre : %s\n"
+
+msgid "Unable to create renderer: %s\n"
+msgstr "Impossible de créer le moteur de rendu : %s\n"
+
+msgid "Unable to register timer event: %s\n"
+msgstr "Impossible d'enregistrer l'événement de minuterie : %s\n"
+
+msgid "Unable to register alert event: %s\n"
+msgstr "Impossible d'enregistrer l'événement d'alerte : %s\n"
+
+msgid "Unable to install the SIGUSR1 alert handler: %s\n"
+msgstr "Impossible d'installer le gestionnaire d'alerte SIGUSR1 : %s\n"
+
+msgid "Unable to install the SIGUSR2 alert handler: %s\n"
+msgstr "Impossible d'installer le gestionnaire d'alerte SIGUSR2 : %s\n"
+
+msgid "Unable to start clock timer: %s\n"
+msgstr "Impossible de démarrer la minuterie de l'horloge : %s\n"
+
+msgid "Unable to check pending clock events: %s\n"
+msgstr "Impossible de vérifier les événements d'horloge en attente : %s\n"
+
+msgid "Unable to queue clock event: %s\n"
+msgstr "Impossible de mettre l'événement d'horloge en file : %s\n"
+
+msgid "Unable to convert the current time to local time\n"
+msgstr "Impossible de convertir l'heure actuelle en heure locale\n"
+
+# --- Retro: Tambry cinematic (tu, conteur) ---
+msgid "You start your journey in your home village of Tambry. It is morning."
+msgstr "Tu commences ton voyage dans ton village natal de Tambry. C'est le matin."
+
+msgid "You follow the old stone road north. The smoke of the town rises ahead."
+msgstr "Tu suis la vieille route de pierre vers le nord. La fumée de la ville monte devant toi."
+
+msgid "The road to the castle is closed. The goblins have taken the bridge."
+msgstr "La route du château est fermée. Les gobelins ont pris le pont."
+
+msgid "\"Then you must find another way north.\" The villager points the way."
+msgstr "« Alors il te faut trouver un autre chemin vers le nord. » Le villageois montre la voie."
+
+msgid "You turn north. The windows of Tambry glow behind you in the dusk."
+msgstr "Tu tournes vers le nord. Les fenêtres de Tambry luisent derrière toi dans le crépuscule."
+
+msgid "Somewhere to the north, past the dark water, the goblins wait."
+msgstr "Quelque part au nord, par-delà l'eau sombre, les gobelins attendent."
+
+# --- Retro: crossroads (tu, sec) ---
+msgid "Rain soaks through everything in about four minutes. You find them at the crossroads."
+msgstr "La pluie trempe tout en quatre minutes à peine. Tu les trouves au carrefour."
+
+msgid "He asks, very quietly, if she has anything worth taking. She is only looking at the watch."
+msgstr "Il demande, tout bas, si elle a quelque chose qui vaut la peine d'être pris. Elle ne regarde que la montre."
+
+msgid "You draw your sword. He sees the blade, and he does not wait."
+msgstr "Tu tires ton épée. Il voit la lame, et il n'attend pas."
+
+msgid "He flinches and he is running. Into the treeline in three strides. You do not chase."
+msgstr "Il tressaille et il court. Dans les arbres en trois enjambées. Tu ne poursuis pas."
+
+msgid "\"It is broken. I cannot fix it and I cannot throw it away. Take it.\" The hands show %s."
+msgstr "« Elle est brisée. Je ne peux pas la réparer et je ne peux pas la jeter. Prends-la. » Les aiguilles indiquent %s."
+
+msgid "\"It is broken. I cannot fix it and I cannot throw it away. Take it.\""
+msgstr "« Elle est brisée. Je ne peux pas la réparer et je ne peux pas la jeter. Prends-la. »"
+
+msgid "She tucks the letter away and walks toward Elvenwood. You follow at a distance."
+msgstr "Elle range la lettre et marche vers Elvenwood. Tu suis à distance."
+
+# --- Retro: verb grid ---
+msgid "Item"
+msgstr "Objet"
+
+msgid "Magic"
+msgstr "Magie"
+
+msgid "Talk"
+msgstr "Parle"
+
+msgid "Buy"
+msgstr "Achat"
+
+msgid "Use"
+msgstr "Util."
+
+msgid "Cast"
+msgstr "Lance"
+
+msgid "Take"
+msgstr "Prend"
+
+msgid "Look"
+msgstr "Voir"
+
+msgid "Give"
+msgstr "Donne"
+
+msgid "Help"
+msgstr "Aide"
+
+# --- Retro: Gotham (gritty, Montréal) ---
+msgid "SCORE %06d"
+msgstr "SCORE %06d"
+
+msgid "Gotham, night. A parade nobody ordered rolls down the avenue. The loudspeaker promises money for everyone."
+msgstr "Gotham, la nuit. Un défilé que personne n'a commandé descend l'avenue. Le haut-parleur promet de l'argent pour tout le monde."
+
+msgid "It starts to rain money. Every bill has his face on it, grinning. On the clouds, the Bat-Signal comes on."
+msgstr "Il se met à pleuvoir des billets. Chaque coupure porte sa face, le sourire fendu. Sur les nuages, le Bat-Signal s'allume."
+
+msgid "The crowd scrambles, pockets full. Nobody asks why the money is laughing. He watches from the rooftop."
+msgstr "La foule se rue, les poches pleines. Personne demande pourquoi l'argent rit. Lui, il regarde du haut du toit."
+
+msgid "The float rolls through: purple suit, arms wide, that smile ten feet tall. The cape on the ledge goes still."
+msgstr "Le char passe : habit mauve, bras grands ouverts, ce sourire haut de trois mètres. La cape sur le rebord se fige."
+
+msgid "The rain thins. The street is papered in grins. The ledge is empty. Somewhere below, a very quiet ticking."
+msgstr "La pluie faiblit. La rue est tapissée de sourires. Le rebord est vide. Quelque part en bas, un tic-tac très discret."
+
+# --- Retro: intruder alert (dead serious) ---
+msgid "SECURITY"
+msgstr "SÉCURITÉ"
+
+msgid "THREAT"
+msgstr "MENACE"
+
+msgid "LOCKDOWN %02d"
+msgstr "CONFINEMENT %02d"
+
+msgid "SECTOR 7"
+msgstr "SECTEUR 7"
+
+msgid "INTRUDERS"
+msgstr "INTRUS"
+
+msgid "INTRUDER"
+msgstr "INTRUS"
+
+msgid "DETECTED"
+msgstr "DÉTECTÉS"
+
+msgid "ALERT"
+msgstr "ALERTE"
+
+msgid "WARNING"
+msgstr "ATTENTION"
+
+msgid "PERIMETER SENSORS TRIPPED"
+msgstr "CAPTEURS DU PÉRIMÈTRE DÉCLENCHÉS"
+
+msgid "CONTACTS 3  RANGE %03dM"
+msgstr "CONTACTS 3  PORTÉE %03dM"
+
+msgid "ALL HANDS TO DEFENCE STATIONS"
+msgstr "TOUT LE MONDE AUX POSTES DE DÉFENSE"
+
+msgid "INTRUDERS DETECTED"
+msgstr "INTRUS DÉTECTÉS"
+
+msgid "INTRUDER ALERT"
+msgstr "ALERTE INTRUS"
+
+# --- i18n runtime messages ---
+msgid "Language for the UI text (e.g. fr, en); default: the system locale\n"
+msgstr "Langue du texte de l'interface (p. ex. fr, en) ; par défaut : la locale du système\n"
+
+msgid "No translation file found for '%s'; using English. Run from the build directory or set GLUQLO_LOCALEDIR.\n"
+msgstr "Aucun fichier de traduction trouvé pour « %s » ; anglais utilisé. Lancez depuis le dossier de compilation ou définissez GLUQLO_LOCALEDIR.\n"

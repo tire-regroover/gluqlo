@@ -2,6 +2,7 @@
 #include "diagnostics.h"
 #include "scene_core.h"
 #include "effect_info.h"
+#include "i18n.h"
 
 enum {
   ROW_EFFECT, ROW_KIND, ROW_PAUSE, ROW_TIME, ROW_PLAY_SELECTED, ROW_PLAY_ALL,
@@ -21,11 +22,15 @@ typedef struct {
   int heights[ROW_COUNT], offsets[ROW_COUNT + 1];
 } MenuLayout;
 
-static const char *const LIST_HINT =
-    "Add the selected kind or all kinds below, or enter a list such as life:0-3,fractal:23. "
-    "Tab completes effect names and kinds; repeated Tab cycles the matches.";
-static const char *const ACTION_HINT =
-    "Changes take effect when Apply settings, Play all kinds, Play selected, Play list, or Normal scheduled mode is selected.";
+static const char *LIST_HINT = NULL;
+static const char *ACTION_HINT = NULL;
+
+static void init_hints(void) {
+  if (!LIST_HINT) {
+    LIST_HINT = i18n("Add the selected kind or all kinds below, or enter a list such as life:0-3,fractal:23. Tab completes effect names and kinds; repeated Tab cycles the matches.");
+    ACTION_HINT = i18n("Changes take effect when Apply settings, Play all kinds, Play selected, Play list, or Normal scheduled mode is selected.");
+  }
+}
 
 /* Direct keyboard shortcuts, shown as hints beside the rows. Toggle keys
    flip the setting and apply it immediately; action keys run the row's
@@ -95,7 +100,7 @@ static void detail_text(const MenuState *m, DetailText *detail) {
   memset(detail, 0, sizeof(*detail));
   const EffectSpec *spec = selected_effect(m);
   if (!spec) {
-    detail->name = "No effect selected";
+    detail->name = i18n("No effect selected");
   } else if (!spec->kind_count) {
     detail->name = effect_kind_name(spec, -1);
     detail->description = effect_kind_description(spec, -1);
@@ -106,7 +111,7 @@ static void detail_text(const MenuState *m, DetailText *detail) {
       detail->name = effect_kind_name(spec, (int)kind);
       detail->description = effect_kind_description(spec, (int)kind);
     } else {
-      SDL_snprintf(detail->fallback, sizeof(detail->fallback), "Enter a kind from 0 to %d",
+      SDL_snprintf(detail->fallback, sizeof(detail->fallback), i18n("Enter a kind from 0 to %d"),
                    spec->kind_count - 1);
       detail->name = detail->fallback;
     }
@@ -172,6 +177,7 @@ static MenuLayout menu_layout(MenuState *m) {
   }
   layout_metrics(&l, &safe);
   ensure_font(m, l.font_size);
+  init_hints();
   DetailText detail;
   detail_text(m, &detail);
   int wrap_width = l.width > 2 * l.padding ? l.width - 2 * l.padding : 1;
@@ -299,7 +305,7 @@ static void step_kind(MenuState *m, int amount) {
   char *end = NULL;
   long kind = strtol(m->kind, &end, 10);
   if (end == m->kind || *end != '\0' || kind < 0 || kind >= spec->kind_count) {
-    SDL_snprintf(m->error, sizeof(m->error), "%s kind must be from 0 to %d.",
+    SDL_snprintf(m->error, sizeof(m->error), i18n("%s kind must be from 0 to %d."),
                  spec->name, spec->kind_count - 1);
     return;
   }
@@ -351,7 +357,7 @@ static void step_preset(MenuState *m, char *text, size_t capacity, const double 
   double current = strtod(text, &end);
   if (end == text || *end != '\0' || !isfinite(current) ||
       current < minimum || current > maximum || (!zero_allowed && current == 0)) {
-    SDL_strlcpy(m->error, "Enter a valid value before choosing a preset.", sizeof(m->error));
+    SDL_strlcpy(m->error, i18n("Enter a valid value before choosing a preset."), sizeof(m->error));
     return;
   }
   if (direction > 0) {
@@ -396,7 +402,7 @@ static void step_field(MenuState *m, int row, int direction) {
     if (!m->seed[0]) {
       SDL_strlcpy(m->seed, "0", sizeof(m->seed));
     } else if (end == m->seed || *end != '\0' || value < 0 || value > UINT32_MAX) {
-      SDL_strlcpy(m->error, "Seed must be an integer from 0 to 4294967295.", sizeof(m->error));
+      SDL_strlcpy(m->error, i18n("Seed must be an integer from 0 to 4294967295."), sizeof(m->error));
       return;
     } else if ((direction < 0 && value == 0) || (direction > 0 && value == UINT32_MAX)) {
       m->seed[0] = '\0';
@@ -409,7 +415,7 @@ static void step_field(MenuState *m, int row, int direction) {
     char trailing;
     if (sscanf(m->resolution, "%dx%d%c", &w, &h, &trailing) != 2 ||
         w < 1 || w > 16384 || h < 1 || h > 16384) {
-      SDL_strlcpy(m->error, "Resolution must be WxH, from 1 to 16384 pixels.", sizeof(m->error));
+      SDL_strlcpy(m->error, i18n("Resolution must be WxH, from 1 to 16384 pixels."), sizeof(m->error));
       return;
     }
     long area = (long)w * h;
@@ -549,7 +555,7 @@ static void complete_tab(MenuState *m, char *text, size_t capacity, bool back) {
 static void add_to_list(MenuState *m, bool all) {
   const EffectSpec *spec = selected_effect(m);
   if (!spec) {
-    SDL_strlcpy(m->error, "Select an effect.", sizeof(m->error));
+    SDL_strlcpy(m->error, i18n("Select an effect."), sizeof(m->error));
     return;
   }
   char item[128];
@@ -557,7 +563,7 @@ static void add_to_list(MenuState *m, bool all) {
     char *end = NULL;
     long kind = strtol(m->kind, &end, 10);
     if (end == m->kind || *end != '\0' || kind < 0 || kind >= spec->kind_count) {
-      SDL_snprintf(m->error, sizeof(m->error), "%s kind must be from 0 to %d.",
+      SDL_snprintf(m->error, sizeof(m->error), i18n("%s kind must be from 0 to %d."),
                    spec->name, spec->kind_count - 1);
       return;
     }
@@ -567,7 +573,7 @@ static void add_to_list(MenuState *m, bool all) {
   }
   size_t used = strlen(m->effect_list), length = strlen(item);
   if (used + (used ? 1 : 0) + length >= sizeof(m->effect_list)) {
-    SDL_strlcpy(m->error, "Effect list is full.", sizeof(m->error));
+    SDL_strlcpy(m->error, i18n("Effect list is full."), sizeof(m->error));
     return;
   }
   if (used) SDL_strlcat(m->effect_list, ",", sizeof(m->effect_list));
@@ -1040,14 +1046,44 @@ static void ensure_font(MenuState *m, int size) {
 }
 
 static const char *row_label(int row) {
-  static const char *labels[ROW_COUNT] = {
-    "Effect", "Kind", "Pause (s)", "Time (s)", "Play selected kind",
-    "Play all kinds", "Details", "Effect list", "", "Add kind to list", "Add all kinds to list",
-    "Play list", "Clear list", "Seed", "Use random seed", "Scale", "Resolution",
-    "Shuffle", "Fullscreen", "AM/PM", "Leading zero", "Flip", "Clock", "Date", "Info",
-    "Info descriptions", "Info next event", "",
-    "Normal scheduled mode", "Previous scene", "Next scene", "Apply settings", "Quit"
-  };
+  static const char *labels[ROW_COUNT] = {NULL};
+  static bool initialized = false;
+  if (!initialized) {
+    labels[ROW_EFFECT] = i18n("Effect");
+    labels[ROW_KIND] = i18n("Kind");
+    labels[ROW_PAUSE] = i18n("Pause (s)");
+    labels[ROW_TIME] = i18n("Time (s)");
+    labels[ROW_PLAY_SELECTED] = i18n("Play selected kind");
+    labels[ROW_PLAY_ALL] = i18n("Play all kinds");
+    labels[ROW_DETAIL] = i18n("Details");
+    labels[ROW_LIST] = i18n("Effect list");
+    labels[ROW_LIST_HINT] = "";
+    labels[ROW_ADD_KIND] = i18n("Add kind to list");
+    labels[ROW_ADD_ALL] = i18n("Add all kinds to list");
+    labels[ROW_PLAY_LIST] = i18n("Play list");
+    labels[ROW_CLEAR_LIST] = i18n("Clear list");
+    labels[ROW_SEED] = i18n("Seed");
+    labels[ROW_RANDOM_SEED] = i18n("Use random seed");
+    labels[ROW_SCALE] = i18n("Scale");
+    labels[ROW_RESOLUTION] = i18n("Resolution");
+    labels[ROW_SHUFFLE] = i18n("Shuffle");
+    labels[ROW_FULLSCREEN] = i18n("Fullscreen");
+    labels[ROW_AMPM] = i18n("AM/PM");
+    labels[ROW_LEADINGZERO] = i18n("Leading zero");
+    labels[ROW_FLIP] = i18n("Flip");
+    labels[ROW_CLOCK] = i18n("Clock");
+    labels[ROW_DATE] = i18n("Date");
+    labels[ROW_INFO] = i18n("Info");
+    labels[ROW_INFO_DESC] = i18n("Info descriptions");
+    labels[ROW_INFO_NEXT] = i18n("Info next event");
+    labels[ROW_ACTION_HINT] = "";
+    labels[ROW_SCHEDULED] = i18n("Normal scheduled mode");
+    labels[ROW_SCENE_PREV] = i18n("Previous scene");
+    labels[ROW_SCENE_NEXT] = i18n("Next scene");
+    labels[ROW_APPLY] = i18n("Apply settings");
+    labels[ROW_QUIT] = i18n("Quit");
+    initialized = true;
+  }
   return labels[row];
 }
 
@@ -1190,7 +1226,7 @@ void menu_render(MenuState *m) {
     SDL_Rect title_clip = {head.x, l.y, apply.x - head.x, close.h};
     if (title_clip.w > 0 && title_clip.h > 0) {
       set_clip(m, &title_clip);
-      text_at(m, m->ui_font, "GLUQLO", (float)(l.x + l.padding),
+      text_at(m, m->ui_font, i18n("GLUQLO"), (float)(l.x + l.padding),
               (float)(l.y + (l.row_h - l.font_size) / 2), white);
     }
     set_clip(m, &head);
@@ -1201,13 +1237,13 @@ void menu_render(MenuState *m) {
     SDL_Rect apply_clip;
     if (SDL_GetRectIntersection(&head, &apply, &apply_clip)) {
       set_clip(m, &apply_clip);
-      text_at(m, m->ui_font, "Apply", (float)(apply.x + l.padding / 2),
+      text_at(m, m->ui_font, i18n("Apply"), (float)(apply.x + l.padding / 2),
               (float)(apply.y + (apply.h - l.font_size) / 2), white);
     }
     SDL_Rect close_clip;
     if (SDL_GetRectIntersection(&head, &close, &close_clip)) {
       set_clip(m, &close_clip);
-      text_at(m, m->ui_font, "Close", (float)(close.x + l.padding / 2),
+      text_at(m, m->ui_font, i18n("Close"), (float)(close.x + l.padding / 2),
               (float)(close.y + (close.h - l.font_size) / 2), white);
     }
     set_clip(m, &head);
@@ -1217,8 +1253,8 @@ void menu_render(MenuState *m) {
                       l.width - 2 * l.padding, error);
     else
       text_at(m, m->ui_font,
-              l.stacked ? "Tap a value to edit"
-                        : "Arrows / Enter   |   [key] shortcuts apply at once   |   Space or Esc: close",
+              l.stacked ? i18n("Tap a value to edit")
+                        : i18n("Arrows / Enter   |   [key] shortcuts apply at once   |   Space or Esc: close"),
               (float)(l.x + l.padding), (float)message_y, muted);
     SDL_Rect body = {l.x, l.body_y, l.width, l.body_h};
     for (int row = 0; row < ROW_COUNT; ++row) {
@@ -1237,7 +1273,7 @@ void menu_render(MenuState *m) {
         detail_text(m, &detail);
         float x = (float)(l.x + l.padding);
         int wrap_width = l.width > 2 * l.padding ? l.width - 2 * l.padding : 1;
-        text_at(m, m->ui_font, "Details:", x, (float)(y + 3), muted);
+        text_at(m, m->ui_font, i18n("Details:"), x, (float)(y + 3), muted);
         float detail_y = (float)(y + l.font_size + l.padding / 2);
         wrapped_text_at(m, m->ui_font, detail.name, x, detail_y, wrap_width, white);
         detail_y += wrapped_height(m, detail.name, wrap_width);
@@ -1262,7 +1298,7 @@ void menu_render(MenuState *m) {
         const char *label = row_label(row);
         const EffectSpec *spec = selected_effect(m);
         if (row == ROW_KIND && spec && spec->kind_count > 0) {
-          SDL_snprintf(kind_label, sizeof(kind_label), "Kind (0-%d)", spec->kind_count - 1);
+          SDL_snprintf(kind_label, sizeof(kind_label), i18n("Kind (0-%d)"), spec->kind_count - 1);
           label = kind_label;
         }
         text_at(m, m->ui_font, label, (float)(l.x + l.padding), ty,
@@ -1285,15 +1321,15 @@ void menu_render(MenuState *m) {
       char *editable = field(m, row, &capacity);
       bool *on = toggle(m, row);
       if (row == ROW_EFFECT)
-        SDL_strlcpy(value, spec ? spec->name : "(none)", sizeof(value));
+        SDL_strlcpy(value, spec ? spec->name : i18n("(none)"), sizeof(value));
       else if (on) {
         SDL_Rect toggle_rect = {value_x, y, l.x + l.width - value_x, l.row_h};
         char toggle_label[24];
         const RowKey *key = row_key(row);
         if (key)
-          SDL_snprintf(toggle_label, sizeof(toggle_label), "%s  [%s]", *on ? "ON" : "OFF", key->hint);
+          SDL_snprintf(toggle_label, sizeof(toggle_label), "%s  [%s]", *on ? i18n("ON") : i18n("OFF"), key->hint);
         else
-          SDL_strlcpy(toggle_label, *on ? "ON" : "OFF", sizeof(toggle_label));
+          SDL_strlcpy(toggle_label, *on ? i18n("ON") : i18n("OFF"), sizeof(toggle_label));
         draw_button(m, &toggle_rect, toggle_label,
                     *on ? (SDL_Color){38, 90, 92, 255} : (SDL_Color){55, 68, 89, 255},
                     &body, l.padding);
@@ -1325,11 +1361,11 @@ void menu_render(MenuState *m) {
         const char *display = editable;
         bool editing = m->editing && m->focus == row;
         if (row == ROW_SEED && !editable[0] && !editing) {
-          display = "random";
+          display = i18n("random");
         } else if (row == ROW_TIME && !editing) {
           char *end = NULL;
           double seconds = strtod(editable, &end);
-          if (end != editable && *end == '\0' && seconds == 0) display = "default";
+          if (end != editable && *end == '\0' && seconds == 0) display = i18n("default");
         }
         draw_field(m, row, display, (float)value_x, ty, (float)(end_x - value_x),
                    &body, white);
@@ -1345,7 +1381,7 @@ void menu_render(MenuState *m) {
     }
     set_clip(m, NULL);
     if (l.footer_h)
-      text_at(m, m->ui_font, l.stacked ? "Swipe to scroll" : "PgUp/Dn / wheel / swipe: scroll",
+      text_at(m, m->ui_font, l.stacked ? i18n("Swipe to scroll") : i18n("PgUp/Dn / wheel / swipe: scroll"),
               (float)(l.x + l.padding), (float)(l.y + l.height - l.footer_h + l.padding / 2), muted);
   }
   set_clip(m, clipped ? &old_clip : NULL);

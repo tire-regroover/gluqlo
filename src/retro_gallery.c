@@ -1,5 +1,6 @@
 #include "scene_gallery.h"
 #include "gfx_primitives.h"
+#include "i18n.h"
 
 /*
  * Retro gallery: whole-screen homages to classic games, drawn as one scene per
@@ -834,49 +835,146 @@ static void cine_dither(int x, int y, int w, int h, int a, int b, double amount)
 // restored verbatim (messed-up g and y and all). cine_glyph() renders it at 3x
 // and filters it down into the 6x7 cell, so the type fits the panel better.
 #include "../dev/tools/cine_font_5x7.inc"
+#include "../dev/tools/cine_font_acc.inc"
 
-// The used column range of a glyph (0 = leftmost of the 5-column cell).
-static void cine_glyph_span(char ch, int *lo, int *hi) {
-  if (ch < 32 || ch > 126) ch = '?';
-  const Uint8 *rows = cine_font[ch - 32];
-  Uint8 any = 0;
-  for (int row = 0; row < 7; row++) any |= rows[row];
-  *lo = 0;
-  *hi = 4;
-  while (*lo < 4 && !(any & (0x10 >> *lo))) (*lo)++;
-  while (*hi > *lo && !(any & (0x10 >> *hi))) (*hi)--;
+// A bitmap face: glyph rows, cell size, and a codepoint->glyph resolver.
+// Scenes pick a face; the shared text helpers below draw through whatever
+// face is current, so a new scene can bring a whole new font (any cell size,
+// any script) without touching the text/wrap/typing code.
+typedef struct {
+  int cell_w, cell_h;
+  const Uint8 *(*rows)(int codepoint);  // NULL = no glyph (draws '?')
+} CineFace;
+
+static const Uint8 *cine_ascii_rows(int cp) {
+  if (cp < 32 || cp > 126) cp = '?';
+  return cine_font[cp - 32];
 }
 
-// Draw one glyph of the original 5x7 face at logical pixel (x, y), crisp as
+// Resolve one codepoint through the accent table, then ASCII.
+static const Uint8 *cine_default_rows(int cp) {
+  for (size_t i = 0; i < CINE_ACC_COUNT; i++)
+    if (cine_acc_code[i] == cp) return cine_font_acc[i];
+  return cine_ascii_rows(cp);
+}
+
+static const CineFace CINE_FACE_DEFAULT = {5, 7, cine_default_rows};
+static const CineFace *cine_face = &CINE_FACE_DEFAULT;
+
+// Decode one UTF-8 character at s into a codepoint; *len = bytes consumed.
+// Invalid sequences consume one byte and decode to '?' so walking never stalls.
+static int cine_char(const char *s, int *len) {
+  unsigned char c = (unsigned char)s[0];
+  if (c < 0x80) { *len = 1; return c; }
+  if ((c & 0xE0) == 0xC0 && ((unsigned char)s[1] & 0xC0) == 0x80) {
+    *len = 2;
+    return ((c & 0x1F) << 6) | ((unsigned char)s[1] & 0x3F);
+  }
+  if ((c & 0xF0) == 0xE0 && ((unsigned char)s[1] & 0xC0) == 0x80 &&
+      ((unsigned char)s[2] & 0xC0) == 0x80) {
+    *len = 3;
+    return ((c & 0x0F) << 12) | (((unsigned char)s[1] & 0x3F) << 6) |
+           ((unsigned char)s[2] & 0x3F);
+  }
+  *len = 1;
+  return '?';
+}
+
+// The rows of a codepoint in the current face, falling back to '?'.
+static const Uint8 *cine_rows(int cp) {
+  const Uint8 *rows = cine_face->rows(cp);
+  return rows ? rows : cine_face->rows('?');
+}
+
+// The used column range of a glyph (0 = leftmost of the cell).
+static void cine_glyph_span_cp(int cp, int *lo, int *hi) {
+  const Uint8 *rows = cine_rows(cp);
+  int w = cine_face->cell_w, h = cine_face->cell_h;
+  Uint8 any = 0;
+  for (int row = 0; row < h; row++) any |= rows[row];
+  Uint8 left = (Uint8)(1u << (w - 1));
+  *lo = 0;
+  *hi = w - 1;
+  while (*lo < w - 1 && !(any & (left >> *lo))) (*lo)++;
+  while (*hi > *lo && !(any & (left >> *hi))) (*hi)--;
+}
+
+static void cine_glyph_span(char ch, int *lo, int *hi) {
+  cine_glyph_span_cp((unsigned char)ch, lo, hi);
+}
+
+// Draw one glyph of the current face at logical pixel (x, y), crisp as
 // designed, trimmed of its blank left columns so x is where the ink starts.
-// ASCII 32-127, low 5 bits = columns, 0x10 = leftmost.
-static void cine_glyph(int x, int y, char ch, int colour) {
-  if (ch < 32 || ch > 126) ch = '?';
-  const Uint8 *rows = cine_font[ch - 32];
+static void cine_glyph_cp(int x, int y, int cp, int colour) {
+  const Uint8 *rows = cine_rows(cp);
+  int h = cine_face->cell_h;
+  Uint8 left = (Uint8)(1u << (cine_face->cell_w - 1));
   int lo, hi;
-  cine_glyph_span(ch, &lo, &hi);
-  for (int row = 0; row < 7; row++) {
+  cine_glyph_span_cp(cp, &lo, &hi);
+  for (int row = 0; row < h; row++) {
     for (int col = lo; col <= hi; col++) {
-      if (rows[row] & (0x10 >> col)) cine_put(x + col - lo, y + row, colour);
+      if (rows[row] & (left >> col)) cine_put(x + col - lo, y + row, colour);
     }
   }
 }
 
-// Pixel advance of one character: its inked width plus a 1 px gap, so narrow
+static void cine_glyph(int x, int y, char ch, int colour) {
+  cine_glyph_cp(x, y, (unsigned char)ch, colour);
+}
+
+// Pixel advance of one codepoint: its inked width plus a 1 px gap, so narrow
 // letters sit close without ever touching; a space stays 4 px so words still
 // read as separate.
-static int cine_adv(char ch) {
-  if (ch == ' ') return 4;
+static int cine_adv_cp(int cp) {
+  if (cp == ' ') return 4;
   int lo, hi;
-  cine_glyph_span(ch, &lo, &hi);
+  cine_glyph_span_cp(cp, &lo, &hi);
   return hi - lo + 2;
 }
+
+static int cine_adv(char ch) { return cine_adv_cp((unsigned char)ch); }
 
 // Width in pixels of the first n characters of s, without the trailing gap.
 static int cine_text_w(const char *s, int n) {
   int w = 0;
   for (int i = 0; i < n && s[i]; i++) w += cine_adv(s[i]);
   return w > 0 ? w - 1 : 0;
+}
+
+// UTF-8 aware width of the whole string (n < 0) or its first n characters.
+static int cine_text_w_utf8(const char *s, int n) {
+  int w = 0, count = 0;
+  while (*s && (n < 0 || count < n)) {
+    int len, cp = cine_char(s, &len);
+    w += cine_adv_cp(cp);
+    s += len;
+    count++;
+  }
+  return w > 0 ? w - 1 : 0;
+}
+
+// Draw a UTF-8 string at (x, y) in the current face; returns the end x.
+static int cine_text_utf8(int x, int y, const char *s, int colour) {
+  int ax = x;
+  while (*s) {
+    int len, cp = cine_char(s, &len);
+    cine_glyph_cp(ax, y, cp, colour);
+    ax += cine_adv_cp(cp);
+    s += len;
+  }
+  return ax;
+}
+
+// Decode a UTF-8 string into codepoints so the typing/wrapping loops can work
+// per character. Returns the character count (capped at cap).
+static int cine_decode(const char *s, int *out, int cap) {
+  int n = 0;
+  while (*s && n < cap) {
+    int len;
+    out[n++] = cine_char(s, &len);
+    s += len;
+  }
+  return n;
 }
 
 // The hero: a front-view figure like the reference sprite — red tunic, dark
@@ -1720,8 +1818,10 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
   // Prend/Voir, Util/Donne. Each button is framed in black with a lit top edge
   // and a shadowed bottom edge, and carries its word centred and outlined so it
   // reads unmistakably as a labelled key.
-  static const char *labels[5][2] = {
-      {"Item", "Magic"}, {"Talk", "Buy"}, {"Use", "Cast"}, {"Take", "Look"}, {"Give", "Help"},
+  const char *labels[5][2] = {
+      {i18n("Item"), i18n("Magic")}, {i18n("Talk"), i18n("Buy")},
+      {i18n("Use"), i18n("Cast")}, {i18n("Take"), i18n("Look")},
+      {i18n("Give"), i18n("Help")},
   };
   int bx0 = 186, bw = 28, bh = 8, bgap = 2, vgap = 0;
   for (int row = 0; row < 5; row++) {
@@ -1734,13 +1834,10 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
       cine_fill(bxx, byy, bw, 1, CP_WHITE);   // lit top edge
       cine_fill(bxx, byy + bh - 1, bw, 1, CP_BLACK);  // shadowed bottom
       const char *lab = labels[row][col];
-      int lw = (int)strlen(lab);
-      int tx0 = bxx + (bw - cine_text_w(lab, lw)) / 2;  // centred
+      int tx0 = bxx + (bw - cine_text_w_utf8(lab, -1)) / 2;  // centred
       int ty0 = byy + (bh - 7) / 2;
-      for (int i = 0, ax = 0; lab[i]; ax += cine_adv(lab[i++])) {
-        cine_glyph(tx0 + ax + 1, ty0 + 1, lab[i], CP_BLACK);  // drop shadow
-        cine_glyph(tx0 + ax, ty0, lab[i], CP_WHITE);
-      }
+      cine_text_utf8(tx0 + 1, ty0 + 1, lab, CP_BLACK);  // drop shadow
+      cine_text_utf8(tx0, ty0, lab, CP_WHITE);
     }
   }
   // --- date readout (replaces the compass rose) ---------------------------
@@ -1780,9 +1877,10 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
     cine_put(pw - 3, py, CP_PARCH_EDGE);
   }
   // The message: typed out, wrapped over three lines, drawn in the 5x7 face.
-  // Lines break on whole words, by pixel width.
-  const char *msg = message;
-  int len = (int)strlen(msg);
+  // Lines break on whole words, by pixel width. Decoded to codepoints first so
+  // UTF-8 accents type and wrap as single characters.
+  int cps[512];
+  int len = cine_decode(message, cps, 512);
   int shown = (int)(beat_time * 20.0);
   if (shown > len) shown = len;
   const int max_w = pw - 7 - 4;
@@ -1790,32 +1888,32 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
   int lines = 1, at = 0;
   while (at < len && lines < 3) {
     int end = at, w = 0;
-    while (end < len && w + cine_adv(msg[end]) - 1 <= max_w) w += cine_adv(msg[end++]);
+    while (end < len && w + cine_adv_cp(cps[end]) - 1 <= max_w) w += cine_adv_cp(cps[end++]);
     if (end >= len) {
       end = len;
     } else {  // back off to a whole word
       int sp = end;
-      while (sp > at && msg[sp - 1] != ' ') sp--;
+      while (sp > at && cps[sp - 1] != ' ') sp--;
       if (sp > at + 1) end = sp;  // else a word longer than the line: break it
     }
     wrap_at[lines - 1] = end;
     at = end;
-    while (at < len && msg[at] == ' ') at++;  // leading spaces start the next line
+    while (at < len && cps[at] == ' ') at++;  // leading spaces start the next line
     lines++;
   }
   wrap_at[lines - 1] = len;
   int ty = y0 + 2;
   for (int ln = 0; ln < lines; ln++) {
     int start = ln ? wrap_at[ln - 1] : 0;
-    while (msg[start] == ' ') start++;
+    while (start < len && cps[start] == ' ') start++;
     int end = wrap_at[ln];
     int n = shown - start;
     if (n <= 0) break;
     if (n > end - start) n = end - start;
     int tx = 7;
     for (int i = 0; i < n; i++) {
-      char c = msg[start + i];
-      cine_glyph(tx, ty, c, CP_TEXT);
+      int c = cps[start + i];
+      cine_glyph_cp(tx, ty, c, CP_TEXT);
       // The original 5x7 'g' has no descender (its bowl ends at row 6). Draw a
       // small tail hook one row below, leaving the upper part untouched.
       if (c == 'g') {
@@ -1825,7 +1923,7 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
         for (int col = 0; col < 5; col++)
           if (tail & (0x10 >> col)) cine_put(tx + col - lo, ty + 7, CP_TEXT);
       }
-      tx += cine_adv(c);
+      tx += cine_adv_cp(c);
     }
     // The typing cursor: a block after the last revealed character, but only on
     // the line the reveal head is on (shown within this line) so finished
@@ -2305,27 +2403,27 @@ static void draw_retro_cinematic(RenderTarget *surface, Uint32 phase, int scale,
   double beat_start;
   switch (beat) {
     case 0:
-      message = "You start your journey in your home village of Tambry. It is morning.";
+      message = i18n("You start your journey in your home village of Tambry. It is morning.");
       beat_start = 0.0;
       break;
     case 1:
-      message = "You follow the old stone road north. The smoke of the town rises ahead.";
+      message = i18n("You follow the old stone road north. The smoke of the town rises ahead.");
       beat_start = 14.0;
       break;
     case 2:
-      message = "The road to the castle is closed. The goblins have taken the bridge.";
+      message = i18n("The road to the castle is closed. The goblins have taken the bridge.");
       beat_start = 28.0;
       break;
     case 3:
-      message = "\"Then you must find another way north.\" The villager points the way.";
+      message = i18n("\"Then you must find another way north.\" The villager points the way.");
       beat_start = 44.0;
       break;
     case 4:
-      message = "You turn north. The windows of Tambry glow behind you in the dusk.";
+      message = i18n("You turn north. The windows of Tambry glow behind you in the dusk.");
       beat_start = 60.0;
       break;
     default:
-      message = "Somewhere to the north, past the dark water, the goblins wait.";
+      message = i18n("Somewhere to the north, past the dark water, the goblins wait.");
       beat_start = 76.0;
       break;
   }
@@ -3262,42 +3360,42 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
   double beat_start;
   switch (beat) {
     case 0:
-      message = "Rain soaks through everything in about four minutes. You find them at the crossroads.";
+      message = i18n("Rain soaks through everything in about four minutes. You find them at the crossroads.");
       beat_start = 0.0;
       break;
     case 1:
-      message = "He asks, very quietly, if she has anything worth taking. She is only looking at the watch.";
+      message = i18n("He asks, very quietly, if she has anything worth taking. She is only looking at the watch.");
       beat_start = 14.0;
       break;
     case 2:
-      message = "You draw your sword. He sees the blade, and he does not wait.";
+      message = i18n("You draw your sword. He sees the blade, and he does not wait.");
       beat_start = 28.0;
       break;
     case 3:
-      message = "He flinches and he is running. Into the treeline in three strides. You do not chase.";
+      message = i18n("He flinches and he is running. Into the treeline in three strides. You do not chase.");
       beat_start = 44.0;
       break;
     case 4: {
       time_t raw_watch = ::time(NULL);
       struct tm tm_watch;
-      static char watch_message[128];
+      static char watch_message[256];
       if (localtime_safe(&raw_watch, &tm_watch)) {
         char watch_time[16];
         int hour12 = tm_watch.tm_hour % 12;
         if (hour12 == 0) hour12 = 12;
         snprintf(watch_time, sizeof(watch_time), "%d:%02d", hour12, tm_watch.tm_min);
         snprintf(watch_message, sizeof(watch_message),
-                 "\"It is broken. I cannot fix it and I cannot throw it away. Take it.\" The hands show %s.",
+                 i18n("\"It is broken. I cannot fix it and I cannot throw it away. Take it.\" The hands show %s."),
                  watch_time);
         message = watch_message;
       } else {
-        message = "\"It is broken. I cannot fix it and I cannot throw it away. Take it.\"";
+        message = i18n("\"It is broken. I cannot fix it and I cannot throw it away. Take it.\"");
       }
       beat_start = 58.0;
       break;
     }
     default:
-      message = "She tucks the letter away and walks toward Elvenwood. You follow at a distance.";
+      message = i18n("She tucks the letter away and walks toward Elvenwood. You follow at a distance.");
       beat_start = 74.0;
       break;
   }
@@ -3349,7 +3447,7 @@ static void jm_batman_bar(double beat_time, const char *message, int score) {
   for (int i = 0, ax = 0; mark[i]; ax += cine_adv(mark[i++]))
     cine_glyph(6 + ax, y0 + 4, mark[i], CP_WATER_LIT);
   char score_text[24];
-  snprintf(score_text, sizeof(score_text), "SCORE %06d", score);
+  snprintf(score_text, sizeof(score_text), i18n("SCORE %06d"), score);
   for (int i = 0, ax = 0; score_text[i]; ax += cine_adv(score_text[i++]))
     cine_glyph(6 + ax, y0 + 14, score_text[i], CP_PARADE_GOLD);
   // Lives: three tiny Joker heads (hair, face, grin) — his game, his rules.
@@ -3372,38 +3470,40 @@ static void jm_batman_bar(double beat_time, const char *message, int score) {
   }
 
   // Right block: the narration, typed out, wrapped over three lines.
+  // Decoded to codepoints so UTF-8 accents type and wrap as single characters.
   const int tx0 = 98, max_w = CINE_W - tx0 - 6;
-  int len = (int)strlen(message);
+  int cps[512];
+  int len = cine_decode(message, cps, 512);
   int shown = (int)(beat_time * 24.0);
   if (shown > len) shown = len;
   int wrap_at[3];
   int lines = 1, at = 0;
   while (at < len && lines < 3) {
     int end = at, w = 0;
-    while (end < len && w + cine_adv(message[end]) - 1 <= max_w) w += cine_adv(message[end++]);
+    while (end < len && w + cine_adv_cp(cps[end]) - 1 <= max_w) w += cine_adv_cp(cps[end++]);
     if (end < len) {
       int sp = end;
-      while (sp > at && message[sp - 1] != ' ') sp--;
+      while (sp > at && cps[sp - 1] != ' ') sp--;
       if (sp > at + 1) end = sp;
     }
     wrap_at[lines - 1] = end;
     at = end;
-    while (at < len && message[at] == ' ') at++;
+    while (at < len && cps[at] == ' ') at++;
     lines++;
   }
   wrap_at[lines - 1] = len;
   int ty = y0 + 5;
   for (int ln = 0; ln < lines; ln++) {
     int start = ln ? wrap_at[ln - 1] : 0;
-    while (message[start] == ' ') start++;
+    while (start < len && cps[start] == ' ') start++;
     int end = wrap_at[ln];
     int n = shown - start;
     if (n <= 0) break;
     if (n > end - start) n = end - start;
     int tx = tx0;
     for (int i = 0; i < n; i++) {
-      char c = message[start + i];
-      cine_glyph(tx, ty, c, CP_WHITE);
+      int c = cps[start + i];
+      cine_glyph_cp(tx, ty, c, CP_WHITE);
       if (c == 'g') {  // the 5x7 face's g needs its descender tail
         int lo, hi;
         cine_glyph_span('g', &lo, &hi);
@@ -3411,7 +3511,7 @@ static void jm_batman_bar(double beat_time, const char *message, int score) {
         for (int col = 0; col < 5; col++)
           if (tail & (0x10 >> col)) cine_put(tx + col - lo, ty + 7, CP_WHITE);
       }
-      tx += cine_adv(c);
+      tx += cine_adv_cp(c);
     }
     if (shown < len && shown <= end && ((int)(beat_time * 3.0) & 1))
       cine_fill(tx, ty, 5, 7, CP_WHITE);
@@ -3788,23 +3888,23 @@ static void draw_retro_joker_money(RenderTarget *surface, Uint32 phase, int scal
   double beat_start;
   switch (beat) {
     case 0:
-      message = "Gotham, night. A parade nobody ordered rolls down the avenue. The loudspeaker promises money for everyone.";
+      message = i18n("Gotham, night. A parade nobody ordered rolls down the avenue. The loudspeaker promises money for everyone.");
       beat_start = 0.0;
       break;
     case 1:
-      message = "It starts to rain money. Every bill has his face on it, grinning. On the clouds, the Bat-Signal comes on.";
+      message = i18n("It starts to rain money. Every bill has his face on it, grinning. On the clouds, the Bat-Signal comes on.");
       beat_start = 15.0;
       break;
     case 2:
-      message = "The crowd scrambles, pockets full. Nobody asks why the money is laughing. He watches from the rooftop.";
+      message = i18n("The crowd scrambles, pockets full. Nobody asks why the money is laughing. He watches from the rooftop.");
       beat_start = 35.0;
       break;
     case 3:
-      message = "The float rolls through: purple suit, arms wide, that smile ten feet tall. The cape on the ledge goes still.";
+      message = i18n("The float rolls through: purple suit, arms wide, that smile ten feet tall. The cape on the ledge goes still.");
       beat_start = 60.0;
       break;
     default:
-      message = "The rain thins. The street is papered in grins. The ledge is empty. Somewhere below, a very quiet ticking.";
+      message = i18n("The rain thins. The street is papered in grins. The ledge is empty. Somewhere below, a very quiet ticking.");
       beat_start = 78.0;
       break;
   }
@@ -3843,37 +3943,45 @@ static void draw_retro_joker_money(RenderTarget *surface, Uint32 phase, int scal
 // design — everything on screen moves or flashes.
 // ---------------------------------------------------------------------------
 
-// One glyph of the 5x7 face at an integer pixel scale, for the big headline.
-static void ia_big_glyph(int x, int y, char ch, int s, int colour) {
-  if (ch < 32 || ch > 126) ch = '?';
-  const Uint8 *rows = cine_font[ch - 32];
+// One glyph of the current face at an integer pixel scale, for the big headline.
+static void ia_big_glyph_cp(int x, int y, int cp, int s, int colour) {
+  const Uint8 *rows = cine_rows(cp);
+  int h = cine_face->cell_h;
+  Uint8 left = (Uint8)(1u << (cine_face->cell_w - 1));
   int lo, hi;
-  cine_glyph_span(ch, &lo, &hi);
-  for (int row = 0; row < 7; row++)
+  cine_glyph_span_cp(cp, &lo, &hi);
+  for (int row = 0; row < h; row++)
     for (int col = lo; col <= hi; col++)
-      if (rows[row] & (0x10 >> col))
+      if (rows[row] & (left >> col))
         cine_fill(x + (col - lo) * s, y + row * s, s, s, colour);
 }
 
-// Width of the first n characters at scale s (inked width + 1 gap per char).
+// Width of the first n characters (n < 0 = whole string) at scale s.
 static int ia_big_w(const char *s, int n, int scale) {
-  int w = 0;
-  for (int i = 0; i < n && s[i]; i++) w += cine_adv(s[i]) * scale;
+  int w = 0, count = 0;
+  while (*s && (n < 0 || count < n)) {
+    int len, cp = cine_char(s, &len);
+    w += cine_adv_cp(cp) * scale;
+    s += len;
+    count++;
+  }
   return w > 0 ? w - scale : 0;
 }
 
 static void ia_big_text(int x, int y, const char *s, int n, int scale, int colour) {
-  int ax = x;
-  for (int i = 0; i < n && s[i]; i++) {
-    ia_big_glyph(ax, y, s[i], scale, colour);
-    ax += cine_adv(s[i]) * scale;
+  int ax = x, count = 0;
+  while (*s && (n < 0 || count < n)) {
+    int len, cp = cine_char(s, &len);
+    ia_big_glyph_cp(ax, y, cp, scale, colour);
+    ax += cine_adv_cp(cp) * scale;
+    s += len;
+    count++;
   }
 }
 
 // Small text, left- or centre-aligned helper around the 1x face.
 static void ia_text(int x, int y, const char *s, int colour) {
-  for (int i = 0, ax = 0; s[i]; ax += cine_adv(s[i++]))
-    cine_glyph(x + ax, y, s[i], colour);
+  cine_text_utf8(x, y, s, colour);
 }
 
 // The alert colour scheme: the four alert roles that change between the red
@@ -4018,13 +4126,13 @@ static void ia_console(double beat_time, const char *message, double close, int 
 
   // Left block: wordmark, threat meter, countdown. 96 px wide.
   cine_fill(96, y0 + 2, 1, CINE_BAR_H - 4, s->dim);
-  ia_text(6, y0 + 4, "SECURITY", s->hi);
-  ia_text(6, y0 + 14, "THREAT", s->main_c);
+  ia_text(6, y0 + 4, i18n("SECURITY"), s->hi);
+  ia_text(6, y0 + 14, i18n("THREAT"), s->main_c);
   cine_fill(42, y0 + 14, 48, 7, s->bg);
   cine_fill(42, y0 + 14, (int)(48.0 * close), 7, close > 0.8 ? s->hi : s->main_c);
   for (int sx = 42; sx < 90; sx += 6) cine_fill(sx, y0 + 14, 1, 7, s->panel);
   char cd[24];
-  snprintf(cd, sizeof(cd), "LOCKDOWN %02d", countdown);
+  snprintf(cd, sizeof(cd), i18n("LOCKDOWN %02d"), countdown);
   ia_text(6, y0 + 25, cd, ((countdown <= 5) && ((int)(beat_time * 4.0) & 1)) ? CP_WHITE
                                                                             : s->hi);
   // Three status lamps: perimeter, sensors, core — they light one by one.
@@ -4035,39 +4143,40 @@ static void ia_console(double beat_time, const char *message, double close, int 
   ia_text(40, y0 + 34, "P S C", s->dim);
 
   // Right block: the status line, typed out, wrapped over three lines.
+  // Decoded to codepoints so UTF-8 accents type and wrap as single characters.
   const int tx0 = 102, max_w = CINE_W - tx0 - 6;
-  int len = (int)strlen(message);
+  int cps[512];
+  int len = cine_decode(message, cps, 512);
   int shown = (int)(beat_time * 28.0);
   if (shown > len) shown = len;
   int wrap_at[3];
   int lines = 1, at = 0;
   while (at < len && lines < 3) {
     int end = at, w = 0;
-    while (end < len && w + cine_adv(message[end]) - 1 <= max_w) w += cine_adv(message[end++]);
+    while (end < len && w + cine_adv_cp(cps[end]) - 1 <= max_w) w += cine_adv_cp(cps[end++]);
     if (end < len) {
       int sp = end;
-      while (sp > at && message[sp - 1] != ' ') sp--;
+      while (sp > at && cps[sp - 1] != ' ') sp--;
       if (sp > at + 1) end = sp;
     }
     wrap_at[lines - 1] = end;
     at = end;
-    while (at < len && message[at] == ' ') at++;
+    while (at < len && cps[at] == ' ') at++;
     lines++;
   }
   wrap_at[lines - 1] = len;
   int ty = y0 + 6;
   for (int ln = 0; ln < lines; ln++) {
     int start = ln ? wrap_at[ln - 1] : 0;
-    while (message[start] == ' ') start++;
+    while (start < len && cps[start] == ' ') start++;
     int end = wrap_at[ln];
     int n = shown - start;
     if (n <= 0) break;
     if (n > end - start) n = end - start;
     int tx = tx0;
     for (int i = 0; i < n; i++) {
-      char c = message[start + i];
-      cine_glyph(tx, ty, c, s->hi);
-      tx += cine_adv(c);
+      cine_glyph_cp(tx, ty, cps[start + i], s->hi);
+      tx += cine_adv_cp(cps[start + i]);
     }
     if (shown < len && shown <= end && ((int)(beat_time * 3.0) & 1))
       cine_fill(tx, ty, 5, 7, s->hi);
@@ -4119,46 +4228,45 @@ static void draw_retro_intruders_level(RenderTarget *surface, Uint32 phase, int 
 
   // The radar on the right, tracking the three blips. The label sits above
   // the dish, clear of the hazard tape below it.
-  ia_text(232, 50, "SECTOR 7", s->main_c);
+  ia_text(232, 50, i18n("SECTOR 7"), s->main_c);
   ia_radar(252, 100, 40, t, close, s);
 
   // The headline block on the left, clear of the clock cards' centre.
-  const char *head1 = level == 0 ? "INTRUDERS" : "INTRUDER";
-  const char *head2 = level == 0 ? "DETECTED" : "ALERT";
-  int n1 = level == 0 ? 9 : 8, n2 = level == 0 ? 8 : 5;
+  const char *head1 = level == 0 ? i18n("INTRUDERS") : i18n("INTRUDER");
+  const char *head2 = level == 0 ? i18n("DETECTED") : i18n("ALERT");
   int hscale = 2;
-  int hw1 = ia_big_w(head1, n1, hscale);
+  int hw1 = ia_big_w(head1, -1, hscale);
   int hx = 12;
   if (beat == 0) {
     // Spin-up: WARNING flickers on as the klaxons come up to speed.
     if (((int)(t * 3.0) & 1) || time > 4.0)
-      ia_big_text(hx, 66, "WARNING", 7, hscale, s->hi);
-    ia_text(hx, 96, "PERIMETER SENSORS TRIPPED", s->main_c);
+      ia_big_text(hx, 66, i18n("WARNING"), -1, hscale, s->hi);
+    ia_text(hx, 96, i18n("PERIMETER SENSORS TRIPPED"), s->main_c);
   } else {
     // The big headline: hard flash between bright and dim, with a one-pixel
     // jitter on the fastest beat so it reads as a klaxon, not a lamp.
     int flash = ((int)(t * (beat == 4 ? 6.0 : 3.0) * tempo) & 1);
     int jx = beat == 4 ? (((int)(t * 12.0) & 1) ? 1 : 0) : 0;
     int col = flash ? s->hi : s->dim;
-    ia_big_text(hx + jx, 60, head1, n1, hscale, col);
-    ia_big_text(hx + jx, 78, head2, n2, hscale, col);
+    ia_big_text(hx + jx, 60, head1, -1, hscale, col);
+    ia_big_text(hx + jx, 78, head2, -1, hscale, col);
     // Underline bar chasing left to right beneath the headline.
     int chase = (int)(t * 40.0) % (hw1 + 20);
     cine_fill(hx, 94, hw1, 2, s->dim);
     cine_fill(hx + (chase < hw1 ? chase : hw1 - 1), 94, chase < hw1 ? 12 : 1, 2, s->hi);
     if (beat >= 2) {
-      char contacts[32];
-      snprintf(contacts, sizeof(contacts), "CONTACTS 3  RANGE %03dM",
+      char contacts[64];
+      snprintf(contacts, sizeof(contacts), i18n("CONTACTS 3  RANGE %03dM"),
                (int)((1.0 - close) * 400.0));
       ia_text(hx, 102, contacts, s->main_c);
     }
     if (beat >= 3)
-      ia_text(hx, 114, "ALL HANDS TO DEFENCE STATIONS",
+      ia_text(hx, 114, i18n("ALL HANDS TO DEFENCE STATIONS"),
               ((int)(t * 2.0) & 1) ? s->hi : s->main_c);
   }
 
   // The console message is just the alert itself — no narration, no prose.
-  const char *message = level == 0 ? "INTRUDERS DETECTED" : "INTRUDER ALERT";
+  const char *message = level == 0 ? i18n("INTRUDERS DETECTED") : i18n("INTRUDER ALERT");
   // The countdown: 44 s of grace, then zero — it never goes negative.
   int countdown = 44 - (int)time;
   if (countdown < 0) countdown = 0;

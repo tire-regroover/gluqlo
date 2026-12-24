@@ -1,6 +1,7 @@
 #include "effect_info.h"
 #include "clock_render.h"
 #include "diagnostics.h"
+#include "i18n.h"
 
 typedef struct {
   const char *effect;
@@ -31,12 +32,12 @@ static const KindInfo *find_kind_info(const EffectSpec *spec, int kind) {
 
 const char *effect_kind_name(const EffectSpec *spec, int kind) {
   const KindInfo *info = find_kind_info(spec, kind);
-  return info ? info->name : "Unknown kind";
+  return info ? info->name : i18n("Unknown kind");
 }
 
 const char *effect_kind_description(const EffectSpec *spec, int kind) {
   const KindInfo *info = find_kind_info(spec, kind);
-  return info ? info->description : "No description available.";
+  return info ? info->description : i18n("No description available.");
 }
 
 void effect_info_render(void) {
@@ -70,20 +71,20 @@ void effect_info_render(void) {
     char text[4096];
     if (run->kind < 0) {
       if (info_descriptions)
-        snprintf(text, sizeof(text), "Event %zu: %s  |  %.1f / %.1f s\n%s", i,
+        snprintf(text, sizeof(text), i18n("Event %zu: %s  |  %.1f / %.1f s\n%s"), i,
                  run->spec->name, run->window.phase / 1000.0, run->window.duration / 1000.0,
                  effect_kind_description(run->spec, run->kind));
       else
-        snprintf(text, sizeof(text), "Event %zu: %s  |  %.1f / %.1f s", i,
+        snprintf(text, sizeof(text), i18n("Event %zu: %s  |  %.1f / %.1f s"), i,
                  run->spec->name, run->window.phase / 1000.0, run->window.duration / 1000.0);
     } else {
       if (info_descriptions)
-        snprintf(text, sizeof(text), "Event %zu: %s  |  Kind %d: %s  |  %.1f / %.1f s\n%s", i,
+        snprintf(text, sizeof(text), i18n("Event %zu: %s  |  Kind %d: %s  |  %.1f / %.1f s\n%s"), i,
                  run->spec->name, run->kind, effect_kind_name(run->spec, run->kind),
                  run->window.phase / 1000.0, run->window.duration / 1000.0,
                  effect_kind_description(run->spec, run->kind));
       else
-        snprintf(text, sizeof(text), "Event %zu: %s  |  Kind %d: %s  |  %.1f / %.1f s", i,
+        snprintf(text, sizeof(text), i18n("Event %zu: %s  |  Kind %d: %s  |  %.1f / %.1f s"), i,
                  run->spec->name, run->kind, effect_kind_name(run->spec, run->kind),
                  run->window.phase / 1000.0, run->window.duration / 1000.0);
     }
@@ -111,7 +112,7 @@ void effect_info_render(void) {
     if (y >= clip.y + clip.h) break;
   }
   if (!found) {
-    const char *text = event_sequence_active() ? "Between events" : "No events running";
+    const char *text = event_sequence_active() ? i18n("Between events") : i18n("No events running");
     SDL_Surface *surface = TTF_RenderText_Blended(info_font, text, 0, (SDL_Color){235, 240, 255, 255});
     if (surface) {
       SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, surface);
@@ -140,21 +141,21 @@ void effect_info_render(void) {
       double in_s = next.in_ms / 1000.0;
       char when[64];
       if (in_s < 90.0)
-        snprintf(when, sizeof(when), "in %.0f s", in_s);
+        snprintf(when, sizeof(when), i18n("in %.0f s"), in_s);
       else
-        snprintf(when, sizeof(when), "in %.1f min", in_s / 60.0);
+        snprintf(when, sizeof(when), i18n("in %.1f min"), in_s / 60.0);
       if (next.kind >= 0)
-        snprintf(text, sizeof(text), "Next: %s  |  Kind %d: %s  |  %s", next.spec->name,
+        snprintf(text, sizeof(text), i18n("Next: %s  |  Kind %d: %s  |  %s"), next.spec->name,
                  next.kind, effect_kind_name(next.spec, next.kind), when);
       else
-        snprintf(text, sizeof(text), "Next: %s  |  %s", next.spec->name, when);
+        snprintf(text, sizeof(text), i18n("Next: %s  |  %s"), next.spec->name, when);
       if (info_descriptions && next.kind >= 0) {
         size_t len = strlen(text);
         snprintf(text + len, sizeof(text) - len, "\n%s",
                  effect_kind_description(next.spec, next.kind));
       }
     } else {
-      snprintf(text, sizeof(text), "Next: nothing queued");
+      snprintf(text, sizeof(text), "%s", i18n("Next: nothing queued"));
     }
     SDL_Surface *surface = TTF_RenderText_Blended_Wrapped(info_font, text, 0,
                                                            (SDL_Color){180, 220, 190, 255}, max_w - 16);

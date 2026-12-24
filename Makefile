@@ -13,11 +13,21 @@ LDFLAGS=$(shell pkg-config --libs sdl3 sdl3-ttf fontconfig pangocairo) -lm
 SRCS=src/gluqlo.c src/menu.c src/effect_info.c src/gfx_primitives.c src/scene_core.c src/ships_battles.c \
 	src/hill_events_01.c src/hill_events_02.c src/sky_events_01.c \
 	src/sky_events_02.c src/backdrop.c src/clock_render.c src/scene_gallery.c src/life_gallery.c \
-	src/retro_gallery.c src/trees_gallery.c src/trees_2d.c src/trees_3d.c src/fish_gallery.c
+	src/retro_gallery.c src/trees_gallery.c src/trees_2d.c src/trees_3d.c src/fish_gallery.c src/i18n.c
 OBJS=$(SRCS:.c=.o)
 DEPS=$(OBJS:.o=.d)
 
-all: gluqlo
+# Translations: .po (human-editable) compiled to .mo (runtime binary).
+# English is the built-in fallback; only non-English locales ship a .mo.
+PO_FILES=$(wildcard translations/*.po)
+MO_FILES=$(PO_FILES:.po=.mo)
+
+all: gluqlo translations
+
+translations: $(MO_FILES)
+
+translations/%.mo: translations/%.po
+	msgfmt -o $@ $<
 
 test: gluqlo
 	$(CXX) $(CXXFLAGS) dev/tools/test_effect_info.cpp $(filter-out src/gluqlo.o src/menu.o,$(OBJS)) -o dev/tools/test_effect_info $(LDFLAGS)
@@ -51,6 +61,11 @@ install:
 	gzip -f $(DESTDIR)/usr/share/man/man1/gluqlo.1
 	install -o root -m 0644 -D assets/gluqlo.bash $(DESTDIR)/usr/share/bash-completion/completions/gluqlo
 	install -o root -m 0644 -D assets/_gluqlo $(DESTDIR)/usr/share/zsh/site-functions/_gluqlo
+	install -o root -m 0644 -D assets/LSpaceCine5x7.ttf $(FONTDIR)/LSpaceCine5x7.ttf
+	for mo in $(MO_FILES); do \
+		lang=$$(basename $$mo .mo); \
+		install -o root -m 0644 -D $$mo $(FONTDIR)/locale/$$lang.mo; \
+	done
 
 uninstall:
 	rm -f $(DESTDIR)/usr/share/xscreensaver/config/gluqlo.xml $(DESTDIR)/usr/share/applications/screensavers/gluqlo.desktop \
@@ -61,4 +76,4 @@ uninstall:
 		$(DESTDIR)/usr/local/bin/gluqlo
 
 clean:
-	rm -f gluqlo $(OBJS) $(DEPS) dev/tools/test_effect_info dev/tools/test_effect_info.d dev/tools/test_fling_physics
+	rm -f gluqlo $(OBJS) $(DEPS) $(MO_FILES) dev/tools/test_effect_info dev/tools/test_effect_info.d dev/tools/test_fling_physics
