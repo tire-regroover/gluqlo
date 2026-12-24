@@ -30,7 +30,7 @@ _gluqlo() {
     '-noflip[no flip animation]'
     '-flip[flip animation]'
     '-anykeyclose[close on any key or mouse move]'
-    '-ampm[12-hour clock]'
+    '-ampm[12-hour clock (default)]'
     '-24h[24-hour clock]'
     '-leadingzero[pad the hour]'
     '-noleadingzero[do not pad the hour]'

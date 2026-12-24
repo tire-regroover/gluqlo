@@ -109,7 +109,7 @@ Options: `-root` (fullscreen), `-window-id ID`, `-w WIDTH`, `-h HEIGHT`, `-r WxH
 `-leadingzero`,
 `-anykeyclose`, `-noclock`, `-nodate`, `-show-info` (with `-no-info-desc`), `-info NAME[:KIND]`, `-seed N` and
 `-effect LIST` (with `-pause SECONDS`, `-time SECONDS` and `-shuffle`). Every menu setting also has a
-launch option, including the default forms `-window`, `-flip`, `-24h`, `-noleadingzero`, `-clock`,
+launch option, including the default forms `-window`, `-flip`, `-ampm`, `-noleadingzero`, `-clock`,
 `-date`, `-hide-info` and `-noshuffle`.
 `-effect` takes `NAME:KIND` for one event, `NAME` for all of its kinds in turn, or a comma separated list with
 ranges such as `retro:0-3,hill_event:5,300-302`; the events are shown in order and repeat, resting 4 seconds

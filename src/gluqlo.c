@@ -22,7 +22,7 @@ const char *TITLE = "Gluqlo L-Space";
 const int DEFAULT_WIDTH = 1024;
 const int DEFAULT_HEIGHT = 768;
 
-bool twentyfourh = true;
+bool twentyfourh = false;
 bool leadingzero = false;
 bool fullscreen = false;
 bool animate = true;
@@ -326,9 +326,17 @@ static bool apply_menu_settings(Uint32 wid, double *scale, bool *seed_given, Uin
     SDL_strlcpy(menu.error, "Resolution must be WxH, from 1 to 16384 pixels.", sizeof(menu.error));
     return false;
   }
-  if (!parse_seconds(menu.pause, 3600.0, &pause) || !parse_seconds(menu.time, 3600.0, &limit)) {
-    SDL_strlcpy(menu.error, "Pause and time must be between 0 and 3600 seconds.", sizeof(menu.error));
-    return false;
+  if (menu.custom_timing) {
+    if (!parse_seconds(menu.pause, 3600.0, &pause) || !parse_seconds(menu.time, 3600.0, &limit)) {
+      SDL_strlcpy(menu.error, "Pause and time must be between 0 and 3600 seconds.", sizeof(menu.error));
+      return false;
+    }
+  } else {
+    /* Custom time/pause off: each scene's own length, standard 4 s gap.
+       The boxes are left untouched so flipping the toggle back restores
+       whatever was typed. */
+    pause = 4.0;
+    limit = 0.0;
   }
   if (menu.seed[0] && !parse_uint32(menu.seed, &parsed_seed)) {
     SDL_strlcpy(menu.error, "Seed must be an integer from 0 to 4294967295.", sizeof(menu.error));
@@ -488,7 +496,7 @@ int main(int argc, char **argv) {
       printf("  -s SCALE\t%s", i18n("Display scale factor\n"));
       printf("  -noflip\t%s", i18n("Disable the flip animation (change time in one frame)\n"));
       printf("  -anykeyclose\t%s", i18n("Close app when mouse move or any key pressed\n"));
-      printf("  -ampm\t\t%s", i18n("Use 12-hour clock format (AM/PM)\n"));
+      printf("  -ampm\t\t%s", i18n("Use 12-hour clock format (AM/PM) (the default)\n"));
       printf("  -leadingzero\t%s", i18n("Always display hour with two digits\n"));
       printf("  -noclock\t%s", i18n("Do not display the clock\n"));
       printf("  -nodate\t%s", i18n("Do not display the date\n"));
@@ -497,7 +505,7 @@ int main(int argc, char **argv) {
       printf("  -no-info-next\t%s", i18n("With -show-info, hide the next queued event (q toggles it)\n"));
       printf("  -info-next\t%s", i18n("With -show-info, show the next queued event (the default)\n"));
       printf("  -info NAME[:KIND]\t%s", i18n("Print an effect's kind names and descriptions, then exit\n"));
-      printf("  -24h\t\t%s", i18n("Use 24-hour clock format (the default)\n"));
+      printf("  -24h\t\t%s", i18n("Use 24-hour clock format\n"));
       printf("  -noleadingzero\t%s", i18n("Do not pad the hour (the default)\n"));
       printf("  -flip\t\t%s", i18n("Enable the flip animation (the default)\n"));
       printf("  -clock\t%s", i18n("Display the clock (the default)\n"));
@@ -837,6 +845,8 @@ int main(int argc, char **argv) {
   menu.info_next = info_next_event;
   menu.shuffle = shuffle_events;
   applied_shuffle = shuffle_events;
+  /* Launching with -pause/-time means those values are wanted. */
+  menu.custom_timing = event_pause_ms != 4000 || event_limit_ms != 0;
   SDL_snprintf(menu.scale, sizeof(menu.scale), "%.17g", display_scale_factor);
   SDL_snprintf(menu.resolution, sizeof(menu.resolution), "%dx%d", width, height);
   SDL_snprintf(menu.pause, sizeof(menu.pause), "%.3f", event_pause_ms / 1000.0);

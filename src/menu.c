@@ -5,7 +5,7 @@
 #include "i18n.h"
 
 enum {
-  ROW_EFFECT, ROW_KIND, ROW_PAUSE, ROW_TIME, ROW_PLAY_SELECTED, ROW_PLAY_ALL,
+  ROW_EFFECT, ROW_KIND, ROW_PAUSE, ROW_TIME, ROW_CUSTOM_TIMING, ROW_PLAY_SELECTED, ROW_PLAY_ALL,
   ROW_DETAIL, ROW_LIST, ROW_LIST_HINT, ROW_ADD_KIND, ROW_ADD_ALL, ROW_PLAY_LIST,
   ROW_CLEAR_LIST, ROW_SEED, ROW_RANDOM_SEED, ROW_SCALE, ROW_RESOLUTION, ROW_SHUFFLE, ROW_FULLSCREEN,
   ROW_AMPM, ROW_LEADINGZERO, ROW_FLIP, ROW_CLOCK, ROW_DATE, ROW_INFO, ROW_INFO_DESC,
@@ -274,6 +274,8 @@ static void start_edit(MenuState *m) {
   char *text = field(m, m->focus, &capacity);
   const EffectSpec *spec = selected_effect(m);
   if (!text || (m->focus == ROW_KIND && (!spec || spec->kind_count == 0))) return;
+  /* Editing a timing box means you want it used. */
+  if (m->focus == ROW_PAUSE || m->focus == ROW_TIME) m->custom_timing = true;
   text[capacity - 1] = '\0';
   m->cursor = strlen(text);
   m->editing = true;
@@ -388,9 +390,11 @@ static void step_field(MenuState *m, int row, int direction) {
   if (row == ROW_KIND) {
     step_kind(m, direction);
   } else if (row == ROW_PAUSE) {
+    m->custom_timing = true;
     step_preset(m, m->pause, sizeof(m->pause), pauses, sizeof(pauses) / sizeof(pauses[0]),
                 0, 3600, true, direction);
   } else if (row == ROW_TIME) {
+    m->custom_timing = true;
     step_preset(m, m->time, sizeof(m->time), times, sizeof(times) / sizeof(times[0]),
                 0, 3600, true, direction);
   } else if (row == ROW_SCALE) {
@@ -637,6 +641,7 @@ static bool *toggle(MenuState *m, int row) {
   switch (row) {
     case ROW_SHUFFLE: return &m->shuffle;
     case ROW_FULLSCREEN: return &m->fullscreen;
+    case ROW_CUSTOM_TIMING: return &m->custom_timing;
     case ROW_AMPM: return &m->ampm;
     case ROW_LEADINGZERO: return &m->leadingzero;
     case ROW_FLIP: return &m->flip;
@@ -1053,6 +1058,7 @@ static const char *row_label(int row) {
     labels[ROW_KIND] = i18n("Kind");
     labels[ROW_PAUSE] = i18n("Pause (s)");
     labels[ROW_TIME] = i18n("Time (s)");
+    labels[ROW_CUSTOM_TIMING] = i18n("Custom time/pause");
     labels[ROW_PLAY_SELECTED] = i18n("Play selected kind");
     labels[ROW_PLAY_ALL] = i18n("Play all kinds");
     labels[ROW_DETAIL] = i18n("Details");
@@ -1362,6 +1368,9 @@ void menu_render(MenuState *m) {
         bool editing = m->editing && m->focus == row;
         if (row == ROW_SEED && !editable[0] && !editing) {
           display = i18n("random");
+        } else if ((row == ROW_TIME || row == ROW_PAUSE) && !m->custom_timing && !editing) {
+          /* Custom time/pause is off: show what will actually be used. */
+          display = row == ROW_TIME ? i18n("default") : "4";
         } else if (row == ROW_TIME && !editing) {
           char *end = NULL;
           double seconds = strtod(editable, &end);

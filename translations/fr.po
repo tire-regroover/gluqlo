@@ -47,6 +47,9 @@ msgstr "Ajouter tous les types"
 msgid "Play list"
 msgstr "Jouer la liste"
 
+msgid "Custom time/pause"
+msgstr "Temps/pause personnalisés"
+
 msgid "Clear list"
 msgstr "Vider la liste"
 
@@ -249,8 +252,8 @@ msgstr "Désactiver l'animation de bascule (changer l'heure en une image)\n"
 msgid "Close app when mouse move or any key pressed\n"
 msgstr "Fermer l'appli au mouvement de souris ou à toute touche\n"
 
-msgid "Use 12-hour clock format (AM/PM)\n"
-msgstr "Format 12 heures (AM/PM)\n"
+msgid "Use 12-hour clock format (AM/PM) (the default)\n"
+msgstr "Format 12 heures (AM/PM) (par défaut)\n"
 
 msgid "Always display hour with two digits\n"
 msgstr "Toujours afficher l'heure sur deux chiffres\n"
@@ -276,8 +279,8 @@ msgstr "Avec -show-info, montrer le prochain événement (par défaut)\n"
 msgid "Print an effect's kind names and descriptions, then exit\n"
 msgstr "Afficher les noms et descriptions des types d'un effet, puis quitter\n"
 
-msgid "Use 24-hour clock format (the default)\n"
-msgstr "Format 24 heures (par défaut)\n"
+msgid "Use 24-hour clock format\n"
+msgstr "Format 24 heures\n"
 
 msgid "Do not pad the hour (the default)\n"
 msgstr "Ne pas compléter l'heure (par défaut)\n"

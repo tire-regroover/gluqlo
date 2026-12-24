@@ -73,6 +73,9 @@ fractals and Conway's Game of Life play out, and leaves and blossoms fall.
 *The Amiga-RPG cinematic (`retro:2`): you stop on the cobbled road to chat with a villager, framed as a game
 screen with the parchment message box, verb buttons and date.*
 
+![The Batman '89 parade scene with the date in French](assets/preview_batman_fr.png)
+*The Joker Money (`retro:4`): the Batman parade scene with the Bat-Signal and Joker bills, showing the date in French (`LC_TIME=fr_FR.UTF-8`) with the Ocean-style Batman UI panel.*
+
 ![Gluqlo L-Space: the menu](assets/preview_menu.png)
 *Space menu.*
 
@@ -116,7 +119,8 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
 
 ### Run
 
-    ./gluqlo -w 1024 -h 768 -ampm          windowed, 12-hour clock
+    ./gluqlo -w 1024 -h 768                windowed (12-hour AM/PM clock is the default)
+    ./gluqlo -24h                          24-hour clock instead
     ./gluqlo -root                         fullscreen (for XScreenSaver)
     ./gluqlo -effect list                  list effect names and kind ranges
     ./gluqlo -effect NAME:KIND             show one kind only, for its default duration with a
@@ -143,7 +147,7 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
 
 Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH` (the same as `-w` and `-h` together),
 `-anykeyclose`, `-window-id ID`. Every menu setting also has a launch option, including the
-positive/default forms: `-window`, `-flip`, `-24h`, `-noleadingzero`, `-clock`, `-date`, `-hide-info`,
+positive/default forms: `-window`, `-flip`, `-ampm`, `-noleadingzero`, `-clock`, `-date`, `-hide-info`,
 `-noshuffle`. `-pause`, `-time` and `-shuffle` are accepted without `-effect` (like the menu, they
 stay inert until a sequence is played); `-time 0` means each effect's normal duration.
 Bad options exit with status 1.
@@ -242,7 +246,12 @@ On touch screens, swipe vertically to scroll, tap buttons to change values, or t
 Select **Play all kinds** beneath the effect selector to cycle through the selected effect's kinds.
 Pause, time, seed, scale and resolution have −/+ controls and left/right keyboard shortcuts;
 click a value or press Enter to edit it precisely. Time **default** uses each effect's normal
-duration. The kind controls also have −10/+10 buttons and Shift+left/right shortcuts. Use
+duration. The **Custom time/pause** toggle (off by default) decides whether the Pause and Time
+boxes are used at all: off, Apply and the Play buttons give every scene its own default length
+with the standard 4 s pause, and the boxes show what will be used (**4** / **default**); on, your
+numbers apply. Editing or stepping either box turns the toggle on automatically, and turning it
+off leaves your typed values untouched for later. Launching with `-pause`/`-time` starts with it
+on. The kind controls also have −10/+10 buttons and Shift+left/right shortcuts. Use
 **Add kind to list** or **Add all kinds to list** to build a playlist, and **Use random seed**
 to clear a fixed seed. The header's **Apply** button applies settings without scrolling.
 
@@ -1848,6 +1857,21 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-24 — AM/PM is the default clock; Custom time/pause toggle
+
+- **12-hour AM/PM is now the default** (`twentyfourh = false`): midnight reads "12 AM", not "0".
+  `-24h` opts into the 24-hour clock; `-ampm` remains as the explicit default form. Help text,
+  man page, shell completions, `fr.po` and the docs updated to match. The menu's AM/PM toggle
+  starts on.
+- **Custom time/pause toggle** in the menu, under the Time box (off by default). Before, Apply
+  silently kept using whatever was in the Pause/Time boxes, so a list once played with a short
+  Time kept cutting every later scene. Now: off = Apply and Play use each scene's default length
+  and the standard 4 s pause (the boxes display **4** / **default**); on = the boxes are used.
+  Editing or stepping a box flips it on automatically; flipping it off preserves the typed
+  values. `-pause`/`-time` at launch start with it on. French: *Temps/pause personnalisés*.
+- **French Batman preview** in the overview: `assets/preview_batman_fr.png` — the Joker Money
+  parade with the date in French and the Ocean-style Batman UI.
+
 ### 2026-12-24 — i18n: the UI learns French; the retro font gets accents and a TTF
 
 - **All English UI text decoupled** into a Qt-style i18n layer (no Qt, no gettext runtime): every
@@ -2107,7 +2131,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   as he goes, and Duff the dolphin loops around them both. Bubbles, sparkles, a paper boat and a little
   sushi rain. `FISH_GALLERY_KIND_COUNT` = 23; `-unreleased` plays `fish:20-`.
 - **Menu parity on the command line.** Every menu setting now has a launch option, including the
-  positive/default forms: `-window`, `-flip`, `-24h`, `-noleadingzero`, `-clock`, `-date`, `-hide-info`,
+  positive/default forms: `-window`, `-flip`, `-ampm`, `-noleadingzero`, `-clock`, `-date`, `-hide-info`,
   `-noshuffle`, `-seed random`. `-pause`/`-time`/`-shuffle` are accepted without `-effect` (inert until a
   sequence plays, like the menu); `-time 0` means the normal duration.
 - **New `-info NAME[:KIND]`** prints an effect's kind names and descriptions on the terminal and exits —

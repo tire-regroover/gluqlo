@@ -31,6 +31,10 @@ typedef struct MenuState {
   char resolution[32];
   bool shuffle, fullscreen, ampm, leadingzero, flip, clock, date, info;
   bool info_desc, info_next;
+  /* Off: Apply/Play use each scene's default length and the standard 4 s
+     pause; the pause/time boxes are ignored. Editing or stepping either
+     box turns it on. */
+  bool custom_timing;
   char error[512];
 
   /* Private UI state; initialize and release through the functions below. */
