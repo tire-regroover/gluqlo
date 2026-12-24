@@ -834,8 +834,8 @@ static void cine_dither(int x, int y, int w, int h, int a, int b, double amount)
 // The cinematic's UI face: the original hand-placed 5x7 bitmap, ASCII 32-127,
 // restored verbatim (messed-up g and y and all). cine_glyph() renders it at 3x
 // and filters it down into the 6x7 cell, so the type fits the panel better.
-#include "../dev/tools/cine_font_5x7.inc"
-#include "../dev/tools/cine_font_acc.inc"
+#include "../dev/font/src/cine_font_5x7.inc"
+#include "../dev/font/src/cine_font_acc.inc"
 
 // A bitmap face: glyph rows, cell size, and a codepoint->glyph resolver.
 // Scenes pick a face; the shared text helpers below draw through whatever
