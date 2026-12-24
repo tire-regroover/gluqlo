@@ -38,6 +38,9 @@ translations/%.mo: translations/%.po
 	elif [ -f $@ ]; then \
 		echo "warning: msgfmt not found (install gettext to rebuild translations); using the committed $@"; \
 		touch $@; \
+	elif git checkout -- $@ >/dev/null 2>&1; [ -f $@ ]; then \
+		echo "warning: msgfmt not found; restored the committed $@ from git"; \
+		touch $@; \
 	else \
 		echo "error: msgfmt not found and no committed $@ to fall back on; install gettext"; \
 		exit 1; \
@@ -90,4 +93,6 @@ uninstall:
 		$(DESTDIR)/usr/local/bin/gluqlo
 
 clean:
-	rm -f gluqlo $(OBJS) $(DEPS) $(MO_FILES) dev/tools/test_effect_info dev/tools/test_effect_info.d dev/tools/test_fling_physics
+	rm -f gluqlo $(OBJS) $(DEPS) dev/tools/test_effect_info dev/tools/test_effect_info.d dev/tools/test_fling_physics
+	@# The .mo catalogues are committed build artifacts for boxes without
+	@# gettext (e.g. a Raspberry Pi); clean must not delete them.
