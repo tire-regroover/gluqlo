@@ -30,17 +30,25 @@ static double mrnd(int i, int salt) {
   return (fx_hash(M.seed + (Uint32)salt * 7919u, (Uint32)i) % 1000) / 1000.0;
 }
 
-// Night sky: top colour to horizon colour in thin bands, alpha scaled by fade.
+// Night sky: top colour to horizon colour as ONE vertex-colour gradient quad
+// — per-pixel interpolation, no banding at any window size.
 static void night(double tr, double tg, double tb, double br, double bg, double bb, double a) {
-  int h = M.s->h;
-  int bands = 48;
-  for (int i = 0; i < bands; i++) {
-    double f0 = (double)i / bands, f1 = (double)(i + 1) / bands;
-    double f = (f0 + f1) * 0.5;
-    Uint8 r = (Uint8)(tr + (br - tr) * f), g = (Uint8)(tg + (bg - tg) * f),
-          b = (Uint8)(tb + (bb - tb) * f);
-    boxRGBA(M.s, 0, (int)(f0 * h), M.s->w - 1, (int)(f1 * h), r, g, b, ma(a));
+  double af = ma(a) / 255.0;
+  SDL_Vertex v[4];
+  v[0].position = {0.0f, 0.0f};
+  v[1].position = {(float)M.s->w, 0.0f};
+  v[2].position = {(float)M.s->w, (float)M.s->h};
+  v[3].position = {0.0f, (float)M.s->h};
+  for (int i = 0; i < 4; i++) {
+    double f = i >= 2 ? 1.0 : 0.0;
+    v[i].color = {(float)((tr + (br - tr) * f) / 255.0),
+                  (float)((tg + (bg - tg) * f) / 255.0),
+                  (float)((tb + (bb - tb) * f) / 255.0), (float)af};
+    v[i].tex_coord = {0, 0};
   }
+  static const int idx[6] = {0, 1, 2, 0, 2, 3};
+  SDL_SetRenderDrawBlendMode(M.s->renderer, SDL_BLENDMODE_BLEND);
+  SDL_RenderGeometry(M.s->renderer, NULL, v, 4, idx, 6);
 }
 
 // Seeded star field. Stars dim inside `wash` pixels of (wx, wy) — the moon's
