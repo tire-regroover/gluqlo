@@ -332,14 +332,30 @@ static void bat(double x, double y, double span, double flap, double a) {
 // A pine silhouette: stacked dark triangles on a trunk.
 static void pine(double x, double base_y, double h, double a) {
   double w = h * 0.34;
+  // Trunk: a lit sliver on the moon side, not a flat box.
   boxRGBA(M.s, (int)(x - h * 0.03), (int)(base_y - h * 0.15),
           (int)(x + h * 0.03), (int)base_y, 6, 10, 14, ma(a));
+  boxRGBA(M.s, (int)(x - h * 0.03), (int)(base_y - h * 0.15),
+          (int)(x - h * 0.01), (int)base_y, 14, 20, 28, ma(a * 0.7));
+  // Tiers: each a gradient trigon — moonlit upper-left edge fading into
+  // the dark mass — plus a soft shadow skirt under the boughs.
   for (int tier = 0; tier < 4; tier++) {
     double f = tier / 4.0;
     double ty = base_y - h * (0.15 + f * 0.75);
     double tw = w * (1.0 - f * 0.62);
-    filledTrigonRGBA(M.s, (int)(x - tw), (int)ty, (int)(x + tw), (int)ty,
-                     (int)x, (int)(ty - h * 0.34), 7, 12, 16, ma(a));
+    SDL_Vertex v[3];
+    v[0].position = {(float)(x - tw), (float)ty};
+    v[0].color = {22 / 255.0f, 30 / 255.0f, 42 / 255.0f, (float)(ma(a) / 255.0)};
+    v[1].position = {(float)(x + tw), (float)ty};
+    v[1].color = {5 / 255.0f, 9 / 255.0f, 13 / 255.0f, (float)(ma(a) / 255.0)};
+    v[2].position = {(float)x, (float)(ty - h * 0.34)};
+    v[2].color = {16 / 255.0f, 24 / 255.0f, 34 / 255.0f, (float)(ma(a) / 255.0)};
+    for (int i = 0; i < 3; i++) v[i].tex_coord = {0, 0};
+    static const int idx[3] = {0, 1, 2};
+    SDL_SetRenderDrawBlendMode(M.s->renderer, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(M.s->renderer, NULL, v, 3, idx, 3);
+    // Bough shadow: a faint dark skirt under each tier's edge.
+    halo(x, ty + h * 0.02, tw * 0.9, 2, 4, 6, a * 0.25);
   }
 }
 
