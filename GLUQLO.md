@@ -1901,6 +1901,18 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-26 — Fish detail: fins, scales, faces
+
+- **Real fins**: the generic fish's tail, dorsal, anal and pectoral fins are now translucent
+  membranes with bony rays and lit leading edges, plus a small pelvic pair. Detail gates by size
+  so distant fish stay clean.
+- **Skin and face**: staggered scale rows on big fish, a curved gill plate with its slit, a mouth
+  with a lip hint, a nostril, and a layered wet eye (silver iris ring, black pupil, twin speculars).
+- **Shark**: the snout is part of the gradient torso strip now (one continuous surface, no seam);
+  a leftover flat silhouette pass that darkened the body was removed. Dorsal, caudal and pectoral
+  rays, a lateral line, nostril and wet eye added.
+- **Tuna**: dorsal rays with a lit edge, mouth, nostril and the same layered eye.
+
 ### 2026-12-26 — Fish scenes: from line art toward the photographic
 
 - **Painted sediment**: `floor_undulate()` rebuilt — one smooth quad-strip silhouette (3 px
