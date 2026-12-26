@@ -4025,7 +4025,9 @@ static void sea_cucumber(double cx, double cy, double len, double dir, int warty
   // not a loaf. A small floor keeps the very ends from vanishing to a point.
   #define CU_TAPER(f) (0.18 + 0.82 * pow(sin((f) * SCENE_PI), 0.6))
   #define CU_RH(f) (hgt * 0.5 * CU_TAPER(f) * CU_R(f))
-  enum { CU_N = 30 };
+  // Plain int, not enum: double/enum arithmetic is deprecated in C++ and the
+  // offscreen harness compiles this file as C++.
+  static const int CU_N = 30;
   double top_x[CU_N + 1], top_y[CU_N + 1], bot_x[CU_N + 1], bot_y[CU_N + 1];
   for (int i = 0; i <= CU_N; i++) {
     double f = (double)i / CU_N;
