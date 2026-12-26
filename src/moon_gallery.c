@@ -820,13 +820,23 @@ static void moon_ice(void) {
   stars(160, 0.55, mx, my, r * 5.0, 0.85);
   moon(mx, my, r, 0.5, 0.0, 0.95);
   double top = M.s->h * 0.62;
-  // The frozen lake: pale blue-grey, darker toward the viewer.
-  int bands = 20;
-  for (int i = 0; i < bands; i++) {
-    double f = (i + 0.5) / bands;
-    double y0 = top + f * (M.s->h - top);
-    boxRGBA(M.s, 0, (int)y0, M.s->w - 1, (int)(y0 + (M.s->h - top) / bands + 1),
-            (Uint8)(34 - f * 16), (Uint8)(44 - f * 20), (Uint8)(60 - f * 24), ma(0.96));
+  // The frozen lake: one gradient quad, pale blue-grey at the far shore
+  // sinking darker toward the viewer — no bands.
+  {
+    SDL_Vertex v[4];
+    v[0].position = {0.0f, (float)top};
+    v[1].position = {(float)M.s->w, (float)top};
+    v[2].position = {(float)M.s->w, (float)M.s->h};
+    v[3].position = {0.0f, (float)M.s->h};
+    for (int i = 0; i < 4; i++) {
+      double f = i >= 2 ? 1.0 : 0.0;
+      v[i].color = {(float)((34 - f * 16) / 255.0), (float)((44 - f * 20) / 255.0),
+                    (float)((60 - f * 24) / 255.0), (float)(ma(0.96) / 255.0)};
+      v[i].tex_coord = {0, 0};
+    }
+    static const int idx[6] = {0, 1, 2, 0, 2, 3};
+    SDL_SetRenderDrawBlendMode(M.s->renderer, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(M.s->renderer, NULL, v, 4, idx, 6);
   }
   // Ice cracks: long bright seams radiating from hashed points, catching
   // the moon where they cross its column.
