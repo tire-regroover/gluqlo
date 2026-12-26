@@ -1454,29 +1454,51 @@ static void fish_reef_night(void) {
       double lx = cx + (frnd(i * 4 + lobe, 84) - 0.5) * cr * 1.4;
       double ly = cy - frnd(i * 4 + lobe, 85) * cr * 0.8;
       filledCircleRGBA(F.s, (int)lx, (int)ly, (int)(cr * 0.5), 34, 40, 58, fa(0.9));
-      // Moonlit crown on each lobe.
-      filledEllipseRGBA(F.s, (int)(lx - cr * 0.08), (int)(ly - cr * 0.22),
-                        (int)(cr * 0.32), (int)(cr * 0.16), 52, 62, 86, fa(0.55));
-      // Brain-coral grooves: short wandering lines over the dome.
+      // Moonlit crown: a soft gradient sheen, not a hard ellipse.
+      soft_ellipse(lx - cr * 0.08, ly - cr * 0.22, cr * 0.42, cr * 0.24,
+                   70, 82, 112, 0.5);
+      // Occlusion pooling at the lobe's base.
+      soft_ellipse(lx, ly + cr * 0.3, cr * 0.45, cr * 0.2, 10, 12, 20, 0.5);
+      // Brain-coral grooves: wandering dark valleys, each with a lit upper
+      // lip so the maze reads as relief, not ink lines.
       for (int groove = 0; groove < 3; groove++) {
         double gx = lx + (frnd(i * 12 + lobe * 3 + groove, 89) - 0.5) * cr * 0.6;
         double gy = ly + (frnd(i * 12 + lobe * 3 + groove, 90) - 0.5) * cr * 0.4;
+        double bend = (frnd(i * 12 + lobe * 3 + groove, 91) - 0.5) * cr * 0.1;
         lineRGBA(F.s, (int)(gx - cr * 0.14), (int)gy,
-                 (int)(gx + cr * 0.14), (int)(gy + cr * 0.06), 22, 26, 40, fa(0.7));
+                 (int)gx, (int)(gy + bend), 20, 24, 38, fa(0.6));
+        lineRGBA(F.s, (int)gx, (int)(gy + bend),
+                 (int)(gx + cr * 0.14), (int)(gy + cr * 0.06), 20, 24, 38, fa(0.6));
+        lineRGBA(F.s, (int)(gx - cr * 0.14), (int)(gy - 1.5 * F.u),
+                 (int)gx, (int)(gy + bend - 1.5 * F.u), 58, 68, 94, fa(0.35));
+        lineRGBA(F.s, (int)gx, (int)(gy + bend - 1.5 * F.u),
+                 (int)(gx + cr * 0.14), (int)(gy + cr * 0.06 - 1.5 * F.u),
+                 58, 68, 94, fa(0.35));
       }
     }
-    // Staghorn branches rising from every other head, pale tips.
+    // Staghorn branches: tapered lit cylinders (thick base stroke + thinner
+    // lit core + shaded side), pale growing tips with a soft glow.
     if (i % 2 == 0) {
       for (int branch = 0; branch < 4; branch++) {
         double bx = cx + (branch - 1.5) * cr * 0.3;
         double bh = (18.0 + frnd(i * 4 + branch, 92) * 16.0) * F.u;
         double sway = sin(F.t * 0.4 + branch + i) * 1.5 * F.u;
-        lineRGBA(F.s, (int)bx, (int)(cy - cr * 0.4), (int)(bx + sway),
-                 (int)(cy - cr * 0.4 - bh), 58, 66, 92, fa(0.85));
-        lineRGBA(F.s, (int)(bx + sway * 0.5), (int)(cy - cr * 0.4 - bh * 0.55),
-                 (int)(bx + sway + cr * 0.16), (int)(cy - cr * 0.4 - bh * 0.8),
-                 58, 66, 92, fa(0.8));
-        pixelRGBA(F.s, (int)(bx + sway), (int)(cy - cr * 0.4 - bh), 150, 170, 210, fa(0.8));
+        double by = cy - cr * 0.4;
+        double tx = bx + sway, ty = by - bh;
+        thickLineRGBA(F.s, (int)bx, (int)by, (int)tx, (int)ty,
+                      (int)(3.0 * F.u + 1), 48, 54, 78, fa(0.85));
+        thickLineRGBA(F.s, (int)(bx - 0.5 * F.u), (int)by, (int)(tx - 0.5 * F.u), (int)ty,
+                      (int)(1.4 * F.u + 1), 74, 84, 112, fa(0.7));
+        double mx2 = bx + sway * 0.5, my2 = by - bh * 0.55;
+        double fx2 = tx + cr * 0.16, fy2 = by - bh * 0.8;
+        thickLineRGBA(F.s, (int)mx2, (int)my2, (int)fx2, (int)fy2,
+                      (int)(2.0 * F.u + 1), 48, 54, 78, fa(0.8));
+        thickLineRGBA(F.s, (int)(mx2 - 0.5 * F.u), (int)my2, (int)(fx2 - 0.5 * F.u),
+                      (int)fy2, (int)(1.0 * F.u + 1), 74, 84, 112, fa(0.6));
+        soft_ellipse(tx, ty, 3.0 * F.u, 3.0 * F.u, 150, 170, 210, 0.5);
+        pixelRGBA(F.s, (int)tx, (int)ty, 190, 205, 235, fa(0.8));
+        soft_ellipse(fx2, fy2, 2.5 * F.u, 2.5 * F.u, 150, 170, 210, 0.4);
+        pixelRGBA(F.s, (int)fx2, (int)fy2, 190, 205, 235, fa(0.7));
       }
     }
     for (int polyp = 0; polyp < 7; polyp++) {
