@@ -1901,6 +1901,16 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-26 — Moon scenes: the photographic pass
+
+- The night sky, the sea and the ridge silhouettes are now single vertex-gradient surfaces —
+  no banding at any window size. The moon's halo is a true radial gradient fan instead of
+  stacked circles, and the sea's moon-path sheen is one widening gradient trapezoid.
+- Ridges render as smooth quad-strips with a moonlit crest fading into darkness below.
+- A photographic post-grade (`moon_photo_grade()`) goes over every kind: atmospheric cooling
+  toward the horizon, a soft night-lens vignette in the corners, and fine static film grain —
+  one camera, one night, matching the fish gallery's grade.
+
 ### 2026-12-26 — Fish detail: fins, scales, faces
 
 - **Real fins**: the generic fish's tail, dorsal, anal and pectoral fins are now translucent
