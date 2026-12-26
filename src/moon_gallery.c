@@ -71,13 +71,29 @@ static void stars(int count, double top_frac, double wx, double wy, double wash,
   }
 }
 
-// Soft round glow: stacked translucent circles, faint enough to read as air.
+// Soft round glow: a true radial gradient fan — centre bright, rim
+// transparent, per-pixel interpolation. No stacked-circle rings.
 static void halo(double x, double y, double r, double cr, double cg, double cb, double a) {
-  for (int ring = 5; ring >= 1; ring--) {
-    double f = ring / 5.0;
-    filledCircleRGBA(M.s, (int)x, (int)y, (int)(r * f), (Uint8)cr, (Uint8)cg, (Uint8)cb,
-                     ma(a * (1.0 - f) * 0.5 + a * 0.06));
+  if (a <= 0.003 || r < 1.0) return;
+  SDL_Vertex v[18];
+  v[0].position = {(float)x, (float)y};
+  v[0].color = {(float)(cr / 255.0), (float)(cg / 255.0), (float)(cb / 255.0),
+                (float)(ma(a * 0.55) / 255.0)};
+  v[0].tex_coord = {0, 0};
+  for (int i = 0; i < 17; i++) {
+    double ang = i / 16.0 * 2.0 * M_PI;
+    v[i + 1].position = {(float)(x + cos(ang) * r), (float)(y + sin(ang) * r)};
+    v[i + 1].color = {(float)(cr / 255.0), (float)(cg / 255.0), (float)(cb / 255.0), 0.0f};
+    v[i + 1].tex_coord = {0, 0};
   }
+  int idx[48];
+  for (int i = 0; i < 16; i++) {
+    idx[i * 3] = 0;
+    idx[i * 3 + 1] = i + 1;
+    idx[i * 3 + 2] = i + 2;
+  }
+  SDL_SetRenderDrawBlendMode(M.s->renderer, SDL_BLENDMODE_BLEND);
+  SDL_RenderGeometry(M.s->renderer, NULL, v, 18, idx, 48);
 }
 
 // The moon. `phase` in 0..1: 0 new, 0.25 first quarter, 0.5 full, 0.75 last.
