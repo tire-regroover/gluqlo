@@ -227,16 +227,38 @@ static void cloud_bank(double y, double speed, double width, double thick,
   }
 }
 
-// A ridge silhouette: three static sines, filled to the bottom of the screen.
+// A ridge silhouette: three static sines, one smooth quad-strip filled to
+// the bottom — moonlit crest fading into darkness below, no 2px steps.
 static void ridge(double base, double amp, double r, double g, double b, double a, int salt) {
   int w = M.s->w;
-  for (int x = 0; x < w; x += 2) {
+  int step = (int)(3.0 * M.u);
+  if (step < 2) step = 2;
+  int n = w / step + 2;
+  if (n > 512) { n = 512; step = w / 510 + 1; }
+  SDL_Vertex v[1024];
+  for (int i = 0; i < n; i++) {
+    double x = i * step;
     double fx = x / (double)w;
     double y = base + amp * (0.55 * sin(fx * 5.1 + salt * 1.7) +
                              0.30 * sin(fx * 11.3 + salt * 4.2) +
                              0.15 * sin(fx * 23.7 + salt * 2.9));
-    boxRGBA(M.s, x, (int)y, x + 1, M.s->h - 1, (Uint8)r, (Uint8)g, (Uint8)b, ma(a));
+    v[i].position = {(float)x, (float)y};
+    v[i].color = {(float)((r + 14) / 255.0), (float)((g + 14) / 255.0),
+                  (float)((b + 16) / 255.0), (float)(ma(a) / 255.0)};
+    v[i].tex_coord = {0, 0};
+    v[n + i].position = {(float)x, (float)M.s->h};
+    v[n + i].color = {(float)(r * 0.45 / 255.0), (float)(g * 0.45 / 255.0),
+                    (float)(b * 0.45 / 255.0), (float)(ma(a) / 255.0)};
+    v[n + i].tex_coord = {0, 0};
   }
+  int idx[3066];
+  int o = 0;
+  for (int i = 0; i < n - 1; i++) {
+    idx[o++] = i; idx[o++] = i + 1; idx[o++] = n + i + 1;
+    idx[o++] = i; idx[o++] = n + i + 1; idx[o++] = n + i;
+  }
+  SDL_SetRenderDrawBlendMode(M.s->renderer, SDL_BLENDMODE_BLEND);
+  SDL_RenderGeometry(M.s->renderer, NULL, v, 2 * n, idx, o);
 }
 
 // A still sea from `top` down, with a broken moon path under (px, py): a
