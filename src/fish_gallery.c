@@ -618,39 +618,52 @@ static void fish_kelp_forest(void) {
 // A tuna: fusiform, slim, lunate tail, yellow finlets — not a shark.
 static void tuna(double x, double y, double len, double dir, double beat, double a) {
   double hgt = len * 0.24;
-  double flap = sin(beat) * hgt * 0.5;
   Uint8 br = 36, bg = 52, bb = 78;
-  // Lunate tail: two thin swept lobes from a root inside the body.
-  filledTrigonRGBA(F.s, (int)(x - dir * len * 0.34), (int)y,
-                   (int)(x - dir * len * 0.52), (int)(y - hgt * 0.7 + flap),
-                   (int)(x - dir * len * 0.44), (int)(y + flap * 0.3), br, bg, bb, fa(a));
-  filledTrigonRGBA(F.s, (int)(x - dir * len * 0.34), (int)y,
-                   (int)(x - dir * len * 0.52), (int)(y + hgt * 0.7 + flap),
-                   (int)(x - dir * len * 0.44), (int)(y + flap * 0.3), br, bg, bb, fa(a));
-  // Body slices: back, silver flank, pale belly.
+  // Thunniform like shark(): front rigid, wave only in the rear third.
+  // f: 0 at mid-body, 1 at tail root; f² keeps the head dead steady.
+  #define TW(f) (sin(beat - (f) * 2.8) * hgt * 0.14 * (f) * (f))
+  double root_y = TW(1.0);
+  double tx = x - dir * len * 0.34;
+  // Lunate tail on its own joint: pitches about the root, lagging the wave.
+  double ta = (TW(1.0) - TW(0.6)) / (len * 0.16) + sin(beat - 3.6) * 0.4;
+  double tc = cos(ta), ts = sin(ta);
+  #define TTF(ox, oy) (tx - dir * ((ox) * tc - (oy) * ts)), (y + root_y + (ox) * ts + (oy) * tc)
+  filledTrigonRGBA(F.s, (int)tx, (int)(y + root_y),
+                   (int)TTF(len * 0.18, -hgt * 0.7),
+                   (int)TTF(len * 0.10, hgt * 0.02), br, bg, bb, fa(a));
+  filledTrigonRGBA(F.s, (int)tx, (int)(y + root_y),
+                   (int)TTF(len * 0.18, hgt * 0.7),
+                   (int)TTF(len * 0.10, -hgt * 0.02), br, bg, bb, fa(a));
+  // Body slices: back, silver flank — rear slices ride the wave.
   static const double sf[] = {0.34, 0.17, 0.0, -0.17, -0.34};
   static const double sw[] = {0.10, 0.16, 0.17, 0.12, 0.06};
   static const double sh[] = {0.5, 0.9, 1.0, 0.8, 0.4};
+  static const double sfw[] = {0.0, 0.0, 0.0, 0.5, 1.0};
   for (int i = 0; i < 5; i++) {
     double ox = x + dir * len * sf[i];
-    filledEllipseRGBA(F.s, (int)ox, (int)y, (int)(len * sw[i]), (int)(hgt * sh[i] * 0.5),
+    double oy = y + TW(sfw[i]);
+    filledEllipseRGBA(F.s, (int)ox, (int)oy, (int)(len * sw[i]), (int)(hgt * sh[i] * 0.5),
                       br, bg, bb, fa(a));
-    filledEllipseRGBA(F.s, (int)ox, (int)(y + hgt * sh[i] * 0.14),
+    filledEllipseRGBA(F.s, (int)ox, (int)(oy + hgt * sh[i] * 0.14),
                       (int)(len * sw[i] * 0.85), (int)(hgt * sh[i] * 0.3),
                       150, 170, 190, fa(a * 0.9));
   }
-  // Finlets: five small yellow triangles top and bottom along the rear third.
+  // Finlets: five small yellow triangles top and bottom along the rear third,
+  // riding the same wave as the slices beneath them.
   for (int f = 0; f < 5; f++) {
     double fx = x - dir * len * (0.12 + f * 0.055);
-    filledTrigonRGBA(F.s, (int)fx, (int)(y - hgt * 0.36),
-                     (int)(fx - dir * len * 0.03), (int)(y - hgt * 0.36),
-                     (int)(fx - dir * len * 0.015), (int)(y - hgt * 0.55),
+    double fy = y + TW((0.12 + f * 0.055) / 0.34);
+    filledTrigonRGBA(F.s, (int)fx, (int)(fy - hgt * 0.36),
+                     (int)(fx - dir * len * 0.03), (int)(fy - hgt * 0.36),
+                     (int)(fx - dir * len * 0.015), (int)(fy - hgt * 0.55),
                      200, 180, 60, fa(a * 0.9));
-    filledTrigonRGBA(F.s, (int)fx, (int)(y + hgt * 0.36),
-                     (int)(fx - dir * len * 0.03), (int)(y + hgt * 0.36),
-                     (int)(fx - dir * len * 0.015), (int)(y + hgt * 0.55),
+    filledTrigonRGBA(F.s, (int)fx, (int)(fy + hgt * 0.36),
+                     (int)(fx - dir * len * 0.03), (int)(fy + hgt * 0.36),
+                     (int)(fx - dir * len * 0.015), (int)(fy + hgt * 0.55),
                      200, 180, 60, fa(a * 0.9));
   }
+  #undef TTF
+  #undef TW
   // Dorsal + anal fin, swept.
   filledTrigonRGBA(F.s, (int)(x + dir * len * 0.05), (int)(y - hgt * 0.45),
                    (int)(x - dir * len * 0.1), (int)(y - hgt * 0.45),
@@ -675,23 +688,28 @@ static void fish_sardine_run(void) {
   double threat = smooth_step(9, 11, t30) * (1.0 - smooth_step(14, 17, t30));
   double tx = F.s->w * (-0.2 + 1.4 * smooth_step(9, 16, t30));
   double ty = cy + F.s->h * 0.10;
-  // Far ball: small, dim, counter-rotating, for depth.
-  double spin_far = -swim_distance(F.t, 902, 0.5);
+  // Far ball: small, dim, counter-rotating, for depth. Same shear as the
+  // main ball so it reads as a shoal, not a spinning disc.
+  double spin_far = -glide_distance(F.t, 902, 0.5);
   for (int i = 0; i < 25; i++) {
     double rr = 0.3 + frnd(i, 64) * 0.7;
-    double ang = frnd(i, 65) * SCENE_TAU + spin_far;
+    double ang = frnd(i, 65) * SCENE_TAU + spin_far * (1.3 - 0.6 * rr);
     double fx = F.s->w * 0.72 + cos(ang) * rr * F.s->w * 0.07;
     double fy = F.s->h * 0.30 + sin(ang) * rr * F.s->h * 0.05;
     fish(fx, fy, 5.0 * F.u, cos(ang + SCENE_PI / 2.0) > 0 ? 1 : -1, 0.0,
-         swim_beat(F.t, 902, 3.0, 6.0) + i, 70, 95, 120, 0.25, false);
+         glide_beat(F.t, 902 + i, 3.0), 70, 95, 120, 0.25, false);
   }
-  // The main ball: uniform rotation (no shear), radial shimmer, breathe.
-  double spin = swim_distance(F.t, 900, 0.62);
+  // The main ball: lazy glide rotation with radial shear — inner lanes
+  // wheel faster than the rim, so the shoal churns instead of spinning
+  // as one rigid disc. Radii breathe; each fish wobbles on its own clock.
+  double spin = glide_distance(F.t, 900, 0.62);
   double breathe = (1.0 + 0.06 * sin(F.t * 0.7)) * (1.0 + 0.55 * threat);
   for (int i = 0; i < 120; i++) {
-    double rr = (0.25 + frnd(i, 61) * 0.75) * breathe *
+    double lane = 0.25 + frnd(i, 61) * 0.75;
+    double rr = lane * breathe *
                 (1.0 + 0.08 * sin(F.t * 0.9 + i * 2.3));
-    double ang = frnd(i, 62) * SCENE_TAU + spin + sin(F.t * 1.3 + i * 0.4) * 0.03;
+    double ang = frnd(i, 62) * SCENE_TAU + spin * (1.3 - 0.6 * lane) +
+                 sin(F.t * (0.9 + frnd(i, 66) * 0.6) + i * 0.4) * 0.06;
     double rx = rr * F.s->w * 0.22, ry = rr * F.s->h * 0.18;
     double fx = cx + cos(ang) * rx, fy = cy + sin(ang) * ry;
     // Vacuole: each fish repelled from the tuna while it passes.
@@ -710,7 +728,7 @@ static void fish_sardine_run(void) {
     double pitch = st * 0.35 * dir;
     // One sharp specular flash per orbit when broadside to the light.
     double glint = pow(fmax(0.0, sin(ang - 0.6)), 6.0);
-    fish(fx, fy, len, dir, pitch, swim_beat(F.t, 900, 3.0, 8.0) + i,
+    fish(fx, fy, len, dir, pitch, glide_beat(F.t, 900 + i, 3.0),
          140 + glint * 70, 160 + glint * 60, 180 + glint * 50, 0.55 + glint * 0.3, false);
   }
   // The tuna itself, only during the attack (enters/exits off-screen).
@@ -2041,6 +2059,34 @@ static void fish_octopus_den(void) {
            (Uint8)(sr * 0.7), (Uint8)(sg * 0.7), (Uint8)(sb * 0.7), fa(0.8));
   // Eight arms: travelling waves outward, per-arm length, arm 2 reaches.
   double target_x = F.s->w * 0.62, target_y = floor_h(target_x, floor_y, 6.0 * F.u) - 14.0 * F.u;
+  // Arm-centreline point at fraction f — shared by the web skirt and the
+  // arm chains so the membrane always meets the arms exactly.
+  #define ARMP(arm, f)                                                          \
+    (ox + ((arm) / 7.0 - 0.5) * 2.4 * (f) * (34.0 + frnd(arm, 135) * 14.0) *    \
+         F.u * 1.2 +                                                            \
+     sin(F.t * (0.7 + crawl * 2.1) + (arm) * 1.4 - (f) * 4.5) * (f) * 12.0 *    \
+         F.u +                                                                  \
+     smooth_step(0.7, 1.0, f) * sin(F.t * 0.9 + (arm)) * 6.0 * F.u)
+  #define ARMPY(arm, f)                                                         \
+    (oy + (f) * 26.0 * F.u - sin((f) * SCENE_PI) * 10.0 * F.u +                 \
+     cos(F.t * 0.5 + (arm)) * (f) * 4.0 * F.u)
+  // Inter-arm web: a translucent skirt between neighbouring arms near the
+  // body, sagging slightly — drawn first so the arms sit on top of it.
+  for (int arm = 0; arm < 7; arm++) {
+    double wf = 0.32;
+    double ax0 = ARMP(arm, wf), ay0 = ARMPY(arm, wf);
+    double ax1 = ARMP(arm + 1, wf), ay1 = ARMPY(arm + 1, wf);
+    double sag = 4.0 * F.u * (1.0 + 0.3 * sin(F.t * 0.6 + arm));
+    filledTrigonRGBA(F.s, (int)ox, (int)oy, (int)ax0, (int)ay0,
+                     (int)((ax0 + ax1) * 0.5), (int)((ay0 + ay1) * 0.5 + sag),
+                     (Uint8)(sr * 0.8), (Uint8)(sg * 0.8), (Uint8)(sb * 0.8), fa(0.45));
+    filledTrigonRGBA(F.s, (int)ox, (int)oy,
+                     (int)((ax0 + ax1) * 0.5), (int)((ay0 + ay1) * 0.5 + sag),
+                     (int)ax1, (int)ay1,
+                     (Uint8)(sr * 0.8), (Uint8)(sg * 0.8), (Uint8)(sb * 0.8), fa(0.45));
+  }
+  #undef ARMP
+  #undef ARMPY
   for (int arm = 0; arm < 8; arm++) {
     double alen = (34.0 + frnd(arm, 135) * 14.0) * F.u;
     double spread = (arm / 7.0 - 0.5) * 2.4 + (arm == 5 ? 0.5 * sin(F.t * 0.23) : 0.0);
@@ -2152,43 +2198,47 @@ static void fish_squid_hunt(void) {
           mb = (Uint8)(96 + 84 * flash);
     filledEllipseRGBA(F.s, (int)sx, (int)sy, (int)(mw * F.u), (int)(mh * F.u),
                       mr, mg, mb, fa(0.9));
-    // Fins at the back: undulating triangles, rippling while hovering.
+    // Mantle-first travel (+x): the pointed mantle tip and lateral fins
+    // LEAD at the right; head/eye behind them; arms trail left, streamed
+    // tight on the jet. Fins undulate while hovering, fold on the pulse.
     double fin_wave = sin(F.t * 3.0 + sq) * 3.0 * F.u * (1.0 - jet * 0.6);
-    filledTrigonRGBA(F.s, (int)(sx - 12.0 * F.u), (int)sy,
-                     (int)(sx - 26.0 * F.u), (int)(sy - 8.0 * F.u + fin_wave),
-                     (int)(sx - 22.0 * F.u), (int)sy, 130, 76, 84, fa(0.85));
-    filledTrigonRGBA(F.s, (int)(sx - 12.0 * F.u), (int)sy,
-                     (int)(sx - 26.0 * F.u), (int)(sy + 8.0 * F.u - fin_wave),
-                     (int)(sx - 22.0 * F.u), (int)sy, 130, 76, 84, fa(0.85));
-    // Arms: gathered forward while hovering, streamed tight on the jet,
-    // flung wide on the startle.
+    filledTrigonRGBA(F.s, (int)(sx + 4.0 * F.u), (int)sy,
+                     (int)(sx + (mw + 2.0) * F.u), (int)sy,
+                     (int)(sx - 8.0 * F.u), (int)(sy - 8.0 * F.u + fin_wave),
+                     130, 76, 84, fa(0.85));
+    filledTrigonRGBA(F.s, (int)(sx + 4.0 * F.u), (int)sy,
+                     (int)(sx + (mw + 2.0) * F.u), (int)sy,
+                     (int)(sx - 8.0 * F.u), (int)(sy + 8.0 * F.u - fin_wave),
+                     130, 76, 84, fa(0.85));
+    // Arms: gathered at the head while hovering, streamed tight behind on
+    // the jet, flung wide on the startle.
     double stream = 26.0 + jet * 16.0;
     for (int arm = 0; arm < 6; arm++) {
       double spread = (arm / 5.0 - 0.5) * (8.0 - jet * 4.0) * (1.0 + flash * 1.5) * F.u;
       double wob = sin(F.t * 4.0 + arm * 1.3) * 2.0 * F.u * (1.0 - jet * 0.7);
-      double ax = sx + 16.0 * F.u, ay = sy + spread * 0.4;
-      double bx2 = sx + stream * F.u * 0.6, by2 = sy + spread * 0.7 + wob;
-      double cx2 = sx + stream * F.u, cy2 = sy + spread + wob * 1.5;
+      double ax = sx - 16.0 * F.u, ay = sy + spread * 0.4;
+      double bx2 = sx - stream * F.u * 0.6, by2 = sy + spread * 0.7 + wob;
+      double cx2 = sx - stream * F.u, cy2 = sy + spread + wob * 1.5;
       lineRGBA(F.s, (int)ax, (int)ay, (int)bx2, (int)by2, 140, 84, 90, fa(0.8));
       lineRGBA(F.s, (int)bx2, (int)by2, (int)cx2, (int)cy2, 130, 78, 84, fa(0.7));
     }
-    // Two longer feeding tentacles, trailing.
+    // Two longer feeding tentacles, trailing furthest behind.
     for (int tent = 0; tent < 2; tent++) {
       double spread = (tent - 0.5) * 5.0 * F.u;
-      lineRGBA(F.s, (int)(sx + 16.0 * F.u), (int)(sy + spread),
-               (int)(sx + (stream + 10.0) * F.u),
+      lineRGBA(F.s, (int)(sx - 16.0 * F.u), (int)(sy + spread),
+               (int)(sx - (stream + 10.0) * F.u),
                (int)(sy + spread * 2.0 + sin(F.t * 3.0 + tent * 2.0) * 3.0 * F.u),
                120, 72, 80, fa(0.6));
     }
-    // The eye: big, gold, watchful.
-    filledCircleRGBA(F.s, (int)(sx + 12.0 * F.u), (int)sy, (int)(2.5 * F.u),
+    // The eye: big, gold, watchful — at the head, just behind the mantle.
+    filledCircleRGBA(F.s, (int)(sx - 12.0 * F.u), (int)sy, (int)(2.5 * F.u),
                      210, 200, 170, fa(0.95));
-    filledCircleRGBA(F.s, (int)(sx + 12.5 * F.u), (int)sy, (int)(1.2 * F.u),
+    filledCircleRGBA(F.s, (int)(sx - 11.5 * F.u), (int)sy, (int)(1.2 * F.u),
                      16, 14, 12, fa(0.95));
-    // A jet wake: faint disturbed water behind the mantle on the pulse.
+    // A jet wake: faint disturbed water behind the trailing arms on the pulse.
     if (jet > 0.2) {
       for (int w = 1; w <= 3; w++) {
-        circleRGBA(F.s, (int)(sx - (26.0 + w * 8.0) * F.u), (int)sy,
+        circleRGBA(F.s, (int)(sx - (stream + 12.0 + w * 8.0) * F.u), (int)sy,
                    (int)((3.0 + w * 2.0) * F.u), 90, 110, 130, fa(0.2 * jet / w));
       }
     }
@@ -2775,8 +2825,29 @@ static void fish_wreck(void) {
          swim_beat(F.t, 179, 2.0, 7.0), 96, 110, 120, 0.85, true);
   }
   bubbles(wx - hl * 0.85, wy - hh * 0.3, 4, 8.0 * F.u, 0.3);
-  depth_fog(1, 4, 8, 0.25);
-  particulate(45, 140, 160, 175, 0.3);
+  // Murk: the wreck sits in dirty water. A green-grey veil over everything,
+  // drifting silt banks low around the hull, and a soft edge vignette so
+  // visibility falls off before the frame — you see the wreck, not the sea.
+  boxRGBA(F.s, 0, 0, F.s->w - 1, F.s->h - 1, 14, 22, 24, fa(0.16));
+  for (int bank = 0; bank < 4; bank++) {
+    double drift = sin(F.t * (0.05 + frnd(bank, 176) * 0.04) + bank * 2.1);
+    double bx2 = F.s->w * (0.15 + bank * 0.24) + drift * 30.0 * F.u;
+    double by2 = floor_y - (6.0 + frnd(bank, 177) * 26.0) * F.u;
+    filledEllipseRGBA(F.s, (int)bx2, (int)by2,
+                      (int)((70.0 + frnd(bank, 178) * 60.0) * F.u),
+                      (int)((14.0 + frnd(bank, 179) * 10.0) * F.u),
+                      18, 26, 26, fa(0.22));
+  }
+  for (int v = 0; v < 3; v++) {
+    Uint8 va = fa(0.10 - v * 0.03);
+    int inset = (int)((3 - v) * 26.0 * F.u);
+    boxRGBA(F.s, 0, 0, F.s->w - 1, inset, 4, 8, 10, va);
+    boxRGBA(F.s, 0, F.s->h - 1 - inset, F.s->w - 1, F.s->h - 1, 4, 8, 10, va);
+    boxRGBA(F.s, 0, 0, inset, F.s->h - 1, 4, 8, 10, va);
+    boxRGBA(F.s, F.s->w - 1 - inset, 0, F.s->w - 1, F.s->h - 1, 4, 8, 10, va);
+  }
+  depth_fog(1, 4, 8, 0.35);
+  particulate(70, 140, 160, 175, 0.35);
 }
 
 // The plankton fish's patrol path (shared by the fish and its wake).
@@ -3657,10 +3728,11 @@ static void fish_megapina_rov(void) {
   }
 }
 
-// Kind 22: Bancho, David and Duff. A whimsical Blue Hole day trip: Dave the
-// Diver paddles down the reef with his harpoon while Bancho drifts along in
-// a giant sushi roll, slicing as he goes, and Duff the dolphin loops around
-// them both. Bubbles, sparkles, a paper boat, and a little sushi rain.
+// Kind 22: Bancho, David and Duff. A whimsical Blue Hole day trip: Dave —
+// a big jolly diver — paddles down the reef with his harpoon while Bancho,
+// wiry and buff, rises out of a giant sushi roll slicing as he drifts, and
+// Duff the gun mechanic (same heavy build, orange jumpsuit, wrench) loops
+// around them both. Bubbles, sparkles, a paper boat, and a little sushi rain.
 static void fish_dave(void) {
   water(20, 60, 90, 8, 26, 44, 0.93);
   surface_shimmer(230, 245, 235, 0.4);
@@ -3698,47 +3770,66 @@ static void fish_dave(void) {
     fish(fx, fy, (10.0 + frnd(i, 256) * 5.0) * F.u, 1, 0.0,
          swim_beat(F.t, 255 + i, 3.0, 7.0), fr2, fg2, fb2, 0.85, true);
   }
-  // ---- Dave: a chibi diver paddling across, harpoon at the ready ----
+  // ---- Dave: a big soft round diver paddling across, harpoon ready ----
+  // The game's Dave: heavy white guy, belly first, tiny limbs, huge grin.
   double dvx = F.s->w * (-0.15 + fmod(swim_distance(F.t, 260, 0.045), 1.3));
   double dvy = F.s->h * 0.5 + sin(F.t * 0.7) * 8.0 * F.u;
   double kick = sin(F.t * 4.0);
   // Bubble trail.
   for (int b = 0; b < 5; b++) {
     double bf = fmod(F.t * 0.5 + b * 0.2, 1.0);
-    circleRGBA(F.s, (int)(dvx - 14.0 * F.u - bf * 10.0 * F.u),
-               (int)(dvy - 10.0 * F.u - bf * 26.0 * F.u), (int)((1.5 + bf * 2.0) * F.u),
+    circleRGBA(F.s, (int)(dvx - 16.0 * F.u - bf * 10.0 * F.u),
+               (int)(dvy - 14.0 * F.u - bf * 26.0 * F.u), (int)((1.5 + bf * 2.0) * F.u),
                220, 240, 250, fa(0.5 * (1.0 - bf)));
   }
-  // Fins kicking.
+  // Stubby legs + yellow fins kicking behind the belly.
   for (int side = -1; side <= 1; side += 2) {
-    filledTrigonRGBA(F.s, (int)(dvx - 12.0 * F.u), (int)(dvy + 6.0 * F.u),
-                     (int)(dvx - 22.0 * F.u), (int)(dvy + 6.0 * F.u + side * 4.0 * F.u + kick * side * 3.0 * F.u),
-                     (int)(dvx - 14.0 * F.u), (int)(dvy + 9.0 * F.u), 240, 200, 60, fa(0.95));
+    thickLineRGBA(F.s, (int)(dvx - 10.0 * F.u), (int)(dvy + 6.0 * F.u + side * 3.0 * F.u),
+                  (int)(dvx - 18.0 * F.u),
+                  (int)(dvy + 7.0 * F.u + side * 4.0 * F.u + kick * side * 2.0 * F.u),
+                  (int)(4.0 * F.u), 40, 60, 110, fa(0.95));
+    filledTrigonRGBA(F.s, (int)(dvx - 17.0 * F.u),
+                     (int)(dvy + 7.0 * F.u + side * 4.0 * F.u + kick * side * 2.0 * F.u),
+                     (int)(dvx - 28.0 * F.u),
+                     (int)(dvy + 7.0 * F.u + side * 6.0 * F.u + kick * side * 4.0 * F.u),
+                     (int)(dvx - 19.0 * F.u),
+                     (int)(dvy + 10.0 * F.u + side * 4.0 * F.u + kick * side * 2.0 * F.u),
+                     240, 200, 60, fa(0.95));
   }
-  // Wetsuit body.
-  filledEllipseRGBA(F.s, (int)dvx, (int)dvy, (int)(13.0 * F.u), (int)(8.0 * F.u),
+  // The belly: one big round wetsuit mass, pale gut panel on the front.
+  filledEllipseRGBA(F.s, (int)dvx, (int)dvy, (int)(16.0 * F.u), (int)(13.0 * F.u),
                     40, 60, 110, fa(0.95));
+  filledEllipseRGBA(F.s, (int)(dvx + 5.0 * F.u), (int)(dvy + 3.0 * F.u),
+                    (int)(9.0 * F.u), (int)(8.0 * F.u), 70, 95, 150, fa(0.8));
   // Tank on the back.
-  filledEllipseRGBA(F.s, (int)(dvx - 6.0 * F.u), (int)(dvy - 7.0 * F.u),
-                    (int)(5.0 * F.u), (int)(7.0 * F.u), 200, 205, 215, fa(0.95));
-  // Head + mask.
-  filledCircleRGBA(F.s, (int)(dvx + 11.0 * F.u), (int)(dvy - 4.0 * F.u), (int)(7.0 * F.u),
-                   235, 195, 160, fa(0.95));
-  filledEllipseRGBA(F.s, (int)(dvx + 13.0 * F.u), (int)(dvy - 5.0 * F.u),
-                    (int)(5.0 * F.u), (int)(3.5 * F.u), 140, 200, 230, fa(0.9));
-  pixelRGBA(F.s, (int)(dvx + 14.0 * F.u), (int)(dvy - 5.0 * F.u), 30, 40, 60, fa(0.95));
+  filledEllipseRGBA(F.s, (int)(dvx - 10.0 * F.u), (int)(dvy - 9.0 * F.u),
+                    (int)(5.0 * F.u), (int)(8.0 * F.u), 200, 205, 215, fa(0.95));
+  // Big round head, double chin, messy brown hair, huge grin.
+  filledCircleRGBA(F.s, (int)(dvx + 10.0 * F.u), (int)(dvy - 12.0 * F.u), (int)(9.0 * F.u),
+                   240, 205, 175, fa(0.95));
+  filledEllipseRGBA(F.s, (int)(dvx + 10.0 * F.u), (int)(dvy - 5.0 * F.u),
+                    (int)(6.0 * F.u), (int)(3.0 * F.u), 235, 198, 168, fa(0.9));
+  filledEllipseRGBA(F.s, (int)(dvx + 8.0 * F.u), (int)(dvy - 19.0 * F.u),
+                    (int)(8.0 * F.u), (int)(3.5 * F.u), 110, 75, 45, fa(0.95));
+  // Dive mask pushed up on the forehead.
+  filledEllipseRGBA(F.s, (int)(dvx + 13.0 * F.u), (int)(dvy - 17.0 * F.u),
+                    (int)(4.5 * F.u), (int)(2.5 * F.u), 140, 200, 230, fa(0.9));
+  pixelRGBA(F.s, (int)(dvx + 13.0 * F.u), (int)(dvy - 12.0 * F.u), 30, 40, 60, fa(0.95));
+  lineRGBA(F.s, (int)(dvx + 11.0 * F.u), (int)(dvy - 8.0 * F.u),
+           (int)(dvx + 16.0 * F.u), (int)(dvy - 8.0 * F.u), 150, 90, 80, fa(0.9));
   // Snorkel.
-  lineRGBA(F.s, (int)(dvx + 8.0 * F.u), (int)(dvy - 9.0 * F.u),
-           (int)(dvx + 7.0 * F.u), (int)(dvy - 15.0 * F.u), 240, 120, 60, fa(0.95));
-  // Harpoon arm + gun.
-  lineRGBA(F.s, (int)(dvx + 8.0 * F.u), (int)(dvy + 2.0 * F.u),
-           (int)(dvx + 20.0 * F.u), (int)(dvy + 1.0 * F.u), 235, 195, 160, fa(0.95));
-  thickLineRGBA(F.s, (int)(dvx + 18.0 * F.u), (int)(dvy + 1.0 * F.u),
-                (int)(dvx + 30.0 * F.u), (int)(dvy - 1.0 * F.u), (int)(2.0 * F.u),
+  lineRGBA(F.s, (int)(dvx + 4.0 * F.u), (int)(dvy - 17.0 * F.u),
+           (int)(dvx + 3.0 * F.u), (int)(dvy - 24.0 * F.u), 240, 120, 60, fa(0.95));
+  // Chubby harpoon arm + gun.
+  thickLineRGBA(F.s, (int)(dvx + 12.0 * F.u), (int)(dvy + 1.0 * F.u),
+                (int)(dvx + 22.0 * F.u), (int)(dvy), (int)(4.0 * F.u),
+                240, 205, 175, fa(0.95));
+  thickLineRGBA(F.s, (int)(dvx + 20.0 * F.u), (int)(dvy),
+                (int)(dvx + 32.0 * F.u), (int)(dvy - 2.0 * F.u), (int)(2.0 * F.u),
                 90, 95, 105, fa(0.95));
-  filledTrigonRGBA(F.s, (int)(dvx + 30.0 * F.u), (int)(dvy - 3.0 * F.u),
-                   (int)(dvx + 34.0 * F.u), (int)(dvy - 1.0 * F.u),
-                   (int)(dvx + 30.0 * F.u), (int)(dvy + 1.0 * F.u), 180, 185, 195, fa(0.95));
+  filledTrigonRGBA(F.s, (int)(dvx + 32.0 * F.u), (int)(dvy - 4.0 * F.u),
+                   (int)(dvx + 36.0 * F.u), (int)(dvy - 2.0 * F.u),
+                   (int)(dvx + 32.0 * F.u), (int)(dvy), 180, 185, 195, fa(0.95));
   // ---- Bancho: drifting in a giant sushi roll, knife flashing ----
   double bx = F.s->w * (0.7 - fmod(swim_distance(F.t, 261, 0.03), 1.2));
   double by = F.s->h * 0.32 + sin(F.t * 0.5 + 2.0) * 10.0 * F.u;
@@ -3753,22 +3844,46 @@ static void fish_dave(void) {
     pixelRGBA(F.s, (int)(bx + cos(ga) * 13.0 * F.u), (int)(by + sin(ga) * 13.0 * F.u),
               255, 255, 250, fa(0.8));
   }
-  // Bancho's head popping out of the roll: sunglasses, bandana, stern brow.
-  filledCircleRGBA(F.s, (int)(bx + 4.0 * F.u), (int)(by - 20.0 * F.u), (int)(8.0 * F.u),
-                   225, 180, 145, fa(0.95));
-  filledEllipseRGBA(F.s, (int)(bx + 4.0 * F.u), (int)(by - 26.0 * F.u),
-                    (int)(8.5 * F.u), (int)(3.5 * F.u), 180, 40, 40, fa(0.95));
-  lineRGBA(F.s, (int)(bx - 2.0 * F.u), (int)(by - 21.0 * F.u),
-           (int)(bx + 10.0 * F.u), (int)(by - 21.0 * F.u), 20, 20, 25, fa(0.95));
-  filledEllipseRGBA(F.s, (int)(bx + 1.0 * F.u), (int)(by - 21.0 * F.u),
-                    (int)(3.0 * F.u), (int)(2.0 * F.u), 20, 20, 25, fa(0.95));
-  filledEllipseRGBA(F.s, (int)(bx + 7.0 * F.u), (int)(by - 21.0 * F.u),
-                    (int)(3.0 * F.u), (int)(2.0 * F.u), 20, 20, 25, fa(0.95));
-  // The knife: flashes on a slice beat.
+  // Bancho rising out of the roll: wiry buff black man — lean shoulders,
+  // corded arms, white chef tank, red bandana, sunglasses, stern jaw.
+  // Lean muscled torso out of the rice.
+  filledEllipseRGBA(F.s, (int)(bx + 4.0 * F.u), (int)(by - 16.0 * F.u),
+                    (int)(9.0 * F.u), (int)(10.0 * F.u), 92, 62, 44, fa(0.95));
+  // White chef tank over the chest.
+  filledEllipseRGBA(F.s, (int)(bx + 4.0 * F.u), (int)(by - 13.0 * F.u),
+                    (int)(7.0 * F.u), (int)(7.0 * F.u), 235, 232, 222, fa(0.95));
+  // Shoulder caps + the off arm braced on the nori rim, corded.
+  filledCircleRGBA(F.s, (int)(bx - 4.0 * F.u), (int)(by - 21.0 * F.u), (int)(3.5 * F.u),
+                   92, 62, 44, fa(0.95));
+  filledCircleRGBA(F.s, (int)(bx + 12.0 * F.u), (int)(by - 21.0 * F.u), (int)(3.5 * F.u),
+                   92, 62, 44, fa(0.95));
+  thickLineRGBA(F.s, (int)(bx - 4.0 * F.u), (int)(by - 20.0 * F.u),
+                (int)(bx - 12.0 * F.u), (int)(by - 12.0 * F.u), (int)(2.6 * F.u),
+                92, 62, 44, fa(0.95));
+  // Head: lean, dark, sharp jaw.
+  filledCircleRGBA(F.s, (int)(bx + 4.0 * F.u), (int)(by - 28.0 * F.u), (int)(6.5 * F.u),
+                   96, 66, 46, fa(0.95));
+  filledEllipseRGBA(F.s, (int)(bx + 4.0 * F.u), (int)(by - 24.0 * F.u),
+                    (int)(4.5 * F.u), (int)(2.5 * F.u), 88, 60, 42, fa(0.9));
+  // Red bandana + knot tail.
+  filledEllipseRGBA(F.s, (int)(bx + 4.0 * F.u), (int)(by - 33.0 * F.u),
+                    (int)(7.0 * F.u), (int)(3.0 * F.u), 180, 40, 40, fa(0.95));
+  lineRGBA(F.s, (int)(bx - 3.0 * F.u), (int)(by - 33.0 * F.u),
+           (int)(bx - 7.0 * F.u), (int)(by - 30.0 * F.u), 160, 34, 34, fa(0.95));
+  // Sunglasses: one stern bar, two lenses.
+  lineRGBA(F.s, (int)(bx - 2.0 * F.u), (int)(by - 29.0 * F.u),
+           (int)(bx + 10.0 * F.u), (int)(by - 29.0 * F.u), 20, 20, 25, fa(0.95));
+  filledEllipseRGBA(F.s, (int)(bx + 1.0 * F.u), (int)(by - 29.0 * F.u),
+                    (int)(2.6 * F.u), (int)(1.8 * F.u), 20, 20, 25, fa(0.95));
+  filledEllipseRGBA(F.s, (int)(bx + 7.0 * F.u), (int)(by - 29.0 * F.u),
+                    (int)(2.6 * F.u), (int)(1.8 * F.u), 20, 20, 25, fa(0.95));
+  // The knife: flashes on a slice beat, driven by the knife arm.
   double slice = smooth_step(0.4, 0.45, fmod(F.t * 0.5, 1.0)) *
                  (1.0 - smooth_step(0.5, 0.6, fmod(F.t * 0.5, 1.0)));
   double ka = -0.6 + slice * 1.2;
-  double kx = bx + 16.0 * F.u, ky = by - 14.0 * F.u;
+  double kx = bx + 18.0 * F.u, ky = by - 18.0 * F.u;
+  thickLineRGBA(F.s, (int)(bx + 12.0 * F.u), (int)(by - 20.0 * F.u),
+                (int)kx, (int)ky, (int)(2.6 * F.u), 92, 62, 44, fa(0.95));
   thickLineRGBA(F.s, (int)kx, (int)ky,
                 (int)(kx + cos(ka) * 16.0 * F.u), (int)(ky + sin(ka) * 16.0 * F.u),
                 (int)(2.4 * F.u), 210, 215, 225, fa(0.95));
@@ -3792,7 +3907,9 @@ static void fish_dave(void) {
     filledCircleRGBA(F.s, (int)px2, (int)py2, (int)(3.0 * F.u), 245, 242, 230, fa(pa));
     pixelRGBA(F.s, (int)px2, (int)py2, 240, 130, 90, fa(pa));
   }
-  // ---- Duff the dolphin: looping joyfully around them both ----
+  // ---- Duff: the big jolly gun mechanic, looping around them both ----
+  // Same heavy white build as Dave; orange mechanic jumpsuit, tool belt,
+  // wrench in hand, red cap, bushy moustache. He swims the joyful loop.
   double da = F.t * 0.5;
   double dx = F.s->w * 0.5 + cos(da) * F.s->w * 0.3;
   double dy = F.s->h * 0.45 + sin(da * 1.3) * F.s->h * 0.18;
@@ -3800,30 +3917,47 @@ static void fish_dave(void) {
   double dpitch = cos(da * 1.3) * 0.4 * ddir;
   double dcp = cos(dpitch), dsp = sin(dpitch);
   #define DP(ox, oy) (dx + ddir * (ox) * dcp - (oy) * dsp), (dy + ddir * (ox) * dsp + (oy) * dcp)
-  // Body: sleek grey-blue with a pale belly.
-  filledEllipseRGBA(F.s, (int)DP(0, 0), (int)(20.0 * F.u), (int)(8.0 * F.u),
-                    110, 140, 170, fa(0.95));
-  filledEllipseRGBA(F.s, (int)DP(2.0 * F.u, 3.0 * F.u), (int)(16.0 * F.u),
-                    (int)(4.0 * F.u), 200, 215, 230, fa(0.8));
-  // Rostrum (beak).
-  filledTrigonRGBA(F.s, (int)DP(18.0 * F.u, -1.0 * F.u), (int)DP(27.0 * F.u, 1.0 * F.u),
-                   (int)DP(18.0 * F.u, 3.0 * F.u), 110, 140, 170, fa(0.95));
-  // Dorsal fin.
-  filledTrigonRGBA(F.s, (int)DP(-2.0 * F.u, -7.0 * F.u), (int)DP(6.0 * F.u, -7.0 * F.u),
-                   (int)DP(-4.0 * F.u, -14.0 * F.u), 90, 120, 150, fa(0.95));
-  // Tail flukes, beating.
-  double dflap = sin(F.t * 5.0) * 4.0 * F.u;
-  filledTrigonRGBA(F.s, (int)DP(-18.0 * F.u, 0), (int)DP(-27.0 * F.u, -6.0 * F.u + dflap),
-                   (int)DP(-24.0 * F.u, 0), 90, 120, 150, fa(0.95));
-  filledTrigonRGBA(F.s, (int)DP(-18.0 * F.u, 0), (int)DP(-27.0 * F.u, 6.0 * F.u + dflap),
-                   (int)DP(-24.0 * F.u, 0), 90, 120, 150, fa(0.95));
-  // Pectoral fin.
-  filledTrigonRGBA(F.s, (int)DP(4.0 * F.u, 4.0 * F.u), (int)DP(-4.0 * F.u, 11.0 * F.u),
-                   (int)DP(0.0, 5.0 * F.u), 90, 120, 150, fa(0.9));
-  // Eye + smile.
-  pixelRGBA(F.s, (int)DP(14.0 * F.u, -2.0 * F.u), 20, 25, 35, fa(0.95));
-  lineRGBA(F.s, (int)DP(20.0 * F.u, 2.0 * F.u), (int)DP(25.0 * F.u, 1.0 * F.u),
-           60, 80, 100, fa(0.8));
+  double dkick = sin(F.t * 4.0 + 1.0);
+  // Stubby legs + fins trailing behind the belly.
+  for (int side = -1; side <= 1; side += 2) {
+    thickLineRGBA(F.s, (int)DP(-10.0 * F.u, (6.0 + side * 3.0) * F.u),
+                  (int)DP(-18.0 * F.u, (7.0 + side * 4.0 + dkick * side * 2.0) * F.u),
+                  (int)(4.0 * F.u), 200, 110, 40, fa(0.95));
+    filledTrigonRGBA(F.s, (int)DP(-17.0 * F.u, (7.0 + side * 4.0 + dkick * side * 2.0) * F.u),
+                     (int)DP(-28.0 * F.u, (7.0 + side * 6.0 + dkick * side * 4.0) * F.u),
+                     (int)DP(-19.0 * F.u, (10.0 + side * 4.0 + dkick * side * 2.0) * F.u),
+                     240, 200, 60, fa(0.95));
+  }
+  // The belly: orange jumpsuit, lighter chest panel, tool belt.
+  filledEllipseRGBA(F.s, (int)DP(0, 0), (int)(16.0 * F.u), (int)(13.0 * F.u),
+                    200, 110, 40, fa(0.95));
+  filledEllipseRGBA(F.s, (int)DP(5.0 * F.u, 3.0 * F.u), (int)(9.0 * F.u),
+                    (int)(8.0 * F.u), 225, 145, 70, fa(0.8));
+  thickLineRGBA(F.s, (int)DP(-12.0 * F.u, 6.0 * F.u), (int)DP(10.0 * F.u, 8.0 * F.u),
+                (int)(2.4 * F.u), 90, 60, 35, fa(0.95));
+  pixelRGBA(F.s, (int)DP(-4.0 * F.u, 8.0 * F.u), 210, 215, 225, fa(0.95));
+  pixelRGBA(F.s, (int)DP(2.0 * F.u, 9.0 * F.u), 210, 215, 225, fa(0.95));
+  // Big round head, double chin, red cap, bushy moustache, grin.
+  filledCircleRGBA(F.s, (int)DP(10.0 * F.u, -12.0 * F.u), (int)(9.0 * F.u),
+                   240, 205, 175, fa(0.95));
+  filledEllipseRGBA(F.s, (int)DP(10.0 * F.u, -5.0 * F.u), (int)(6.0 * F.u),
+                    (int)(3.0 * F.u), 235, 198, 168, fa(0.9));
+  filledEllipseRGBA(F.s, (int)DP(9.0 * F.u, -19.0 * F.u), (int)(8.5 * F.u),
+                    (int)(3.5 * F.u), 190, 50, 45, fa(0.95));
+  filledEllipseRGBA(F.s, (int)DP(15.0 * F.u, -18.0 * F.u), (int)(4.0 * F.u),
+                    (int)(1.6 * F.u), 170, 42, 38, fa(0.95));
+  pixelRGBA(F.s, (int)DP(13.0 * F.u, -12.0 * F.u), 30, 40, 60, fa(0.95));
+  filledEllipseRGBA(F.s, (int)DP(14.0 * F.u, -8.5 * F.u), (int)(4.0 * F.u),
+                    (int)(1.6 * F.u), 120, 80, 50, fa(0.95));
+  lineRGBA(F.s, (int)DP(12.0 * F.u, -6.5 * F.u), (int)DP(17.0 * F.u, -6.5 * F.u),
+           150, 90, 80, fa(0.9));
+  // Chubby arm forward with the wrench — he's always fixing something.
+  thickLineRGBA(F.s, (int)DP(12.0 * F.u, 1.0 * F.u), (int)DP(22.0 * F.u, 0.0),
+                (int)(4.0 * F.u), 240, 205, 175, fa(0.95));
+  thickLineRGBA(F.s, (int)DP(21.0 * F.u, 0.0), (int)DP(30.0 * F.u, -2.0 * F.u),
+                (int)(2.4 * F.u), 150, 155, 165, fa(0.95));
+  circleRGBA(F.s, (int)DP(31.5 * F.u, -2.5 * F.u), (int)(2.6 * F.u),
+             150, 155, 165, fa(0.95));
   #undef DP
   // Duff's bubble ring when he passes the top of the loop.
   double ring = smooth_step(0.8, 0.9, fmod(da / SCENE_TAU, 1.0)) *

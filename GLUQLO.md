@@ -811,7 +811,7 @@ abyssal dark, a whale fall. (Kind 22 is the one exception: it is deliberately wh
 | Kind | Scene |
 | ---: | --- |
 | 0 | Kelp forest: a kelp bass patrols its territory in bursts while two depth layers of silver fish thread the stalks; rockfish hold by the holdfasts; every ~32 s a shadow passes and the forest freezes |
-| 1 | Sardine run: a vast bait ball wheeling as one body; every ~30 s a tuna cuts the lower edge, the ball flash-expands and a vacuole opens around it, then re-forms; a far ball wheels the other way |
+| 1 | Sardine run: a vast bait ball churning in sheared lanes — inner fish wheel faster than the rim, each on its own lazy glide clock; every ~30 s a tuna cuts the lower edge, the ball flash-expands and a vacuole opens around it, then re-forms; a far ball wheels the other way |
 | 2 | Barracuda pack: cuda holding station over a rocky reef edge watching nervous fry; one drops below, hangs, then lunges through them — the fry flash outward and re-gather |
 | 3 | Reef at night: moonlit brain-coral domes, staghorn, a sea fan, cleaner shrimp; a moray emerges from her crevice on a 36 s clock, strikes a cardinalfish, swallows, retreats |
 | 4 | Jellyfish drift: moon jellies pulse-jetting up through violet dusk — squeeze, surge, sink, refill; a big focal jelly carries three juvenile jacks under its bell; a comb jelly glimmers far off |
@@ -820,11 +820,11 @@ abyssal dark, a whale fall. (Kind 22 is the one exception: it is deliberately wh
 | 7 | Tide pool: a whole shallow world — bowl of sand with a living caustic net, rock walls with mussels and barnacles, surf grass, anemones, a sculpin that flicks and settles, shrimp, a hermit crab, a blenny in a hole; every 24 s a surge washes through |
 | 8 | Salmon run: a female on her redd fanning gravel, a male quivering beside her, the run holding net-zero station behind; every ~22 s one leaps upstream across the whole frame |
 | 9 | Whale fall: the deep floor under a breathing submersible light — rostrum skull, vertebrae, curved ribs, bacterial mat, osedax; hagfish tie knots and slide them along their bodies; far bone piles, rattail silhouettes |
-| 10 | Octopus den: a 32 s loop — breathing, one arm reaches out to touch a boulder and recoils, a dark flush travels down her skin, she jets a short move, then crawls back to the den |
-| 11 | Squid hunt: lanternfish scatter and dim their lights as two squid work the shoal in jet-and-coast surges; one startles, flashes pale, and leaves a bloom of ink where it actually was |
+| 10 | Octopus den: a 32 s loop — breathing, a translucent web skirt sagging between her arms, one arm reaches out to touch a boulder and recoils, a dark flush travels down her skin, she jets a short move, then crawls back to the den |
+| 11 | Squid hunt: lanternfish scatter and dim their lights as two squid work the shoal in mantle-first jet-and-coast surges, arms streamed behind; one startles, flashes pale, and leaves a bloom of ink where it actually was |
 | 12 | Hydrothermal vents: black smokers with heat shimmer, bacterial mats, tube worms that retract; every ~18 s a vent gusts and the pale crab hunkers, then scuttles and picks again |
 | 13 | Sargasso: chained weed rafts with stems and berries, deep weed shadows with a shark threading through; a frogfish grips a raft, lure waving, and snaps at a shrimp — and misses; a camouflaged crab rides along |
-| 14 | The wreck: a canted trawler with a curved five-strake hull, rust streaks, barnacles, two-tone deckhouse and mullioned wheelhouse, funnel, broken mast with derrick and net, torn stern with fish inside, three portholes (one still green), a wanderer inspecting the bow |
+| 14 | The wreck: a canted trawler in dirty water — green-grey murk, drifting silt banks, visibility falling off at the edges — curved five-strake hull, rust streaks, barnacles, two-tone deckhouse and mullioned wheelhouse, funnel, broken mast with derrick and net, torn stern with fish inside, three portholes (one still green), a wanderer inspecting the bow |
 | 15 | Plankton bloom: blue fire over a reef silhouette — a fish patrols a figure-of-eight in bursts, turning edge-on; every flick detonates light and the wake hangs glowing; plankton remember where it has been |
 | 16 | Turtle crossing: a leatherback in stroke-synced surge — two powerful sweeps then a long glide, flippers holding raised; a remora rides motionless; jellyfish drift ahead |
 | 17 | Eel garden: sixty eels rise from undulating sand; every ~22 s a ray's winged shadow sweeps the floor and the eels duck in a travelling wave, re-emerging slowly; wrasse patrol and eels flinch locally |
@@ -832,7 +832,7 @@ abyssal dark, a whale fall. (Kind 22 is the one exception: it is deliberately wh
 | 19 | The trench: hadal dark over noduled sediment; a snailfish patrols terrain-following, rippling, turning edge-on, dipping to peck a bait fall that boils with amphipods; a second snailfish hangs far above |
 | 20 | Megapina (180 s): the bigfin squid hunting — a prey fish drifts into the arm curtain, the arms part, two whips close on it, the mantle flushes, then stillness returns; a far animal hangs in the distance |
 | 21 | Megapina: ROV view (180 s): the same hunt through a rover's camera — lamp-lit animal, snow blowing past, navigation display overlaid: depth, heading, temperature, compass tape, crosshair, REC dot and timecode |
-| 22 | Bancho, David and Duff: a whimsical Blue Hole day trip — Dave paddles the reef with his harpoon, Bancho drifts by in a giant sushi roll slicing as he goes, Duff the dolphin loops around them both; bubbles, sparkles, a paper boat, sushi rain |
+| 22 | Bancho, David and Duff: a whimsical Blue Hole day trip — Dave, a big jolly diver, paddles the reef with his harpoon; Bancho, wiry and buff in his chef whites and red bandana, rises out of a giant sushi roll slicing as he drifts; Duff the gun mechanic — same heavy build, orange jumpsuit, wrench in hand — loops around them both; bubbles, sparkles, a paper boat, sushi rain |
 | 23 | California sea cucumber (180 s): Apostichopus californicus, camera-close on a cold sediment plain — a large warty red-orange holothurian creeping on a slow peristaltic wave, tube feet working the sole, a crown of peltate tentacles sweeping sand to the mouth; kelp fronds sway in the green-gold light, a rockfish holds station for scale, a hermit crab crosses the foreground |
 | 24 | Black sea cucumber (180 s): Holothuria atra on a bright tropical sand flat — a long smooth charcoal cylinder dusted with a fine film of sand, low sparse knobs, tentacles dabbing the sediment; coral rubble and a lit coral head, small damselfish flicking in the shallow water above. The still centre of a busy reef |
 
@@ -1897,6 +1897,27 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-26 — Fish realism pass: the parked list, finished
+
+- **Tuna rear-flex**: the attack tuna (kind 1) now swims thunniform like the shark — a travelling
+  wave in the rear third, torso slices and yellow finlets riding it, lunate tail pitching on its
+  own lagged joint. The old rigid flag-flap tail is gone.
+- **Sardine ball reworked** (kind 1): the rigid uniform disc spin is replaced by sheared lanes —
+  inner fish wheel faster than the rim — on the lazy constant-cruise glide clocks, each fish with
+  its own beat and wobble. The shoal churns; it no longer rotates as one solid object.
+- **Squid swim mantle-first** (kind 11): the pointed mantle tip and lateral fins lead, the gold
+  eye sits at the head behind them, arms and feeding tentacles stream behind on the jet, and the
+  wake trails off the arms. Previously they travelled arms-first.
+- **Octopus web** (kind 10): a translucent skirt now sags between neighbouring arms near the
+  body, sharing the arms' own centreline maths so it always meets them exactly.
+- **Wreck murk** (kind 14): a green-grey veil over the whole scene, drifting silt banks low
+  around the hull, a soft edge vignette, heavier bottom fog and particulate — dirty water.
+- **Kind 22 characters redrawn** to the approved designs: Dave is a big jolly diver (belly-first,
+  double chin, grin, mask pushed up, stubby kicking legs); Bancho is a wiry buff black man in
+  chef whites and red bandana rising out of the maki roll, knife arm and all; Duff is no longer
+  a dolphin but the gun mechanic — same heavy build, orange jumpsuit, tool belt, red cap,
+  moustache, wrench in hand — swimming the same joyful loop.
 
 ### 2026-12-26 — The moon gallery: twelve honest lunar studies
 
