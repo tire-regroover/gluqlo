@@ -764,6 +764,43 @@ Uint32 moon_kind_duration_ms(int kind) {
   return 60000;
 }
 
+// Photographic post-grade over every kind: a night lens vignettes softly at
+// the corners, the atmosphere cools toward the horizon, and a fine static
+// film grain breaks up digital flatness — one camera, one night.
+static void moon_photo_grade(void) {
+  // Atmospheric cooling toward the ground (night air scatters blue).
+  {
+    SDL_Vertex v[4];
+    v[0].position = {0.0f, 0.0f};
+    v[1].position = {(float)M.s->w, 0.0f};
+    v[2].position = {(float)M.s->w, (float)M.s->h};
+    v[3].position = {0.0f, (float)M.s->h};
+    for (int i = 0; i < 4; i++) {
+      v[i].color = {4 / 255.0f, 6 / 255.0f, 14 / 255.0f,
+                    (float)(ma(i >= 2 ? 0.10 : 0.0) / 255.0)};
+      v[i].tex_coord = {0, 0};
+    }
+    static const int idx[6] = {0, 1, 2, 0, 2, 3};
+    SDL_SetRenderDrawBlendMode(M.s->renderer, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(M.s->renderer, NULL, v, 4, idx, 6);
+  }
+  // Lens vignette: soft dark radial fans in the four corners.
+  double vr = M.s->w * 0.42;
+  for (int corner = 0; corner < 4; corner++) {
+    double cx = corner % 2 == 0 ? 0 : M.s->w;
+    double cy = corner < 2 ? 0 : M.s->h;
+    halo(cx, cy, vr, 0, 0, 2, corner < 2 ? 0.30 : 0.38);
+  }
+  // Film grain: static per-seed luminance speckle, very low alpha.
+  int grains = M.s->w * M.s->h / 900;
+  for (int i = 0; i < grains; i++) {
+    int gx = (int)(mrnd(i, 777) * M.s->w);
+    int gy = (int)(mrnd(i, 778) * M.s->h);
+    Uint8 c = mrnd(i, 779) > 0.5 ? 255 : 0;
+    pixelRGBA(M.s, gx, gy, c, c, c, ma(0.05));
+  }
+}
+
 void render_moon_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                          Uint32 seed) {
   if (kind < 0 || kind >= MOON_GALLERY_KIND_COUNT) return;
@@ -788,4 +825,6 @@ void render_moon_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     case 11: moon_ice(); break;
     default: break;
   }
+  // The photographic grade goes over every scene — one camera, one night.
+  moon_photo_grade();
 }
