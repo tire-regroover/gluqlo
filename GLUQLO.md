@@ -337,6 +337,8 @@ Times are in seconds. The duration is the base length; some effects add a random
 | `life` | 90 | every slot | 18 | takeover | 3 | Runs about 18–24 s, see [section 6](#6-conways-game-of-life) |
 | `retro` | 300 | every slot | per kind | takeover | 3 | Scripted scenes with their own lengths; alert kinds 5–8 never scheduled, see [section 6a](#6a-retro-game-scenes) |
 | `trees` | 300 | every slot | 60 | takeover | 3 | Ten whole-screen tree scenes, see [section 6b](#6b-tree-scenes) |
+| `fish` | 300 | every slot | per kind | takeover | 3 | Twenty-five whole-screen sea scenes, see [section 6c](#6c-fish-scenes) |
+| `moon` | 300 | every slot | per kind | takeover | 3 | Twelve whole-screen moon scenes, see [section 6d](#6d-moon-scenes) |
 | `stair_walk` | 1650 (27.5 min) | every slot | 50 | takeover | 0 | Timed walker, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `hill_event` | 120 | 1 in 2 | 36 | takeover | 4 | Runs 30 s or more, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `fleet_battle` | 240 | 1 in 6 | 60 | sky | 0 | Six scenarios, see [section 9](#9-battles-and-ships) |
@@ -367,6 +369,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `retro` | 9 |
 | `trees` | 10 |
 | `fish` | 25 |
+| `moon` | 12 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
 | `battle_flyby` | 6 |
@@ -832,6 +835,44 @@ abyssal dark, a whale fall. (Kind 22 is the one exception: it is deliberately wh
 | 22 | Bancho, David and Duff: a whimsical Blue Hole day trip — Dave paddles the reef with his harpoon, Bancho drifts by in a giant sushi roll slicing as he goes, Duff the dolphin loops around them both; bubbles, sparkles, a paper boat, sushi rain |
 | 23 | California sea cucumber (180 s): Apostichopus californicus, camera-close on a cold sediment plain — a large warty red-orange holothurian creeping on a slow peristaltic wave, tube feet working the sole, a crown of peltate tentacles sweeping sand to the mouth; kelp fronds sway in the green-gold light, a rockfish holds station for scale, a hermit crab crosses the foreground |
 | 24 | Black sea cucumber (180 s): Holothuria atra on a bright tropical sand flat — a long smooth charcoal cylinder dusted with a fine film of sand, low sparse knobs, tentacles dabbing the sediment; coral rubble and a lit coral head, small damselfish flicking in the shallow water above. The still centre of a busy reef |
+
+---
+
+## 6d. Moon scenes
+
+_Moon: 12 kinds (0–11)._
+
+[Back to contents](#contents)
+
+*Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 6c](#6c-fish-scenes) · [section 13](#13-development)
+
+Whole-screen night scenes on a 300 s cycle, the moon as subject — each a small honest study of one lunar
+mood. Most kinds run 60 s; the phase cycle and the eclipse run 150 s so the whole event plays out
+(`moon_kind_duration_ms()`). While one is showing the sky stands down exactly as it does for the fish
+water: bird flocks hide, weather, the sun, stars, leaves and petals, sky battles, rare sky events and the
+foreground particles dim with the scene's own fade (`moon_event_fade()`). Each scene is a pure function of
+(kind, phase, scale, fade, seed) in `src/moon_gallery.c`, built from shared helpers: a banded night-sky
+gradient, a seeded star field that dims inside the moon's glare, soft halos, drifting cloud banks, ridge
+silhouettes, and a still sea with a broken moon path. The moon itself is phase-correct: the terminator is a
+true ellipse (`cos(2π·phase)` across each row), the maria sit roughly where the real near side puts them,
+craters catch a lit rim on the limb-facing edge, Tycho throws faint rays, the limb darkens toward the edge,
+a slow libration wobble slides the face, and earthshine keeps the dark side readable. Moving things enter
+and leave off the screen edges — nothing teleports.
+
+| Kind | Scene |
+| ---: | --- |
+| 0 | Full moon over a still sea: a high silver disc, a broken path of light on the water, two headlands; a slow cloud bank dims the path as it crosses the moon's column |
+| 1 | The phase cycle (150 s): one synodic month in 120 s — new to crescent to quarter to gibbous to full and back, the terminator a true ellipse; earthshine keeps the dark side visible through the new moon |
+| 2 | Harvest moon: a huge amber disc rising out of a wheat field, heat-haze at the horizon, drifting chaff, a combine parked at the field edge |
+| 3 | Moon through cloud: a bright disc behind a fast procession of torn banks; silver linings flare where a bank's edge crosses the disc |
+| 4 | Earthshine: the old moon in the new moon's arms — a thin waxing crescent, the dark disc glowing blue-grey from Earth-light, Venus bright beside it, one thin path on the sea |
+| 5 | Supermoon: a perigee full moon a third again larger than usual over a city skyline, lit windows, a plane's blinking nav lights crossing high |
+| 6 | Wolf moon: a cold January full moon over snow fields and black pines; a wolf on the near ridge lifts its head and howls on a 26 s clock, snow drifting through the moonlight |
+| 7 | Lunar eclipse (150 s): a 90 s clock — the umbra's curved edge bites across the disc, totality turns it copper-red with a turquoise ozone fringe, the stars come out as the moon dims, then the light returns |
+| 8 | Moonrise time-lapse: a whole night in 100 s — the moon climbs from behind the far ridge, amber and huge at the horizon, cooling and shrinking as it rises, its path stretching across the sea |
+| 9 | Tidal moon: a low gibbous moon over a mudflat estuary; the tide answers it on a 60 s clock — the water line climbs and falls, the moon path stretches, a moored boat rises and settles |
+| 10 | Bats' moon: a big low moon behind a ruined abbey's broken pointed arch; bats cross the disc in loose streams on their own clocks, ivy stirs on the stone |
+| 11 | Cold moon walk: a high small moon drifting over a frozen lake; ice cracks catch its light in long seams, a fox's track line crosses the foreground, mist creeps along the far shore |
 
 ---
 
@@ -1856,6 +1897,26 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-26 — The moon gallery: twelve honest lunar studies
+
+- **New takeover effect `moon`** (`src/moon_gallery.c`, [section 6d](#6d-moon-scenes)): twelve
+  whole-screen night scenes on a 300 s cycle, the moon as subject — full moon over a still sea,
+  the synodic phase cycle, harvest moon over wheat, torn cloud banks with silver linings,
+  earthshine with Venus, a supermoon over a city, the wolf moon (a wolf howls on a 26 s clock),
+  a total lunar eclipse with copper totality and an ozone fringe, a moonrise time-lapse, a tide
+  that answers the moon, bats over a ruined abbey, and a cold moon over a frozen lake. Most kinds
+  run 60 s; the phase cycle and the eclipse run 150 s (`moon_kind_duration_ms()`).
+- **The moon is phase-correct**: the terminator is a true ellipse, the maria sit where the real
+  near side puts them, craters catch lit rims, Tycho throws rays, the limb darkens, a slow
+  libration slides the face, and earthshine keeps the dark side readable. Honest slow motion
+  throughout — nothing cute, nothing teleports; moving things enter and leave off the edges.
+- **The sky stands down** exactly as it does for the fish water: birds hide, weather, sun, stars,
+  battles and foreground particles dim with the scene's own fade (`moon_event_fade()`).
+- Wired like the other galleries: `MOON_START` after the fish in the scheduled kind space,
+  `-effect moon:N`, `-info moon`, `-new` currently `moon:0-11`, offscreen harness
+  `dev/tools/draw_moon.sh` with captures in `dev/captures/moon/`. The `fish` row was restored to
+  the section 4 schedule table (it had been missing).
 
 ### 2026-12-24 — v1.2.5 "Pre Fish Retoodling": French polish before the fish pass
 

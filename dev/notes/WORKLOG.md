@@ -136,3 +136,17 @@ too bright, and rain that falls sideways or rises.
   rhythmic stair highlights.
 - The visual is an original tribute to the cover's striking separation between dancer and steps; it does not
   reproduce the cover or add text or lyrics.
+
+## Moon gallery (2026-12-26)
+
+- Added the `moon` takeover effect: 12 whole-screen night scenes (`src/moon_gallery.c`), the moon
+  as subject — honest lunar studies, nothing cute. Kinds 1 (phase cycle) and 7 (eclipse) run
+  150 s, the rest 60 s. Registered after the fish in the scheduled kind space (`MOON_START`).
+- Built and checked one gallery at a time like the fish: `make`, then
+  `OUT=dev/captures/moon bash dev/tools/draw_moon.sh 0 11 20000,60000` (SDL dummy driver, no X
+  needed), then looked at the contact sheet `dev/captures/moon/sheet_moon_0_11.png`.
+- Metadata: `python3 dev/tools/gen_effect_info.py --check` and `gen_catalogue.py --check` both
+  pass; `-info moon` lists all 12 kinds. Docs in GLUQLO.md §6d + change history 2026-12-26.
+- Finish-pass fixes: `scheduled_kind_for()` gained the `EFFECT_MOON` branch (the "Next:" overlay
+  needs it); the §4 schedule table's missing `fish` row restored; dead `edge_x` removed from the
+  eclipse fringe.

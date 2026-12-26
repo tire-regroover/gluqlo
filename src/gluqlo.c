@@ -716,6 +716,12 @@ int main(int argc, char **argv) {
         SDL_snprintf(piece, sizeof(piece), "retro:%d-", RETRO_NEW_KINDS);
         SDL_strlcat(unreleased_list, piece, sizeof(unreleased_list));
       }
+      if (MOON_NEW_KINDS < MOON_GALLERY_KIND_COUNT) {
+        if (unreleased_list[0]) SDL_strlcat(unreleased_list, ",", sizeof(unreleased_list));
+        char piece[40];
+        SDL_snprintf(piece, sizeof(piece), "moon:%d-", MOON_NEW_KINDS);
+        SDL_strlcat(unreleased_list, piece, sizeof(unreleased_list));
+      }
       if (!unreleased_list[0]) {
         diagnostic_error("-unreleased: this is the released version; nothing new since the last release\n");
         return 1;
@@ -725,7 +731,7 @@ int main(int argc, char **argv) {
       // Private: play the effects touched in the last day of work. Absent
       // from -help but documented in GLUQLO.md. Update this list by hand as
       // work lands; a curated "recently touched" reel, not release-derived.
-      effect_list = "fish:23-24";
+      effect_list = "moon:0-11";
     } else {
       diagnostic_error(i18n("Invalid option -- %s\n"), argv[i]);
       diagnostic_error("%s", i18n("Try --help for more information.\n"));

@@ -110,7 +110,8 @@ enum {
   RETRO_START = LIFE_START + LIFE_GALLERY_KIND_COUNT,
   TREES_START = RETRO_START + RETRO_GALLERY_KIND_COUNT,
   FISH_START = TREES_START + TREES_GALLERY_KIND_COUNT,
-  SCHEDULED_VISUAL_KINDS = FISH_START + FISH_GALLERY_KIND_COUNT
+  MOON_START = FISH_START + FISH_GALLERY_KIND_COUNT,
+  SCHEDULED_VISUAL_KINDS = MOON_START + MOON_GALLERY_KIND_COUNT
 };
 
 static int scheduled_visual_kind(Uint32 seed) {
@@ -145,7 +146,8 @@ static bool fractal_accept(Uint32 slot, Uint32 seed) {
 
 static bool life_accept(Uint32 slot, Uint32 seed) {
   (void)slot;
-  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= LIFE_START;
+  int kind = scheduled_visual_kind(seed);
+  return accepted_visual_slot(seed) && kind >= LIFE_START && kind < RETRO_START;
 }
 
 
@@ -170,7 +172,13 @@ static bool trees_accept(Uint32 slot, Uint32 seed) {
 
 static bool fish_accept(Uint32 slot, Uint32 seed) {
   (void)slot;
-  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= FISH_START;
+  int kind = scheduled_visual_kind(seed);
+  return accepted_visual_slot(seed) && kind >= FISH_START && kind < MOON_START;
+}
+
+static bool moon_accept(Uint32 slot, Uint32 seed) {
+  (void)slot;
+  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= MOON_START;
 }
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
@@ -215,6 +223,13 @@ const EffectSpec EFFECT_FISH = {
     "fish", 300000, 1, 0, false, 0, 60000, 20000, 9, true, 3000, 4000,
     FISH_GALLERY_KIND_COUNT,
     GROUP_TAKEOVER, 3, fish_accept};
+/* Moon: whole-screen night scenes, the moon as subject — phases, eclipse,
+   moonrise, earthshine. Like fish they take the tail of the visual kind
+   space on a slow cycle. */
+const EffectSpec EFFECT_MOON = {
+    "moon", 300000, 1, 0, false, 0, 60000, 20000, 9, true, 3000, 4000,
+    MOON_GALLERY_KIND_COUNT,
+    GROUP_TAKEOVER, 3, moon_accept};
 const EffectSpec EFFECT_FLEET_BATTLE = {"fleet_battle", 240000, 1,    6, false,     0, 60000, 0, 0,
                                         false,          1400,   2200, 6, GROUP_SKY, 0, NULL};
 const EffectSpec EFFECT_BACKGROUND_BATTLE = {
@@ -245,7 +260,7 @@ const EffectSpec EFFECT_SCREEN_FADE = {"screen_fade", 300000, 1,    4, false,   
 const EffectSpec *const effect_table[] = {
     &EFFECT_ALIEN_WEATHER,     &EFFECT_WORLD_JUMP,   &EFFECT_LONG_SCENE,  &EFFECT_RARE_SKY,
     &EFFECT_ATMOSPHERE,        &EFFECT_DEMOSCENE,    &EFFECT_FRACTAL,     &EFFECT_LIFE,
-    &EFFECT_RETRO,             &EFFECT_TREES,        &EFFECT_FISH,
+    &EFFECT_RETRO,             &EFFECT_TREES,        &EFFECT_FISH,        &EFFECT_MOON,
     &EFFECT_FOREGROUND,        &EFFECT_SCREEN_FADE,
     &EFFECT_BATTLE_FLYBY,      &EFFECT_BACKGROUND_BATTLE, &EFFECT_FLEET_BATTLE,
     &EFFECT_DOGFIGHT,          &EFFECT_HILL_EVENT,        &EFFECT_STAIR_WALK};
@@ -371,6 +386,11 @@ static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool for
     int kind = forced && forced_kind >= 0 ? forced_kind : (int)(((seed >> 16) % SCHEDULED_VISUAL_KINDS) - FISH_START);
     if (kind < 0 || kind >= FISH_GALLERY_KIND_COUNT) kind = 0;
     return fish_kind_duration_ms(kind);
+  }
+  if (spec == &EFFECT_MOON) {
+    int kind = forced && forced_kind >= 0 ? forced_kind : (int)(((seed >> 16) % SCHEDULED_VISUAL_KINDS) - MOON_START);
+    if (kind < 0 || kind >= MOON_GALLERY_KIND_COUNT) kind = 0;
+    return moon_kind_duration_ms(kind);
   }
   if (spec == &EFFECT_RARE_SKY) {
     int kind = forced && forced_kind >= 0 ? forced_kind : (seed >> 24) % RARE_SKY_KINDS;
@@ -647,6 +667,7 @@ static int scheduled_kind_for(const EffectSpec *spec, Uint32 seed) {
   if (spec == &EFFECT_RETRO) return (int)(scheduled_visual_kind(seed) - RETRO_START);
   if (spec == &EFFECT_TREES) return (int)(scheduled_visual_kind(seed) - TREES_START);
   if (spec == &EFFECT_FISH) return (int)(scheduled_visual_kind(seed) - FISH_START);
+  if (spec == &EFFECT_MOON) return (int)(scheduled_visual_kind(seed) - MOON_START);
   if (spec == &EFFECT_RARE_SKY) return (int)((seed >> 24) % RARE_SKY_KINDS);
   if (spec == &EFFECT_HILL_EVENT) {
     // Kind 300 (the stair walker) is nine times as likely as each other kind.
@@ -2940,6 +2961,29 @@ double fish_event_fade(Uint32 ticks) {
   return window.fade;
 }
 
+// The kind number of the moon scene on screen right now, or -1 when none is showing.
+int moon_event_kind(Uint32 ticks) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_MOON, ticks, &window)) return -1;
+  int kind = scheduled_visual_kind(window.seed) - MOON_START;
+  if (forced_effect == &EFFECT_MOON && forced_kind < 0) {
+    kind = (window.seed >> 16) % MOON_GALLERY_KIND_COUNT;
+  }
+  kind = effect_kind(&EFFECT_MOON, kind);
+  if (kind < 0 || kind >= MOON_GALLERY_KIND_COUNT) return -1;
+  return kind;
+}
+
+// How strongly the moon scene owns the view right now (0..1). Like the fish
+// water, the moon night covers the whole screen, so the sky layers stand
+// down while it shows and ease back with the fade-out.
+double moon_event_fade(Uint32 ticks) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_MOON, ticks, &window)) return 0.0;
+  if (moon_event_kind(ticks) < 0) return 0.0;
+  return window.fade;
+}
+
 // How strongly an intruder-alert retro scene (kinds 5-8) owns the view right
 // now (0..1). Only the backdrop's orange sunset/sunshine wash is suppressed
 // by this: a security alert must not go warm and cosy. All the other sky
@@ -2959,6 +3003,14 @@ void render_fish_event(RenderTarget *surface, Uint32 ticks, int scale) {
   int kind = fish_event_kind(ticks);
   if (kind < 0) return;
   render_fish_gallery(surface, kind, window.phase, scale, window.fade, window.seed);
+}
+
+void render_moon_event(RenderTarget *surface, Uint32 ticks, int scale) {
+  EffectWindow window;
+  if (!effect_window(&EFFECT_MOON, ticks, &window)) return;
+  int kind = moon_event_kind(ticks);
+  if (kind < 0) return;
+  render_moon_gallery(surface, kind, window.phase, scale, window.fade, window.seed);
 }
 
 void render_trees_event(RenderTarget *surface, Uint32 ticks, int scale) {
