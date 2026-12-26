@@ -1227,13 +1227,37 @@ static void tuna(double x, double y, double len, double dir, double beat, double
   }
   #undef TTF
   #undef TW
-  // Dorsal + anal fin, swept.
+  // Dorsal: membrane + rays + lit leading edge.
   filledTrigonRGBA(F.s, (int)(x + dir * len * 0.05), (int)(y - hgt * 0.45),
                    (int)(x - dir * len * 0.1), (int)(y - hgt * 0.45),
-                   (int)(x - dir * len * 0.12), (int)(y - hgt * 0.95), br, bg, bb, fa(a));
-  filledCircleRGBA(F.s, (int)(x + dir * len * 0.36), (int)(y - hgt * 0.08),
-                   len > 60.0 * F.u ? 2 : 1, 10, 12, 16, fa(a));
-  pixelRGBA(F.s, (int)(x + dir * len * 0.37), (int)(y - hgt * 0.12), 210, 220, 230, fa(a * 0.8));
+                   (int)(x - dir * len * 0.12), (int)(y - hgt * 0.95), br, bg, bb, fa(a * 0.7));
+  if (len > 30.0 * F.u) {
+    for (int ray = 0; ray < 3; ray++) {
+      double rf = 0.25 + ray * 0.25;
+      double bx = x + dir * len * (0.05 - 0.15 * rf);
+      lineRGBA(F.s, (int)bx, (int)(y - hgt * 0.45),
+               (int)(bx - dir * len * 0.06), (int)(y - hgt * (0.45 + 0.45 * rf)),
+               24, 36, 56, fa(a * 0.5));
+    }
+    lineRGBA(F.s, (int)(x + dir * len * 0.05), (int)(y - hgt * 0.45),
+             (int)(x - dir * len * 0.12), (int)(y - hgt * 0.95),
+             120, 145, 175, fa(a * 0.4));
+    // Mouth + nostril.
+    lineRGBA(F.s, (int)(x + dir * len * 0.335), (int)(y + hgt * 0.02),
+             (int)(x + dir * len * 0.27), (int)(y + hgt * 0.06), 20, 30, 48, fa(a * 0.6));
+    pixelRGBA(F.s, (int)(x + dir * len * 0.31), (int)(y - hgt * 0.05), 18, 26, 42, fa(a * 0.6));
+  }
+  // Eye: silver ring, black pupil, wet glint.
+  {
+    int er = len > 60.0 * F.u ? 2 : 1;
+    if (er > 1)
+      filledCircleRGBA(F.s, (int)(x + dir * len * 0.36), (int)(y - hgt * 0.08), er + 1,
+                       160, 175, 190, fa(a * 0.7));
+    filledCircleRGBA(F.s, (int)(x + dir * len * 0.36), (int)(y - hgt * 0.08), er,
+                     10, 12, 16, fa(a));
+    pixelRGBA(F.s, (int)(x + dir * len * 0.37), (int)(y - hgt * 0.12), 225, 235, 245,
+              fa(a * 0.9));
+  }
 }
 
 // Kind 1: the sardine run. A vast bait ball wheeling as one body in the blue.
