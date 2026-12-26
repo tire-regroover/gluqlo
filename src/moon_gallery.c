@@ -243,23 +243,42 @@ static void ridge(double base, double amp, double r, double g, double b, double 
 // column of horizontal glints that waver and widen toward the viewer.
 static void sea(double top, double r, double g, double b, double px, double path_a, double a) {
   int h = M.s->h;
-  int bands = 24;
-  for (int i = 0; i < bands; i++) {
-    double f0 = (double)i / bands, f1 = (double)(i + 1) / bands;
-    double y0 = top + f0 * (h - top), y1 = top + f1 * (h - top);
-    double f = (f0 + f1) * 0.5;
-    boxRGBA(M.s, 0, (int)y0, M.s->w - 1, (int)y1,
-            (Uint8)(r * (1.0 - f * 0.5)), (Uint8)(g * (1.0 - f * 0.5)),
-            (Uint8)(b * (1.0 - f * 0.45)), ma(a));
+  // Water body: ONE vertex-gradient quad, lit at the horizon and sinking
+  // into darkness toward the viewer — no bands.
+  {
+    SDL_Vertex v[4];
+    v[0].position = {0.0f, (float)top};
+    v[1].position = {(float)M.s->w, (float)top};
+    v[2].position = {(float)M.s->w, (float)h};
+    v[3].position = {0.0f, (float)h};
+    for (int i = 0; i < 4; i++) {
+      double f = i >= 2 ? 1.0 : 0.0;
+      v[i].color = {(float)(r * (1.0 - f * 0.5) / 255.0),
+                    (float)(g * (1.0 - f * 0.5) / 255.0),
+                    (float)(b * (1.0 - f * 0.45) / 255.0), (float)(ma(a) / 255.0)};
+      v[i].tex_coord = {0, 0};
+    }
+    static const int idx[6] = {0, 1, 2, 0, 2, 3};
+    SDL_SetRenderDrawBlendMode(M.s->renderer, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(M.s->renderer, NULL, v, 4, idx, 6);
   }
-  // A soft vertical sheen under the moon: the path's body, faint and wide.
-  for (int i = 0; i < 14; i++) {
-    double f = i / 14.0;
-    double gy = top + f * (h - top);
-    double gw = (10.0 + f * 60.0) * M.u;
-    boxRGBA(M.s, (int)(px - gw), (int)gy, (int)(px + gw),
-            (int)(gy + (h - top) / 14.0 + 1), 150, 165, 190,
-            ma(path_a * 0.10 * (1.0 - f * 0.6)));
+  // A soft vertical sheen under the moon: one widening gradient trapezoid,
+  // bright at the horizon and dissolving toward the viewer.
+  {
+    double w0 = 10.0 * M.u, w1 = 70.0 * M.u;
+    SDL_Vertex v[4];
+    v[0].position = {(float)(px - w0), (float)top};
+    v[1].position = {(float)(px + w0), (float)top};
+    v[2].position = {(float)(px + w1), (float)h};
+    v[3].position = {(float)(px - w1), (float)h};
+    for (int i = 0; i < 4; i++) {
+      v[i].color = {150 / 255.0f, 165 / 255.0f, 190 / 255.0f,
+                    (float)(ma(path_a * (i < 2 ? 0.10 : 0.04)) / 255.0)};
+      v[i].tex_coord = {0, 0};
+    }
+    static const int idx[6] = {0, 1, 2, 0, 2, 3};
+    SDL_SetRenderDrawBlendMode(M.s->renderer, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(M.s->renderer, NULL, v, 4, idx, 6);
   }
   // The moon path: glints scatter wider and longer as they come forward.
   for (int i = 0; i < 160; i++) {
