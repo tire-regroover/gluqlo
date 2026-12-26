@@ -1901,6 +1901,21 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-26 — Detail pockets: the last line art, painted
+
+- **Reef at night**: coral lobes get soft gradient sheens and base occlusion; brain-coral grooves
+  are relief (dark valley + lit upper lip) instead of ink lines; staghorn branches are tapered
+  lit cylinders with softly glowing growing tips; the anemone is a lit column with tapered
+  tentacles and glowing tips.
+- **Moon pines**: gradient-lit tiers (moonlit edge fading into the dark mass) with soft bough
+  shadows and a lit trunk sliver.
+- **Harvest wheat**: the field is a gradient body — moonlit gold at the horizon sinking to dark
+  earth — with lit row crests, furrow shadows and static grain.
+- **Abbey ruin**: piers are gradient stone lit on the moonward face, the arch limbs carry a
+  moonlit inner rim, and the masonry reads as relief (dark mortar + lit stone lip + staggered
+  vertical joints).
+- **Frozen lake**: one gradient quad, no bands.
+
 ### 2026-12-26 — Moon scenes: the photographic pass
 
 - The night sky, the sea and the ridge silhouettes are now single vertex-gradient surfaces —
