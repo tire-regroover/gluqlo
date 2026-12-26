@@ -416,15 +416,44 @@ static void moon_harvest(void) {
             120, 70, 40, ma(0.06 - i * 0.008));
   }
   moon(mx, my, r, 0.5, 0.85, 0.95);
-  // The wheat field: dark gold rows converging on the horizon.
+  // The wheat field: a gradient body — moonlit gold at the horizon sinking
+  // into dark earth toward the viewer — with swaying lit rows on top.
   double top = M.s->h * 0.72;
-  boxRGBA(M.s, 0, (int)top, M.s->w - 1, M.s->h - 1, 26, 20, 12, ma(0.97));
+  {
+    SDL_Vertex v[4];
+    v[0].position = {0.0f, (float)top};
+    v[1].position = {(float)M.s->w, (float)top};
+    v[2].position = {(float)M.s->w, (float)M.s->h};
+    v[3].position = {0.0f, (float)M.s->h};
+    for (int i = 0; i < 4; i++) {
+      double f = i >= 2 ? 1.0 : 0.0;
+      v[i].color = {(float)((52 - 34 * f) / 255.0), (float)((40 - 26 * f) / 255.0),
+                    (float)((22 - 14 * f) / 255.0), (float)(ma(0.97) / 255.0)};
+      v[i].tex_coord = {0, 0};
+    }
+    static const int idx[6] = {0, 1, 2, 0, 2, 3};
+    SDL_SetRenderDrawBlendMode(M.s->renderer, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(M.s->renderer, NULL, v, 4, idx, 6);
+  }
   for (int i = 0; i < 26; i++) {
     double f = i / 26.0;
     double y = top + f * f * (M.s->h - top);
     double sway = sin(M.t * 0.9 + i * 0.7) * (1.0 + f * 3.0) * M.u;
+    // Each row: a lit crest line with a dark furrow shadow beneath it.
     boxRGBA(M.s, 0, (int)(y + sway), M.s->w - 1, (int)(y + sway + 1),
-            58, 44, 22, ma(0.35 + f * 0.2));
+            (Uint8)(84 - f * 30), (Uint8)(64 - f * 24), (Uint8)(32 - f * 12),
+            ma(0.35 + f * 0.2));
+    boxRGBA(M.s, 0, (int)(y + sway + 1), M.s->w - 1, (int)(y + sway + 2 + f * 2.0 * M.u),
+            12, 9, 5, ma(0.25 + f * 0.15));
+  }
+  // Grain: static speckle so the field has material, denser near the viewer.
+  for (int i = 0; i < 220; i++) {
+    double gx = mrnd(i, 65) * M.s->w;
+    double gf = mrnd(i, 66);
+    double gy = top + gf * gf * (M.s->h - top);
+    int lit = mrnd(i, 67) > 0.55;
+    pixelRGBA(M.s, (int)gx, (int)gy, lit ? 120 : 16, lit ? 95 : 12, lit ? 50 : 7,
+              ma(0.3 * (1.0 - gf * 0.5)));
   }
   // Stubble rows and a parked combine silhouette at the right edge.
   double cx = M.s->w * 0.86, cy = top + 8.0 * M.u;
