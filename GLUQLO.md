@@ -1901,6 +1901,21 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-26 — Fish scenes: from line art toward the photographic
+
+- **Painted sediment**: `floor_undulate()` rebuilt — one smooth quad-strip silhouette (3 px
+  stations, no jagged steps), vertex-gradient shading from the lit crest through the base colour
+  into darkness, a soft crest highlight band, deterministic grain, pebbles with lit tops and low
+  dune shadows. Every scene with a sea floor upgrades at once.
+- **Kelp as lit straps**: `kelp()` is now a three-column gradient quad-strip (lit edge / base /
+  shaded edge) with two-tone filled blades and a lit midrib — no more thick-line strokes.
+- **Boulders as lit rock**: contact shadow on the sediment, broad soft crown sheen, gradient
+  occlusion at the base and in the creases, mineral speckle. The hard crown ellipse and seam line
+  are gone. New `soft_ellipse()` helper (elliptical gradient patch) powers the soft shading.
+- **One camera, one water**: a photographic post-grade (`photo_grade()`) over every kind — cool
+  depth absorption (warm light dies first), a soft lens vignette in the corners, and fine static
+  film grain to break up digital flatness.
+
 ### 2026-12-26 — Barracuda striker holds station
 
 - The kind 2 striker no longer flies off the screen after its lunge. It brakes on screen, turns

@@ -98,26 +98,75 @@ static void particulate(int count, double r, double g, double b, double a) {
   }
 }
 
-// A kelp ribbon: segments swaying with a travelling wave, blades off each joint.
+// A kelp ribbon as a PAINTED STIPE: one smooth quad-strip swaying with a
+// travelling wave, lit edge / mid / shaded edge across its width (vertex
+// gradient — no thick-line strokes), blades as two-tone filled leaves with
+// a lit midrib. Same signature as the old line version.
 static void kelp(double x, double base_y, double height, double width, double phase_off,
                  double r, double g, double b, double a) {
   int segs = 14;
-  double px = x, py = base_y;
-  for (int i = 1; i <= segs; i++) {
+  double cx[15], cy[15], hw[15];
+  for (int i = 0; i <= segs; i++) {
     double f = (double)i / segs;
     double sway = sin(F.t * 0.5 + phase_off + f * 2.6) * f * f * 26.0 * F.u;
-    double nx = x + sway, ny = base_y - f * height;
-    thickLineRGBA(F.s, (int)px, (int)py, (int)nx, (int)ny,
-                  (int)(width * (1.0 - f * 0.6) + 1), (Uint8)r, (Uint8)g, (Uint8)b, fa(a));
-    if (i % 2 == 0 && i < segs) {
-      double side = (i % 4 == 0) ? 1.0 : -1.0;
-      double bl = (10.0 + frnd(i, (int)(x)) * 8.0) * F.u * (1.0 - f * 0.4);
-      filledTrigonRGBA(F.s, (int)nx, (int)ny,
-                       (int)(nx + side * bl), (int)(ny - bl * 0.35 + sin(F.t * 0.7 + i) * 2.0 * F.u),
-                       (int)(nx + side * bl * 0.3), (int)(ny + 3.0 * F.u),
-                       (Uint8)(r * 0.85), (Uint8)(g * 0.95), (Uint8)(b * 0.8), fa(a * 0.9));
+    cx[i] = x + sway;
+    cy[i] = base_y - f * height;
+    hw[i] = width * (1.0 - f * 0.6) * 0.5 + 0.5;
+  }
+  // Stipe: three colour columns — lit left edge, base colour, shaded right
+  // edge — so the ribbon reads as a rounded strap catching the down-light.
+  {
+    SDL_Vertex v[45];
+    float lr = (float)((r + (255 - r) * 0.30) / 255.0),
+          lg = (float)((g + (255 - g) * 0.30) / 255.0),
+          lb = (float)((b + (255 - b) * 0.30) / 255.0);
+    float mr = r / 255.0f, mg = g / 255.0f, mb = b / 255.0f;
+    float dr = (float)(r * 0.6 / 255.0), dg = (float)(g * 0.6 / 255.0),
+          db = (float)(b * 0.6 / 255.0);
+    for (int i = 0; i <= segs; i++) {
+      // Width direction is horizontal (the stipe is near-vertical); good
+      // enough for the sway angles involved and far cheaper than normals.
+      v[i].position = {(float)(cx[i] - hw[i]), (float)cy[i]};
+      v[i].color = {lr, lg, lb, fa(a) / 255.0f};
+      v[i].tex_coord = {0, 0};
+      v[segs + 1 + i].position = {(float)cx[i], (float)cy[i]};
+      v[segs + 1 + i].color = {mr, mg, mb, fa(a) / 255.0f};
+      v[segs + 1 + i].tex_coord = {0, 0};
+      v[2 * (segs + 1) + i].position = {(float)(cx[i] + hw[i]), (float)cy[i]};
+      v[2 * (segs + 1) + i].color = {dr, dg, db, fa(a) / 255.0f};
+      v[2 * (segs + 1) + i].tex_coord = {0, 0};
     }
-    px = nx; py = ny;
+    int idx[168];
+    int o = 0;
+    for (int row = 0; row < 2; row++) {
+      for (int i = 0; i < segs; i++) {
+        int b0 = row * (segs + 1) + i, b1 = (row + 1) * (segs + 1) + i;
+        idx[o++] = b0; idx[o++] = b0 + 1; idx[o++] = b1 + 1;
+        idx[o++] = b0; idx[o++] = b1 + 1; idx[o++] = b1;
+      }
+    }
+    SDL_SetRenderDrawBlendMode(F.s->renderer, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(F.s->renderer, NULL, v, 3 * (segs + 1), idx, o);
+  }
+  // Blades: two-tone leaves (shaded base half, lit outer half) with a lit
+  // midrib — filled shapes, not outlines.
+  for (int i = 2; i < segs; i += 2) {
+    double f = (double)i / segs;
+    double side = (i % 4 == 0) ? 1.0 : -1.0;
+    double bl = (10.0 + frnd(i, (int)(x)) * 8.0) * F.u * (1.0 - f * 0.4);
+    double droop = sin(F.t * 0.7 + i) * 2.0 * F.u;
+    double nx = cx[i], ny = cy[i];
+    double tipx = nx + side * bl, tipy = ny - bl * 0.35 + droop;
+    double lowx = nx + side * bl * 0.3, lowy = ny + 3.0 * F.u;
+    filledTrigonRGBA(F.s, (int)nx, (int)ny, (int)tipx, (int)tipy, (int)lowx, (int)lowy,
+                     (Uint8)(r * 0.75), (Uint8)(g * 0.85), (Uint8)(b * 0.7), fa(a * 0.9));
+    filledTrigonRGBA(F.s, (int)nx, (int)ny, (int)tipx, (int)tipy,
+                     (int)((nx + tipx) * 0.5), (int)((ny + tipy) * 0.5 - 1.0 * F.u),
+                     (Uint8)(r + (255 - r) * 0.22), (Uint8)(g + (255 - g) * 0.22),
+                     (Uint8)(b + (255 - b) * 0.22), fa(a * 0.7));
+    lineRGBA(F.s, (int)nx, (int)ny, (int)tipx, (int)tipy,
+             (Uint8)(r + (255 - r) * 0.35), (Uint8)(g + (255 - g) * 0.35),
+             (Uint8)(b + (255 - b) * 0.35), fa(a * 0.4));
   }
 }
 
@@ -395,33 +444,172 @@ static double floor_h(double x, double base, double amp) {
                        0.15 * sin(x / (17.0 * F.u) + 0.6));
 }
 
-// Fill the floor as vertical strips under the profile, with a lit crest rim.
+// The sea floor as PAINTED SEDIMENT, not line art: one smooth quad-strip
+// silhouette (fine stations, no jagged steps), vertex-gradient shading from
+// the lit crest colour down through the base colour into darkness, a soft
+// crest highlight band, then deterministic grain and low dune shadows so
+// the surface has material. Same signature — every scene upgrades at once.
 static void floor_undulate(double base, double amp, int r, int g, int b,
                            int rr, int rg, int rb, double a) {
-  int step = (int)(6.0 * F.u);
-  if (step < 4) step = 4;
-  for (int x = 0; x < F.s->w; x += step) {
-    double y = floor_h(x + step * 0.5, base, amp);
-    boxRGBA(F.s, x, (int)y, x + step - 1, F.s->h - 1, (Uint8)r, (Uint8)g, (Uint8)b, fa(a));
-    boxRGBA(F.s, x, (int)y, x + step - 1, (int)(y + 2.0 * F.u),
-            (Uint8)rr, (Uint8)rg, (Uint8)rb, fa(a * 0.55));
+  // Fine silhouette: 3px stations (min 2) — the profile reads as a curve.
+  int step = (int)(3.0 * F.u);
+  if (step < 2) step = 2;
+  int n = F.s->w / step + 2;
+  if (n > 512) { n = 512; step = F.s->w / 510 + 1; }
+  double fx[512], fy[512];
+  for (int i = 0; i < n; i++) {
+    fx[i] = i * step;
+    fy[i] = floor_h(fx[i], base, amp);
+  }
+  // Body: three colour rows — lit crest at the profile, base sediment a
+  // little down, near-black at the frame bottom. True vertical gradient.
+  {
+    SDL_Vertex v[1536];
+    double dark = 0.30;
+    float cr = rr / 255.0f, cg = rg / 255.0f, cb = rb / 255.0f;
+    float mr = r / 255.0f, mg = g / 255.0f, mb = b / 255.0f;
+    float dr = (float)(r * dark / 255.0), dg = (float)(g * dark / 255.0),
+          db = (float)(b * dark / 255.0);
+    for (int i = 0; i < n; i++) {
+      double ymid = fy[i] + (F.s->h - fy[i]) * 0.30;
+      v[i].position = {(float)fx[i], (float)fy[i]};
+      v[i].color = {cr, cg, cb, fa(a) / 255.0f};
+      v[i].tex_coord = {0, 0};
+      v[n + i].position = {(float)fx[i], (float)ymid};
+      v[n + i].color = {mr, mg, mb, fa(a) / 255.0f};
+      v[n + i].tex_coord = {0, 0};
+      v[2 * n + i].position = {(float)fx[i], (float)F.s->h};
+      v[2 * n + i].color = {dr, dg, db, fa(a) / 255.0f};
+      v[2 * n + i].tex_coord = {0, 0};
+    }
+    int idx[6132];
+    int o = 0;
+    for (int row = 0; row < 2; row++) {
+      for (int i = 0; i < n - 1; i++) {
+        int b0 = row * n + i, b1 = (row + 1) * n + i;
+        idx[o++] = b0; idx[o++] = b0 + 1; idx[o++] = b1 + 1;
+        idx[o++] = b0; idx[o++] = b1 + 1; idx[o++] = b1;
+      }
+    }
+    SDL_SetRenderDrawBlendMode(F.s->renderer, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(F.s->renderer, NULL, v, 3 * n, idx, o);
+  }
+  // Crest highlight: a soft band just under the profile, fading down — the
+  // down-light catches the top of the sediment.
+  {
+    SDL_Vertex v[1024];
+    for (int i = 0; i < n; i++) {
+      v[i].position = {(float)fx[i], (float)fy[i]};
+      v[i].color = {rr / 255.0f, rg / 255.0f, rb / 255.0f, fa(a * 0.5) / 255.0f};
+      v[i].tex_coord = {0, 0};
+      v[n + i].position = {(float)fx[i], (float)(fy[i] + 7.0 * F.u)};
+      v[n + i].color = {rr / 255.0f, rg / 255.0f, rb / 255.0f, 0.0f};
+      v[n + i].tex_coord = {0, 0};
+    }
+    int idx[3066];
+    int o = 0;
+    for (int i = 0; i < n - 1; i++) {
+      idx[o++] = i; idx[o++] = i + 1; idx[o++] = n + i + 1;
+      idx[o++] = i; idx[o++] = n + i + 1; idx[o++] = n + i;
+    }
+    SDL_SetRenderDrawBlendMode(F.s->renderer, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(F.s->renderer, NULL, v, 2 * n, idx, o);
+  }
+  // Material: deterministic grain (two tones), sparse pebbles with lit tops,
+  // and long low dune shadows following the profile. Static — terrain must
+  // not crawl; seeded off the colours so scenes differ.
+  int salt = 900 + r * 3 + g * 5 + b * 7;
+  int grains = F.s->w / 3;
+  for (int i = 0; i < grains; i++) {
+    double gx = frnd(i, salt) * F.s->w;
+    double gy = floor_h(gx, base, amp) + 3.0 * F.u +
+                frnd(i, salt + 1) * (F.s->h - base) * 0.9;
+    if (gy > F.s->h - 2) continue;
+    double depth = (gy - base) / (F.s->h - base + 1.0);
+    int lit = frnd(i, salt + 2) > 0.5;
+    Uint8 gr = (Uint8)(lit ? rr : r * 0.55), gg = (Uint8)(lit ? rg : g * 0.55),
+          gb = (Uint8)(lit ? rb : b * 0.55);
+    pixelRGBA(F.s, (int)gx, (int)gy, gr, gg, gb, fa(a * (0.5 - depth * 0.3)));
+  }
+  for (int i = 0; i < 14; i++) {
+    double px = frnd(i, salt + 3) * F.s->w;
+    double py = floor_h(px, base, amp) + (2.0 + frnd(i, salt + 4) * 10.0) * F.u;
+    double pr = (1.5 + frnd(i, salt + 5) * 2.5) * F.u;
+    filledEllipseRGBA(F.s, (int)px, (int)py, (int)pr, (int)(pr * 0.6),
+                      (Uint8)(r * 0.7), (Uint8)(g * 0.7), (Uint8)(b * 0.7), fa(a * 0.8));
+    filledEllipseRGBA(F.s, (int)(px - pr * 0.2), (int)(py - pr * 0.25),
+                      (int)(pr * 0.5), (int)(pr * 0.25),
+                      (Uint8)rr, (Uint8)rg, (Uint8)rb, fa(a * 0.5));
+  }
+  // Dune shadows: wide soft ellipses hugging the profile's troughs.
+  for (int i = 0; i < 5; i++) {
+    double dx = (i + 0.3 + frnd(i, salt + 6) * 0.4) * F.s->w / 5.0;
+    double dy = floor_h(dx, base, amp) + 12.0 * F.u;
+    filledEllipseRGBA(F.s, (int)dx, (int)dy, (int)(60.0 * F.u), (int)(6.0 * F.u),
+                      (Uint8)(r * 0.4), (Uint8)(g * 0.4), (Uint8)(b * 0.4), fa(a * 0.35));
   }
 }
 
-// A lumpy boulder: overlapping lobes, lit crown, dark seam — not one ellipse.
+// A soft elliptical gradient patch: centre colour/alpha -> transparent rim.
+// The workhorse for photographic shading — occlusion, soft shadows, sheen.
+static void soft_ellipse(double x, double y, double rx, double ry,
+                         double r, double g, double b, double a) {
+  if (a <= 0.003 || rx < 1.0 || ry < 1.0) return;
+  SDL_Vertex v[14];
+  v[0].position = {(float)x, (float)y};
+  v[0].color = {(float)(r / 255.0), (float)(g / 255.0), (float)(b / 255.0),
+                (float)(fa(a) / 255.0)};
+  v[0].tex_coord = {0, 0};
+  for (int i = 0; i < 13; i++) {
+    double ang = i / 12.0 * SCENE_TAU;
+    v[i + 1].position = {(float)(x + cos(ang) * rx), (float)(y + sin(ang) * ry)};
+    v[i + 1].color = {(float)(r / 255.0), (float)(g / 255.0), (float)(b / 255.0), 0.0f};
+    v[i + 1].tex_coord = {0, 0};
+  }
+  int idx[36];
+  for (int i = 0; i < 12; i++) {
+    idx[i * 3] = 0;
+    idx[i * 3 + 1] = i + 1;
+    idx[i * 3 + 2] = i + 2;
+  }
+  SDL_SetRenderDrawBlendMode(F.s->renderer, SDL_BLENDMODE_BLEND);
+  SDL_RenderGeometry(F.s->renderer, NULL, v, 14, idx, 36);
+}
+
+// A boulder as a LIT ROCK: contact shadow on the sediment, lobed silhouette,
+// then photographic shading — soft occlusion at the base, a broad gradient
+// sheen from the down-light on the crown, dark gradient underside, mineral
+// speckle. No seam lines, no hard crown ellipse.
 static void boulder(double x, double y, double rw, int r, int g, int b, double a) {
+  // Contact shadow: the rock sits IN the sediment.
+  soft_ellipse(x, y + rw * 0.5, rw * 1.15, rw * 0.22, 0, 0, 0, a * 0.4);
+  // Silhouette lobes (same shape as before — callers place by this).
   filledEllipseRGBA(F.s, (int)x, (int)y, (int)rw, (int)(rw * 0.62),
                     (Uint8)r, (Uint8)g, (Uint8)b, fa(a));
   filledEllipseRGBA(F.s, (int)(x - rw * 0.35), (int)(y + rw * 0.1),
                     (int)(rw * 0.55), (int)(rw * 0.4), (Uint8)r, (Uint8)g, (Uint8)b, fa(a));
   filledEllipseRGBA(F.s, (int)(x + rw * 0.3), (int)(y + rw * 0.12),
                     (int)(rw * 0.5), (int)(rw * 0.38), (Uint8)r, (Uint8)g, (Uint8)b, fa(a));
-  filledEllipseRGBA(F.s, (int)(x - rw * 0.12), (int)(y - rw * 0.3),
-                    (int)(rw * 0.55), (int)(rw * 0.2),
-                    (Uint8)(r * 1.5), (Uint8)(g * 1.5), (Uint8)(b * 1.5), fa(a * 0.5));
-  lineRGBA(F.s, (int)(x - rw * 0.5), (int)(y + rw * 0.15),
-           (int)(x + rw * 0.4), (int)(y + rw * 0.22),
-           (Uint8)(r * 0.6), (Uint8)(g * 0.6), (Uint8)(b * 0.6), fa(a * 0.7));
+  // Down-light: broad soft sheen across the crown, offset toward the light.
+  soft_ellipse(x - rw * 0.15, y - rw * 0.32, rw * 0.75, rw * 0.34,
+               r + (255 - r) * 0.5, g + (255 - g) * 0.5, b + (255 - b) * 0.5, a * 0.5);
+  // Occlusion: soft dark pooling at the base and in the lobe creases.
+  soft_ellipse(x, y + rw * 0.42, rw * 0.95, rw * 0.3, r * 0.25, g * 0.25, b * 0.25, a * 0.55);
+  soft_ellipse(x - rw * 0.05, y + rw * 0.05, rw * 0.2, rw * 0.3, r * 0.3, g * 0.3, b * 0.3,
+               a * 0.3);
+  // Mineral speckle: deterministic grains, lit on top faces only.
+  int salt = 1200 + (int)x + r;
+  for (int i = 0; i < 18; i++) {
+    double gx = x + (frnd(i, salt) - 0.5) * rw * 1.6;
+    double gy = y + (frnd(i, salt + 1) - 0.5) * rw * 0.9;
+    double dx = (gx - x) / rw, dy = (gy - y) / (rw * 0.62);
+    if (dx * dx + dy * dy > 0.85) continue;
+    int lit = gy < y;
+    pixelRGBA(F.s, (int)gx, (int)gy,
+              (Uint8)(lit ? r + (255 - r) * 0.4 : r * 0.5),
+              (Uint8)(lit ? g + (255 - g) * 0.4 : g * 0.5),
+              (Uint8)(lit ? b + (255 - b) * 0.4 : b * 0.5), fa(a * 0.5));
+  }
 }
 
 // A soft round light pool: centre bright, rim transparent, one geometry fan.
@@ -4556,6 +4744,45 @@ Uint32 fish_kind_duration_ms(int kind) {
   return 60000;
 }
 
+// Photographic post-grade, applied to EVERY kind: water absorbs warm light
+// with depth (a cool absorption gradient), the lens vignettes softly at the
+// corners, and a fine static film grain breaks up the digital flatness.
+// Cheap: two gradient quads + corner fans + sparse pixels.
+static void photo_grade(void) {
+  // Depth absorption: warm light dies first — a blue-green veil that
+  // strengthens toward the bottom, like a real water column.
+  {
+    SDL_Vertex v[4];
+    v[0].position = {0.0f, 0.0f};
+    v[1].position = {(float)F.s->w, 0.0f};
+    v[2].position = {(float)F.s->w, (float)F.s->h};
+    v[3].position = {0.0f, (float)F.s->h};
+    for (int i = 0; i < 4; i++) {
+      v[i].color = {6 / 255.0f, 18 / 255.0f, 26 / 255.0f,
+                    (float)(fa(i >= 2 ? 0.14 : 0.02) / 255.0)};
+      v[i].tex_coord = {0, 0};
+    }
+    static const int idx[6] = {0, 1, 2, 0, 2, 3};
+    SDL_SetRenderDrawBlendMode(F.s->renderer, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(F.s->renderer, NULL, v, 4, idx, 6);
+  }
+  // Lens vignette: soft dark fans in the four corners.
+  double vr = F.s->w * 0.42;
+  soft_ellipse(0, 0, vr, vr * 0.8, 0, 0, 2, 0.16);
+  soft_ellipse(F.s->w, 0, vr, vr * 0.8, 0, 0, 2, 0.16);
+  soft_ellipse(0, F.s->h, vr, vr * 0.8, 0, 0, 2, 0.20);
+  soft_ellipse(F.s->w, F.s->h, vr, vr * 0.8, 0, 0, 2, 0.20);
+  // Film grain: static per-seed speckle, luminance-only, very low alpha.
+  int grains = F.s->w * F.s->h / 900;
+  for (int i = 0; i < grains; i++) {
+    int gx = (int)(frnd(i, 777) * F.s->w);
+    int gy = (int)(frnd(i, 778) * F.s->h);
+    int lit = frnd(i, 779) > 0.5;
+    Uint8 c = lit ? 255 : 0;
+    pixelRGBA(F.s, gx, gy, c, c, c, fa(0.05));
+  }
+}
+
 void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                          Uint32 seed) {
   if (kind < 0 || kind >= FISH_GALLERY_KIND_COUNT) return;
@@ -4593,4 +4820,6 @@ void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     case 24: fish_cucumber_tropical(); break;
     default: break;
   }
+  // The photographic grade goes over every scene — one camera, one water.
+  photo_grade();
 }
