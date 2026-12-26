@@ -815,7 +815,7 @@ abyssal dark, a whale fall. (Kind 22 is the one exception: it is deliberately wh
 | ---: | --- |
 | 0 | Kelp forest: a kelp bass patrols its territory in bursts while two depth layers of silver fish thread the stalks; rockfish hold by the holdfasts; every ~32 s a shadow passes and the forest freezes |
 | 1 | Sardine run: a vast bait ball churning in sheared lanes — inner fish wheel faster than the rim, each on its own lazy glide clock; every ~30 s a tuna cuts the lower edge, the ball flash-expands and a vacuole opens around it, then re-forms; a far ball wheels the other way |
-| 2 | Barracuda pack: cuda holding station over a rocky reef edge watching nervous fry; one drops below, hangs, then lunges through them — the fry flash outward and re-gather |
+| 2 | Barracuda pack: cuda holding station over a rocky reef edge watching nervous fry; one drops below, hangs, lunges through them — the fry flash outward — then brakes, turns edge-on and glides back to its station, never leaving the frame |
 | 3 | Reef at night: moonlit brain-coral domes, staghorn, a sea fan, cleaner shrimp; a moray emerges from her crevice on a 36 s clock, strikes a cardinalfish, swallows, retreats |
 | 4 | Jellyfish drift: moon jellies pulse-jetting up through violet dusk — squeeze, surge, sink, refill; a big focal jelly carries three juvenile jacks under its bell; a comb jelly glimmers far off |
 | 5 | The anglerfish: a female Melanocetus hovering over the abyssal plain, her illicium arcing forward with a glowing esca that lights her own face; a curious lanternfish approaches in stages and is taken |
@@ -1900,6 +1900,12 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-26 — Barracuda striker holds station
+
+- The kind 2 striker no longer flies off the screen after its lunge. It brakes on screen, turns
+  edge-on (foreshortened, never mirroring in place), and glides back to its station with the pack.
+  The old exit-right / re-enter-left loop is gone — the whole hunt now plays out inside the frame.
 
 ### 2026-12-26 — Fish graphics pass: shading and lighting
 

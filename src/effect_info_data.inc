@@ -223,7 +223,7 @@ static const KindInfo kind_info[] = {
   {"trees", 9, "Growth time-lapse", "a sapling grows branch by branch under an aurora, then the sun rises"},
   {"fish", 0, "Kelp forest", "a kelp bass patrols its territory in bursts while two depth layers of silver fish thread the stalks; rockfish hold by the holdfasts; every ~32 s a shadow passes and the forest freezes"},
   {"fish", 1, "Sardine run", "a vast bait ball churning in sheared lanes — inner fish wheel faster than the rim, each on its own lazy glide clock; every ~30 s a tuna cuts the lower edge, the ball flash-expands and a vacuole opens around it, then re-forms; a far ball wheels the other way"},
-  {"fish", 2, "Barracuda pack", "cuda holding station over a rocky reef edge watching nervous fry; one drops below, hangs, then lunges through them — the fry flash outward and re-gather"},
+  {"fish", 2, "Barracuda pack", "cuda holding station over a rocky reef edge watching nervous fry; one drops below, hangs, lunges through them — the fry flash outward — then brakes, turns edge-on and glides back to its station, never leaving the frame"},
   {"fish", 3, "Reef at night", "moonlit brain-coral domes, staghorn, a sea fan, cleaner shrimp; a moray emerges from her crevice on a 36 s clock, strikes a cardinalfish, swallows, retreats"},
   {"fish", 4, "Jellyfish drift", "moon jellies pulse-jetting up through violet dusk — squeeze, surge, sink, refill; a big focal jelly carries three juvenile jacks under its bell; a comb jelly glimmers far off"},
   {"fish", 5, "The anglerfish", "a female Melanocetus hovering over the abyssal plain, her illicium arcing forward with a glowing esca that lights her own face; a curious lanternfish approaches in stages and is taken"},

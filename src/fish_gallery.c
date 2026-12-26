@@ -995,29 +995,47 @@ static void fish_barracuda_pack(void) {
     fish((1.0 - f) * F.s->w, F.s->h * (0.14 + i * 0.05), 40.0 * F.u, -1, 0.0,
          swim_beat(F.t, 410 + i, 1.0, 2.0), 60, 75, 90, 0.25, false);
   }
-  // The striker's position first — the fry react to it.
+  // The striker's position first — the fry react to it. It NEVER leaves the
+  // screen: stalk down, lunge through the fry, brake, turn edge-on, glide
+  // back to its station. (The old version exited right and re-entered left;
+  // the user wants the pack to hold station, not fly off.)
   double stalk = smooth_step(0, 12, t28);
   double lunge = smooth_step(16, 17.2, t28);
-  double cruise = smooth_step(17.2, 22, t28);
-  double reentry = smooth_step(22, 27, t28);
+  double brake = smooth_step(17.2, 19.5, t28);
+  double back = smooth_step(20.5, 26.5, t28);
   double station_x = F.s->w * (0.25 + 0.13 * 2);
   double station_y = F.s->h * (0.30 + 2 * 0.05);
+  double strike_x = F.s->w * 0.55, strike_y = F.s->h * 0.62;
+  double end_x = F.s->w * 0.86, end_y = F.s->h * 0.48;   // brake point, on screen
   double sx, sy, spitch, sgain;
+  int sdir = 1;
   if (t28 < 16) {
-    sx = station_x + (F.s->w * 0.55 - station_x) * stalk;
-    sy = station_y + (F.s->h * 0.62 - station_y) * stalk;
-    spitch = -0.05 * stalk;
+    // Sink from the station toward the ambush point below the fry.
+    sx = station_x + (strike_x - station_x) * stalk;
+    sy = station_y + (strike_y - station_y) * stalk;
+    spitch = 0.08 * stalk;
     sgain = t28 < 12 ? 2.0 : 0.4;
-  } else if (t28 < 22) {
-    sx = F.s->w * 0.55 + (F.s->w * 1.25 - F.s->w * 0.55) * fmax(lunge, cruise);
-    sy = F.s->h * 0.62 + (F.s->h * 0.22 - F.s->h * 0.62) * lunge;
-    spitch = -0.5 * lunge * (1.0 - cruise);
-    sgain = 2.0 + lunge * 14.0;
+    sdir = -1;                                 // still facing the fry, drifting
+  } else if (t28 < 20.5) {
+    // The lunge: a short burst through the fry, then a visible brake.
+    double run = fmax(lunge, brake);
+    sx = strike_x + (end_x - strike_x) * run;
+    sy = strike_y + (end_y - strike_y) * run;
+    spitch = -0.35 * lunge * (1.0 - brake);
+    sgain = 2.0 + lunge * 14.0 * (1.0 - brake);
   } else {
-    sx = F.s->w * (-0.2) + (station_x + F.s->w * 0.2) * reentry;
-    sy = station_y;
+    // Turn edge-on at the brake point, then glide home to the station.
+    sx = end_x + (station_x - end_x) * back;
+    sy = end_y + (station_y - end_y) * back;
     spitch = 0.0;
     sgain = 2.0;
+    sdir = t28 < 21.1 ? 1 : -1;                // flips mid-turn, never mirrors in place
+  }
+  // Foreshortening through the turn (1 = broadside, 0.3 = edge-on).
+  double sface = 1.0;
+  if (t28 >= 20.5 && t28 < 21.7) {
+    double turn = smooth_step(20.5, 21.7, t28);
+    sface = 0.30 + 0.70 * fabs(cos(turn * SCENE_PI));
   }
   double threat = smooth_step(15.5, 16.5, t28) * (1.0 - smooth_step(19, 23, t28));
   // Fry scatter: nervous darts, flashing away from the striker.
@@ -1043,8 +1061,8 @@ static void fish_barracuda_pack(void) {
     fish(fx, fy, len, -1, 0.0, swim_beat(F.t, 400 + i, 1.2, 1.5) + i * 1.1,
          168, 186, 200, 0.95, true);
   }
-  // The striker itself.
-  fish(sx, sy, 52.0 * F.u, 1, spitch, swim_beat(F.t, 402, 1.2, sgain),
+  // The striker itself — always on screen, foreshortened through its turn.
+  fish(sx, sy, 52.0 * F.u * sface, sdir, spitch, swim_beat(F.t, 402, 1.2, sgain),
        150, 168, 180, 0.9, true);
   depth_fog(2, 6, 12, 0.35);
   particulate(30, 140, 160, 180, 0.25);
