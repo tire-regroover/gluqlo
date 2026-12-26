@@ -1622,15 +1622,29 @@ static void fish_reef_night(void) {
                230, 230, 235, fa(0.6));
     }
   }
-  // Anemone tendrils on the right.
-  for (int i = 0; i < 12; i++) {
-    double ax = F.s->w * 0.78 + (frnd(i, 88) - 0.5) * 30.0 * F.u;
-    double ay = floor_h(ax, floor_y, 16.0 * F.u) + 8.0 * F.u;
-    double sway = sin(F.t * 0.8 + i * 0.9) * 6.0 * F.u;
-    lineRGBA(F.s, (int)ax, (int)ay, (int)(ax + sway), (int)(ay - (16.0 + frnd(i, 89) * 12.0) * F.u),
-             90, 60, 96, fa(0.7));
-    pixelRGBA(F.s, (int)(ax + sway), (int)(ay - (16.0 + frnd(i, 89) * 12.0) * F.u),
-              190, 140, 200, fa(0.6));
+  // Anemone on the right: a lit column base and a crown of tapered
+  // tentacles — shaded stem, lit core, glowing tip — not ink lines.
+  {
+    double axc = F.s->w * 0.78;
+    double ayc = floor_h(axc, floor_y, 16.0 * F.u) + 8.0 * F.u;
+    soft_ellipse(axc, ayc + 2.0 * F.u, 16.0 * F.u, 4.0 * F.u, 0, 0, 0, 0.35);
+    filledEllipseRGBA(F.s, (int)axc, (int)(ayc - 4.0 * F.u), (int)(9.0 * F.u),
+                      (int)(7.0 * F.u), 70, 44, 76, fa(0.9));
+    soft_ellipse(axc - 2.0 * F.u, ayc - 7.0 * F.u, 6.0 * F.u, 3.5 * F.u,
+                 120, 80, 126, 0.45);
+    for (int i = 0; i < 12; i++) {
+      double ax = axc + (frnd(i, 88) - 0.5) * 22.0 * F.u;
+      double ay = ayc - 6.0 * F.u;
+      double sway = sin(F.t * 0.8 + i * 0.9) * 6.0 * F.u;
+      double th = (16.0 + frnd(i, 89) * 12.0) * F.u;
+      double tx = ax + sway, ty = ay - th;
+      thickLineRGBA(F.s, (int)ax, (int)ay, (int)tx, (int)ty,
+                    (int)(1.8 * F.u + 1), 70, 46, 76, fa(0.75));
+      lineRGBA(F.s, (int)(ax - 0.5 * F.u), (int)ay, (int)(tx - 0.5 * F.u), (int)ty,
+               120, 82, 126, fa(0.55));
+      soft_ellipse(tx, ty, 2.5 * F.u, 2.5 * F.u, 190, 140, 200, 0.5);
+      pixelRGBA(F.s, (int)tx, (int)ty, 225, 180, 230, fa(0.7));
+    }
   }
   particulate(35, 120, 150, 170, 0.25);
 }
