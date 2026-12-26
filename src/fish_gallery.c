@@ -28,17 +28,26 @@ static double frnd(int i, int salt) {
   return (fx_hash(F.seed + (Uint32)salt * 7919u, (Uint32)i) % 1000) / 1000.0;
 }
 
-// Water column: top colour to bottom colour in thin bands, alpha scaled by fade.
+// Water column: top colour to bottom colour as ONE vertex-colour gradient
+// quad — the renderer interpolates per pixel, so there is no banding at any
+// window size (the old 48-band version showed steps on tall frames).
 static void water(double tr, double tg, double tb, double br, double bg, double bb, double a) {
-  int h = F.s->h;
-  int bands = 48;
-  for (int i = 0; i < bands; i++) {
-    double f0 = (double)i / bands, f1 = (double)(i + 1) / bands;
-    double f = (f0 + f1) * 0.5;
-    Uint8 r = (Uint8)(tr + (br - tr) * f), g = (Uint8)(tg + (bg - tg) * f),
-          b = (Uint8)(tb + (bb - tb) * f);
-    boxRGBA(F.s, 0, (int)(f0 * h), F.s->w - 1, (int)(f1 * h), r, g, b, fa(a));
+  double af = fa(a) / 255.0;
+  SDL_Vertex v[4];
+  v[0].position = {0.0f, 0.0f};
+  v[1].position = {(float)F.s->w, 0.0f};
+  v[2].position = {(float)F.s->w, (float)F.s->h};
+  v[3].position = {0.0f, (float)F.s->h};
+  for (int i = 0; i < 4; i++) {
+    double f = i >= 2 ? 1.0 : 0.0;
+    v[i].color = {(float)((tr + (br - tr) * f) / 255.0),
+                  (float)((tg + (bg - tg) * f) / 255.0),
+                  (float)((tb + (bb - tb) * f) / 255.0), (float)af};
+    v[i].tex_coord = {0, 0};
   }
+  static const int idx[6] = {0, 1, 2, 0, 2, 3};
+  SDL_SetRenderDrawBlendMode(F.s->renderer, SDL_BLENDMODE_BLEND);
+  SDL_RenderGeometry(F.s->renderer, NULL, v, 4, idx, 6);
 }
 
 // Slanted light shafts from the surface, slowly breathing.
@@ -52,19 +61,28 @@ static void god_rays(int count, double base_x, double spread, double r, double g
     double w1 = w0 * (3.2 + frnd(ray, 12) * 2.0);
     double lean = (40.0 + frnd(ray, 13) * 60.0) * F.u;
     double breathe = 0.6 + 0.4 * sin(F.t * 0.23 + ray * 2.3);
-    Uint8 a = fa(strength * breathe);
-    double xs[4] = {x0 - w0, x0 + w0, x0 + lean + w1, x0 + lean - w1};
-    double ys[4] = {0, 0, F.s->h * 0.85, F.s->h * 0.85};
-    SDL_Vertex v[4];
+    double af = fa(strength * breathe) / 255.0;
+    // Eight vertices, three strips: transparent left edge, bright core pair,
+    // transparent right edge — soft sides AND a soft bottom, so the shaft
+    // reads as scattered light, not a painted slanted stripe.
+    SDL_Vertex v[8];
+    double top_x[4] = {x0 - w0 * 2.2, x0 - w0 * 0.4, x0 + w0 * 0.4, x0 + w0 * 2.2};
+    double bot_x[4] = {x0 + lean - w1 * 2.2, x0 + lean - w1 * 0.4,
+                       x0 + lean + w1 * 0.4, x0 + lean + w1 * 2.2};
+    double al[4] = {0.0, 1.0, 1.0, 0.0};
     for (int i = 0; i < 4; i++) {
-      v[i].position = {(float)xs[i], (float)ys[i]};
+      v[i].position = {(float)top_x[i], 0.0f};
       v[i].color = {(float)(r / 255.0), (float)(g / 255.0), (float)(b / 255.0),
-                    (float)(a / 255.0 * (i < 2 ? 1.0 : 0.15))};
+                    (float)(af * al[i])};
       v[i].tex_coord = {0, 0};
+      v[4 + i].position = {(float)bot_x[i], (float)(F.s->h * 0.85)};
+      v[4 + i].color = {(float)(r / 255.0), (float)(g / 255.0), (float)(b / 255.0),
+                        (float)(af * al[i] * 0.15)};
+      v[4 + i].tex_coord = {0, 0};
     }
-    static const int idx[6] = {0, 1, 2, 0, 2, 3};
+    static const int idx[18] = {0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6};
     SDL_SetRenderDrawBlendMode(F.s->renderer, SDL_BLENDMODE_BLEND);
-    SDL_RenderGeometry(F.s->renderer, NULL, v, 4, idx, 6);
+    SDL_RenderGeometry(F.s->renderer, NULL, v, 8, idx, 18);
   }
 }
 
@@ -156,22 +174,51 @@ static void fish(double x, double y, double len, double dir, double pitch, doubl
                    (int)FP(-len * 0.3, hgt * 0.34 + SPINE(0.7)),
                    (int)FP(-len * 0.32, hgt * 0.7 + SPINE(0.72) + beat2), dr, dg, db,
                    fa(a * 0.75));
-  // Body: overlapping slices along the waving spine, dense enough to read as
-  // one smooth flexing animal. Dark back ellipse, silver flank, pale belly.
+  // Body: ONE smooth quad-strip along the waving spine (the shark/cucumber
+  // technique) — 19 stations, four colour rows per station (dark back,
+  // flank, pale belly, back again at the ventral edge). Vertex colours ramp
+  // between rows: true gradient countershading, no ellipse coins.
   static const double slice_f[] = {0.0, 0.11, 0.22, 0.34, 0.46, 0.58, 0.70, 0.82, 0.92};
-  static const double slice_w[] = {0.26, 0.36, 0.44, 0.48, 0.47, 0.42, 0.33, 0.22, 0.12};
   static const double slice_h[] = {0.52, 0.74, 0.90, 1.00, 0.98, 0.88, 0.70, 0.48, 0.28};
-  for (int sl = 0; sl < 9; sl++) {
-    double f = slice_f[sl];
-    double ox = len * (0.34 - f * 0.78);          // nose +0.34 .. tail -0.38
-    double oy = SPINE(f);
-    double rw = len * 0.5 * slice_w[sl];
-    double rh = hgt * 0.5 * slice_h[sl];
-    filledEllipseRGBA(F.s, (int)FP(ox, oy), (int)rw, (int)rh, dr, dg, db, fa(a));
-    filledEllipseRGBA(F.s, (int)FP(ox, oy + rh * 0.22), (int)(rw * 0.92), (int)(rh * 0.66),
-                      fr, fg, fb, fa(a));
-    filledEllipseRGBA(F.s, (int)FP(ox, oy + rh * 0.52), (int)(rw * 0.78), (int)(rh * 0.36),
-                      lr, lg, lb, fa(a * 0.8));
+  {
+    const int FN = 18;
+    SDL_Vertex v[76];
+    float row_c[4][3] = {
+        {dr / 255.0f, dg / 255.0f, db / 255.0f},
+        {fr / 255.0f, fg / 255.0f, fb / 255.0f},
+        {lr / 255.0f, lg / 255.0f, lb / 255.0f},
+        {dr / 255.0f, dg / 255.0f, db / 255.0f}};
+    double row_f[4] = {-1.0, -0.1, 0.55, 1.0};
+    for (int i = 0; i <= FN; i++) {
+      double f = (double)i / FN;               // 0 nose .. 1 tail root
+      double fc = f * 0.92;                    // profile domain
+      double ff = fc / 0.92 * 8.0;
+      int i0 = (int)ff;
+      if (i0 > 7) i0 = 7;
+      double t = ff - i0;
+      double rh = hgt * 0.5 * (slice_h[i0] + (slice_h[i0 + 1] - slice_h[i0]) * t);
+      double ox = len * (0.34 - f * 0.78);
+      double oy = SPINE(f);
+      for (int row = 0; row < 4; row++) {
+        SDL_Vertex *vv = &v[row * (FN + 1) + i];
+        double py = oy + rh * row_f[row];
+        vv->position = {(float)(x + dir * ox * cp - py * sp),
+                        (float)(y + dir * ox * sp + py * cp)};
+        vv->color = {row_c[row][0], row_c[row][1], row_c[row][2], fa(a) / 255.0f};
+        vv->tex_coord = {0, 0};
+      }
+    }
+    int idx[324];
+    for (int row = 0; row < 3; row++) {
+      for (int i = 0; i < FN; i++) {
+        int b0 = row * (FN + 1) + i, b1 = (row + 1) * (FN + 1) + i;
+        int o = (row * FN + i) * 6;
+        idx[o] = b0; idx[o + 1] = b0 + 1; idx[o + 2] = b1 + 1;
+        idx[o + 3] = b0; idx[o + 4] = b1 + 1; idx[o + 5] = b1;
+      }
+    }
+    SDL_SetRenderDrawBlendMode(F.s->renderer, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(F.s->renderer, NULL, v, 4 * (FN + 1), idx, 18 * FN);
   }
   // Lateral line: a fine bright seam following the wave, nose to peduncle.
   for (int sl = 0; sl < 8; sl++) {
@@ -180,6 +227,23 @@ static void fish(double x, double y, double len, double dir, double pitch, doubl
              (int)FP(len * (0.34 - f1 * 0.78), SPINE(f1) - hgt * 0.02),
              (Uint8)(r + (255 - r) * 0.55), (Uint8)(g + (255 - g) * 0.55),
              (Uint8)(b + (255 - b) * 0.55), fa(a * 0.35));
+  }
+  // Dorsal rim light: the surface lights the top edge of the back. A cool
+  // white polyline hugging the upper silhouette, brightest mid-body.
+  if (len > 10.0 * F.u) {
+    for (int sl = 0; sl < 8; sl++) {
+      double f0 = slice_f[sl], f1 = slice_f[sl + 1];
+      double h0 = hgt * 0.5 * slice_h[sl], h1 = hgt * 0.5 * slice_h[sl + 1];
+      double rim = 0.22 * (1.0 - fabs(f0 - 0.4) * 1.4);
+      if (rim <= 0.02) continue;
+      lineRGBA(F.s, (int)FP(len * (0.34 - f0 * 0.78), SPINE(f0) - h0 * 0.92),
+               (int)FP(len * (0.34 - f1 * 0.78), SPINE(f1) - h1 * 0.92),
+               200, 220, 235, fa(a * rim));
+    }
+    // Specular hot spot: one small bright patch on the shoulder where the
+    // down-light catches the curve of the flank.
+    filledEllipseRGBA(F.s, (int)FP(len * 0.14, SPINE(0.26) - hgt * 0.16),
+                      (int)(len * 0.07), (int)(hgt * 0.08), 225, 235, 245, fa(a * 0.28));
   }
   // Pectoral fin, sculling gently behind the gill (slower than the tail).
   double paddle = sin(tail_beat * 0.5) * hgt * 0.14;
@@ -429,27 +493,101 @@ static void shark(double x, double y, double len, double dir, double beat, doubl
   filledTrigonRGBA(F.s, (int)(x - dir * len * 0.3), (int)(y + hgt * 0.3 + SW(0.62)),
                    (int)(x - dir * len * 0.22), (int)(y + hgt * 0.3 + SW(0.52)),
                    (int)(x - dir * len * 0.3), (int)(y + hgt * 0.65 + SW(0.62)), br, bg, bb, fa(a));
-  // Torso: overlapping slices along the spine — front two-thirds dead rigid
-  // (SW ~ f² is tiny there), rear third flexes into the tail root. Dark back,
-  // pale belly, countershade waterline following the same bend.
+  // Torso: ONE smooth quad-strip silhouette (the sea_cucumber technique) —
+  // 15 stations sampled along the spine, top/bottom profiles filled as a
+  // single polygon. No ellipse slices, so no scalloped coins. Front
+  // two-thirds dead rigid (SW ~ f² is tiny there), rear third flexes.
   static const double sh_f[] = {0.0, 0.18, 0.36, 0.54, 0.72, 0.88, 1.0};
-  static const double sh_w[] = {0.24, 0.26, 0.24, 0.20, 0.15, 0.10, 0.06};
   static const double sh_h[] = {0.92, 1.00, 0.96, 0.84, 0.64, 0.44, 0.28};
-  for (int sl = 0; sl < 7; sl++) {
-    double f = sh_f[sl];
-    double ox = x + dir * len * (0.24 - f * 0.70);   // +0.24 .. tail root -0.46
-    double oy = y + SW(f);
-    double rw = len * 0.5 * sh_w[sl];
-    double rh = hgt * 0.5 * sh_h[sl];
-    filledEllipseRGBA(F.s, (int)ox, (int)oy, (int)rw, (int)rh, br, bg, bb, fa(a));
-    filledEllipseRGBA(F.s, (int)ox, (int)(oy + rh * 0.36), (int)(rw * 0.9), (int)(rh * 0.6),
-                      vr, vg, vb, fa(a * 0.9));
+  // Smooth profile interpolation across the 7 control stations (C++-safe:
+  // no statement expressions, the harness compiles this file as C++).
+  // The strip runs PAST the last station to a near-point tail root, so the
+  // peduncle tapers to a close instead of ending in a vertical cut.
+  const int SH_N = 16;
+  double stx[18], sty[18], srh[18];
+  for (int i = 0; i <= SH_N; i++) {
+    double f = (double)i / SH_N * 1.06;            // 0 .. 1.06
+    double fc = f > 1.0 ? 1.0 : f;
+    double ff = fc * 6.0;
+    int i0 = (int)ff;
+    if (i0 > 5) i0 = 5;
+    double t = ff - i0;
+    double rh = hgt * 0.5 * (sh_h[i0] + (sh_h[i0 + 1] - sh_h[i0]) * t) * 1.06;
+    if (f > 1.0) rh *= 1.0 - (f - 1.0) / 0.06 * 0.8;  // taper to 20% at the root
+    stx[i] = x + dir * len * (0.24 - f * 0.70);
+    sty[i] = y + SW(fc);
+    srh[i] = rh;
+  }
+  // Silhouette: dark back colour, one closed polygon.
+  {
+    SDL_Vertex v[34];
+    for (int i = 0; i <= SH_N; i++) {
+      v[i].position = {(float)stx[i], (float)(sty[i] - srh[i])};
+      v[i].color = {br / 255.0f, bg / 255.0f, bb / 255.0f, fa(a) / 255.0f};
+      v[i].tex_coord = {0, 0};
+      v[SH_N + 1 + i].position = {(float)stx[i], (float)(sty[i] + srh[i])};
+      v[SH_N + 1 + i].color = v[i].color;
+      v[SH_N + 1 + i].tex_coord = {0, 0};
+    }
+    int idx[96];
+    for (int i = 0; i < SH_N; i++) {
+      idx[i * 6] = i; idx[i * 6 + 1] = i + 1; idx[i * 6 + 2] = SH_N + 2 + i;
+      idx[i * 6 + 3] = i; idx[i * 6 + 4] = SH_N + 2 + i; idx[i * 6 + 5] = SH_N + 1 + i;
+    }
+    SDL_SetRenderDrawBlendMode(F.s->renderer, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(F.s->renderer, NULL, v, 2 * (SH_N + 1), idx, 6 * SH_N);
+  }
+  // Countershade: a FOUR-ROW strip — dark back at the top profile, mid
+  // flank, pale belly, then back-coloured at the bottom profile so the
+  // ventral edge closes smoothly into the silhouette. Vertex colours ramp
+  // between rows: a true vertical gradient, no bands, no hard cut.
+  {
+    SDL_Vertex v[68];
+    double row_f[4] = {-1.0, -0.15, 0.55, 1.0};
+    float row_c[4][3] = {
+        {br / 255.0f, bg / 255.0f, bb / 255.0f},
+        {(float)((shade + 23) / 255.0), (float)((shade + 27) / 255.0),
+         (float)((shade + 30) / 255.0)},
+        {vr / 255.0f, vg / 255.0f, vb / 255.0f},
+        {br / 255.0f, bg / 255.0f, bb / 255.0f}};
+    for (int row = 0; row < 4; row++) {
+      for (int i = 0; i <= SH_N; i++) {
+        SDL_Vertex *vv = &v[row * (SH_N + 1) + i];
+        vv->position = {(float)stx[i], (float)(sty[i] + srh[i] * row_f[row])};
+        vv->color = {row_c[row][0], row_c[row][1], row_c[row][2], fa(a) / 255.0f};
+        vv->tex_coord = {0, 0};
+      }
+    }
+    int idx[288];
+    for (int row = 0; row < 3; row++) {
+      for (int i = 0; i < SH_N; i++) {
+        int b0 = row * (SH_N + 1) + i, b1 = (row + 1) * (SH_N + 1) + i;
+        int o = (row * SH_N + i) * 6;
+        idx[o] = b0; idx[o + 1] = b0 + 1; idx[o + 2] = b1 + 1;
+        idx[o + 3] = b0; idx[o + 4] = b1 + 1; idx[o + 5] = b1;
+      }
+    }
+    SDL_SetRenderDrawBlendMode(F.s->renderer, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(F.s->renderer, NULL, v, 4 * (SH_N + 1), idx, 18 * SH_N);
   }
   for (int sl = 0; sl < 6; sl++) {
     double f0 = sh_f[sl], f1 = sh_f[sl + 1];
     lineRGBA(F.s, (int)(x + dir * len * (0.24 - f0 * 0.70)), (int)(y + SW(f0) + hgt * 0.04),
              (int)(x + dir * len * (0.24 - f1 * 0.70)), (int)(y + SW(f1) + hgt * 0.04),
              (Uint8)(shade + 26), (Uint8)(shade + 30), (Uint8)(shade + 34), fa(a * 0.5));
+  }
+  // Dorsal rim light along the back, brightest mid-body — the surface glow
+  // catches the top curve. Skipped for far silhouettes (shade < 20).
+  if (shade >= 20 && len > 30.0 * F.u) {
+    for (int sl = 0; sl < 6; sl++) {
+      double f0 = sh_f[sl], f1 = sh_f[sl + 1];
+      double h0 = hgt * 0.5 * sh_h[sl], h1 = hgt * 0.5 * sh_h[sl + 1];
+      double rim = 0.20 * (1.0 - fabs(f0 - 0.35) * 1.6);
+      if (rim <= 0.02) continue;
+      lineRGBA(F.s, (int)(x + dir * len * (0.24 - f0 * 0.70)), (int)(y + SW(f0) - h0 * 0.9),
+               (int)(x + dir * len * (0.24 - f1 * 0.70)), (int)(y + SW(f1) - h1 * 0.9),
+               (Uint8)(shade + 90), (Uint8)(shade + 100), (Uint8)(shade + 110), fa(a * rim));
+    }
   }
   // Snout, countershaded too.
   filledTrigonRGBA(F.s, (int)(x + dir * len * 0.42), (int)(y - hgt * 0.2),
@@ -503,19 +641,54 @@ static void bubbles(double x, double base_y, int count, double spread, double a)
   }
 }
 
+// Caustics (defined further down, after the sprites): forward-declared so
+// any shallow scene can lay the dancing light net on its sand.
+static void caustic_net(double y0, double y1, double cell, double strength,
+                        double r, double g, double b);
+
 // Depth fog: the bottom of the column sinks into darkness, so scenes read as
-// deep water instead of a flat painted tank. Two soft bands, cheap.
+// deep water instead of a flat painted tank. One vertex-alpha quad: clear at
+// 0.55h, full strength at the floor — no step edges (the old two-box version
+// showed hard lines at 0.62h and 0.82h).
 static void depth_fog(double r, double g, double b, double a) {
-  int h = F.s->h;
-  boxRGBA(F.s, 0, (int)(h * 0.62), F.s->w - 1, (int)(h * 0.82), (Uint8)r, (Uint8)g, (Uint8)b,
-          fa(a * 0.5));
-  boxRGBA(F.s, 0, (int)(h * 0.82), F.s->w - 1, h - 1, (Uint8)r, (Uint8)g, (Uint8)b, fa(a));
+  double y0 = F.s->h * 0.55, y1 = F.s->h;
+  SDL_Vertex v[4];
+  v[0].position = {0.0f, (float)y0};
+  v[1].position = {(float)F.s->w, (float)y0};
+  v[2].position = {(float)F.s->w, (float)y1};
+  v[3].position = {0.0f, (float)y1};
+  for (int i = 0; i < 4; i++) {
+    v[i].color = {(float)(r / 255.0), (float)(g / 255.0), (float)(b / 255.0),
+                  (float)(fa(i >= 2 ? a : 0.0) / 255.0)};
+    v[i].tex_coord = {0, 0};
+  }
+  static const int idx[6] = {0, 1, 2, 0, 2, 3};
+  SDL_SetRenderDrawBlendMode(F.s->renderer, SDL_BLENDMODE_BLEND);
+  SDL_RenderGeometry(F.s->renderer, NULL, v, 4, idx, 6);
 }
 
 // The surface far above: a wavering bright line with light pooling under it.
 // Gives every open-water scene a "somewhere up there is the sun" ceiling.
 static void surface_shimmer(double r, double g, double b, double strength) {
   double y0 = F.s->h * 0.035;
+  // Light pooling under the surface: one vertex-alpha band, bright at the
+  // line and dissolving downward — the surface actually lights the water.
+  {
+    double y1 = y0 + 26.0 * F.u;
+    SDL_Vertex v[4];
+    v[0].position = {0.0f, (float)y0};
+    v[1].position = {(float)F.s->w, (float)y0};
+    v[2].position = {(float)F.s->w, (float)y1};
+    v[3].position = {0.0f, (float)y1};
+    for (int i = 0; i < 4; i++) {
+      v[i].color = {(float)(r / 255.0), (float)(g / 255.0), (float)(b / 255.0),
+                    (float)(fa(i < 2 ? strength * 0.35 : 0.0) / 255.0)};
+      v[i].tex_coord = {0, 0};
+    }
+    static const int idx[6] = {0, 1, 2, 0, 2, 3};
+    SDL_SetRenderDrawBlendMode(F.s->renderer, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(F.s->renderer, NULL, v, 4, idx, 6);
+  }
   for (int seg = 0; seg < 12; seg++) {
     double x0 = seg * F.s->w / 12.0, x1 = (seg + 1) * F.s->w / 12.0;
     double w0 = sin(F.t * 0.9 + seg * 1.1) * 3.0 * F.u;
@@ -540,6 +713,8 @@ static void fish_kelp_forest(void) {
   double threat = smooth_step(14, 16, t32) * (1.0 - smooth_step(19, 22, t32));
   double floor_y = F.s->h * 0.88;
   floor_undulate(floor_y, 14.0 * F.u, 26, 38, 30, 58, 84, 52, 0.95);
+  // Green-gold sunlight dancing on the forest floor.
+  caustic_net(floor_y - 10.0 * F.u, F.s->h, 60.0 * F.u, 0.16, 190, 220, 150);
   // The passing shadow: a dim shark silhouette high in the water.
   if (threat > 0.01) {
     double shx = F.s->w * (-0.2 + smooth_step(13, 23, t32) * 1.4);
@@ -634,19 +809,62 @@ static void tuna(double x, double y, double len, double dir, double beat, double
   filledTrigonRGBA(F.s, (int)tx, (int)(y + root_y),
                    (int)TTF(len * 0.18, hgt * 0.7),
                    (int)TTF(len * 0.10, -hgt * 0.02), br, bg, bb, fa(a));
-  // Body slices: back, silver flank — rear slices ride the wave.
+  // Body: ONE smooth quad-strip (same technique as fish()/shark()) — 13
+  // stations nose to tail root, four colour rows: dark steel back, mid
+  // blue, silver flank, pale belly closing back to dark at the ventral
+  // edge. Rear stations ride the wave; no ellipse coins.
   static const double sf[] = {0.34, 0.17, 0.0, -0.17, -0.34};
-  static const double sw[] = {0.10, 0.16, 0.17, 0.12, 0.06};
   static const double sh[] = {0.5, 0.9, 1.0, 0.8, 0.4};
   static const double sfw[] = {0.0, 0.0, 0.0, 0.5, 1.0};
-  for (int i = 0; i < 5; i++) {
-    double ox = x + dir * len * sf[i];
-    double oy = y + TW(sfw[i]);
-    filledEllipseRGBA(F.s, (int)ox, (int)oy, (int)(len * sw[i]), (int)(hgt * sh[i] * 0.5),
-                      br, bg, bb, fa(a));
-    filledEllipseRGBA(F.s, (int)ox, (int)(oy + hgt * sh[i] * 0.14),
-                      (int)(len * sw[i] * 0.85), (int)(hgt * sh[i] * 0.3),
-                      150, 170, 190, fa(a * 0.9));
+  {
+    const int TN = 12;
+    SDL_Vertex v[52];
+    float row_c[4][3] = {
+        {br / 255.0f, bg / 255.0f, bb / 255.0f},
+        {90 / 255.0f, 110 / 255.0f, 136 / 255.0f},
+        {150 / 255.0f, 170 / 255.0f, 190 / 255.0f},
+        {205 / 255.0f, 215 / 255.0f, 225 / 255.0f}};
+    double row_f[4] = {-1.0, -0.25, 0.3, 0.85};
+    for (int i = 0; i <= TN; i++) {
+      double f = (double)i / TN;               // 0 nose .. 1 tail root
+      double ff = f * 4.0;
+      int i0 = (int)ff;
+      if (i0 > 3) i0 = 3;
+      double t = ff - i0;
+      double rh = hgt * 0.5 * (sh[i0] + (sh[i0 + 1] - sh[i0]) * t);
+      double wave = sfw[i0] + (sfw[i0 + 1] - sfw[i0]) * t;
+      double ox = x + dir * len * (0.34 - f * 0.68);
+      double oy = y + TW(wave);
+      for (int row = 0; row < 4; row++) {
+        SDL_Vertex *vv = &v[row * (TN + 1) + i];
+        vv->position = {(float)ox, (float)(oy + rh * row_f[row])};
+        vv->color = {row_c[row][0], row_c[row][1], row_c[row][2], fa(a) / 255.0f};
+        vv->tex_coord = {0, 0};
+      }
+    }
+    int idx[216];
+    for (int row = 0; row < 3; row++) {
+      for (int i = 0; i < TN; i++) {
+        int b0 = row * (TN + 1) + i, b1 = (row + 1) * (TN + 1) + i;
+        int o = (row * TN + i) * 6;
+        idx[o] = b0; idx[o + 1] = b0 + 1; idx[o + 2] = b1 + 1;
+        idx[o + 3] = b0; idx[o + 4] = b1 + 1; idx[o + 5] = b1;
+      }
+    }
+    SDL_SetRenderDrawBlendMode(F.s->renderer, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(F.s->renderer, NULL, v, 4 * (TN + 1), idx, 18 * TN);
+  }
+  // Dorsal rim light along the rigid front two-thirds.
+  if (len > 30.0 * F.u) {
+    for (int i = 0; i < 4; i++) {
+      double rim = 0.22 * (1.0 - fabs(sf[i] - 0.1) * 2.0);
+      if (rim <= 0.02) continue;
+      lineRGBA(F.s, (int)(x + dir * len * sf[i]),
+               (int)(y + TW(sfw[i]) - hgt * sh[i] * 0.46),
+               (int)(x + dir * len * sf[i + 1]),
+               (int)(y + TW(sfw[i + 1]) - hgt * sh[i + 1] * 0.46),
+               170, 195, 220, fa(a * rim));
+    }
   }
   // Finlets: five small yellow triangles top and bottom along the rear third,
   // riding the same wave as the slices beneath them.
@@ -1983,6 +2201,10 @@ static void fish_whale_fall(void) {
 // crawls back to the den. Skin colour is continuous (no wrap snap).
 static void fish_octopus_den(void) {
   water(8, 18, 30, 2, 5, 10, 0.97);
+  // Dusk light from above: faint shafts and a shimmer so the den sits in
+  // lit water, not a flat tank.
+  surface_shimmer(90, 130, 160, 0.14);
+  god_rays(3, F.s->w * 0.25, F.s->w * 0.4, 70, 110, 140, 0.05);
   double floor_y = F.s->h * 0.78;
   floor_undulate(floor_y, 6.0 * F.u, 14, 16, 22, 30, 34, 44, 0.95);
   // The den: two boulders and a lintel, dark cavity behind the animal.
@@ -2144,6 +2366,9 @@ static void fish_octopus_den(void) {
 // arms streamed, gliding to a stop. One startles and leaves a bloom of ink.
 static void fish_squid_hunt(void) {
   water(4, 8, 16, 1, 2, 5, 0.98);
+  // Night hunt: the faintest moon shafts reach down — just enough to give
+  // the water a direction without lifting the black.
+  god_rays(2, F.s->w * 0.35, F.s->w * 0.3, 60, 80, 110, 0.035);
   // Squid positions first — the lanternfish react to them.
   double sqx[2], sqy[2], sqj[2];
   for (int sq = 0; sq < 2; sq++) {
@@ -2862,6 +3087,9 @@ static void bloom_path(double t, double *x, double *y) {
 // wake hangs glowing for ~2 s. Plankton remember where the fish HAS been.
 static void fish_plankton_bloom(void) {
   water(2, 6, 14, 0, 1, 4, 0.99);
+  // Moonlight barely reaches this deep — one wide faint shaft so the blue
+  // fire has a cold ambient to play against.
+  god_rays(1, F.s->w * 0.45, F.s->w * 0.2, 50, 70, 100, 0.03);
   // The reef silhouette below, kelp at the edges.
   floor_undulate(F.s->h * 0.90, 8.0 * F.u, 4, 10, 18, 20, 60, 90, 0.95);
   kelp(F.s->w * 0.12, F.s->h * 0.92, F.s->h * 0.35, 3.0 * F.u, 1.2, 6, 14, 20, 0.8);
@@ -3021,6 +3249,10 @@ static void fish_turtle_crossing(void) {
 // behind it, re-emerging slowly. Two wrasse patrol; eels near them flinch.
 static void fish_eel_garden(void) {
   water(16, 40, 50, 6, 16, 22, 0.94);
+  // Bright shallow day: shimmer, shafts, and a living caustic net on the
+  // sand — the garden sits in clear sunlit water.
+  surface_shimmer(170, 210, 230, 0.25);
+  god_rays(4, F.s->w * 0.2, F.s->w * 0.5, 140, 180, 210, 0.07);
   double floor_y = F.s->h * 0.84;
   floor_undulate(floor_y, 12.0 * F.u, 88, 80, 62, 110, 100, 78, 0.9);
   // Ripples following the profile, shell fragments, a pebble.
@@ -3038,6 +3270,9 @@ static void fish_eel_garden(void) {
     pixelRGBA(F.s, (int)sx2, (int)(floor_h(sx2, floor_y, 12.0 * F.u) + 3.0 * F.u),
               140, 130, 110, fa(0.6));
   }
+  // Sunlight dancing on the sand: the same living caustic net as the tide
+  // pool, tuned for this depth.
+  caustic_net(floor_y - 14.0 * F.u, F.s->h, 52.0 * F.u, 0.22, 220, 215, 180);
   // The ray: a winged silhouette in the water AND its shadow on the sand.
   double shadow_t = fmod(F.t * 0.045, 1.0);
   double sx = F.s->w * (-0.2 + shadow_t * 1.4);
@@ -3319,6 +3554,9 @@ static void snailfish(double fx, double fy, double scale, int dir, double pitch,
 // snailfish hangs far above; distant bioluminescent blooms breathe.
 static void fish_trench(void) {
   water(2, 3, 6, 0, 0, 1, 0.995);
+  // Hadal dark: no sun ever reaches here, but a barely-there cold ambient
+  // gradient from above keeps the water from reading as flat black paint.
+  soft_glow(F.s->w * 0.5, -F.s->h * 0.2, F.s->h * 0.9, 20, 30, 46, 0.05);
   double floor_y = F.s->h * 0.86;
   floor_undulate(floor_y, 9.0 * F.u, 10, 11, 14, 22, 24, 28, 0.95);
   // Trench wall rising on the right, for depth.
@@ -4250,6 +4488,8 @@ static void fish_cucumber_tropical(void) {
   god_rays(6, F.s->w * 0.15, F.s->w * 0.7, 170, 215, 225, 0.11);
   double floor_y = F.s->h * 0.78;
   floor_undulate(floor_y, 8.0 * F.u, 150, 140, 110, 190, 180, 150, 0.95);
+  // Bright tropical shallows: a strong caustic net on the white sand.
+  caustic_net(floor_y - 8.0 * F.u, F.s->h, 44.0 * F.u, 0.28, 250, 250, 235);
   // Coral rubble: pale broken fragments scattered on the sand.
   for (int i = 0; i < 26; i++) {
     double gx = frnd(i, 831) * F.s->w;

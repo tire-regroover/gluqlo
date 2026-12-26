@@ -799,10 +799,13 @@ looping narrative beat. Most kinds run 60 s; the two Megapina scenes and the two
 (rain, snow, fog, lightning, aurora), the sun, stars, falling leaves and petals, sky battles, rare sky events
 and the foreground particles all dim with the scene's own fade (`fish_event_fade()`), easing back as the water
 fades out. Each scene is a pure function of (kind, phase, scale, fade, seed) in `src/fish_gallery.c`, built
-from shared helpers: a banded water gradient, slanted god rays, marine snow, depth fog, a wavering surface
-line, undulating floors (`floor_h`/`floor_undulate`), lumpy boulders, soft light pools (`soft_glow`), swaying
-kelp ribbons, and shaded fish that rotate as one body (dark back, pale belly, forked beating tail rooted
-inside the body, fins, gill line, eye). Fish swim in burst-and-coast rhythms (`swim_effort`/`swim_distance`/
+from shared helpers: a smooth vertex-gradient water column, soft-edged god rays, marine snow, gradient
+depth fog, a wavering surface line with light pooling beneath it, dancing caustic nets on sunlit floors
+(`caustic_net`), undulating floors (`floor_h`/`floor_undulate`), lumpy boulders, soft light pools
+(`soft_glow`), swaying kelp ribbons, and shaded fish that rotate as one body — their torsos are single
+smooth quad-strips with true gradient countershading (dark back ramping through flank to pale belly),
+a dorsal rim light and a shoulder specular, forked beating tail rooted inside the body, fins, gill line,
+eye. Fish swim in burst-and-coast rhythms (`swim_effort`/`swim_distance`/
 `swim_beat`), hover with small hesitations (`hover_dart`), turn edge-on instead of mirroring in place
 (`turn_face`), and jet like real squid and jellies (`squid_jet`). Moving animals always enter and leave off
 the screen edges — nothing teleports or vanishes in view. The water is cold and real — hunting packs, the
@@ -1897,6 +1900,28 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-26 — Fish graphics pass: shading and lighting
+
+- **Smooth gradients everywhere**: the water column and the depth fog are now single vertex-colour
+  quads interpolated per pixel — the old 48-band water and two-box fog showed visible steps on tall
+  frames. God rays gained soft side edges (transparent-edge, bright-core, transparent-edge strips)
+  so they read as scattered light, not painted stripes; the surface shimmer now pools a real
+  gradient of light beneath the line.
+- **Gradient-shaded bodies**: `fish()`, `shark()` and `tuna()` torsos were rebuilt from stacked
+  ellipse slices into single smooth quad-strips (the sea-cucumber technique) with four colour rows
+  per station — dark back, flank, pale belly, closing back to dark at the ventral edge — so the
+  countershading is a true vertical gradient with no scalloped "coins". The shark's strip tapers
+  past the last station to a near-point tail root.
+- **Rim light and specular**: generic fish get a cool dorsal rim polyline (brightest mid-body) and
+  a small shoulder specular patch; the shark and tuna get dorsal rims too. Far silhouettes skip
+  the rim so depth still reads.
+- **The five flat-lit scenes got light**: octopus den (dusk shimmer + faint shafts), squid hunt
+  (the faintest moon shafts), plankton bloom (one wide cold shaft), eel garden (bright day:
+  shimmer, shafts and a caustic net on the sand), trench (a barely-there cold ambient from above —
+  no sun ever reaches hadal water, but it is no longer flat black paint).
+- **Caustics beyond the tide pool**: the living caustic net now also dances on the kelp forest
+  floor (green-gold), the eel garden sand, and the tropical cucumber flat (strong, white sand).
 
 ### 2026-12-26 — Fish realism pass: the parked list, finished
 
