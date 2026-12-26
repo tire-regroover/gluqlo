@@ -753,22 +753,54 @@ static void moon_bats(void) {
     bat(bx, by, span, M.t * (7.0 + mrnd(i, 107) * 3.0) + i, 0.9);
   }
   // The abbey ruin: two piers and a broken pointed arch framing the moon.
+  // Piers are gradient stone — moonlit inner edge (the moon sits between
+  // them), dark outer face — not flat boxes.
   double base = M.s->h * 0.92;
   double pl = M.s->w * 0.18, pr = M.s->w * 0.82, pw = 34.0 * M.u;
-  boxRGBA(M.s, (int)(pl - pw / 2), (int)(M.s->h * 0.18), (int)(pl + pw / 2), (int)base,
-          10, 12, 18, ma(0.97));
-  boxRGBA(M.s, (int)(pr - pw / 2), (int)(M.s->h * 0.24), (int)(pr + pw / 2), (int)base,
-          10, 12, 18, ma(0.97));
-  // Pointed arch: two leaning limbs meeting above the moon, one broken short.
+  for (int side = 0; side < 2; side++) {
+    double px = side == 0 ? pl : pr;
+    double ptop = M.s->h * (side == 0 ? 0.18 : 0.24);
+    SDL_Vertex v[4];
+    v[0].position = {(float)(px - pw / 2), (float)ptop};
+    v[1].position = {(float)(px + pw / 2), (float)ptop};
+    v[2].position = {(float)(px + pw / 2), (float)base};
+    v[3].position = {(float)(px - pw / 2), (float)base};
+    // Inner edge lit: left pier's right side, right pier's left side.
+    float lit[3] = {26 / 255.0f, 32 / 255.0f, 46 / 255.0f};
+    float dark[3] = {6 / 255.0f, 8 / 255.0f, 12 / 255.0f};
+    for (int i = 0; i < 4; i++) {
+      int inner = side == 0 ? (i == 1 || i == 2) : (i == 0 || i == 3);
+      float *c = inner ? lit : dark;
+      v[i].color = {c[0], c[1], c[2], (float)(ma(0.97) / 255.0)};
+      v[i].tex_coord = {0, 0};
+    }
+    static const int idx[6] = {0, 1, 2, 0, 2, 3};
+    SDL_SetRenderDrawBlendMode(M.s->renderer, SDL_BLENDMODE_BLEND);
+    SDL_RenderGeometry(M.s->renderer, NULL, v, 4, idx, 6);
+  }
+  // Pointed arch: two leaning limbs meeting above the moon, one broken
+  // short. Dark mass first, then a moonlit inner rim along each limb.
   thickLineRGBA(M.s, (int)pl, (int)(M.s->h * 0.18), (int)(M.s->w * 0.44),
                 (int)(M.s->h * 0.06), (int)(14.0 * M.u), 10, 12, 18, ma(0.97));
   thickLineRGBA(M.s, (int)pr, (int)(M.s->h * 0.24), (int)(M.s->w * 0.60),
                 (int)(M.s->h * 0.10), (int)(14.0 * M.u), 10, 12, 18, ma(0.97));
-  // Masonry seams and ivy on the left pier.
+  thickLineRGBA(M.s, (int)(pl + 5.0 * M.u), (int)(M.s->h * 0.18 + 4.0 * M.u),
+                (int)(M.s->w * 0.44 + 3.0 * M.u), (int)(M.s->h * 0.06 + 5.0 * M.u),
+                (int)(2.0 * M.u), 30, 38, 54, ma(0.5));
+  thickLineRGBA(M.s, (int)(pr - 5.0 * M.u), (int)(M.s->h * 0.24 + 4.0 * M.u),
+                (int)(M.s->w * 0.60 - 3.0 * M.u), (int)(M.s->h * 0.10 + 5.0 * M.u),
+                (int)(2.0 * M.u), 30, 38, 54, ma(0.5));
+  // Masonry: seams as dark mortar with a lit stone lip above, staggered
+  // vertical joints — relief, not ruled lines.
   for (int i = 0; i < 9; i++) {
     double y = M.s->h * 0.22 + i * (base - M.s->h * 0.22) / 9.0;
     lineRGBA(M.s, (int)(pl - pw / 2), (int)y, (int)(pl + pw / 2), (int)y,
-             18, 22, 30, ma(0.6));
+             4, 5, 8, ma(0.7));
+    lineRGBA(M.s, (int)(pl - pw / 2), (int)(y - 1.5 * M.u), (int)(pl + pw / 2),
+             (int)(y - 1.5 * M.u), 24, 30, 42, ma(0.35));
+    double jx = pl + (i % 2 == 0 ? -pw * 0.15 : pw * 0.18);
+    lineRGBA(M.s, (int)jx, (int)y, (int)jx,
+             (int)(y + (base - M.s->h * 0.22) / 9.0), 4, 5, 8, ma(0.5));
   }
   for (int i = 0; i < 12; i++) {
     double iy = M.s->h * (0.3 + mrnd(i, 108) * 0.55);
