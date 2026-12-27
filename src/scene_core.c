@@ -839,6 +839,37 @@ static bool active_takeover_start(Uint32 now, Uint64 *start) {
 // to step to (or a signal alert owns the screen — no interrupting an alarm).
 bool scene_step(int direction, NextEvent *scene) {
   if (sequence_hold) return false;
+  if (sequence_count) {
+    Uint64 now = scene_time();
+    Uint64 loop = now / sequence_total, t = now % sequence_total;
+    sequence_layout(loop);
+    size_t position = 0;
+    while (position + 1 < sequence_count && t >= sequence_starts[position + 1]) position++;
+    Uint64 target_loop = loop;
+    size_t target_position;
+    if (direction >= 0) {
+      target_position = position + 1;
+      if (target_position == sequence_count) {
+        target_position = 0;
+        target_loop++;
+      }
+    } else if (position > 0) {
+      target_position = position - 1;
+    } else {
+      target_position = sequence_count - 1;
+      if (loop > 0) target_loop--;
+    }
+    sequence_layout(target_loop);
+    const SequenceItem *item = &sequence_items[sequence_order[target_position]];
+    Uint64 start = target_loop * sequence_total + sequence_starts[target_position];
+    scene_offset += (Uint32)(start - now);
+    if (scene) {
+      scene->spec = item->spec;
+      scene->kind = item->kind;
+      scene->in_ms = 0;
+    }
+    return true;
+  }
   Uint32 now = scene_time();
   Uint64 start = 0;
   const EffectSpec *spec = NULL;

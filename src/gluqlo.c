@@ -972,8 +972,8 @@ int main(int argc, char **argv) {
             break;
           case SDLK_LEFT:
           case SDLK_RIGHT:
-            // Scene tour: back / forward to the previous / next scheduled
-            // scene (never an intruder alert — those are signal-only).
+            // Step within the forced -effect list, or the normal schedule
+            // when no list is active (never an intruder alert).
             if (scene_step(event.key.key == SDLK_RIGHT ? 1 : -1, NULL)) render_animation();
             break;
           case SDLK_I:

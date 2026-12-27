@@ -233,11 +233,12 @@ closed:
 
 Action keys work while the menu is open: **p** play selected kind, **k** play all kinds,
 **e** play list, **n** normal scheduled mode, **b** previous scene, **g** next scene.
-**Left** and **Right** on the clock (menu closed) step back or forward to the previous / next
-scheduled scene — the scene tour jumps scene time to that run's start, so it plays with its
-normal fades, and stepping again continues from there. The tour never lands on an intruder
-alert (those are signal-only) and never interrupts one. In the menu, Left/Right keep their
-value-editing role; use the **Previous scene** / **Next scene** rows (or **b** / **g**) instead.
+**Left** and **Right** on the clock (menu closed) step to the previous / next item in a forced
+`-effect` list, preserving its shuffle order and wrapping across pass boundaries. Without a forced
+list they step through the normal schedule. Each jump lands at the scene's start with its normal
+fades, and stepping again continues from there. The tour never lands on an intruder alert (those
+are signal-only) and never interrupts one. In the menu, Left/Right keep their value-editing role;
+use the **Previous scene** / **Next scene** rows (or **b** / **g**) instead.
 
 Effect metadata is generated from
 these tables with `python3 dev/tools/gen_effect_info.py`; `--check` verifies it against the build.
@@ -799,8 +800,9 @@ looping narrative beat. Most kinds run 60 s; the two Megapina scenes and the two
 (rain, snow, fog, lightning, aurora), the sun, stars, falling leaves and petals, sky battles, rare sky events
 and the foreground particles all dim with the scene's own fade (`fish_event_fade()`), easing back as the water
 fades out. Each scene is a pure function of (kind, phase, scale, fade, seed). `src/fish_gallery.c`
-dispatches the gallery; kinds 0–4 and 6–19 use the bounded-resolution, per-pixel material renderer in
-`src/fish_photo.c`, with the procedural renderer as a fallback. Shared helpers include a smooth
+dispatches the gallery; kinds 0–4, 6–13 and 15–19 use the bounded-resolution, per-pixel material
+renderer in `src/fish_photo.c`, with the procedural renderer as a fallback. Kind 14 retains its
+richer dedicated wreck renderer. Shared helpers include a smooth
 vertex-gradient water column, soft-edged god rays, marine snow, gradient
 depth fog, a wavering surface line with light pooling beneath it, dancing caustic nets on sunlit floors
 (`caustic_net`), undulating floors (`floor_h`/`floor_undulate`), lumpy boulders, soft light pools
@@ -1903,18 +1905,32 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-27 — Left/Right navigate forced effect lists
+
+- `scene_step()` now follows the active `-effect` list instead of incorrectly jumping into the normal
+  schedule. Right advances and Left goes back through the actual list order, including deterministic
+  shuffle orders and pass boundaries; playback starts at the selected item's beginning. Signal alerts
+  still block the tour. Focused tests cover unshuffled and shuffled forward/backward stepping and wraps.
+
 ### 2026-12-27 — Fish scenes: the procedural material renderer expands
 
-- The per-pixel material renderer introduced for the salmon run and reef squid now covers kinds 0–4
-  and 6–19. New scene-specific compositions bring the kelp forest, bait ball, barracuda pack, night
-  moray, jellyfish, sharks, tide pool, whale fall, octopus, vents, sargasso, wreck, plankton, turtle,
-  eel garden, ice-diving seal and trench snailfish into the same shaded-water treatment.
-- The shared implicit-surface fish renderer now has distinct salmonid, silver-shoaler, barracuda,
-  tuna, shark and reef-fish proportions and colouration. Sharks lose the cycloid scale pattern and
-  gain five separate gill slits; the other species retain their scale, spot, fin and eye detail.
-- Scene geometry is evaluated into a bounded roughly 100k-pixel streaming texture and reconstructed
-  with linear scaling, keeping CPU cost independent of the output window size. Unsupported kinds and
-  texture-allocation failures still use the original procedural renderer.
+- The per-pixel material renderer introduced for the salmon run and reef squid now covers kinds 0–4,
+  6–13 and 15–19. Kind 14 keeps the richer dedicated wreck renderer after the simplified replacement
+  was rejected. New compositions cover the kelp forest, bait ball, barracuda pack, night moray,
+  jellyfish, sharks, tide pool, whale fall, octopus, vents, Sargassum, plankton, turtle, eel garden,
+  ice-diving seal and trench snailfish.
+- The shared implicit-surface fish renderer has distinct salmonid, silver-shoaler, barracuda, tuna,
+  shark and reef-fish profiles, colouration, markings and fin geometry. Sharks have a pointed snout,
+  triangular fins and an asymmetric caudal tail; barracuda have elongated jaws and vertical barring;
+  tuna have crescent tails and finlets. Overlapping, species-coloured peduncles keep every tail root
+  attached, and the barracuda striker no longer changes body length while turning.
+- Kelp uses curved stipes, twisting tapered blades and gas bladders in both kelp scenes. The moray,
+  moon jellies, Sargassum rafts, plankton flashes and reef silhouette, and the spotted ice-diving seal
+  all use scene-specific anatomy rather than generic ovals or straight appendages.
+- Scene geometry remains calibrated to the original 100k-pixel composition but is rasterized into a
+  bounded roughly 280k-pixel streaming texture for finer contours. Geometry units compensate for the
+  higher resolution so framing is preserved at every aspect ratio. Unsupported kinds and texture-
+  allocation failures still use the original procedural renderer.
 
 ### 2026-12-26 — Detail pockets: the last line art, painted
 

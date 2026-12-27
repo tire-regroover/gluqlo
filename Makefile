@@ -54,6 +54,10 @@ test: gluqlo
 	python3 dev/tools/test_diagnostics.py
 	$(CXX) -std=c++11 -O2 -Wall -o dev/tools/test_fling_physics dev/tools/test_fling_physics.cpp -lm
 	dev/tools/test_fling_physics
+	mkdir -p dev/build/scene_step
+	objcopy --redefine-sym main=gluqlo_main src/gluqlo.o dev/build/scene_step/gluqlo_nomain.o
+	$(CXX) $(CXXFLAGS) dev/tools/test_scene_step.cpp dev/build/scene_step/gluqlo_nomain.o $(filter-out src/gluqlo.o,$(OBJS)) -o dev/tools/test_scene_step $(LDFLAGS)
+	SDL_VIDEODRIVER=dummy dev/tools/test_scene_step
 
 gluqlo: $(OBJS)
 	$(CXX) -o gluqlo $(OBJS) $(LDFLAGS)
@@ -94,6 +98,6 @@ uninstall:
 		$(DESTDIR)/usr/local/bin/gluqlo
 
 clean:
-	rm -f gluqlo $(OBJS) $(DEPS) dev/tools/test_effect_info dev/tools/test_effect_info.d dev/tools/test_fling_physics
+	rm -f gluqlo $(OBJS) $(DEPS) dev/tools/test_effect_info dev/tools/test_effect_info.d dev/tools/test_fling_physics dev/tools/test_scene_step dev/tools/test_scene_step.d dev/build/scene_step/gluqlo_nomain.o
 	@# The .mo catalogues are committed build artifacts for boxes without
 	@# gettext (e.g. a Raspberry Pi); clean must not delete them.

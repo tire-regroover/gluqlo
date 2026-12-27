@@ -96,9 +96,11 @@ typedef struct {
 } NextEvent;
 bool next_scheduled_event(NextEvent *next);
 
-// Scene tour: jump scene time to the start of the next (+1) or previous (-1)
-// scheduled scene and report it in `scene` (may be NULL). Returns false when
-// there is nothing to step to, or a signal alert owns the screen.
+// Scene tour: jump scene time to the next (+1) or previous (-1) scene and
+// report it in `scene` (may be NULL). A forced -effect list steps through its
+// own order, including shuffle and loop boundaries; otherwise the schedule is
+// used. Returns false when there is nothing to step to, or a signal alert owns
+// the screen.
 bool scene_step(int direction, NextEvent *scene);
 
 extern const EffectSpec EFFECT_FLEET_BATTLE;

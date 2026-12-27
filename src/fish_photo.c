@@ -130,13 +130,30 @@ static void water_and_bed(PhotoCtx *p, bool reef) {
   }
 }
 
-static double salmon_profile(double f) {
-  static const double v[] = {0.12, 0.38, 0.61, 0.78, 0.90, 0.97, 1.0,
-                             0.98, 0.89, 0.75, 0.57, 0.38, 0.20};
+static double species_profile(int species, double f) {
+  static const double shapes[6][13] = {
+    {0.12, 0.38, 0.61, 0.78, 0.90, 0.97, 1.00, 0.98, 0.89, 0.75, 0.57, 0.38, 0.20},
+    {0.08, 0.32, 0.55, 0.72, 0.85, 0.93, 0.98, 1.00, 0.90, 0.72, 0.48, 0.28, 0.16},
+    {0.04, 0.17, 0.34, 0.50, 0.62, 0.71, 0.76, 0.77, 0.72, 0.60, 0.43, 0.26, 0.13},
+    {0.15, 0.48, 0.75, 0.93, 1.04, 1.08, 1.02, 0.88, 0.66, 0.42, 0.25, 0.16, 0.10},
+    {0.03, 0.20, 0.43, 0.67, 0.85, 0.96, 1.00, 0.96, 0.82, 0.62, 0.43, 0.26, 0.12},
+    {0.20, 0.55, 0.85, 1.05, 1.10, 1.02, 0.88, 0.70, 0.52, 0.34, 0.22, 0.15, 0.10}
+  };
   double q = fmax(0.0, fmin(12.0, f * 12.0));
   int i = (int)q;
   if (i > 11) i = 11;
+  const double *v = shapes[species >= 0 && species < 6 ? species : 0];
   return v[i] + (v[i + 1] - v[i]) * (q - i);
+}
+
+static void species_colour(int species, double shade, double *r, double *g, double *b) {
+  double rr = 132, gg = 142, bb = 139;
+  if (species == 1) { rr = 112; gg = 145; bb = 164; }
+  else if (species == 2) { rr = 117; gg = 135; bb = 137; }
+  else if (species == 3) { rr = 68; gg = 99; bb = 139; }
+  else if (species == 4) { rr = 70; gg = 108; bb = 137; }
+  else if (species == 5) { rr = 142; gg = 116; bb = 87; }
+  *r = rr * shade; *g = gg * shade; *b = bb * shade;
 }
 
 typedef struct Salmon {
@@ -147,9 +164,9 @@ typedef struct Salmon {
 
 static void draw_salmon(PhotoCtx *p, const Salmon *s) {
   double cp = cos(s->pitch), sp = sin(s->pitch);
-  double body_ratio = s->species == 1 ? 0.075 : s->species == 2 ? 0.063 :
-                      s->species == 3 ? 0.108 : s->species == 4 ? 0.088 :
-                      s->species == 5 ? 0.125 : 0.095;
+  double body_ratio = s->species == 1 ? 0.075 : s->species == 2 ? 0.067 :
+                      s->species == 3 ? 0.108 : s->species == 4 ? 0.098 :
+                      s->species == 5 ? 0.138 : 0.095;
   int x0 = (int)(s->x - s->len * 0.68), x1 = (int)(s->x + s->len * 0.68);
   int y0 = (int)(s->y - s->len * 0.27), y1 = (int)(s->y + s->len * 0.27);
   for (int y = y0; y <= y1; y++) {
@@ -159,58 +176,113 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
       double f = (s->len * 0.44 - ox) / (s->len * 0.80);
       double spine = sin(s->beat - f * 3.4) * s->len * 0.020 * pow(fmax(0.0, f), 2.4);
       double fr = 0, fg = 0, fb = 0, cover = 0;
-      // Small caudal membrane and its lagged foil angle.
-      double u = -ox - s->len * 0.36;
-      if (u > 0 && u < s->len * 0.18) {
+      // The caudal root begins inside the rear body, not at a zero-width
+      // endpoint behind it. Follow the body wave through that overlap, then
+      // hand off continuously to the lagged foil angle beyond the peduncle.
+      double tail_length = s->species == 4 ? 0.30 : 0.25;
+      double u = -ox - s->len * 0.29;
+      if (u > 0 && u < s->len * tail_length) {
+        double q = u / (s->len * tail_length);
         double ta = sin(s->beat - 4.0) * 0.34;
-        double centre = sin(s->beat - 3.4) * s->len * 0.020 - tan(ta) * u;
-        double q = u / (s->len * 0.18);
-        double span = s->len * 0.050 * pow(q, 0.72);
-        double notch = q > 0.72 ? s->len * 0.021 * smooth(0.72, 1.0, q) : 0;
-        double ay = fabs(oy - centre);
-        if (ay < span && (ay > notch || q < 0.80)) {
-          cover = (1.0 - smooth(span - 1.2, span + 0.8, ay)) * 0.52;
-          double rays = 0.88 + 0.12 * sin(atan2(oy - centre, u) * 28.0);
-          fr = 103 * s->shade * rays; fg = 113 * s->shade * rays; fb = 105 * s->shade * rays;
+        double extension = fmax(0.0, -ox - s->len * 0.36);
+        double end_spine = sin(s->beat - 3.4) * s->len * 0.020;
+        double centre = f <= 1.0 ? spine : end_spine - tan(ta) * extension;
+        double root_span = s->len * body_ratio * species_profile(s->species, 0.9125) * 1.04;
+        double peduncle = root_span * (1.0 - smooth(0.18, 0.58, q));
+        double fan_size = s->species == 3 ? 0.067 : s->species == 5 ? 0.043 : 0.055;
+        double fan = s->len * fan_size * pow(smooth(0.16, 0.92, q), 0.72);
+        if (s->species == 4) centre -= fan * 0.20;
+        double upper = peduncle + fan * (s->species == 4 ? 1.55 : 1.0);
+        double lower = peduncle + fan * (s->species == 4 ? 0.68 : 1.0);
+        if (s->species == 4) {
+          upper = peduncle + (upper - peduncle) * (1.0 - smooth(0.82, 1.0, q));
+          lower = peduncle + (lower - peduncle) * (1.0 - smooth(0.62, 0.91, q));
+        }
+        double signed_y = oy - centre;
+        double ay = fabs(signed_y);
+        double span = signed_y < 0 ? upper : lower;
+        double notch_size = s->species == 3 ? 0.034 : s->species == 5 || s->species == 4 ? 0.0 : 0.023;
+        double notch = q > 0.72 ? s->len * notch_size * smooth(0.72, 1.0, q) : 0;
+        if (ay < span + 1.0 && (ay > notch || q < 0.80)) {
+          double root = 1.0 - smooth(0.20, 0.43, q);
+          cover = (1.0 - smooth(span - 0.65, span + 0.8, ay)) * (0.58 + root * 0.39);
+          double nz = sqrt(fmax(0.0, 1.0 - pow(ay / (span + 0.8), 2.0)));
+          double rays = 0.88 + 0.12 * sin(atan2(signed_y, u + 0.2) * 28.0);
+          double rr, gg, bb;
+          species_colour(s->species, 1.0, &rr, &gg, &bb);
+          double membrane = smooth(0.22, 0.48, q);
+          fr = (rr * (0.72 + nz * 0.25) * (1.0 - membrane) + rr * 0.80 * rays * membrane) * s->shade;
+          fg = (gg * (0.72 + nz * 0.25) * (1.0 - membrane) + gg * 0.80 * rays * membrane) * s->shade;
+          fb = (bb * (0.72 + nz * 0.25) * (1.0 - membrane) + bb * 0.80 * rays * membrane) * s->shade;
         }
       }
       if (f > 0 && f < 1) {
-        double d = s->len * body_ratio * salmon_profile(f);
+        double d = s->len * body_ratio * species_profile(s->species, f);
         double base = spine - d;
-        // Low, swept dorsal and anal membranes.
-        if (f > 0.36 && f < 0.62) {
-          double q = (f - 0.36) / 0.26;
-          double height = s->len * 0.034 * pow(sin(q * SCENE_PI), 0.70) * (1.12 - q * 0.42);
+        double belly = spine + d;
+        double start = s->species == 4 ? 0.31 : s->species == 3 ? 0.30 :
+                       s->species == 2 ? 0.40 : s->species == 5 ? 0.24 : 0.36;
+        double end = s->species == 4 ? 0.55 : s->species == 3 ? 0.52 :
+                     s->species == 2 ? 0.52 : s->species == 5 ? 0.82 : 0.62;
+        if (f > start && f < end) {
+          double q = (f - start) / (end - start);
+          double triangle = q < 0.43 ? q / 0.43 : (1.0 - q) / 0.57;
+          double shape = s->species == 4 || s->species == 3 || s->species == 2 ?
+                         fmax(0.0, triangle) : pow(sin(q * SCENE_PI), 0.70);
+          double height_ratio = s->species == 4 ? 0.135 : s->species == 3 ? 0.080 :
+                                s->species == 2 ? 0.052 : s->species == 5 ? 0.048 : 0.034;
+          double height = s->len * height_ratio * shape * (1.05 - q * 0.28);
           if (oy < base && oy > base - height) {
-            cover = 0.46; fr = 100 * s->shade; fg = 111 * s->shade; fb = 106 * s->shade;
+            cover = s->species == 4 ? 0.88 : 0.58;
+            species_colour(s->species, s->shade * 0.79, &fr, &fg, &fb);
           }
         }
-        double belly = spine + d;
-        if (f > 0.69 && f < 0.82) {
-          double q = (f - 0.69) / 0.13;
-          double height = s->len * 0.024 * sin(q * SCENE_PI);
+        double second_start = s->species == 4 ? 0.69 : s->species == 3 || s->species == 2 ? 0.70 : 0.76;
+        double second_end = second_start + (s->species == 5 ? 0.0 : 0.12);
+        if (f > second_start && f < second_end) {
+          double q = (f - second_start) / (second_end - second_start);
+          double height = s->len * (s->species == 4 ? 0.047 : 0.034) *
+                          (q < 0.45 ? q / 0.45 : (1.0 - q) / 0.55);
+          if (oy < base && oy > base - height) {
+            cover = 0.66;
+            species_colour(s->species, s->shade * (s->species == 3 ? 1.25 : 0.82), &fr, &fg, &fb);
+            if (s->species == 3) { fr = 151 * s->shade; fg = 142 * s->shade; fb = 72 * s->shade; }
+          }
+        }
+        if (s->species == 3 && f > 0.79 && f < 0.96) {
+          double cell = fmod((f - 0.79) / 0.17 * 5.0, 1.0);
+          double height = s->len * 0.021 * (1.0 - cell);
+          if ((oy < base && oy > base - height) || (oy > belly && oy < belly + height)) {
+            cover = 0.82; fr = 166 * s->shade; fg = 151 * s->shade; fb = 69 * s->shade;
+          }
+        }
+        if (s->species != 4 && s->species != 3 && f > 0.69 && f < 0.84) {
+          double q = (f - 0.69) / 0.15;
+          double height = s->len * 0.030 * sin(q * SCENE_PI);
           if (oy > belly && oy < belly + height) {
-            cover = 0.42; fr = 100 * s->shade; fg = 109 * s->shade; fb = 101 * s->shade;
+            cover = 0.52;
+            species_colour(s->species, s->shade * 0.80, &fr, &fg, &fb);
           }
         }
       }
       if (cover > 0) blend(p, x, y, fr, fg, fb, cover * s->alpha);
       if (f <= 0 || f >= 1) continue;
-      double depth = s->len * body_ratio * salmon_profile(f);
+      double depth = s->len * body_ratio * species_profile(s->species, f);
       double ny = (oy - spine) / depth;
       double body = 1.0 - smooth(0.965, 1.025, fabs(ny));
       if (body <= 0) continue;
       double nz = sqrt(fmax(0.0, 1.0 - ny * ny));
       double diffuse = 0.66 + nz * 0.27 - ny * 0.13;
-      double silver = 132 * s->shade;
-      double r = silver, g = silver + 10, b = silver + 7;
-      if (s->species == 1) { r = 112 * s->shade; g = 145 * s->shade; b = 164 * s->shade; }
-      else if (s->species == 2) { r = 117 * s->shade; g = 135 * s->shade; b = 137 * s->shade; }
-      else if (s->species == 3) { r = 75 * s->shade; g = 102 * s->shade; b = 137 * s->shade; }
-      else if (s->species == 4) { r = 76 * s->shade; g = 111 * s->shade; b = 139 * s->shade; }
-      else if (s->species == 5) { r = 142 * s->shade; g = 116 * s->shade; b = 87 * s->shade; }
-      if (ny < -0.35) { r *= 0.70; g *= 0.77; b *= 0.79; }
-      if (ny > 0.40) { r += 18; g += 18; b += 12; }
+      double r, g, b;
+      species_colour(s->species, s->shade, &r, &g, &b);
+      if (ny < -0.35) {
+        double dorsal = s->species == 3 || s->species == 4 ? 0.56 : 0.70;
+        r *= dorsal; g *= s->species == 3 || s->species == 4 ? 0.68 : 0.77; b *= 0.79;
+      }
+      if (ny > 0.40) {
+        double belly = s->species == 4 ? 48 : s->species == 3 ? 28 : 18;
+        r += belly; g += belly; b += belly * 0.72;
+      }
       double spec = pow(fmax(0.0, nz * 0.94 - ny * 0.30), 22.0) *
                     exp(-pow((f - 0.34) / 0.26, 2.0)) * 48.0;
       double grain = (rnd(x, y, 100 + s->id) - 0.5) * 5.0;
@@ -227,6 +299,13 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
         double mark = (1.0 - smooth(sr * 0.55, sr, ds)) * 0.55;
         r *= 1.0 - mark * 0.55; g *= 1.0 - mark * 0.52; b *= 1.0 - mark * 0.50;
       }
+      if (s->species == 2) {
+        double bars = pow(0.5 + 0.5 * sin(f * 92.0 + ny * 0.8), 12.0) * smooth(0.28, 0.42, f);
+        r *= 1.0 - bars * 0.25; g *= 1.0 - bars * 0.23; b *= 1.0 - bars * 0.22;
+      } else if (s->species == 5) {
+        double markings = pow(0.5 + 0.5 * sin(f * (31.0 + s->id % 5 * 4.0) + ny * 2.0), 10.0);
+        r += markings * 13; g += markings * 9; b += markings * 5;
+      }
       // Fine cycloid scale edges, subordinate to the volume lighting.
       double scales = s->species == 4 ? 0 :
                       sin(f * 420.0 + floor(ny * 14.0) * 0.7) * sin(ny * 88.0);
@@ -241,18 +320,28 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
                   (1.0 - smooth(0.62, 0.82, fabs(ny))) * 0.28;
       }
       r *= 1.0 - gill; g *= 1.0 - gill; b *= 1.0 - gill;
-      if (f < 0.085) {
+      if (s->species == 2 && f < 0.19) {
+        double jaw_line = 0.08 + (0.19 - f) * 0.60;
+        double mouth = exp(-pow((ny - jaw_line) / 0.030, 2.0)) * smooth(0.19, 0.025, f) * 0.66;
+        r *= 1.0 - mouth; g *= 1.0 - mouth; b *= 1.0 - mouth;
+      } else if (s->species == 4 && f > 0.055 && f < 0.17 && ny > 0.20) {
+        double mouth = exp(-pow((ny - (0.43 + sin((f - 0.055) / 0.115 * SCENE_PI) * 0.16)) / 0.035, 2.0)) * 0.54;
+        r *= 1.0 - mouth; g *= 1.0 - mouth; b *= 1.0 - mouth;
+      } else if (s->species != 2 && s->species != 4 && f < 0.085) {
         double mouth = exp(-pow((ny - 0.10) / 0.035, 2.0)) * smooth(0.085, 0.03, f) * 0.42;
         r *= 1.0 - mouth; g *= 1.0 - mouth; b *= 1.0 - mouth;
       }
       blend(p, x, y, r, g, b, body * s->alpha);
-      // A small bronze eye with a dark pupil and restrained corneal glint.
-      double ex = s->len * (0.44 - 0.80 * 0.105), ey = sin(s->beat - 0.105 * 3.4) *
-                  s->len * 0.020 * pow(0.105, 2.4) - s->len * 0.030;
+      // Species-specific eye placement follows the snout and cranium.
+      double eye_f = s->species == 2 ? 0.072 : s->species == 4 ? 0.115 : 0.105;
+      double eye_depth = s->len * body_ratio * species_profile(s->species, eye_f);
+      double ex = s->len * (0.44 - 0.80 * eye_f);
+      double ey = sin(s->beat - eye_f * 3.4) * s->len * 0.020 * pow(eye_f, 2.4) - eye_depth * 0.43;
+      double eye_radius = s->species == 4 || s->species == 2 ? 0.014 : 0.017;
       double ed = sqrt((ox - ex) * (ox - ex) + (oy - ey) * (oy - ey)) / s->len;
-      if (ed < 0.017) {
-        double pupil = 1.0 - smooth(0.008, 0.010, ed);
-        double iris = 1.0 - smooth(0.013, 0.016, ed);
+      if (ed < eye_radius) {
+        double pupil = 1.0 - smooth(eye_radius * 0.47, eye_radius * 0.60, ed);
+        double iris = 1.0 - smooth(eye_radius * 0.76, eye_radius * 0.94, ed);
         blend(p, x, y, 115, 121, 96, iris * body * s->alpha);
         blend(p, x, y, 7, 12, 13, pupil * body * s->alpha);
         double glint = 1.0 - smooth(0.001, 0.003,
@@ -260,14 +349,20 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
                               (oy - ey + s->len * 0.004) * (oy - ey + s->len * 0.004)) / s->len);
         blend(p, x, y, 218, 230, 215, glint * body * s->alpha * 0.78);
       }
-      // Swept pectoral membrane behind the gill.
-      double pox = s->len * 0.208, poy = spine + depth * 0.25;
-      double q = (pox - ox) / (s->len * 0.13);
+      // Broad swept shark pectorals; smaller flexible fins on bony fish.
+      double pox = s->len * (s->species == 4 ? 0.19 : 0.208), poy = spine + depth * 0.25;
+      double fin_length = s->species == 4 ? 0.22 : s->species == 2 ? 0.10 : 0.13;
+      double q = (pox - ox) / (s->len * fin_length);
       if (q > 0 && q < 1) {
-        double centre = poy + q * s->len * 0.055 + sin(s->beat * 0.48 + s->id) * s->len * 0.005;
-        double width = s->len * 0.015 * sin(q * SCENE_PI);
-        double fin = (1.0 - smooth(width * 0.8, width + 0.8, fabs(oy - centre))) * 0.38;
-        blend(p, x, y, 108 * s->shade, 116 * s->shade, 108 * s->shade, fin * s->alpha);
+        double centre = poy + q * s->len * (s->species == 4 ? 0.115 : 0.055) +
+                        sin(s->beat * 0.48 + s->id) * s->len * 0.005;
+        double width = s->len * (s->species == 4 ? 0.039 * (1.0 - q) * sqrt(sin(q * SCENE_PI)) :
+                                   0.015 * sin(q * SCENE_PI));
+        double fin = (1.0 - smooth(width * 0.8, width + 0.8, fabs(oy - centre))) *
+                     (s->species == 4 ? 0.76 : 0.44);
+        double fr, fg, fb;
+        species_colour(s->species, s->shade * 0.84, &fr, &fg, &fb);
+        blend(p, x, y, fr, fg, fb, fin * s->alpha);
       }
     }
   }
@@ -484,21 +579,113 @@ static void ellipse_material(PhotoCtx *p, double cx, double cy, double rx, doubl
   }
 }
 
-static void kelp_stalk(PhotoCtx *p, double x, double base, double height, int id, double alpha) {
-  double px = x, py = base;
-  for (int i = 1; i <= 14; i++) {
-    double f = i / 14.0;
-    double nx = x + sin(p->t * 0.43 + id + f * 2.8) * f * f * 24 * p->u;
-    double ny = base - f * height;
-    stroke(p, px, py, nx, ny, (1.3 + (1 - f) * 1.4) * p->u,
-           55, 92 + id % 3 * 8, 48, alpha * 0.85);
-    if ((i & 1) == 0) {
-      double side = (i % 4 == 0) ? 1 : -1;
-      double leaf = (13 + rnd(i, id, 720) * 13) * p->u;
-      stroke(p, nx, ny, nx + side * leaf, ny - leaf * 0.27 + sin(p->t * 0.7 + i) * 2 * p->u,
-             2.4 * p->u, 65, 105 + id % 3 * 8, 51, alpha * 0.72);
+// Broad, flexible blades for the kelp-forest scene. Each blade is rasterized
+// as one surface so overlapping segment coverage cannot leave dark seams.
+static void fish_kelp_blade(PhotoCtx *p, double ax, double ay, double len, double side,
+                            double rise, double phase, int id, int blade, double alpha) {
+  enum { N = 20 };
+  double xs[N + 1], ys[N + 1], left[N + 1], right[N + 1];
+  double minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9, pad = 0;
+  double half_max = len * (0.052 + rnd(blade, id, 726) * 0.022);
+  double turns = 5.0 + rnd(blade, id, 727) * 4.0;
+  for (int i = 0; i <= N; i++) {
+    double s = i / (double)N;
+    double wave = sin(s * 6.4 + phase - p->t * 0.58);
+    double ripple = sin(s * 14.2 + phase * 1.7 - p->t * 0.81);
+    xs[i] = ax + side * len * (0.82 * s + 0.10 * sin(s * SCENE_PI)) +
+            wave * len * 0.105 * s + ripple * len * 0.028 * s;
+    ys[i] = ay - len * (rise * s + 0.07 * sin(s * SCENE_PI)) +
+            sin(s * 7.2 + phase - p->t * 0.66) * len * 0.048 * s;
+    double taper = pow(fmax(0.0, sin(s * SCENE_PI)), 0.62) * (1.0 - s * 0.22);
+    double twist = phase * 0.7 + s * turns - p->t * 0.38;
+    double projected = 0.42 + 0.58 * fabs(cos(twist));
+    double half = half_max * taper * projected;
+    left[i] = half * (1.0 + 0.16 * sin(s * 24.0 + phase) + 0.07 * sin(s * 51.0 + id));
+    right[i] = half * (1.0 + 0.15 * sin(s * 21.0 + phase + 1.8) + 0.08 * sin(s * 47.0 + blade));
+    pad = fmax(pad, fmax(left[i], right[i]));
+    minx = fmin(minx, xs[i]); maxx = fmax(maxx, xs[i]);
+    miny = fmin(miny, ys[i]); maxy = fmax(maxy, ys[i]);
+  }
+  int x0 = (int)fmax(0.0, floor(minx - pad - 2.0));
+  int x1 = (int)fmin(p->w - 1.0, ceil(maxx + pad + 2.0));
+  int y0 = (int)fmax(0.0, floor(miny - pad - 2.0));
+  int y1 = (int)fmin(p->h - 1.0, ceil(maxy + pad + 2.0));
+  double variant = rnd(blade, id, 728);
+  for (int y = y0; y <= y1; y++) {
+    for (int x = x0; x <= x1; x++) {
+      double best = 1e9, along = 0, signed_side = 0;
+      int seg = 0;
+      for (int i = 0; i < N; i++) {
+        double vx = xs[i + 1] - xs[i], vy = ys[i + 1] - ys[i];
+        double l2 = vx * vx + vy * vy + 1e-9;
+        double q = clamp01(((x - xs[i]) * vx + (y - ys[i]) * vy) / l2);
+        double dx = x - (xs[i] + vx * q), dy = y - (ys[i] + vy * q);
+        double d2 = dx * dx + dy * dy;
+        if (d2 < best) {
+          best = d2; seg = i; along = q;
+          signed_side = (dx * -vy + dy * vx) / sqrt(l2);
+        }
+      }
+      double s = (seg + along) / N;
+      double wl = left[seg] + (left[seg + 1] - left[seg]) * along;
+      double wr = right[seg] + (right[seg + 1] - right[seg]) * along;
+      double width = signed_side > 0 ? wl : wr;
+      double dist = sqrt(best);
+      double cover = 1.0 - smooth(width - 0.65, width + 0.75, dist);
+      if (cover <= 0) continue;
+      double ny = clamp01(fabs(signed_side) / (width + 0.35)) * (signed_side < 0 ? -1 : 1);
+      double nz = sqrt(fmax(0.0, 1.0 - ny * ny));
+      double twist = phase * 0.7 + s * turns - p->t * 0.38;
+      double fold = 0.5 + 0.5 * cos(twist + ny * 1.8);
+      double corrugation = sin(ny * 7.5 + twist * 0.65 + sin(s * 18.0) * 0.3);
+      double light = 0.46 + nz * 0.30 + fold * 0.22 + corrugation * 0.09 - ny * 0.10;
+      double edge = smooth(0.68, 1.0, fabs(ny));
+      double rib = exp(-ny * ny / 0.035) * (1.0 - edge);
+      double grain = (rnd(x, y, 729 + blade) - 0.5) * 3.0;
+      double r = (88 + variant * 38) * light + edge * 20 - rib * 7 + grain;
+      double g = (83 + variant * 30) * light + edge * 24 - rib * 5 + grain;
+      double b = (29 + variant * 18) * light + edge * 10 - rib * 2 + grain * 0.5;
+      blend(p, x, y, r, g, b, cover * alpha * 0.90 * (1.0 - edge * 0.48));
     }
-    px = nx; py = ny;
+  }
+}
+
+static void fish_kelp_plant(PhotoCtx *p, double x, double base, double height,
+                            int id, double alpha) {
+  enum { N = 24 };
+  double sx[N + 1], sy[N + 1];
+  double lean = (rnd(id, 0, 731) - 0.5) * height * 0.18;
+  for (int i = 0; i <= N; i++) {
+    double f = i / (double)N;
+    double sway = sin(p->t * 0.34 + id * 1.71 + f * 2.4) * pow(f, 1.65) * height * 0.11;
+    double secondary = sin(p->t * 0.53 + id * 0.9 + f * 5.2) * f * f * height * 0.025;
+    sx[i] = x + lean * f + sway + secondary;
+    sy[i] = base - height * f + sin(f * SCENE_PI) * height * 0.018;
+  }
+  for (int i = 1; i <= N; i++) {
+    double f = i / (double)N;
+    stroke(p, sx[i - 1], sy[i - 1], sx[i], sy[i], (0.55 + (1.0 - f) * 1.3) * p->u,
+           67 + id % 3 * 4, 77 + id % 3 * 5, 35, alpha * 0.92);
+  }
+  for (int j = 0; j < 9; j++) {
+    double f = 0.16 + j * 0.083 + (rnd(j, id, 732) - 0.5) * 0.042;
+    int node = (int)fmin(N - 1.0, fmax(0.0, floor(f * N)));
+    double q = clamp01(f * N - node);
+    double ax = sx[node] + (sx[node + 1] - sx[node]) * q;
+    double ay = sy[node] + (sy[node + 1] - sy[node]) * q;
+    double side = (j & 1) ? 1.0 : -1.0;
+    if (rnd(j, id, 733) > 0.82) side = -side;
+    double len = height * (0.28 + rnd(j, id, 734) * 0.22) * (1.08 - f * 0.30);
+    double petiole = (3.0 + rnd(j, id, 735) * 3.0) * p->u;
+    double bx = ax + side * petiole, by = ay - (1.0 + rnd(j, id, 736) * 2.0) * p->u;
+    stroke(p, ax, ay, bx, by, 0.65 * p->u, 81, 86, 37, alpha * 0.90);
+    fish_kelp_blade(p, bx, by, len, side, 0.10 + rnd(j, id, 737) * 0.50,
+                    id * 1.37 + j * 2.17, id, j, alpha);
+    double bladder = (1.25 + rnd(j, id, 738) * 0.45) * p->u;
+    ellipse_material(p, bx, by, bladder, bladder * 1.65,
+                     104, 101, 43, alpha * 0.96, 739 + j);
+    ellipse_material(p, bx - bladder * 0.25, by - bladder * 0.50,
+                     bladder * 0.30, bladder * 0.45, 164, 149, 75, alpha * 0.28, 740 + j);
   }
 }
 
@@ -513,31 +700,55 @@ static void coral_dome(PhotoCtx *p, double x, double y, double radius, int id, d
 }
 
 static void moray(PhotoCtx *p, double x, double y, double len, double emerge, double strike) {
-  double head_x = x + len * (0.25 + emerge * 0.60), head_y = y - len * 0.10 - strike * len * 0.12;
-  double px = x, py = y;
-  for (int i = 1; i <= 18; i++) {
-    double f = i / 18.0;
-    double nx = x + (head_x - x) * f;
-    double ny = y + (head_y - y) * f + sin(f * SCENE_PI * 1.5 - p->t * 1.1) * len * 0.08 * sin(f * SCENE_PI);
-    double width = len * 0.065 * (1.0 - f * 0.52);
-    stroke(p, px, py, nx, ny, width, 88 + emerge * 20, 99 + emerge * 18, 62, 0.96);
-    px = nx; py = ny;
+  enum { N = 24 };
+  double xs[N + 1], ys[N + 1], widths[N + 1];
+  double head_x = x + len * (0.20 + emerge * 0.67);
+  double head_y = y - len * 0.065 - strike * len * 0.10 + sin(p->t * 0.42) * len * 0.012 * emerge;
+  for (int i = 0; i <= N; i++) {
+    double f = i / (double)N;
+    xs[i] = x + (head_x - x) * f;
+    ys[i] = y + (head_y - y) * f +
+            sin(f * 4.8 - p->t * 0.72) * len * 0.045 * sin(f * SCENE_PI) +
+            sin(f * 9.0 - p->t * 0.35) * len * 0.012 * sin(f * SCENE_PI);
+    widths[i] = len * (0.027 + 0.048 * pow(1.0 - f, 0.75));
   }
-  ellipse_material(p, head_x, head_y, len * 0.12, len * 0.075,
-                   102 + strike * 20, 108 + strike * 18, 66, 0.98, 742);
-  ellipse_material(p, head_x + len * 0.045, head_y - len * 0.026, len * 0.012, len * 0.012,
-                   182, 174, 111, 0.95, 743);
-  ellipse_material(p, head_x + len * 0.047, head_y - len * 0.026, len * 0.006, len * 0.006,
-                   5, 8, 7, 1.0, 744);
-  stroke(p, head_x + len * 0.02, head_y + len * (0.025 + strike * 0.035),
-         head_x + len * 0.115, head_y + len * 0.015, len * 0.006, 28, 24, 18, 0.72);
+  for (int i = 1; i <= N; i++) {
+    double mottling = rnd(i, 0, 740) * 12;
+    stroke(p, xs[i - 1], ys[i - 1], xs[i], ys[i], widths[i],
+           88 + emerge * 20 + mottling, 99 + emerge * 19 + mottling, 58 + mottling * 0.45, 0.97);
+    stroke(p, xs[i - 1], ys[i - 1] - widths[i - 1] * 1.10,
+           xs[i], ys[i] - widths[i] * 1.10, len * 0.009,
+           91 + emerge * 15, 94 + emerge * 14, 55, 0.42);
+    if ((i & 1) == 0 && i < N - 2) {
+      ellipse_material(p, xs[i], ys[i] - widths[i] * 0.18,
+                       widths[i] * 0.52, widths[i] * 0.30,
+                       43, 52, 31, 0.24, 745 + i);
+    }
+  }
+  // A moray's narrow cranium and elongated jaws, not a rounded puppet head.
+  ellipse_material(p, head_x, head_y, len * 0.105, len * 0.059,
+                   105 + strike * 17, 113 + strike * 16, 67, 0.98, 742);
+  ellipse_material(p, head_x + len * 0.058, head_y + len * 0.003,
+                   len * 0.058, len * 0.031, 96 + strike * 16, 101 + strike * 15, 58, 0.96, 743);
+  stroke(p, head_x - len * 0.015, head_y + len * (0.018 + strike * 0.020),
+         head_x + len * 0.105, head_y + len * (0.012 + strike * 0.032),
+         len * 0.0035, 22, 25, 17, 0.80);
+  stroke(p, head_x + len * 0.008, head_y + len * (0.029 + strike * 0.030),
+         head_x + len * 0.094, head_y + len * (0.022 + strike * 0.039),
+         len * 0.006, 78 + strike * 16, 84 + strike * 14, 48, 0.88);
+  ellipse_material(p, head_x + len * 0.027, head_y - len * 0.020,
+                   len * 0.0075, len * 0.0075, 151, 145, 86, 0.96, 744);
+  ellipse_material(p, head_x + len * 0.029, head_y - len * 0.020,
+                   len * 0.0038, len * 0.0045, 4, 7, 5, 1.0, 745);
+  ellipse_material(p, head_x + len * 0.085, head_y - len * 0.006,
+                   len * 0.0030, len * 0.0022, 25, 29, 19, 0.72, 746);
 }
 
 static void kelp_scene(PhotoCtx *p) {
   water_and_bed(p, false);
   for (int i = 0; i < 9; i++)
-    kelp_stalk(p, p->w * (0.04 + i * 0.115), p->h * 0.92,
-               p->h * (0.45 + rnd(i, 0, 750) * 0.35), i, 0.48);
+    fish_kelp_plant(p, p->w * (0.04 + i * 0.115), p->h * 0.92,
+                    p->h * (0.45 + rnd(i, 0, 750) * 0.35), i, 0.48);
   double shadow = smooth(0.42, 0.48, fmod(p->t / 32.0, 1.0)) *
                   (1.0 - smooth(0.54, 0.62, fmod(p->t / 32.0, 1.0)));
   double mt = p->t - shadow * 0.18;
@@ -559,8 +770,8 @@ static void kelp_scene(PhotoCtx *p) {
     draw_salmon(p, &rock);
   }
   for (int i = 0; i < 6; i++)
-    kelp_stalk(p, p->w * (0.02 + i * 0.19), p->h * 1.02,
-               p->h * (0.40 + rnd(i, 0, 762) * 0.28), 20 + i, 0.82);
+    fish_kelp_plant(p, p->w * (0.02 + i * 0.19), p->h * 1.02,
+                    p->h * (0.40 + rnd(i, 0, 762) * 0.28), 20 + i, 0.82);
   particles(p, false);
 }
 
@@ -609,8 +820,7 @@ static void barracuda_scene(PhotoCtx *p) {
                    0.72 + i * 0.05, 0.78, 800 + i, 2};
     draw_salmon(p, &cuda);
   }
-  double turn = 1.0 - smooth(0.65, 0.73, phase) + smooth(0.82, 0.90, phase);
-  Salmon striker = {striker_x, p->h * (0.48 - attack * 0.10), 126 * p->u * (0.45 + 0.55 * clamp01(turn)),
+  Salmon striker = {striker_x, p->h * (0.48 - attack * 0.10), 126 * p->u,
                     (double)(attack > 0.55 && phase < 0.68 ? 1 : -1), -attack * 0.08,
                     p->t * 3.2 + attack * 4.0, 0.96, 0.96, 810, 2};
   draw_salmon(p, &striker);
@@ -674,26 +884,60 @@ static void jellyfish(PhotoCtx *p, double x, double y, double size, double squee
       double nx = (xx - x) / rx, ny = (yy - y) / ry;
       double d = nx * nx + ny * ny;
       if (d > 1.04 || ny > 0.32) continue;
-      double rim = exp(-pow((d - 0.90) / 0.08, 2.0));
-      double body = (1.0 - smooth(0.93, 1.04, d)) * (0.17 + rim * 0.43);
+      double rim = exp(-pow((d - 0.91) / 0.055, 2.0));
+      double inner_rim = exp(-pow((d - 0.67) / 0.045, 2.0));
+      double angle = atan2(ny + 0.92, nx);
+      double canals = pow(fabs(cos(angle * 8.0)), 34.0) * smooth(0.04, 0.28, d) *
+                      (1.0 - smooth(0.78, 0.98, d));
+      double body = (1.0 - smooth(0.93, 1.04, d)) *
+                    (0.18 + rim * 0.72 + inner_rim * 0.11 + canals * 0.10);
       double organs = 0;
       for (int k = 0; k < 4; k++) {
         double a = k * SCENE_PI * 0.5 + 0.4;
         double ox = cos(a) * 0.34, oy = sin(a) * 0.25 - 0.05;
-        organs += exp(-pow((sqrt((nx - ox) * (nx - ox) + (ny - oy) * (ny - oy)) - 0.14) / 0.045, 2.0));
+        double radius = sqrt((nx - ox) * (nx - ox) + (ny - oy) * (ny - oy));
+        organs += exp(-pow((radius - 0.14) / 0.040, 2.0)) * (0.72 + 0.28 * sin(angle * 3.0 + k));
       }
-      blend(p, xx, yy, 174 + organs * 26, 190 + organs * 8, 218 + organs * 18,
-            (body + organs * 0.10) * alpha);
+      double nz = sqrt(fmax(0.0, 1.0 - d));
+      blend(p, xx, yy, 165 + organs * 40 + nz * 12, 184 + organs * 13 + nz * 14,
+            213 + organs * 18 + nz * 18, (body + organs * 0.20) * alpha);
     }
   }
-  for (int arm = 0; arm < 8; arm++) {
-    double ax = x + (arm - 3.5) * rx * 0.17;
-    double ay = y + ry * 0.20;
-    double wave = sin(p->t * 1.3 + arm + id) * size * 0.10;
-    stroke(p, ax, ay, ax + wave * 0.45, ay + size * 0.43, size * 0.018,
-           158, 173, 207, alpha * 0.26);
-    stroke(p, ax + wave * 0.45, ay + size * 0.43, ax + wave, ay + size * 0.72,
-           size * 0.010, 151, 166, 199, alpha * 0.18);
+  // Four folded oral arms trail behind the bell, with frilled margins.
+  for (int arm = 0; arm < 4; arm++) {
+    double ax = x + (arm - 1.5) * rx * 0.20;
+    double ay = y + ry * 0.19;
+    double px = ax, py = ay;
+    for (int j = 1; j <= 14; j++) {
+      double f = j / 14.0;
+      double wave = sin(f * 7.0 + p->t * 0.88 + arm * 1.7 + id * 0.1) * size * 0.055 * f;
+      double nx = ax + wave + sin(f * 3.2 + arm) * size * 0.025 * f;
+      double ny = ay + f * size * (0.55 + arm * 0.025);
+      double width = size * 0.018 * (1.0 - f * 0.72);
+      stroke(p, px, py, nx, ny, width, 172, 181, 207, alpha * 0.16);
+      double frill = sin(f * 38.0 + arm) * width * 1.8;
+      stroke(p, px - width, py, nx - width + frill, ny, width * 0.36,
+             183, 189, 214, alpha * 0.16);
+      stroke(p, px + width, py, nx + width - frill, ny, width * 0.36,
+             145, 165, 199, alpha * 0.13);
+      px = nx; py = ny;
+    }
+  }
+  // Fine marginal tentacles originate around the bell rim, not in a straight row.
+  for (int arm = 0; arm < 28; arm++) {
+    double a = arm / 27.0 * SCENE_PI;
+    double ax = x + cos(a) * rx * 0.95;
+    double ay = y + ry * (0.16 + sin(a) * 0.14);
+    double length = size * (0.18 + rnd(arm, id, 855) * 0.34);
+    double px = ax, py = ay;
+    for (int j = 1; j <= 4; j++) {
+      double f = j / 4.0;
+      double nx = ax + sin(f * 4.2 + arm * 1.3 + p->t * 0.72) * size * 0.025 * f;
+      double ny = ay + length * f;
+      stroke(p, px, py, nx, ny, size * 0.0028, 155, 178, 207,
+             alpha * (0.25 - f * 0.09));
+      px = nx; py = ny;
+    }
   }
 }
 
@@ -763,8 +1007,8 @@ static void tide_pool_scene(PhotoCtx *p) {
                      (44 + i * 7) * p->u, 65, 72, 65, 0.94, 910 + i);
   }
   for (int i = 0; i < 10; i++)
-    kelp_stalk(p, p->w * (0.09 + i * 0.085), p->h * 0.90,
-               (45 + rnd(i, 0, 911) * 65) * p->u, 50 + i, 0.68);
+    fish_kelp_plant(p, p->w * (0.09 + i * 0.085), p->h * 0.90,
+                    (55 + rnd(i, 0, 911) * 70) * p->u, 50 + i, 0.68);
   for (int i = 0; i < 5; i++)
     anemone(p, p->w * (0.18 + i * 0.16), p->h * (0.76 + (i % 2) * 0.10),
             (10 + rnd(i, 0, 912) * 8) * p->u, i);
@@ -954,17 +1198,50 @@ static void vent_scene(PhotoCtx *p) {
   particles(p, false);
 }
 
+static void sargasso_frond(PhotoCtx *p, double x, double y, double size, int id) {
+  for (int branch = 0; branch < 5; branch++) {
+    double angle = -SCENE_PI * 0.5 + (branch - 2) * 0.54 +
+                   (rnd(branch, id, 1005) - 0.5) * 0.30;
+    double length = size * (0.70 + rnd(branch, id, 1006) * 0.45);
+    double px = x, py = y;
+    for (int j = 1; j <= 9; j++) {
+      double f = j / 9.0;
+      double nx = x + cos(angle) * length * f +
+                  sin(f * 5.0 + p->t * 0.46 + branch + id) * size * 0.065 * f;
+      double ny = y + sin(angle) * length * f +
+                  cos(f * 4.0 + p->t * 0.38 + branch) * size * 0.040 * f;
+      stroke(p, px, py, nx, ny, (0.45 + (1.0 - f) * 0.45) * p->u,
+             94, 86 + branch % 2 * 8, 39, 0.82);
+      if (j > 1) {
+        double side = (j & 1) ? 1 : -1;
+        double leaf_angle = angle + side * (0.72 + rnd(j, branch, 1007) * 0.35);
+        double leaf = size * (0.13 + rnd(j, branch, 1008) * 0.10) * (1.05 - f * 0.25);
+        double lx = nx + cos(leaf_angle) * leaf, ly = ny + sin(leaf_angle) * leaf;
+        stroke(p, nx, ny, lx, ly, (0.65 + (1.0 - f) * 0.55) * p->u,
+               116, 105 + branch % 3 * 6, 47, 0.72);
+        stroke(p, lx, ly, lx + cos(angle) * leaf * 0.25, ly + sin(angle) * leaf * 0.25,
+               0.32 * p->u, 139, 119, 58, 0.58);
+        if ((j + branch) % 3 == 0) {
+          double bladder = (0.85 + rnd(j, branch, 1009) * 0.45) * p->u;
+          ellipse_material(p, nx - side * 1.4 * p->u, ny + 1.2 * p->u,
+                           bladder, bladder * 1.10, 151, 126, 62, 0.84, 1010 + j);
+        }
+      }
+      px = nx; py = ny;
+    }
+  }
+}
+
 static void sargasso_scene(PhotoCtx *p) {
   open_water(p, 0);
   for (int raft = 0; raft < 9; raft++) {
     double x = p->w * (0.05 + rnd(raft, 0, 1000) * 0.90);
     double y = p->h * (0.18 + rnd(raft, 0, 1001) * 0.38) + sin(p->t * 0.35 + raft) * 7 * p->u;
-    for (int j = 0; j < 8; j++) {
-      double nx = x + (j - 4) * 10 * p->u + sin(p->t * 0.5 + j) * 4 * p->u;
-      double ny = y + sin(j * 1.3 + p->t * 0.4) * 8 * p->u;
-      stroke(p, nx - 8 * p->u, ny, nx + 8 * p->u, ny + 3 * p->u,
-             1.4 * p->u, 103, 105, 51, 0.72);
-      ellipse_material(p, nx, ny, 2.2 * p->u, 2.2 * p->u, 133, 119, 62, 0.74, 1002 + j);
+    for (int frond = 0; frond < 4; frond++) {
+      double ox = (rnd(frond, raft, 1003) - 0.5) * 34 * p->u;
+      double oy = (rnd(frond, raft, 1004) - 0.5) * 18 * p->u;
+      sargasso_frond(p, x + ox, y + oy, (34 + rnd(frond, raft, 1002) * 18) * p->u,
+                     raft * 4 + frond);
     }
   }
   Salmon shark = {p->w * (1.20 - fmod(p->t / 44.0, 1.0) * 1.40), p->h * 0.70,
@@ -983,54 +1260,23 @@ static void sargasso_scene(PhotoCtx *p) {
   particles(p, true);
 }
 
-static void wreck_hull(PhotoCtx *p, double cx, double cy, double size, double cant) {
-  double cp = cos(cant), sp = sin(cant);
-  for (int y = (int)(cy - size * 0.30); y <= (int)(cy + size * 0.35); y++) {
-    for (int x = (int)(cx - size * 0.65); x <= (int)(cx + size * 0.65); x++) {
-      double dx = x - cx, dy = y - cy;
-      double ox = dx * cp + dy * sp, oy = -dx * sp + dy * cp;
-      double f = ox / size;
-      if (f < -0.48 || f > 0.52) continue;
-      double top = -size * 0.055, bottom = size * (0.15 - f * 0.11);
-      double bow = f > 0.34 ? (0.52 - f) / 0.18 : 1.0;
-      if (oy < top || oy > bottom * bow) continue;
-      double rust = noise(ox / (9.0 * p->u), oy / (7.0 * p->u), 1020);
-      double light = 0.65 - oy / size * 0.55 + rust * 0.25;
-      blend(p, x, y, (70 + rust * 35) * light, (76 + rust * 18) * light,
-            (72 + rust * 12) * light, 0.96);
-    }
+static void plankton_flash(PhotoCtx *p, double x, double y, double energy, int id) {
+  if (energy <= 0) return;
+  blend(p, (int)x, (int)y, 130, 222, 244, energy);
+  int rays = 2 + id % 3;
+  double base = rnd(id, 0, 1035) * SCENE_PI;
+  double length = (0.8 + energy * 4.2) * p->u;
+  for (int ray = 0; ray < rays; ray++) {
+    double a = base + ray * SCENE_TAU / rays;
+    double cx = cos(a), sy = sin(a);
+    stroke(p, x, y, x + cx * length, y + sy * length, 0.20 * p->u,
+           67, 187, 232, energy * 0.68);
+    if ((id & 3) == 0)
+      stroke(p, x + cx * length, y + sy * length,
+             x + cx * length * 1.55 - sy * p->u * 0.35,
+             y + sy * length * 1.55 + cx * p->u * 0.35,
+             0.14 * p->u, 54, 145, 211, energy * 0.34);
   }
-  // Deckhouse, funnel, mast, rigging and illuminated portholes.
-  stroke(p, cx - size * 0.12, cy - size * 0.07, cx + size * 0.14, cy - size * 0.07,
-         size * 0.055, 83, 88, 81, 0.95);
-  stroke(p, cx - size * 0.03, cy - size * 0.12, cx + size * 0.04, cy - size * 0.12,
-         size * 0.035, 67, 70, 65, 0.94);
-  stroke(p, cx, cy - size * 0.10, cx - size * 0.07, cy - size * 0.48,
-         size * 0.009, 66, 69, 62, 0.86);
-  stroke(p, cx - size * 0.07, cy - size * 0.46, cx + size * 0.31, cy - size * 0.03,
-         size * 0.0025, 80, 83, 73, 0.50);
-  for (int i = 0; i < 5; i++)
-    ellipse_material(p, cx + (i - 2) * size * 0.12, cy + size * 0.025,
-                     size * 0.017, size * 0.017, i == 2 ? 92 : 49, i == 2 ? 126 : 59,
-                     i == 2 ? 91 : 55, 0.82, 1021 + i);
-}
-
-static void wreck_scene(PhotoCtx *p) {
-  open_water(p, 0);
-  shade_water(p, 0.55);
-  light_shaft(p, p->w * 0.53, p->w * 0.22, 0.08);
-  double wreck_size = fmin(p->w * 0.72, p->h * 1.05);
-  wreck_hull(p, p->w * 0.52, p->h * 0.62, wreck_size, -0.12);
-  for (int i = 0; i < 15; i++)
-    kelp_stalk(p, p->w * (0.03 + i * 0.07), p->h * 0.96,
-               (25 + rnd(i, 0, 1022) * 55) * p->u, 80 + i, 0.52);
-  for (int i = 0; i < 8; i++) {
-    Salmon fish = {p->w * (0.15 + rnd(i, 0, 1023) * 0.72) + sin(p->t * 0.3 + i) * 10 * p->u,
-                   p->h * (0.24 + rnd(i, 0, 1024) * 0.48), (14 + rnd(i, 0, 1025) * 15) * p->u,
-                   -1, 0, p->t * 2.5 + i, 0.60, 0.57, 1020 + i, 1};
-    draw_salmon(p, &fish);
-  }
-  particles(p, false);
 }
 
 static void bloom_point(PhotoCtx *p, double t, double *x, double *y) {
@@ -1040,13 +1286,32 @@ static void bloom_point(PhotoCtx *p, double t, double *x, double *y) {
 
 static void plankton_scene(PhotoCtx *p) {
   open_water(p, 2);
-  for (int i = 0; i < 8; i++)
-    coral_dome(p, p->w * (0.04 + i * 0.14), p->h * 0.91,
-               (25 + rnd(i, 0, 1030) * 35) * p->u, 90 + i, 0.30);
+  for (int y = (int)(p->h * 0.82); y < p->h; y++) {
+    for (int x = 0; x < p->w; x++) {
+      double ridge = p->h * (0.90 + (noise(x / (42.0 * p->u), 0, 1030) - 0.5) * 0.055 +
+                             sin(x / (71.0 * p->u)) * 0.012);
+      if (y > ridge) {
+        double grain = noise(x / (5.0 * p->u), y / (4.0 * p->u), 1036) * 8;
+        blend(p, x, y, 5 + grain, 15 + grain, 22 + grain, 0.96);
+      }
+    }
+  }
+  for (int i = 0; i < 16; i++) {
+    double x = p->w * (0.025 + i * 0.063), base = p->h * 0.925;
+    double height = (16 + rnd(i, 0, 1037) * 35) * p->u;
+    double lean = (rnd(i, 0, 1038) - 0.5) * 13 * p->u;
+    stroke(p, x, base, x + lean, base - height, 1.5 * p->u, 12, 29, 34, 0.88);
+    for (int branch = 0; branch < 3; branch++) {
+      double f = 0.40 + branch * 0.18, side = (branch & 1) ? 1 : -1;
+      double bx = x + lean * f, by = base - height * f;
+      stroke(p, bx, by, bx + side * (7 + branch * 3) * p->u,
+             by - (8 + branch * 4) * p->u, 0.85 * p->u, 13, 34, 40, 0.76);
+    }
+  }
   for (int i = 0; i < 240; i++) {
     double x = rnd(i, 0, 1031) * p->w, y = rnd(i, 0, 1032) * p->h;
-    double glow = 0.05 + 0.10 * pow(fmax(0.0, sin(p->t * 0.7 + i)), 8.0);
-    blend(p, (int)x, (int)y, 58, 151, 215, glow);
+    double glow = 0.10 + 0.32 * pow(fmax(0.0, sin(p->t * 0.7 + i)), 8.0);
+    plankton_flash(p, x, y, glow, i);
   }
   for (int i = 0; i < 90; i++) {
     double t = p->t - i * 0.075, x, y;
@@ -1054,7 +1319,7 @@ static void plankton_scene(PhotoCtx *p) {
     for (int j = 0; j < 3; j++) {
       double ox = (rnd(i * 3 + j, 0, 1033) - 0.5) * 24 * p->u;
       double oy = (rnd(i * 3 + j, 0, 1034) - 0.5) * 18 * p->u;
-      blend(p, (int)(x + ox), (int)(y + oy), 63, 190, 239, (1 - i / 90.0) * 0.34);
+      plankton_flash(p, x + ox, y + oy, (1 - i / 90.0) * 0.58, i * 3 + j);
     }
   }
   double x, y;
@@ -1164,21 +1429,79 @@ static void ice_ceiling(PhotoCtx *p) {
 }
 
 static void seal(PhotoCtx *p, double x, double y, double size, double dir, double phase) {
+  static const double profile[] = {0.42, 0.60, 0.76, 0.90, 1.00, 0.99,
+                                   0.90, 0.76, 0.59, 0.41, 0.25, 0.13, 0.05};
   double wave = sin(phase);
-  ellipse_material(p, x, y, size * 0.34, size * (0.135 + wave * 0.008),
-                   94, 105, 108, 0.98, 1091);
-  ellipse_material(p, x + dir * size * 0.35, y - size * 0.035,
-                   size * 0.083, size * 0.070, 103, 112, 113, 0.98, 1092);
-  ellipse_material(p, x + dir * size * 0.383, y - size * 0.055,
-                   size * 0.008, size * 0.008, 7, 10, 11, 0.98, 1093);
+  // Paired hind flippers spread behind the narrow pelvic end.
   for (int side = -1; side <= 1; side += 2) {
-    stroke(p, x + dir * size * 0.12, y + side * size * 0.09,
-           x - dir * size * (0.02 + wave * 0.05), y + side * size * 0.23,
-           size * 0.025, 83, 94, 97, 0.90);
-    stroke(p, x - dir * size * 0.31, y + side * size * 0.04,
-           x - dir * size * 0.44, y + side * size * (0.12 + wave * 0.03),
-           size * 0.023, 82, 93, 96, 0.90);
+    double root_x = x - dir * size * 0.31, root_y = y + side * size * 0.025;
+    double tip_x = x - dir * size * (0.42 + wave * 0.012);
+    double tip_y = y + side * size * (0.055 + wave * 0.012);
+    stroke(p, root_x, root_y, tip_x, tip_y, size * 0.021,
+           73, 86, 91, 0.94);
+    ellipse_material(p, tip_x, tip_y, size * 0.034, size * 0.020,
+                     71, 83, 88, 0.94, 1094 + side);
   }
+  for (int yy = (int)(y - size * 0.19); yy <= (int)(y + size * 0.20); yy++) {
+    for (int xx = (int)(x - size * 0.52); xx <= (int)(x + size * 0.52); xx++) {
+      double ox = (xx - x) * dir, oy = yy - y;
+      double f = (size * 0.46 - ox) / (size * 0.88);
+      if (f <= 0 || f >= 1) continue;
+      double q = fmin(12.0, f * 12.0);
+      int k = (int)q;
+      if (k > 11) k = 11;
+      double shape = profile[k] + (profile[k + 1] - profile[k]) * (q - k);
+      double spine = sin(phase - f * 2.5) * size * 0.018 * f * f;
+      double depth = size * 0.124 * shape;
+      double ny = (oy - spine) / depth;
+      double cover = 1.0 - smooth(0.94, 1.035, fabs(ny));
+      if (cover <= 0) continue;
+      double nz = sqrt(fmax(0.0, 1.0 - ny * ny));
+      double light = 0.67 + nz * 0.25 - ny * 0.13;
+      double r = 96 * light, g = 108 * light, b = 111 * light;
+      if (ny > 0.38) { r += 20; g += 19; b += 17; }
+      if (f < 0.14) { r += 8; g += 7; b += 5; }
+      double cell_x = f * 41.0, cell_y = ny * 7.0;
+      int ix = (int)floor(cell_x), iy = (int)floor(cell_y);
+      double spot = rnd(ix, iy, 1091);
+      if (spot > 0.67 && f > 0.12 && f < 0.90) {
+        double dx = cell_x - ix - 0.5, dy = cell_y - iy - 0.5;
+        double mark = 1.0 - smooth(0.05, 0.22, dx * dx + dy * dy);
+        r *= 1.0 - mark * 0.35; g *= 1.0 - mark * 0.33; b *= 1.0 - mark * 0.31;
+      }
+      blend(p, xx, yy, r, g, b, cover * 0.99);
+      // Near-side eye and ear opening are integrated into the head silhouette.
+      double eye_f = 0.115;
+      double eye_x = size * (0.46 - 0.88 * eye_f);
+      double eye_y = -size * 0.044 + sin(phase - eye_f * 2.5) * size * 0.002;
+      double eye = sqrt(pow((ox - eye_x) / (size * 0.010), 2.0) +
+                        pow((oy - eye_y) / (size * 0.009), 2.0));
+      if (eye < 1.3) {
+        blend(p, xx, yy, 5, 9, 11, (1.0 - smooth(0.75, 1.2, eye)) * cover);
+        if (eye < 0.30 && ox > eye_x) blend(p, xx, yy, 211, 224, 220, cover * 0.75);
+      }
+      double ear = sqrt(pow((ox - size * 0.285) / (size * 0.007), 2.0) +
+                        pow((oy + size * 0.024) / (size * 0.010), 2.0));
+      if (ear < 1.0) blend(p, xx, yy, 42, 52, 55, (1.0 - ear) * cover * 0.72);
+      if (f < 0.065) {
+        double nostrils = exp(-pow((ny - 0.05) / 0.12, 2.0)) * smooth(0.065, 0.015, f);
+        blend(p, xx, yy, 30, 38, 40, nostrils * cover * 0.45);
+      }
+    }
+  }
+  // A single near foreflipper sweeps back along the torso.
+  double root_x = x + dir * size * 0.14, root_y = y + size * 0.075;
+  double elbow_x = x - dir * size * (0.015 + wave * 0.025), elbow_y = y + size * 0.145;
+  double tip_x = x - dir * size * (0.16 + wave * 0.035), tip_y = y + size * 0.16;
+  stroke(p, root_x, root_y, elbow_x, elbow_y, size * 0.026, 75, 88, 93, 0.96);
+  stroke(p, elbow_x, elbow_y, tip_x, tip_y, size * 0.014, 68, 81, 86, 0.94);
+  double muzzle_x = x + dir * size * 0.425, muzzle_y = y + size * 0.005;
+  for (int side = -1; side <= 1; side += 2)
+    for (int w = 0; w < 3; w++)
+      stroke(p, muzzle_x - dir * w * size * 0.006, muzzle_y + side * w * size * 0.005,
+             muzzle_x + dir * size * (0.050 + w * 0.010),
+             muzzle_y + side * size * (0.020 + w * 0.012),
+             size * 0.0014, 169, 181, 180, 0.62);
 }
 
 static void ice_scene(PhotoCtx *p) {
@@ -1319,10 +1642,11 @@ static void reef_scene(PhotoCtx *p) {
 
 bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int scale,
                              double fade, Uint32 seed) {
-  // Bound CPU material evaluation to roughly 100k pixels regardless of the
-  // window size; linear reconstruction keeps the result smooth at full size.
-  double resolution = sqrt(100000.0 / (surface->w * (double)surface->h));
-  resolution = fmin(0.75, resolution);
+  // Geometry is calibrated to the original 100k-pixel composition, while the
+  // material pass rasterizes at 280k pixels for finer fins and body contours.
+  double output_pixels = surface->w * (double)surface->h;
+  double reference = fmin(0.75, sqrt(100000.0 / output_pixels));
+  double resolution = fmin(1.0, sqrt(280000.0 / output_pixels));
   int rw = (int)(surface->w * resolution), rh = (int)(surface->h * resolution);
   if (rw < 1) rw = 1;
   if (rh < 1) rh = 1;
@@ -1335,8 +1659,10 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
     SDL_DestroyTexture(tex);
     return false;
   }
-  PhotoCtx p = {(Uint8 *)pixels, pitch, rw, rh, scale / 768.0, phase / 1000.0, seed};
-  if (p.u < 0.4) p.u = 0.4;
+  double geometry_unit = scale / 768.0 * (reference / resolution);
+  PhotoCtx p = {(Uint8 *)pixels, pitch, rw, rh, geometry_unit, phase / 1000.0, seed};
+  double geometry_floor = 0.4 * (reference / resolution);
+  if (p.u < geometry_floor) p.u = geometry_floor;
   if (kind == 0) kelp_scene(&p);
   else if (kind == 1) sardine_scene(&p);
   else if (kind == 2) barracuda_scene(&p);
@@ -1350,7 +1676,6 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
   else if (kind == 11) reef_scene(&p);
   else if (kind == 12) vent_scene(&p);
   else if (kind == 13) sargasso_scene(&p);
-  else if (kind == 14) wreck_scene(&p);
   else if (kind == 15) plankton_scene(&p);
   else if (kind == 16) turtle_scene(&p);
   else if (kind == 17) eel_garden_scene(&p);
