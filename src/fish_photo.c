@@ -1645,6 +1645,269 @@ static void reef_scene(PhotoCtx *p) {
   particles(p, true);
 }
 
+// Soft radial light pool: a true gradient falloff, never stacked discs.
+static void glow_pool(PhotoCtx *p, double cx, double cy, double rad,
+                      double r, double g, double b, double strength) {
+  if (rad < 1 || strength <= 0) return;
+  for (int y = (int)(cy - rad); y <= (int)(cy + rad); y++) {
+    for (int x = (int)(cx - rad); x <= (int)(cx + rad); x++) {
+      double dx = x - cx, dy = y - cy;
+      double d = sqrt(dx * dx + dy * dy) / rad;
+      if (d >= 1.0) continue;
+      double fall = (1.0 - d) * (1.0 - d);
+      blend(p, x, y, r, g, b, fall * strength);
+    }
+  }
+}
+
+// A filled triangle with antialiased edges (barycentric coverage).
+static void tri_material(PhotoCtx *p, double x0, double y0, double x1, double y1,
+                         double x2, double y2, double r, double g, double b, double a) {
+  int minx = (int)fmin(x0, fmin(x1, x2)) - 1, maxx = (int)fmax(x0, fmax(x1, x2)) + 1;
+  int miny = (int)fmin(y0, fmin(y1, y2)) - 1, maxy = (int)fmax(y0, fmax(y1, y2)) + 1;
+  double d = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+  if (fabs(d) < 1e-9) return;
+  for (int y = miny; y <= maxy; y++) {
+    for (int x = minx; x <= maxx; x++) {
+      double l0 = ((y1 - y2) * (x - x2) + (x2 - x1) * (y - y2)) / d;
+      double l1 = ((y2 - y0) * (x - x2) + (x0 - x2) * (y - y2)) / d;
+      double l2 = 1.0 - l0 - l1;
+      double m = fmin(l0, fmin(l1, l2));
+      double cover = smooth(-0.02, 0.035, m);
+      if (cover > 0) blend(p, x, y, r, g, b, cover * a);
+    }
+  }
+}
+
+// Kind 5: the anglerfish. A female Melanocetus hovering over the abyssal
+// plain, her illicium arcing forward with a glowing esca that lights her own
+// face; a curious lanternfish approaches in stages and is taken. The 32 s
+// hunt choreography matches the vector scene beat for beat.
+static void angler_body(PhotoCtx *p, double bx, double by, double L, double cp, double sp,
+                        double theta, double glow, double breathe, double tailw,
+                        double alpha, int detail) {
+  #define APX(ox, oy) (bx + (ox) * cp - (oy) * sp)
+  #define APY(ox, oy) (by + (ox) * sp + (oy) * cp)
+  double Hx = 0.06 * L, Hy = 0.16 * L;
+  double jc = cos(theta), js = sin(theta);
+  #define JPX(ox, oy) APX(Hx + ((ox) - Hx) * jc - ((oy) - Hy) * js, \
+                          Hy + ((ox) - Hx) * js + ((oy) - Hy) * jc)
+  #define JPY(ox, oy) APY(Hx + ((ox) - Hx) * jc - ((oy) - Hy) * js, \
+                          Hy + ((ox) - Hx) * js + ((oy) - Hy) * jc)
+  // Tail fan + peduncle, dorsal fin far back.
+  double tw = tailw;
+  stroke(p, APX(-0.24 * L, 0), APY(-0.24 * L, 0),
+         APX(-0.40 * L, 0.02 * L + tw * 0.4), APY(-0.40 * L, 0.02 * L + tw * 0.4),
+         0.038 * L, 26, 22, 24, alpha);
+  tri_material(p, APX(-0.38 * L, tw * 0.4), APY(-0.38 * L, tw * 0.4),
+               APX(-0.50 * L, -0.08 * L + tw), APY(-0.50 * L, -0.08 * L + tw),
+               APX(-0.50 * L, 0.08 * L + tw), APY(-0.50 * L, 0.08 * L + tw),
+               26, 22, 24, alpha * 0.95);
+  ellipse_material(p, APX(-0.47 * L, tw), APY(-0.47 * L, tw), 0.06 * L, 0.055 * L,
+                   28, 24, 26, alpha, 1200);
+  tri_material(p, APX(-0.10 * L, -0.22 * L), APY(-0.10 * L, -0.22 * L),
+               APX(-0.22 * L, -0.20 * L), APY(-0.22 * L, -0.20 * L),
+               APX(-0.16 * L, -0.30 * L), APY(-0.16 * L, -0.30 * L),
+               26, 22, 24, alpha * 0.92);
+  // Body mass: shaded ellipsoids, belly a shade lighter, forehead bulge.
+  ellipse_material(p, APX(0, 0), APY(0, 0), 0.30 * L, 0.24 * L * breathe,
+                   30, 25, 27, alpha, 1201);
+  ellipse_material(p, APX(0.18 * L, -0.04 * L), APY(0.18 * L, -0.04 * L),
+                   0.20 * L, 0.16 * L, 31, 26, 28, alpha, 1202);
+  ellipse_material(p, APX(0, 0.10 * L), APY(0, 0.10 * L), 0.24 * L, 0.14 * L * breathe,
+                   42, 35, 37, alpha * 0.9, 1203);
+  // Upper jaw wedge.
+  tri_material(p, APX(0.30 * L, -0.14 * L), APY(0.30 * L, -0.14 * L),
+               APX(0.44 * L, -0.02 * L), APY(0.44 * L, -0.02 * L),
+               APX(0.30 * L, 0.06 * L), APY(0.30 * L, 0.06 * L), 29, 24, 26, alpha);
+  if (detail) {
+    // Warty skin: hashed bumps and short dashes over the flank.
+    for (int i = 0; i < 26; i++) {
+      double ox = (rnd(i, 0, 1204) - 0.5) * 0.5 * L;
+      double oy = (rnd(i, 0, 1205) - 0.5) * 0.34 * L;
+      double rr = (0.006 + rnd(i, 0, 1206) * 0.008) * L;
+      ellipse_material(p, APX(ox, oy), APY(ox, oy), rr, rr * 0.8,
+                       46, 39, 41, alpha * 0.5, 1207 + i);
+    }
+  }
+  // Mouth interior when open, then the lower jaw.
+  if (theta > 0.05)
+    tri_material(p, APX(Hx, Hy), APY(Hx, Hy), APX(0.42 * L, 0.0), APY(0.42 * L, 0.0),
+                 JPX(0.42 * L, 0.10 * L), JPY(0.42 * L, 0.10 * L), 8, 6, 8, alpha * 0.95);
+  tri_material(p, APX(Hx, Hy), APY(Hx, Hy),
+               JPX(0.42 * L, 0.10 * L), JPY(0.42 * L, 0.10 * L),
+               JPX(0.10 * L, 0.20 * L), JPY(0.10 * L, 0.20 * L), 34, 28, 30, alpha);
+  // Needle teeth, upper row fixed, lower row rotating with the jaw.
+  for (int tooth = 0; tooth < 7; tooth++) {
+    double tf = tooth / 6.0;
+    double tx = 0.42 * L - tf * 0.30 * L, ty = tf * 0.12 * L;
+    double tl = (tooth % 2 == 0 ? 0.05 : 0.035) * L;
+    tri_material(p, APX(tx - 0.008 * L, ty), APY(tx - 0.008 * L, ty),
+                 APX(tx + 0.008 * L, ty), APY(tx + 0.008 * L, ty),
+                 APX(tx - 0.01 * L, ty + tl), APY(tx - 0.01 * L, ty + tl),
+                 150, 165, 175, alpha * (0.5 + 0.3 * glow));
+  }
+  for (int tooth = 0; tooth < 6; tooth++) {
+    double tf = (tooth + 0.5) / 6.0;
+    double tx = 0.42 * L - tf * 0.32 * L, ty = 0.10 * L + tf * 0.06 * L;
+    double tl = (tooth % 2 == 0 ? 0.045 : 0.03) * L;
+    tri_material(p, JPX(tx - 0.008 * L, ty), JPY(tx - 0.008 * L, ty),
+                 JPX(tx + 0.008 * L, ty), JPY(tx + 0.008 * L, ty),
+                 JPX(tx - 0.01 * L, ty - tl), JPY(tx - 0.01 * L, ty - tl),
+                 150, 165, 175, alpha * (0.5 + 0.3 * glow));
+  }
+  // Pectoral fin, limb-like, sculling.
+  double scull = 0.3 * sin(p->t * 1.1);
+  stroke(p, APX(0.02 * L, 0.14 * L), APY(0.02 * L, 0.14 * L),
+         APX(-0.06 * L, 0.24 * L + scull * 0.05 * L), APY(-0.06 * L, 0.24 * L + scull * 0.05 * L),
+         0.020 * L, 36, 30, 32, alpha);
+  for (int ray = 0; ray < 3; ray++)
+    stroke(p, APX(-0.06 * L, 0.24 * L + scull * 0.05 * L),
+           APY(-0.06 * L, 0.24 * L + scull * 0.05 * L),
+           APX(-0.12 * L + ray * 0.03 * L, 0.30 * L + scull * 0.08 * L),
+           APY(-0.12 * L + ray * 0.03 * L, 0.30 * L + scull * 0.08 * L),
+           0.006 * L, 36, 30, 32, alpha * 0.75);
+  // Eye: small, high, glint tied to the glow.
+  ellipse_material(p, APX(0.22 * L, -0.10 * L), APY(0.22 * L, -0.10 * L),
+                   0.025 * L, 0.025 * L, 10, 10, 12, alpha, 1240);
+  glow_pool(p, APX(0.23 * L, -0.11 * L), APY(0.23 * L, -0.11 * L),
+            0.012 * L, 190, 210, 220, alpha * 0.8 * glow);
+  // Constant faint rim from above so she reads even at glow minimum.
+  stroke(p, APX(-0.20 * L, -0.20 * L), APY(-0.20 * L, -0.20 * L),
+         APX(0.10 * L, -0.22 * L), APY(0.10 * L, -0.22 * L),
+         0.006 * L, 44, 52, 64, alpha * 0.30);
+  // Face rim light from her own lure.
+  stroke(p, APX(0.10 * L, -0.20 * L), APY(0.10 * L, -0.20 * L),
+         APX(0.30 * L, -0.14 * L), APY(0.30 * L, -0.14 * L),
+         0.007 * L, 96, 116, 131, alpha * 0.55 * glow);
+  stroke(p, APX(0.30 * L, -0.14 * L), APY(0.30 * L, -0.14 * L),
+         APX(0.44 * L, -0.02 * L), APY(0.44 * L, -0.02 * L),
+         0.007 * L, 96, 116, 131, alpha * 0.55 * glow);
+  #undef JPX
+  #undef JPY
+  #undef APX
+  #undef APY
+}
+
+static void abyss_scene(PhotoCtx *p) {
+  open_water(p, 2);
+  shade_water(p, 0.55);
+  double t32 = fmod(p->t, 32.0);
+  double floor_y = p->h * 0.86;
+  // Abyssal plain: dark sediment with a gentle undulation and nodules.
+  for (int y = (int)(floor_y - 14 * p->u); y < p->h; y++) {
+    for (int x = 0; x < p->w; x++) {
+      double crest = floor_y + sin(x / (90.0 * p->u) + 1.3) * 6 * p->u +
+                     sin(x / (37.0 * p->u)) * 3 * p->u;
+      double cover = smooth(crest - 3 * p->u, crest + 5 * p->u, y);
+      if (cover <= 0) continue;
+      double grain = (noise(x / (2.6 * p->u), y / (2.6 * p->u), 1300) - 0.5) * 0.2;
+      double lit = 0.8 + grain - (y - crest) / (double)p->h * 0.5;
+      blend(p, x, y, 16 * lit, 16 * lit, 21 * lit, cover * 0.96);
+    }
+  }
+  for (int i = 0; i < 14; i++) {
+    double nx = rnd(i, 0, 1301) * p->w;
+    double ny = floor_y + sin(nx / (90.0 * p->u) + 1.3) * 6 * p->u + 2 * p->u;
+    double rr = (1.2 + rnd(i, 0, 1302) * 1.6) * p->u;
+    ellipse_material(p, nx, ny, rr, rr * 0.8, 34, 34, 39, 0.75, 1303 + i);
+  }
+  // A rock ledge with a crinoid on the left.
+  double lx = p->w * 0.12, ly = floor_y + sin(lx / (90.0 * p->u) + 1.3) * 6 * p->u;
+  ellipse_material(p, lx, ly - 6 * p->u, 26 * p->u, 15 * p->u, 24, 24, 29, 0.95, 1320);
+  for (int arm = 0; arm < 5; arm++) {
+    double ang = -SCENE_PI / 2.0 + (arm / 4.0 - 0.5) * 1.8;
+    double px2 = lx, py2 = ly - 20 * p->u;
+    for (int seg = 1; seg <= 6; seg++) {
+      double f = seg / 6.0;
+      double sway = sin(p->t * 0.3 + arm + f * 2.0) * f * 4 * p->u;
+      double nx = lx + cos(ang) * f * 22 * p->u + sway;
+      double ny = ly - 20 * p->u + sin(ang) * f * 22 * p->u;
+      stroke(p, px2, py2, nx, ny, 1.1 * p->u, 60, 52, 62, 0.6);
+      px2 = nx; py2 = ny;
+    }
+  }
+  // A far rattail silhouette crossing high, very slow.
+  {
+    Salmon far = {p->w * (-0.2 + fmod(p->t * 0.012, 1.4)), p->h * 0.22,
+                  44 * p->u, 1, 0, p->t * 0.8, 0.30, 0.16, 1330, 1};
+    draw_salmon(p, &far);
+  }
+  // A second, far anglerfish: a body smudge and an esca dot.
+  {
+    double b2 = 0.5 + 0.5 * sin(p->t * 0.4 + 3.0);
+    ellipse_material(p, p->w * 0.85, p->h * 0.72, 15 * p->u, 11 * p->u,
+                     18, 16, 20, 0.18, 1331);
+    glow_pool(p, p->w * 0.87, p->h * 0.68, 3.5 * p->u, 150, 190, 210, 0.4 * b2);
+  }
+  // ---- The female ----
+  double L = 150.0 * p->u;
+  double snap = smooth(18.95, 19.08, t32) * (1.0 - smooth(19.15, 19.45, t32));
+  double lunge = smooth(19.0, 19.10, t32) * (1.0 - smooth(19.3, 19.9, t32));
+  double hover_x = sin(p->t * 0.31) * 3 * p->u + sin(p->t * 0.83 + 1.0) * 2 * p->u;
+  double hover_y = sin(p->t * 0.27 + 2.0) * 2.5 * p->u;
+  double bx = p->w * (0.42 + 0.03 * sin(p->t * 0.05)) + hover_x + 0.10 * L * lunge;
+  double by = p->h * 0.52 + 4 * p->u * sin(p->t * 0.13) + hover_y + snap * 2 * p->u;
+  double pitch = 0.04 * sin(p->t * 0.1);
+  double cp = cos(pitch), sp = sin(pitch);
+  double breathe = 1.0 + 0.02 * sin(p->t * 1.4);
+  double blink = smooth(0.2, 0.45, fmod(p->t * 0.25, 1.0)) *
+                 (1.0 - smooth(0.75, 0.95, fmod(p->t * 0.25, 1.0)));
+  double glow = 0.30 + 0.70 * blink;
+  glow *= 1.0 - 0.35 * smooth(19.5, 20.5, t32) * (1.0 - smooth(22, 24, t32));
+  double tailw = sin(p->t * 1.6) * 0.06 * L;
+  double theta = 0.6 * snap;
+  angler_body(p, bx, by, L, cp, sp, theta, glow, breathe, tailw, 0.96, 1);
+  // ---- Illicium + esca ----
+  double ex = 0.24 * L, ey = -0.18 * L, ang = -1.2;
+  for (int seg = 0; seg < 8; seg++) {
+    ang += 0.22 + 0.05 * sin(p->t * 0.7 + seg * 0.5);
+    double nx = ex + cos(ang) * 0.045 * L, ny = ey + sin(ang) * 0.045 * L;
+    stroke(p, bx + ex * cp - ey * sp, by + ex * sp + ey * cp,
+           bx + nx * cp - ny * sp, by + nx * sp + ny * cp,
+           0.006 * L, 46, 41, 46, 0.85);
+    ex = nx; ey = ny;
+  }
+  double Esx = bx + ex * cp - ey * sp, Esy = by + ex * sp + ey * cp;
+  glow_pool(p, Esx, Esy, 0.16 * L, 150, 195, 220, 0.34 * glow);
+  glow_pool(p, Esx, Esy, 0.05 * L, 190, 220, 240, 0.65 * glow);
+  ellipse_material(p, Esx, Esy, 0.02 * L, 0.014 * L, 210, 232, 245, 0.95 * glow, 1340);
+  glow_pool(p, bx + 0.18 * L * cp, by + 0.18 * L * sp, 0.24 * L, 60, 80, 95, 0.12 * glow);
+  glow_pool(p, Esx + 0.05 * L, floor_y, 0.20 * L, 40, 50, 60, 0.14 * glow);
+  // ---- The curious lanternfish: staged approach, taken at the snap ----
+  if (t32 > 2.0 && t32 < 19.15) {
+    double px2, py2 = p->h * 0.45;
+    if (t32 < 8.0) px2 = p->w * (1.15 - 0.37 * smooth(2, 8, t32));
+    else if (t32 < 12.0) px2 = p->w * 0.78 - 4 * p->u * smooth(8, 12, t32);
+    else if (t32 < 17.0) px2 = p->w * (0.78 - 0.16 * (smooth(12, 14, t32) * 0.5 +
+                                                      smooth(15.5, 17, t32) * 0.5));
+    else px2 = p->w * 0.62;
+    px2 += sin(p->t * 0.9 + 3.0) * 3 * p->u;
+    py2 += sin(p->t * 0.7) * 2.5 * p->u;
+    double Mx = bx + 0.40 * L * cp - 0.06 * L * sp;
+    double My = by + 0.40 * L * sp + 0.06 * L * cp;
+    double to_mouth = smooth(17.5, 19.05, t32);
+    px2 += (Mx - px2) * to_mouth;
+    py2 += (My - py2) * to_mouth;
+    double alpha = 0.85 * (1.0 - smooth(19.05, 19.12, t32));
+    Salmon prey = {px2, py2, 14 * p->u, -1, 0, p->t * 6.0, 0.62, alpha, 1350, 1};
+    draw_salmon(p, &prey);
+    // Photophores along the belly catch the esca light.
+    glow_pool(p, px2, py2 + 2 * p->u, 2.2 * p->u, 140, 220, 230, alpha * 0.8);
+    glow_pool(p, px2 - 4 * p->u, py2 + 2 * p->u, 1.8 * p->u, 140, 220, 230, alpha * 0.55);
+  }
+  // Marine snow; flakes near the esca catch its light.
+  for (int i = 0; i < 70; i++) {
+    double px2 = rnd(i, 0, 1360) * p->w;
+    double py2 = fmod(rnd(i, 0, 1361) * p->h + p->t * (4 + rnd(i, 0, 1362) * 9) * p->u,
+                      (double)p->h);
+    double dx = px2 - Esx, dy = py2 - Esy;
+    double near = 1.0 - smooth(0.0, 0.15 * L, sqrt(dx * dx + dy * dy));
+    blend(p, (int)px2, (int)py2, 140 + near * 60, 150 + near * 60, 165 + near * 55,
+          0.3 * (0.4 + rnd(i, 0, 1363) * 0.6) + near * 0.4 * glow);
+  }
+}
+
 bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int scale,
                              double fade, Uint32 seed) {
   // Geometry is calibrated to the original 100k-pixel composition, while the
@@ -1690,6 +1953,7 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
   else if (kind == 2) barracuda_scene(&p);
   else if (kind == 3) reef_night_scene(&p);
   else if (kind == 4) jelly_scene(&p);
+  else if (kind == 5) abyss_scene(&p);
   else if (kind == 6) shark_scene(&p);
   else if (kind == 7) tide_pool_scene(&p);
   else if (kind == 8) salmon_scene(&p);

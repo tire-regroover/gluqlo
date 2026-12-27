@@ -5025,7 +5025,9 @@ void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     case 4:
       if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_jelly_drift();
       break;
-    case 5: fish_abyss_lure(); break;
+    case 5:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_abyss_lure();
+      break;
     case 6:
       if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_shark_pass();
       break;
