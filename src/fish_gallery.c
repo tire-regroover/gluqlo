@@ -5073,8 +5073,14 @@ void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
       break;
     case 21: fish_megapina_rov(); break;
     case 22: fish_dave(); break;
-    case 23: fish_cucumber_california(); break;
-    case 24: fish_cucumber_tropical(); break;
+    case 23:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed))
+        fish_cucumber_california();
+      break;
+    case 24:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed))
+        fish_cucumber_tropical();
+      break;
     default: break;
   }
   // The photographic grade goes over every scene — one camera, one water.

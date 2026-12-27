@@ -2068,6 +2068,239 @@ static void megapina_scene(PhotoCtx *p) {
   }
 }
 
+// A sea cucumber lying on the sediment: one continuous leathery cylinder
+// shaded per pixel — peristaltic swell, paler sole, dorsal sheen, ambulacral
+// grooves, waving tube feet, papillae (tall warts or low knobs), a crown of
+// peltate feeding tentacles that dabs the sand and carries grains back.
+static void cucumber(PhotoCtx *p, double cx, double cy, double len, double dir,
+                     bool warty, double br, double bg, double bb, double a) {
+  double hgt = len * 0.20;
+  double wave_t = p->t * 0.45;
+  #define CU_R(f) (1.0 + 0.08 * sin(wave_t - (f) * 5.0) * (0.3 + 0.7 * (f)))
+  #define CU_Y(f) (cy - hgt * (0.12 * sin((f) * SCENE_PI)))
+  #define CU_X(f) (cx + dir * len * ((f) - 0.5))
+  #define CU_TAPER(f) (0.18 + 0.82 * pow(sin((f) * SCENE_PI), 0.6))
+  #define CU_RH(f) (hgt * 0.5 * CU_TAPER(f) * CU_R(f))
+  // Contact shadow hugging the sole.
+  for (int y = (int)(cy + hgt * 0.38); y <= (int)(cy + hgt * 0.66); y++) {
+    for (int x = (int)(cx - len * 0.52); x <= (int)(cx + len * 0.52); x++) {
+      double nx = (x - cx) / (len * 0.52), ny = (y - (cy + hgt * 0.52)) / (hgt * 0.14);
+      double d = nx * nx + ny * ny;
+      double cover = 1.0 - smooth(0.6, 1.05, d);
+      if (cover > 0) blend(p, x, y, 8, 10, 12, cover * a * 0.45);
+    }
+  }
+  // Body: one implicit surface. For each column find f along the spine,
+  // then shade by normalized height — dorsal light, flank, paler sole.
+  int x0 = (int)(cx - len * 0.52), x1 = (int)(cx + len * 0.52);
+  for (int x = x0; x <= x1; x++) {
+    double f = clamp01((x - cx) / (dir * len) + 0.5);
+    double sy = CU_Y(f), rh = CU_RH(f);
+    if (rh < 0.5) continue;
+    for (int y = (int)(sy - rh - 1); y <= (int)(sy + rh + 1); y++) {
+      double ny = (y - sy) / rh;
+      double cover = 1.0 - smooth(0.94, 1.03, fabs(ny));
+      if (cover <= 0) continue;
+      double nz = sqrt(fmax(0.0, 1.0 - ny * ny));
+      double grain = (noise(x / (3.4 * p->u), y / (3.4 * p->u), 1500) - 0.5) * 0.16;
+      double mottle = (noise(x / (26.0 * p->u), y / (14.0 * p->u), 1501) - 0.5) * 0.14;
+      // Lit from above: dorsal sheen, mid flank, paler ventral sole.
+      double lit = 0.62 + nz * 0.30 - ny * 0.16 + grain + mottle;
+      double r = br * lit, g = bg * lit, b = bb * lit;
+      if (ny < -0.55) {           // dorsal sheen band
+        double k = smooth(-0.55, -0.95, ny) * 0.35;
+        r += (br * 0.5 + 26) * k; g += (bg * 0.45 + 22) * k; b += (bb * 0.4 + 18) * k;
+      } else if (ny > 0.30) {     // sole
+        double k = smooth(0.30, 0.85, ny) * 0.7;
+        r += (br * 0.25 + 18) * k; g += (bg * 0.2 + 15) * k; b += (bb * 0.15 + 12) * k;
+      }
+      // Ambulacral grooves: three faint longitudinal valleys.
+      for (int row = -1; row <= 1; row++) {
+        double gy = row * 0.28;
+        double gd = fabs(ny - gy);
+        if (gd < 0.035) {
+          double k = (1.0 - gd / 0.035) * 0.22;
+          r *= 1.0 - k; g *= 1.0 - k; b *= 1.0 - k;
+        }
+      }
+      blend(p, x, y, r, g, b, cover * a);
+    }
+  }
+  // Tube feet along the sole, each gently waving with a pale tip.
+  for (int i = 0; i < 22; i++) {
+    double f = 0.06 + (i / 21.0) * 0.88;
+    double x = CU_X(f), y = CU_Y(f) + hgt * 0.5 * CU_R(f);
+    double wig = sin(p->t * 1.3 + i * 0.9) * 2 * p->u;
+    double fl = (3 + rnd(i, 0, 1502) * 3) * p->u;
+    stroke(p, x, y, x + wig, y + fl, 0.8 * p->u,
+           br * 1.3 + 30, bg * 1.25 + 26, bb * 1.2 + 22, a * 0.8);
+    ellipse_material(p, x + wig, y + fl, 1.2 * p->u, 1.0 * p->u,
+                     br * 1.4 + 40, bg * 1.35 + 34, bb * 1.3 + 28, a * 0.8, 1503 + i);
+  }
+  // Papillae: tall conical warts (California) or low knobs (tropical),
+  // each with a lit apex.
+  int pap_n = warty ? 34 : 16;
+  for (int i = 0; i < pap_n; i++) {
+    double f = 0.08 + rnd(i, 0, 1510) * 0.84;
+    double x = CU_X(f);
+    double top = CU_Y(f) - hgt * 0.5 * CU_R(f);
+    double ph = (warty ? 5 + rnd(i, 0, 1511) * 7 : 2 + rnd(i, 0, 1511) * 2.5) * p->u;
+    double pw = (warty ? 2.6 : 2.0) * p->u;
+    double sway = sin(p->t * 0.8 + i) * 0.8 * p->u;
+    tri_material(p, x - pw, top + 0.5 * p->u, x + pw, top + 0.5 * p->u,
+                 x + sway, top - ph, br * 1.15 + 14, bg * 1.1 + 12, bb * 1.05 + 10, a * 0.9);
+    glow_pool(p, x + sway, top - ph, 1.1 * p->u,
+              br * 1.5 + 50, bg * 1.45 + 44, bb * 1.4 + 38, a * (warty ? 0.7 : 0.4));
+  }
+  // Mouth: recessed oral disc, then the feeding tentacle crown.
+  double mx = CU_X(0.0), my = CU_Y(0.0);
+  ellipse_material(p, mx, my, hgt * 0.30, hgt * 0.34,
+                   br * 0.6, bg * 0.6, bb * 0.6, a * 0.9, 1520);
+  int tent_n = warty ? 12 : 10;
+  for (int i = 0; i < tent_n; i++) {
+    double spread = (i / (tent_n - 1.0) - 0.5) * 1.5;
+    double cyc = fmod(p->t * 0.22 + rnd(i, 0, 1521), 1.0);
+    double reach = smooth(0.0, 0.35, cyc) * (1.0 - smooth(0.55, 0.95, cyc));
+    double tl = (10 + reach * 16) * p->u;
+    double ang = spread + sin(p->t * 0.5 + i * 1.3) * 0.12;
+    double tx = mx + dir * cos(ang) * tl * 0.4 - dir * tl * 0.6;
+    double ty = my + sin(ang) * tl * 0.5 + tl * 0.55;
+    stroke(p, mx, my, tx, ty, 0.9 * p->u,
+           br * 1.2 + 24, bg * 1.15 + 20, bb * 1.1 + 16, a * 0.85);
+    for (int d = 0; d < 3; d++) {
+      double da = ang + (d - 1) * 0.5;
+      double dx = tx + cos(da) * 3.5 * p->u, dy = ty + sin(da) * 3.5 * p->u + 2 * p->u;
+      ellipse_material(p, dx, dy, 1.6 * p->u, 1.4 * p->u,
+                       br * 1.35 + 36, bg * 1.3 + 30, bb * 1.25 + 24, a * 0.85, 1522 + i);
+    }
+    if (cyc > 0.55 && cyc < 0.95) {
+      double back = (cyc - 0.55) / 0.4;
+      blend(p, (int)(tx + (mx - tx) * back), (int)(ty + (my - ty) * back),
+            150, 135, 100, a * 0.7);
+    }
+  }
+  // Anus: a small raised opening.
+  ellipse_material(p, CU_X(1.0), CU_Y(1.0), hgt * 0.16, hgt * 0.18,
+                   br * 0.55, bg * 0.55, bb * 0.55, a * 0.9, 1530);
+  #undef CU_RH
+  #undef CU_TAPER
+  #undef CU_X
+  #undef CU_Y
+  #undef CU_R
+}
+
+// Sediment plain with an undulating crest, grain and scattered pebbles.
+static void sediment_plain(PhotoCtx *p, double floor_y, double amp,
+                           double r, double g, double b, bool tropical) {
+  for (int y = (int)(floor_y - amp - 6 * p->u); y < p->h; y++) {
+    for (int x = 0; x < p->w; x++) {
+      double crest = floor_y + sin(x / (110.0 * p->u) + 0.7) * amp * 0.6 +
+                     sin(x / (43.0 * p->u) + 2.1) * amp * 0.4;
+      double cover = smooth(crest - 3 * p->u, crest + 6 * p->u, y);
+      if (cover <= 0) continue;
+      double z = clamp01((y - crest) / (p->h - crest + 1));
+      double grain = (noise(x / (2.4 * p->u), y / (2.4 * p->u), 1540) - 0.5) * 0.18;
+      double ripple = tropical ? sin(x / (27.0 * p->u) + sin(y / (41.0 * p->u))) * 0.05 : 0;
+      double caustic = tropical ?
+          pow(fmax(0.0, sin(x / (31.0 * p->u) + p->t * 0.22) *
+                        sin(y / (27.0 * p->u) - p->t * 0.18)), 10.0) * 0.16 : 0;
+      double lit = 0.92 - z * 0.35 + grain + ripple + caustic;
+      blend(p, x, y, r * lit, g * lit, b * lit, cover * 0.96);
+    }
+  }
+}
+
+static void cucumber_california_scene(PhotoCtx *p) {
+  // Cold green-gold kelp light over a sediment plain.
+  for (int y = 0; y < p->h; y++) {
+    double d = y / (double)p->h;
+    for (int x = 0; x < p->w; x++) {
+      double n = noise(x / (140.0 * p->u), y / (110.0 * p->u), 1550) - 0.5;
+      double ray = pow(fmax(0.0, sin((x + y * 0.24) / (88.0 * p->u) + p->t * 0.05)), 16.0);
+      double r = 16 - d * 10 + n * 7 + ray * 6;
+      double g = 46 - d * 28 + n * 11 + ray * 10;
+      double b = 40 - d * 24 + n * 9 + ray * 6;
+      Uint8 *q = p->px + y * p->pitch + x * 4;
+      q[0] = (Uint8)fmax(0, fmin(255, r)); q[1] = (Uint8)fmax(0, fmin(255, g));
+      q[2] = (Uint8)fmax(0, fmin(255, b)); q[3] = 255;
+    }
+  }
+  double floor_y = p->h * 0.80;
+  sediment_plain(p, floor_y, 12 * p->u, 62, 66, 48, false);
+  for (int i = 0; i < 60; i++) {
+    double gx = rnd(i, 0, 1551) * p->w;
+    double gy = floor_y + rnd(i, 0, 1552) * (p->h - floor_y) * 0.8;
+    blend(p, (int)gx, (int)gy, 92, 90, 62, 0.3 + rnd(i, 0, 1553) * 0.3);
+  }
+  ellipse_material(p, p->w * 0.12, floor_y - 6 * p->u, 26 * p->u, 16 * p->u,
+                   50, 56, 48, 0.9, 1554);
+  ellipse_material(p, p->w * 0.90, floor_y - 4 * p->u, 20 * p->u, 13 * p->u,
+                   46, 52, 44, 0.9, 1555);
+  fish_kelp_plant(p, p->w * 0.06, floor_y, p->h * 0.7, 30, 0.5);
+  fish_kelp_plant(p, p->w * 0.95, floor_y, p->h * 0.65, 31, 0.45);
+  // A rockfish holding station above the cucumber, for scale.
+  Salmon rockfish = {p->w * 0.72 + sin(p->t * 0.6) * 4 * p->u,
+                     p->h * 0.42 + sin(p->t * 0.35 + 1.0) * 6 * p->u,
+                     26 * p->u, -1, 0, p->t * 4.0, 0.85, 0.8, 1560, 5};
+  draw_salmon(p, &rockfish);
+  double len = p->w * 0.62;
+  double cx = p->w * 0.46, cy = floor_y - 6 * p->u;
+  cucumber(p, cx, cy, len, 1, true, 150, 62, 34, 0.95);
+  // A hermit crab crossing the foreground, tiny against the cucumber.
+  {
+    double hx = p->w * (-0.1 + fmod(p->t * 0.02, 1.3));
+    double hy = floor_y + 10 * p->u;
+    ellipse_material(p, hx, hy, 7 * p->u, 5 * p->u, 122, 92, 62, 0.85, 1570);
+    ellipse_material(p, hx - 5 * p->u, hy + 1 * p->u, 2.4 * p->u, 2.2 * p->u,
+                     152, 82, 52, 0.85, 1571);
+    for (int l = 0; l < 3; l++) {
+      double lx = hx - 2 * p->u + l * 3 * p->u;
+      stroke(p, lx, hy + 3 * p->u, lx + sin(p->t * 6.0 + l) * 2 * p->u, hy + 6 * p->u,
+             0.6 * p->u, 132, 72, 47, 0.8);
+    }
+  }
+  particles(p, false);
+}
+
+static void cucumber_tropical_scene(PhotoCtx *p) {
+  sand_flat(p, p->h * 0.78, true);
+  double floor_y = p->h * 0.78;
+  // Coral rubble: pale broken fragments on the sand.
+  for (int i = 0; i < 26; i++) {
+    double gx = rnd(i, 0, 1580) * p->w;
+    double gy = floor_y + rnd(i, 0, 1581) * (p->h - floor_y) * 0.7;
+    double gw = (3 + rnd(i, 0, 1582) * 6) * p->u;
+    tri_material(p, gx, gy, gx + gw, gy + 1 * p->u, gx + gw * 0.4, gy - gw * 0.5,
+                 184, 179, 154, 0.5 + rnd(i, 0, 1583) * 0.3);
+  }
+  // A small coral head with lit polyps.
+  ellipse_material(p, p->w * 0.85, floor_y - 8 * p->u, 30 * p->u, 20 * p->u,
+                   114, 99, 84, 0.9, 1584);
+  for (int i = 0; i < 8; i++) {
+    double px = p->w * 0.85 + (rnd(i, 0, 1585) - 0.5) * 40 * p->u;
+    double py = floor_y - 14 * p->u - rnd(i, 0, 1586) * 16 * p->u;
+    glow_pool(p, px, py, 1.8 * p->u, 224, 184, 124, 0.5 + 0.3 * sin(p->t * 1.5 + i));
+  }
+  // Damselfish flicking in the upper water.
+  for (int i = 0; i < 3; i++) {
+    Salmon damsel = {p->w * (0.2 + 0.25 * i) + sin(p->t * 0.5 + i * 2.0) * 16 * p->u,
+                     p->h * (0.25 + 0.08 * i) + sin(p->t * 0.4 + i) * 9 * p->u,
+                     12 * p->u, i % 2 ? 1.0 : -1.0, 0, p->t * 6.0 + i, 0.9, 0.7, 1590 + i, 5};
+    draw_salmon(p, &damsel);
+  }
+  double len = p->w * 0.66;
+  double cx = p->w * 0.48, cy = floor_y - 4 * p->u;
+  cucumber(p, cx, cy, len, -1, false, 40, 38, 40, 0.95);
+  // The species' signature: a fine film of sand dusting the back.
+  for (int i = 0; i < 40; i++) {
+    double f = rnd(i, 0, 1595);
+    double sx = cx - len * 0.5 + f * len;
+    double sy = cy - len * 0.20 * (0.55 * sin(f * SCENE_PI) + 0.18 * f) - len * 0.10;
+    blend(p, (int)sx, (int)sy, 162, 152, 122, 0.25 + rnd(i, 0, 1596) * 0.2);
+  }
+  particles(p, true);
+}
+
 bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int scale,
                              double fade, Uint32 seed) {
   // Geometry is calibrated to the original 100k-pixel composition, while the
@@ -2128,6 +2361,8 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
   else if (kind == 18) ice_scene(&p);
   else if (kind == 19) trench_scene(&p);
   else if (kind == 20) megapina_scene(&p);
+  else if (kind == 23) cucumber_california_scene(&p);
+  else if (kind == 24) cucumber_tropical_scene(&p);
   else {
     SDL_UnlockTexture(tex);
     return false;
