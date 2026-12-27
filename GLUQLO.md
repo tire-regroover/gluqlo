@@ -800,9 +800,10 @@ looping narrative beat. Most kinds run 60 s; the two Megapina scenes and the two
 (rain, snow, fog, lightning, aurora), the sun, stars, falling leaves and petals, sky battles, rare sky events
 and the foreground particles all dim with the scene's own fade (`fish_event_fade()`), easing back as the water
 fades out. Each scene is a pure function of (kind, phase, scale, fade, seed). `src/fish_gallery.c`
-dispatches the gallery; kinds 0–4, 6–13 and 15–19 use the bounded-resolution, per-pixel material
-renderer in `src/fish_photo.c`, with the procedural renderer as a fallback. Kind 14 retains its
-richer dedicated wreck renderer. Shared helpers include a smooth
+dispatches the gallery; every kind except the whimsical 22 uses the bounded-resolution, per-pixel
+material renderer in `src/fish_photo.c` — implicit antialiased surfaces shaded per pixel, seeded
+materials (`-seed` changes cobbles, spots, grain and flora), one cached streaming texture — with the
+vector renderer as a fallback on texture-allocation failure. Shared helpers include a smooth
 vertex-gradient water column, soft-edged god rays, marine snow, gradient
 depth fog, a wavering surface line with light pooling beneath it, dancing caustic nets on sunlit floors
 (`caustic_net`), undulating floors (`floor_h`/`floor_undulate`), lumpy boulders, soft light pools
@@ -1905,6 +1906,25 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-27 — Fish overhaul: every documentary kind goes procedural
+
+- The per-pixel material renderer now covers **24 of the 25 kinds** — all except the deliberately
+  whimsical 22 (Bancho, David and Duff), which stays vector. New this pass: the anglerfish (5) with
+  her 32 s hunt choreography intact (staged lanternfish approach, jaw snap, needle teeth, esca glow
+  lighting her face and the snow), the wreck (14) rebuilt as one implicit hull surface with five
+  strake bands, seams, rust, barnacles, portholes and the full superstructure in dark wet steel,
+  both Megapina scenes (20/21) with gradient fin membranes and the ROV navigation HUD, and both sea
+  cucumbers (23/24) with peristaltic body walls and working tentacle crowns.
+- **The launch seed is live**: `-seed` now folds into every material hash, so cobbles, spots, grain
+  and flora differ per seed while staying deterministic per (kind, phase, seed).
+- **One cached streaming texture** replaces the create/destroy-per-frame pattern; it is keyed by
+  renderer and raster size so the offscreen harness and the live window never bleed into each other.
+- The wreck's palette was darkened back toward the original murk after a side-by-side capture review
+  showed the first pass too bright.
+- Fixed two stale menu tests that predated this pass: the row walk to *Play all kinds* now steps
+  five rows (Custom timing joined the menu), and typed time/pause in the test enables the
+  custom-timing toggle. `make test` fully green; both metadata generators pass `--check`.
+
 ### 2026-12-27 — Left/Right navigate forced effect lists
 
 - `scene_step()` now follows the active `-effect` list instead of incorrectly jumping into the normal
@@ -1915,8 +1935,9 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 ### 2026-12-27 — Fish scenes: the procedural material renderer expands
 
 - The per-pixel material renderer introduced for the salmon run and reef squid now covers kinds 0–4,
-  6–13 and 15–19. Kind 14 keeps the richer dedicated wreck renderer after the simplified replacement
-  was rejected. New compositions cover the kelp forest, bait ball, barracuda pack, night moray,
+  6–13 and 15–19. (Kind 14 kept its dedicated wreck renderer at this point; a later pass the same
+  day rebuilt the wreck procedurally — see the overhaul entry above.) New compositions cover the
+  kelp forest, bait ball, barracuda pack, night moray,
   jellyfish, sharks, tide pool, whale fall, octopus, vents, Sargassum, plankton, turtle, eel garden,
   ice-diving seal and trench snailfish.
 - The shared implicit-surface fish renderer has distinct salmonid, silver-shoaler, barracuda, tuna,

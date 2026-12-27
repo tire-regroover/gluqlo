@@ -41,7 +41,9 @@ void render_trees_gallery(RenderTarget *surface, int kind, Uint32 phase, int sca
                           Uint32 seed);
 void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                          Uint32 seed);
-/* Procedural per-pixel close salmon (8) and reef squid (11) materials. */
+/* Procedural per-pixel materials for the fish scenes: every kind except the
+   whimsical 22 (Bancho, David and Duff). Returns false to fall back to the
+   vector renderer on unsupported kinds or texture-allocation failure. */
 bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                              Uint32 seed);
 void render_moon_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
