@@ -936,15 +936,23 @@ static int cine_ttf_slot(int cp) {
 // tables. The g's descender tail is baked into the TTF below the baseline;
 // the cell stays 7 rows and the two text bars draw the tail themselves, so
 // the tail row is simply not copied here.
+//
+// Every glyph is validated against the compiled table before it is accepted:
+// if the raster ever lands off the pixel grid (a display-scale-dependent DPI,
+// a hinting quirk, a regenerated font that drifted), the face falls back to
+// the tables for the rest of the run instead of drawing shifted rows.
 static bool cine_ttf_rasterize(int slot, int cp) {
   SDL_Color white = {255, 255, 255, 255};
   SDL_Surface *glyph = TTF_RenderGlyph_Blended(cine_ttf_font, (Uint32)cp, white);
   if (!glyph) return false;
   int minx = 0, maxx = 0, miny = 0, maxy = 0, adv = 0;
   TTF_GetGlyphMetrics(cine_ttf_font, (Uint32)cp, &minx, &maxx, &miny, &maxy, &adv);
-  memset(cine_ttf_rows[slot], 0, 7);
+  Uint8 rows[7] = {0, 0, 0, 0, 0, 0, 0};
   bool ok = true;
-  if (SDL_LockSurface(glyph)) {
+  // Off-grid guard: at the native size the ink box never exceeds the cell
+  // (the g's tail row hangs one below the baseline, so maxy - miny <= 8).
+  if (maxx - minx > 5 || maxy - miny > 8 || minx < 0 || maxy > 7) ok = false;
+  if (ok && SDL_LockSurface(glyph)) {
     const SDL_PixelFormatDetails *fmt = SDL_GetPixelFormatDetails(glyph->format);
     for (int y = 0; y < glyph->h; y++) {
       int row = 7 - maxy + y;
@@ -955,23 +963,30 @@ static bool cine_ttf_rasterize(int slot, int cp) {
         if (col < 0 || col >= 5) { ok = false; continue; }
         Uint8 r, g, b, a;
         SDL_GetRGBA(*(const Uint32 *)(src + x * 4), fmt, NULL, &r, &g, &b, &a);
-        if (a >= 128) cine_ttf_rows[slot][row] |= (Uint8)(0x10 >> col);
+        if (a >= 128) rows[row] |= (Uint8)(0x10 >> col);
       }
     }
     SDL_UnlockSurface(glyph);
-  } else {
+  } else if (ok) {
     ok = false;
   }
   SDL_DestroySurface(glyph);
+  if (ok && memcmp(rows, cine_default_rows(cp), 7) != 0) ok = false;
+  if (ok) memcpy(cine_ttf_rows[slot], rows, 7);
   return ok;
 }
 
+static bool cine_ttf_failed = false;  // one bad raster demotes to the tables
+
 static const Uint8 *cine_ttf_face_rows(int cp) {
   int slot = cine_ttf_slot(cp);
-  if (slot < 0) return cine_default_rows(cp);  // outside the face: tables
+  if (slot < 0 || cine_ttf_failed) return cine_default_rows(cp);
   if (!cine_ttf_done[slot]) {
     cine_ttf_done[slot] = true;
-    if (!cine_ttf_rasterize(slot, cp)) return cine_default_rows(cp);
+    if (!cine_ttf_rasterize(slot, cp)) {
+      cine_ttf_failed = true;
+      return cine_default_rows(cp);
+    }
   }
   return cine_ttf_rows[slot];
 }
@@ -979,18 +994,29 @@ static const Uint8 *cine_ttf_face_rows(int cp) {
 static const CineFace CINE_FACE_TTF = {5, 7, cine_ttf_face_rows};
 
 // Pick the face once per scene: the TTF when it can be opened, the compiled
-// tables otherwise. Opening at 7 pt with hinting off is the pixel-exact
-// recipe; a font that fails to open leaves the tables in charge.
+// tables otherwise. The size is pinned to 7 px at an explicit 72 dpi —
+// TTF_OpenFont alone can inherit a display-scale-dependent DPI on a real
+// desktop, which rasterizes off the pixel grid and shifts every row. The
+// ascent check confirms the grid before any glyph is drawn; a font that
+// fails to open (or lands off-grid) leaves the tables in charge.
 static void cine_select_face(void) {
   cine_face = &CINE_FACE_DEFAULT;
   const char *force = getenv("GLUQLO_CINE_BITMAP");
   if (force && *force && strcmp(force, "0") != 0) return;
+  if (cine_ttf_failed) return;
   if (!cine_ttf_font) {
     const char *path = cine_font_path();
     if (!path) return;
     cine_ttf_font = TTF_OpenFont(path, 7.0f);
     if (!cine_ttf_font) return;
     TTF_SetFontHinting(cine_ttf_font, TTF_HINTING_NONE);
+    if (!TTF_SetFontSizeDPI(cine_ttf_font, 7.0f, 72, 72) ||
+        TTF_GetFontAscent(cine_ttf_font) != 7) {
+      TTF_CloseFont(cine_ttf_font);
+      cine_ttf_font = NULL;
+      cine_ttf_failed = true;
+      return;
+    }
   }
   cine_face = &CINE_FACE_TTF;
 }
