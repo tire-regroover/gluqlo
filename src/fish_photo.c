@@ -139,7 +139,7 @@ static double salmon_profile(double f) {
   return v[i] + (v[i + 1] - v[i]) * (q - i);
 }
 
-typedef struct {
+typedef struct Salmon {
   double x, y, len, dir, pitch, beat, shade, alpha;
   int id;
   int species = 0; // 0 salmonid, 1 silver shoaler, 2 barracuda, 3 tuna, 4 shark, 5 reef fish
