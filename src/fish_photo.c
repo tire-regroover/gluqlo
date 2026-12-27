@@ -1006,7 +1006,8 @@ static void anemone(PhotoCtx *p, double x, double y, double size, int id) {
   }
 }
 
-static void tide_pool_scene(PhotoCtx *p) {
+// Kept for reference: this kind renders the painted vector scene by request.
+[[maybe_unused]] static void tide_pool_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.58, true);
   for (int i = 0; i < 7; i++) {
     ellipse_material(p, p->w * (i < 3 ? 0.02 + i * 0.035 : 0.91 + (i - 3) * 0.035),
@@ -1149,7 +1150,8 @@ static void octopus(PhotoCtx *p, double x, double y, double size, double reach,
   }
 }
 
-static void octopus_scene(PhotoCtx *p) {
+// Kept for reference: this kind renders the painted vector scene by request.
+[[maybe_unused]] static void octopus_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.66, false);
   for (int i = 0; i < 7; i++)
     ellipse_material(p, p->w * (0.04 + i * 0.15), p->h * (0.75 + (i % 2) * 0.08),
@@ -1172,7 +1174,8 @@ static void tube_worm(PhotoCtx *p, double x, double y, double size, double retra
                      size * 0.15, size * 0.09, 154, 55, 45, (1 - retract) * 0.85, 970 + id);
 }
 
-static void vent_scene(PhotoCtx *p) {
+// Kept for reference: this kind renders the painted vector scene by request.
+[[maybe_unused]] static void vent_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.68, false);
   shade_water(p, 0.34);
   double gust = pow(fmax(0.0, sin(p->t / 18.0 * SCENE_TAU)), 5.0);
@@ -1366,7 +1369,8 @@ static void turtle(PhotoCtx *p, double x, double y, double size, double dir, dou
                    size * 0.009, size * 0.009, 8, 12, 11, 0.95, 1055);
 }
 
-static void turtle_scene(PhotoCtx *p) {
+// Kept for reference: this kind renders the painted vector scene by request.
+[[maybe_unused]] static void turtle_scene(PhotoCtx *p) {
   open_water(p, 1);
   double phase = fmod(p->t / 48.0, 1.0);
   double beat = p->t * 1.05;
@@ -1400,7 +1404,8 @@ static void garden_eel(PhotoCtx *p, double x, double base, double height, double
     ellipse_material(p, px, py, 2.3 * p->u, 1.8 * p->u, 128, 120, 79, 0.86, 1080 + id);
 }
 
-static void eel_garden_scene(PhotoCtx *p) {
+// Kept for reference: this kind renders the painted vector scene by request.
+[[maybe_unused]] static void eel_garden_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.55, true);
   double shadow_x = p->w * (-0.20 + fmod(p->t / 22.0, 1.0) * 1.40);
   for (int i = 0; i < 60; i++) {
@@ -1511,7 +1516,8 @@ static void seal(PhotoCtx *p, double x, double y, double size, double dir, doubl
              size * 0.0014, 169, 181, 180, 0.62);
 }
 
-static void ice_scene(PhotoCtx *p) {
+// Kept for reference: this kind renders the painted vector scene by request.
+[[maybe_unused]] static void ice_scene(PhotoCtx *p) {
   open_water(p, 1);
   ice_ceiling(p);
   for (int i = 0; i < 12; i++) {
@@ -2494,7 +2500,8 @@ static void hud_text(PhotoCtx *p, double x, double y, const char *text,
 
 // Kind 21: the same Megapina hunt through a rover's camera — lamp-lit
 // animal, snow blowing past, and the navigation display overlaid.
-static void megapina_rov_scene(PhotoCtx *p) {
+// Kept for reference: this kind renders the painted vector scene by request.
+[[maybe_unused]] static void megapina_rov_scene(PhotoCtx *p) {
   open_water(p, 2);
   shade_water(p, 0.8);
   double drift_x = sin(p->t * 0.11) * 8 * p->u;
@@ -2902,28 +2909,21 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
   PhotoCtx p = {(Uint8 *)pixels, pitch, rw, rh, geometry_unit, phase / 1000.0, seed};
   double geometry_floor = 0.4 * (reference / resolution);
   if (p.u < geometry_floor) p.u = geometry_floor;
+  // Kinds 3, 4, 7, 10, 12, 16, 17, 18 and 21 stay vector by request: their
+  // painted look is the one the owner wants, not the material pass.
   if (kind == 0) kelp_scene(&p);
   else if (kind == 1) sardine_scene(&p);
   else if (kind == 2) barracuda_scene(&p);
-  // Kinds 3 (reef at night) and 4 (jellyfish drift) stay vector by request:
-  // their painted look is the one the owner wants, not the material pass.
   else if (kind == 5) abyss_scene(&p);
   else if (kind == 6) shark_scene(&p);
-  else if (kind == 7) tide_pool_scene(&p);
   else if (kind == 8) salmon_scene(&p);
   else if (kind == 9) whale_fall_scene(&p);
-  else if (kind == 10) octopus_scene(&p);
   else if (kind == 11) reef_scene(&p);
-  else if (kind == 12) vent_scene(&p);
   else if (kind == 13) sargasso_scene(&p);
   else if (kind == 14) wreck_scene(&p);
   else if (kind == 15) plankton_scene(&p);
-  else if (kind == 16) turtle_scene(&p);
-  else if (kind == 17) eel_garden_scene(&p);
-  else if (kind == 18) ice_scene(&p);
   else if (kind == 19) trench_scene(&p);
   else if (kind == 20) megapina_scene(&p);
-  else if (kind == 21) megapina_rov_scene(&p);
   else if (kind == 23) cucumber_california_scene(&p);
   else if (kind == 24) cucumber_tropical_scene(&p);
   else {

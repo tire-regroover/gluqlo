@@ -41,10 +41,10 @@ void render_trees_gallery(RenderTarget *surface, int kind, Uint32 phase, int sca
                           Uint32 seed);
 void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                          Uint32 seed);
-/* Procedural per-pixel materials for the fish scenes: every kind except the
-   painted 3/4 (reef night, jelly drift) and the whimsical 22 (Bancho, David
-   and Duff). Returns false to fall back to the vector renderer on unsupported
-   kinds or texture-allocation failure. */
+/* Procedural per-pixel materials for the fish scenes: kinds 0-2, 5, 6, 8, 9,
+   11, 13-15, 19, 20, 23/24. The painted kinds (3, 4, 7, 10, 12, 16-18, 21)
+   and the whimsical 22 stay vector by request. Returns false to fall back to
+   the vector renderer on unsupported kinds or texture-allocation failure. */
 bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                              Uint32 seed);
 void render_moon_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,

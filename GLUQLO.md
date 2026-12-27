@@ -800,11 +800,12 @@ looping narrative beat. Most kinds run 60 s; the two Megapina scenes and the two
 (rain, snow, fog, lightning, aurora), the sun, stars, falling leaves and petals, sky battles, rare sky events
 and the foreground particles all dim with the scene's own fade (`fish_event_fade()`), easing back as the water
 fades out. Each scene is a pure function of (kind, phase, scale, fade, seed). `src/fish_gallery.c`
-dispatches the gallery; every kind except 3 (reef at night), 4 (jellyfish drift) and the whimsical 22
-uses the bounded-resolution, per-pixel material renderer in `src/fish_photo.c` — implicit antialiased
-surfaces shaded per pixel, seeded materials (`-seed` changes cobbles, spots, grain and flora), a small
-cache of streaming textures — with the vector renderer as a fallback on texture-allocation failure.
-Kinds 3 and 4 keep their painted vector art by request. Shared helpers include a smooth
+dispatches the gallery; the bounded-resolution, per-pixel material renderer in `src/fish_photo.c` —
+implicit antialiased surfaces shaded per pixel, seeded materials (`-seed` changes cobbles, spots,
+grain and flora), a small cache of streaming textures — covers kinds 0–2, 5, 6, 8, 9, 11, 13–15, 19,
+20 and 23/24, with the vector renderer as a fallback on texture-allocation failure. Kinds 3, 4, 7,
+10, 12, 16, 17, 18 and 21 keep their painted vector art by request, as does the whimsical 22.
+Shared helpers include a smooth
 vertex-gradient water column, soft-edged god rays, marine snow, gradient
 depth fog, a wavering surface line with light pooling beneath it, dancing caustic nets on sunlit floors
 (`caustic_net`), undulating floors (`floor_h`/`floor_undulate`), lumpy boulders, soft light pools
@@ -1907,20 +1908,21 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
-### 2026-12-27 — Reef night and jelly drift keep their painted art; warning cleanup
+### 2026-12-27 — Nine kinds keep their painted art; warning cleanup
 
-- Kinds 3 (reef at night) and 4 (jellyfish drift) return to their painted vector scenes by request —
-  the per-pixel pass is no longer attempted for them. Verified pixel-identical to a fresh
-  pre-overhaul build. Their material compositions stay in `fish_photo.c` marked `[[maybe_unused]]`.
+- Kinds 3 (reef at night), 4 (jellyfish drift), 7 (tide pool), 10 (octopus den), 12 (vents),
+  16 (turtle crossing), 17 (eel garden), 18 (ice dive) and 21 (Megapina ROV) return to their painted
+  vector scenes by request — the per-pixel pass is no longer attempted for them. All nine verified
+  pixel-identical to a fresh pre-overhaul build at two phases each. Their material compositions stay
+  in `fish_photo.c` marked `[[maybe_unused]]`. The per-pixel renderer now covers 15 kinds.
 - Fixed the `-Wdeprecated-enum-float-conversion` warnings: the kelp blade/plant and moray segment
   counts are `constexpr int` instead of anonymous enums, so float arithmetic no longer touches an
   enumeration type. The whole tree compiles warning-free with the flag explicitly enabled.
 
-### 2026-12-27 — Fish overhaul: every documentary kind goes procedural
+### 2026-12-27 — Fish overhaul: the documentary kinds go procedural
 
-- The per-pixel material renderer now covers **22 of the 25 kinds** — all except the painted
-  3/4 (reverted by request, see above) and the deliberately whimsical 22 (Bancho, David and Duff),
-  which stay vector. New this pass: the anglerfish (5) with
+- The per-pixel material renderer expanded to every documentary kind (later trimmed back to 15 by
+  request — see the entry above). New this pass: the anglerfish (5) with
   her 32 s hunt choreography intact (staged lanternfish approach, jaw snap, needle teeth, esca glow
   lighting her face and the snow), the wreck (14) rebuilt as one implicit hull surface with five
   strake bands, seams, rust, barnacles, portholes and the full superstructure in dark wet steel,
