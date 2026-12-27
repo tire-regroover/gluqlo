@@ -14,7 +14,7 @@ SRCS=src/gluqlo.c src/menu.c src/effect_info.c src/gfx_primitives.c src/scene_co
 	src/hill_events_01.c src/hill_events_02.c src/sky_events_01.c \
 	src/sky_events_02.c src/backdrop.c src/clock_render.c src/scene_gallery.c src/life_gallery.c \
 	src/retro_gallery.c src/trees_gallery.c src/trees_2d.c src/trees_3d.c src/fish_gallery.c \
-	src/moon_gallery.c src/i18n.c
+	src/fish_photo.c src/moon_gallery.c src/i18n.c
 OBJS=$(SRCS:.c=.o)
 DEPS=$(OBJS:.o=.d)
 

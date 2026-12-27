@@ -5018,10 +5018,14 @@ void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     case 5: fish_abyss_lure(); break;
     case 6: fish_shark_pass(); break;
     case 7: fish_tide_pool(); break;
-    case 8: fish_salmon_run(); break;
+    case 8:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_salmon_run();
+      break;
     case 9: fish_whale_fall(); break;
     case 10: fish_octopus_den(); break;
-    case 11: fish_squid_hunt(); break;
+    case 11:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_squid_hunt();
+      break;
     case 12: fish_vent_field(); break;
     case 13: fish_sargasso(); break;
     case 14: fish_wreck(); break;
