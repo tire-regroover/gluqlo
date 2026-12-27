@@ -588,7 +588,7 @@ static void ellipse_material(PhotoCtx *p, double cx, double cy, double rx, doubl
 // as one surface so overlapping segment coverage cannot leave dark seams.
 static void fish_kelp_blade(PhotoCtx *p, double ax, double ay, double len, double side,
                             double rise, double phase, int id, int blade, double alpha) {
-  enum { N = 20 };
+  constexpr int N = 20;
   double xs[N + 1], ys[N + 1], left[N + 1], right[N + 1];
   double minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9, pad = 0;
   double half_max = len * (0.052 + rnd(blade, id, 726) * 0.022);
@@ -657,7 +657,7 @@ static void fish_kelp_blade(PhotoCtx *p, double ax, double ay, double len, doubl
 
 static void fish_kelp_plant(PhotoCtx *p, double x, double base, double height,
                             int id, double alpha) {
-  enum { N = 24 };
+  constexpr int N = 24;
   double sx[N + 1], sy[N + 1];
   double lean = (rnd(id, 0, 731) - 0.5) * height * 0.18;
   for (int i = 0; i <= N; i++) {
@@ -705,7 +705,7 @@ static void coral_dome(PhotoCtx *p, double x, double y, double radius, int id, d
 }
 
 static void moray(PhotoCtx *p, double x, double y, double len, double emerge, double strike) {
-  enum { N = 24 };
+  constexpr int N = 24;
   double xs[N + 1], ys[N + 1], widths[N + 1];
   double head_x = x + len * (0.20 + emerge * 0.67);
   double head_y = y - len * 0.065 - strike * len * 0.10 + sin(p->t * 0.42) * len * 0.012 * emerge;
@@ -832,7 +832,8 @@ static void barracuda_scene(PhotoCtx *p) {
   particles(p, true);
 }
 
-static void reef_night_scene(PhotoCtx *p) {
+// Kept for reference: kind 3 renders the painted vector scene by request.
+[[maybe_unused]] static void reef_night_scene(PhotoCtx *p) {
   water_and_bed(p, true);
   shade_water(p, 0.48);
   for (int i = 0; i < 7; i++)
@@ -946,7 +947,8 @@ static void jellyfish(PhotoCtx *p, double x, double y, double size, double squee
   }
 }
 
-static void jelly_scene(PhotoCtx *p) {
+// Kept for reference: kind 4 renders the painted vector scene by request.
+[[maybe_unused]] static void jelly_scene(PhotoCtx *p) {
   open_water(p, 2);
   for (int i = 0; i < 9; i++) {
     double cycle = fmod(p->t * (0.025 + rnd(i, 0, 850) * 0.015) + rnd(i, 0, 851), 1.0);
@@ -2903,8 +2905,8 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
   if (kind == 0) kelp_scene(&p);
   else if (kind == 1) sardine_scene(&p);
   else if (kind == 2) barracuda_scene(&p);
-  else if (kind == 3) reef_night_scene(&p);
-  else if (kind == 4) jelly_scene(&p);
+  // Kinds 3 (reef at night) and 4 (jellyfish drift) stay vector by request:
+  // their painted look is the one the owner wants, not the material pass.
   else if (kind == 5) abyss_scene(&p);
   else if (kind == 6) shark_scene(&p);
   else if (kind == 7) tide_pool_scene(&p);

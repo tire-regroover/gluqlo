@@ -5019,12 +5019,10 @@ void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     case 2:
       if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_barracuda_pack();
       break;
-    case 3:
-      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_reef_night();
-      break;
-    case 4:
-      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_jelly_drift();
-      break;
+    // Reef at night and jellyfish drift keep their painted vector art by
+    // request — the per-pixel pass is deliberately not attempted for them.
+    case 3: fish_reef_night(); break;
+    case 4: fish_jelly_drift(); break;
     case 5:
       if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_abyss_lure();
       break;
