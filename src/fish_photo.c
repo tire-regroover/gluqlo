@@ -2032,6 +2032,415 @@ static void megapina_hunt(PhotoCtx *p, double mx, double my, double body,
   }
 }
 
+static void sediment_plain(PhotoCtx *p, double floor_y, double amp,
+                           double r, double g, double b, bool tropical);
+
+// Kind 14: the wreck. A canted trawler in dirty water — the hull is one
+// implicit surface between a curved sheer and keel, shaded per pixel with
+// five strake bands, seams, rust streaks, barnacle crust and portholes;
+// deckhouse, wheelhouse, funnel, broken mast, rigging and torn net above.
+static void wreck_scene(PhotoCtx *p) {
+  open_water(p, 2);
+  // Dirty green-grey water, not open blue: the wreck sits in murk.
+  for (int y = 0; y < p->h; y++) {
+    Uint8 *q = p->px + y * p->pitch;
+    for (int x = 0; x < p->w; x++) {
+      double r = q[0] * 0.9 + 8, g = q[1] * 1.5 + 14, b = q[2] * 1.3 + 16;
+      q[0] = (Uint8)fmin(255, r); q[1] = (Uint8)fmin(255, g);
+      q[2] = (Uint8)fmin(255, b); q += 4;
+    }
+  }
+  double floor_y = p->h * 0.84;
+  sediment_plain(p, floor_y, 10 * p->u, 30, 34, 38, false);
+  double wx = p->w * 0.5, wy = floor_y - 6 * p->u;
+  double hl = p->w * 0.34;
+  double hh = 78.0 * p->u;
+  double cant = -0.07, cc = cos(cant), cs = sin(cant);
+  #define WPX(ox, oy) (wx + (ox) * cc - (oy) * cs)
+  #define WPY(ox, oy) (wy + (ox) * cs + (oy) * cc)
+  #define SHEER(f) (-hh * (0.42 - 0.10 * sin((f) * SCENE_PI) + 0.38 * (f) * (f)))
+  #define KEEL(f) (-hh * 0.10 * (pow(1.0 - (f), 3.0) + pow((f), 4.0)))
+  // Contact shadow on the sand.
+  for (int y = (int)(floor_y - 6 * p->u); y <= (int)(floor_y + 14 * p->u); y++)
+    for (int x = (int)(wx - hl * 1.05); x <= (int)(wx + hl * 1.05); x++) {
+      double nx = (x - wx) / (hl * 1.05), ny = (y - (floor_y + 4 * p->u)) / (10 * p->u);
+      double d = nx * nx + ny * ny;
+      double cover = 1.0 - smooth(0.55, 1.05, d);
+      if (cover > 0) blend(p, x, y, 5, 7, 9, cover * 0.55);
+    }
+  // Hull: one implicit surface. Invert the cant per pixel, find the station
+  // f along the length, then the normalized depth between sheer and keel.
+  static const double band_r[] = {92, 80, 68, 55, 42};
+  static const double band_g[] = {102, 90, 77, 63, 49};
+  static const double band_b[] = {112, 100, 86, 72, 57};
+  int hx0 = (int)(wx - hl * 1.15), hx1 = (int)(wx + hl * 1.15);
+  int hy0 = (int)(wy - hh * 0.75), hy1 = (int)(wy + hh * 0.35);
+  for (int y = hy0; y <= hy1; y++) {
+    for (int x = hx0; x <= hx1; x++) {
+      double dx = x - wx, dy = y - wy;
+      double ox = dx * cc + dy * cs, oy = -dx * cs + dy * cc;
+      double f = (ox + hl) / (2.0 * hl);
+      if (f < 0 || f > 1) continue;
+      double top = SHEER(f), bot = KEEL(f);
+      double q = (oy - top) / (bot - top + 1e-9);
+      if (q < -0.02 || q > 1.02) continue;
+      double cover = smooth(-0.02, 0.02, q) * (1.0 - smooth(0.98, 1.02, q));
+      int band = (int)fmin(4.0, fmax(0.0, q * 5.0));
+      double grain = (noise(x / (3.1 * p->u), y / (3.1 * p->u), 1600) - 0.5) * 0.14;
+      // Moonlight rakes from the left, but the steel stays dark and wet.
+      double rake = 0.60 + f * 0.16 + grain;
+      double r = band_r[band] * rake, g = band_g[band] * rake, b = band_b[band] * rake;
+      // Strake seams: dark valley + lit lip at each band boundary.
+      double seam = fabs(q * 5.0 - (band + 1));
+      if (band < 4 && seam < 0.06) {
+        double k = 1.0 - seam / 0.06;
+        r *= 1.0 - k * 0.5; g *= 1.0 - k * 0.5; b *= 1.0 - k * 0.5;
+      } else if (band < 4 && seam < 0.12) {
+        double k = 1.0 - (seam - 0.06) / 0.06;
+        r += 26 * k; g += 28 * k; b += 30 * k;
+      }
+      // Rubbing strake: one dark band along mid-hull.
+      if (fabs(q - 0.45) < 0.035) { r *= 0.45; g *= 0.45; b *= 0.45; }
+      blend(p, x, y, r, g, b, cover * 0.97);
+    }
+  }
+  // Raked stem: curved bow overhang, lit face.
+  tri_material(p, WPX(hl, SHEER(1.0)), WPY(hl, SHEER(1.0)),
+               WPX(hl * 1.12, SHEER(1.0) * 0.55), WPY(hl * 1.12, SHEER(1.0) * 0.55),
+               WPX(hl * 0.9, KEEL(1.0)), WPY(hl * 0.9, KEEL(1.0)), 74, 84, 94, 0.97);
+  tri_material(p, WPX(hl, SHEER(1.0)), WPY(hl, SHEER(1.0)),
+               WPX(hl * 0.9, KEEL(1.0)), WPY(hl * 0.9, KEEL(1.0)),
+               WPX(hl * 0.8, SHEER(0.9)), WPY(hl * 0.8, SHEER(0.9)), 62, 72, 82, 0.97);
+  ellipse_material(p, WPX(hl * 0.9, SHEER(0.95) * 0.5), WPY(hl * 0.9, SHEER(0.95) * 0.5),
+                   2.5 * p->u, 2.5 * p->u, 16, 20, 24, 0.9, 1601);
+  // Lit sheer rail: a thin curved highlight along the deck edge only.
+  for (int st = 0; st < 22; st++) {
+    double f0 = st / 22.0, f1 = (st + 1) / 22.0;
+    double x0 = -hl + 2 * hl * f0, x1 = -hl + 2 * hl * f1;
+    stroke(p, WPX(x0, SHEER(f0)), WPY(x0, SHEER(f0)),
+           WPX(x1, SHEER(f1)), WPY(x1, SHEER(f1)), 0.6 * p->u, 130, 144, 156, 0.55);
+  }
+  // Rust streaks under the fittings, and soft patches.
+  for (int streak = 0; streak < 9; streak++) {
+    double ox = -hl + rnd(streak, 0, 1602) * 2 * hl;
+    double f = (ox + hl) / (2 * hl);
+    double oy = SHEER(f) * (0.2 + rnd(streak, 0, 1603) * 0.4);
+    double sl = (8 + rnd(streak, 0, 1604) * 18) * p->u;
+    stroke(p, WPX(ox, oy), WPY(ox, oy), WPX(ox + 1 * p->u, oy + sl * 0.5),
+           WPY(ox + 1 * p->u, oy + sl * 0.5), 0.8 * p->u, 122, 74, 44, 0.35);
+    stroke(p, WPX(ox + 1 * p->u, oy + sl * 0.5), WPY(ox + 1 * p->u, oy + sl * 0.5),
+           WPX(ox + 1.5 * p->u, oy + sl), WPY(ox + 1.5 * p->u, oy + sl),
+           0.7 * p->u, 110, 68, 40, 0.15);
+  }
+  for (int patch = 0; patch < 4; patch++) {
+    double ox = -hl + rnd(patch, 0, 1605) * 2 * hl;
+    double f = (ox + hl) / (2 * hl);
+    ellipse_material(p, WPX(ox, SHEER(f) * 0.5), WPY(ox, SHEER(f) * 0.5),
+                     (4 + rnd(patch, 0, 1606) * 6) * p->u, 3 * p->u,
+                     110, 72, 46, 0.35, 1607 + patch);
+  }
+  // Barnacle crust along the waterline + hydroid fuzz on the rail.
+  for (int barn = 0; barn < 20; barn++) {
+    double f = rnd(barn, 0, 1610);
+    double ox = -hl + f * 2 * hl;
+    double oy = SHEER(f) * 0.45 + rnd(barn, 0, 1611) * 4 * p->u;
+    ellipse_material(p, WPX(ox, oy), WPY(ox, oy), 1.2 * p->u, 1.1 * p->u,
+                     150, 148, 138, 0.5, 1612 + barn);
+  }
+  for (int fuzz = 0; fuzz < 8; fuzz++) {
+    double f = rnd(fuzz, 0, 1620);
+    double ox = -hl + f * 2 * hl;
+    stroke(p, WPX(ox, SHEER(f)), WPY(ox, SHEER(f)),
+           WPX(ox + 1 * p->u, SHEER(f) - 3 * p->u), WPY(ox + 1 * p->u, SHEER(f) - 3 * p->u),
+           0.5 * p->u, 70, 88, 74, 0.6);
+  }
+  // Torn stern: a jagged void with curved ribs; two fish shelter inside.
+  tri_material(p, WPX(-hl, SHEER(0.0)), WPY(-hl, SHEER(0.0)),
+               WPX(-hl + hl * 0.24, -hh * 0.12), WPY(-hl + hl * 0.24, -hh * 0.12),
+               WPX(-hl, KEEL(0.0)), WPY(-hl, KEEL(0.0)), 6, 10, 16, 0.95);
+  for (int rib = 0; rib < 4; rib++) {
+    double rx = -hl + hl * (0.03 + rib * 0.055);
+    double f = (rx + hl) / (2 * hl);
+    stroke(p, WPX(rx, SHEER(f) * 0.9), WPY(rx, SHEER(f) * 0.9),
+           WPX(rx + hl * 0.015, -hh * 0.2), WPY(rx + hl * 0.015, -hh * 0.2),
+           0.8 * p->u, 84, 92, 100, 0.85);
+    stroke(p, WPX(rx + hl * 0.015, -hh * 0.2), WPY(rx + hl * 0.015, -hh * 0.2),
+           WPX(rx + hl * 0.03, -hh * 0.05), WPY(rx + hl * 0.03, -hh * 0.05),
+           0.7 * p->u, 74, 82, 90, 0.75);
+  }
+  for (int i = 0; i < 2; i++) {
+    double fx = wx + (-hl + hl * 0.10 + i * hl * 0.06) * cc + sin(p->t * 0.8 + i) * 2 * p->u;
+    double fy = wy + (-hh * 0.18 + i * 6 * p->u) * cc;
+    Salmon shelter = {fx, fy, 9 * p->u, i ? 1.0 : -1.0, 0, p->t * 3.0 + i,
+                      0.62, 0.6, 1630 + i, 1};
+    draw_salmon(p, &shelter);
+  }
+  // Deckhouse: lit face, shaded stern end, roof line, door, windows.
+  double dh_x = -hl * 0.34, dh_w = hl * 0.44, dh_h = 30 * p->u;
+  double dh_deck = SHEER(0.33);
+  tri_material(p, WPX(dh_x, dh_deck), WPY(dh_x, dh_deck),
+               WPX(dh_x + dh_w, dh_deck), WPY(dh_x + dh_w, dh_deck),
+               WPX(dh_x + dh_w, dh_deck - dh_h), WPY(dh_x + dh_w, dh_deck - dh_h),
+               62, 70, 78, 0.97);
+  tri_material(p, WPX(dh_x, dh_deck), WPY(dh_x, dh_deck),
+               WPX(dh_x + dh_w, dh_deck - dh_h), WPY(dh_x + dh_w, dh_deck - dh_h),
+               WPX(dh_x, dh_deck - dh_h), WPY(dh_x, dh_deck - dh_h), 62, 70, 78, 0.97);
+  tri_material(p, WPX(dh_x, dh_deck), WPY(dh_x, dh_deck),
+               WPX(dh_x, dh_deck - dh_h), WPY(dh_x, dh_deck - dh_h),
+               WPX(dh_x + 6 * p->u, dh_deck - dh_h + 2 * p->u),
+               WPY(dh_x + 6 * p->u, dh_deck - dh_h + 2 * p->u), 58, 66, 74, 0.9);
+  stroke(p, WPX(dh_x, dh_deck - dh_h), WPY(dh_x, dh_deck - dh_h),
+         WPX(dh_x + dh_w, dh_deck - dh_h), WPY(dh_x + dh_w, dh_deck - dh_h),
+         0.7 * p->u, 140, 152, 164, 0.8);
+  {
+    double dx0 = dh_x + dh_w * 0.06;
+    tri_material(p, WPX(dx0, dh_deck), WPY(dx0, dh_deck),
+                 WPX(dx0 + 6 * p->u, dh_deck), WPY(dx0 + 6 * p->u, dh_deck),
+                 WPX(dx0 + 6 * p->u, dh_deck - 12 * p->u), WPY(dx0 + 6 * p->u, dh_deck - 12 * p->u),
+                 20, 24, 28, 0.95);
+    tri_material(p, WPX(dx0, dh_deck), WPY(dx0, dh_deck),
+                 WPX(dx0 + 6 * p->u, dh_deck - 12 * p->u), WPY(dx0 + 6 * p->u, dh_deck - 12 * p->u),
+                 WPX(dx0, dh_deck - 12 * p->u), WPY(dx0, dh_deck - 12 * p->u), 20, 24, 28, 0.95);
+  }
+  for (int win = 0; win < 2; win++) {
+    double ox = dh_x + dh_w * (0.3 + win * 0.35);
+    tri_material(p, WPX(ox, dh_deck - dh_h * 0.7), WPY(ox, dh_deck - dh_h * 0.7),
+                 WPX(ox + dh_w * 0.16, dh_deck - dh_h * 0.7), WPY(ox + dh_w * 0.16, dh_deck - dh_h * 0.7),
+                 WPX(ox + dh_w * 0.16, dh_deck - dh_h * 0.35), WPY(ox + dh_w * 0.16, dh_deck - dh_h * 0.35),
+                 10, 14, 18, 0.95);
+    tri_material(p, WPX(ox, dh_deck - dh_h * 0.7), WPY(ox, dh_deck - dh_h * 0.7),
+                 WPX(ox + dh_w * 0.16, dh_deck - dh_h * 0.35), WPY(ox + dh_w * 0.16, dh_deck - dh_h * 0.35),
+                 WPX(ox, dh_deck - dh_h * 0.35), WPY(ox, dh_deck - dh_h * 0.35), 10, 14, 18, 0.95);
+    stroke(p, WPX(ox, dh_deck - dh_h * 0.7), WPY(ox, dh_deck - dh_h * 0.7),
+           WPX(ox + dh_w * 0.16, dh_deck - dh_h * 0.7), WPY(ox + dh_w * 0.16, dh_deck - dh_h * 0.7),
+           0.5 * p->u, 120, 130, 140, 0.6);
+    if (win == 1)
+      stroke(p, WPX(ox, dh_deck - dh_h * 0.65), WPY(ox, dh_deck - dh_h * 0.65),
+             WPX(ox + dh_w * 0.14, dh_deck - dh_h * 0.4), WPY(ox + dh_w * 0.14, dh_deck - dh_h * 0.4),
+             0.5 * p->u, 150, 160, 170, 0.5);
+  }
+  // Wheelhouse with mullioned bridge window, radar stub, whip antenna.
+  double wh_x = dh_x + dh_w * 0.15, wh_w = dh_w * 0.6, wh_h = 18 * p->u;
+  tri_material(p, WPX(wh_x, dh_deck - dh_h), WPY(wh_x, dh_deck - dh_h),
+               WPX(wh_x + wh_w, dh_deck - dh_h), WPY(wh_x + wh_w, dh_deck - dh_h),
+               WPX(wh_x + wh_w, dh_deck - dh_h - wh_h), WPY(wh_x + wh_w, dh_deck - dh_h - wh_h),
+               72, 80, 88, 0.97);
+  tri_material(p, WPX(wh_x, dh_deck - dh_h), WPY(wh_x, dh_deck - dh_h),
+               WPX(wh_x + wh_w, dh_deck - dh_h - wh_h), WPY(wh_x + wh_w, dh_deck - dh_h - wh_h),
+               WPX(wh_x, dh_deck - dh_h - wh_h), WPY(wh_x, dh_deck - dh_h - wh_h),
+               72, 80, 88, 0.97);
+  stroke(p, WPX(wh_x + wh_w * 0.1, dh_deck - dh_h - wh_h * 0.65),
+         WPY(wh_x + wh_w * 0.1, dh_deck - dh_h - wh_h * 0.65),
+         WPX(wh_x + wh_w * 0.9, dh_deck - dh_h - wh_h * 0.65),
+         WPY(wh_x + wh_w * 0.9, dh_deck - dh_h - wh_h * 0.65),
+         1.3 * p->u, 10, 14, 18, 0.95);
+  for (int mull = 1; mull < 4; mull++) {
+    double mx2 = wh_x + wh_w * (0.1 + 0.8 * mull / 4.0);
+    stroke(p, WPX(mx2, dh_deck - dh_h - wh_h * 0.75), WPY(mx2, dh_deck - dh_h - wh_h * 0.75),
+           WPX(mx2, dh_deck - dh_h - wh_h * 0.55), WPY(mx2, dh_deck - dh_h - wh_h * 0.55),
+           0.5 * p->u, 98, 106, 114, 0.9);
+  }
+  stroke(p, WPX(wh_x + wh_w * 0.7, dh_deck - dh_h - wh_h),
+         WPY(wh_x + wh_w * 0.7, dh_deck - dh_h - wh_h),
+         WPX(wh_x + wh_w * 0.7, dh_deck - dh_h - wh_h - 5 * p->u),
+         WPY(wh_x + wh_w * 0.7, dh_deck - dh_h - wh_h - 5 * p->u),
+         0.9 * p->u, 70, 78, 86, 0.9);
+  ellipse_material(p, WPX(wh_x + wh_w * 0.7, dh_deck - dh_h - wh_h - 6 * p->u),
+                   WPY(wh_x + wh_w * 0.7, dh_deck - dh_h - wh_h - 6 * p->u),
+                   2 * p->u, 2 * p->u, 80, 88, 96, 0.9, 1640);
+  stroke(p, WPX(wh_x + wh_w * 0.2, dh_deck - dh_h - wh_h),
+         WPY(wh_x + wh_w * 0.2, dh_deck - dh_h - wh_h),
+         WPX(wh_x + wh_w * 0.1, dh_deck - dh_h - wh_h - 12 * p->u),
+         WPY(wh_x + wh_w * 0.1, dh_deck - dh_h - wh_h - 12 * p->u),
+         0.5 * p->u, 60, 68, 76, 0.8);
+  // Funnel: canted, dark band, ellipse top, rust streak down the aft side.
+  double fu_x = dh_x + dh_w * 0.85;
+  stroke(p, WPX(fu_x, dh_deck - dh_h), WPY(fu_x, dh_deck - dh_h),
+         WPX(fu_x + 6 * p->u, dh_deck - dh_h - 22 * p->u),
+         WPY(fu_x + 6 * p->u, dh_deck - dh_h - 22 * p->u),
+         3.6 * p->u, 72, 78, 84, 0.97);
+  stroke(p, WPX(fu_x + 4 * p->u, dh_deck - dh_h - 15 * p->u),
+         WPY(fu_x + 4 * p->u, dh_deck - dh_h - 15 * p->u),
+         WPX(fu_x + 5.5 * p->u, dh_deck - dh_h - 20 * p->u),
+         WPY(fu_x + 5.5 * p->u, dh_deck - dh_h - 20 * p->u),
+         3.6 * p->u, 26, 28, 30, 0.9);
+  ellipse_material(p, WPX(fu_x + 6 * p->u, dh_deck - dh_h - 22 * p->u),
+                   WPY(fu_x + 6 * p->u, dh_deck - dh_h - 22 * p->u),
+                   3.5 * p->u, 1.5 * p->u, 20, 22, 24, 0.95, 1641);
+  stroke(p, WPX(fu_x + 2 * p->u, dh_deck - dh_h - 4 * p->u),
+         WPY(fu_x + 2 * p->u, dh_deck - dh_h - 4 * p->u),
+         WPX(fu_x + 3 * p->u, dh_deck - dh_h + 8 * p->u),
+         WPY(fu_x + 3 * p->u, dh_deck - dh_h + 8 * p->u),
+         0.6 * p->u, 122, 74, 44, 0.3);
+  // Broken mast forward with crosstree, derrick boom and hanging net.
+  double mast_x = hl * 0.35, mast_deck = SHEER(0.68);
+  double mast_top = mast_deck - 70 * p->u;
+  stroke(p, WPX(mast_x, mast_deck), WPY(mast_x, mast_deck),
+         WPX(mast_x - 4 * p->u, mast_top), WPY(mast_x - 4 * p->u, mast_top),
+         1.4 * p->u, 68, 74, 80, 0.95);
+  stroke(p, WPX(mast_x - 9 * p->u, mast_top + 14 * p->u),
+         WPY(mast_x - 9 * p->u, mast_top + 14 * p->u),
+         WPX(mast_x + 5 * p->u, mast_top + 14 * p->u),
+         WPY(mast_x + 5 * p->u, mast_top + 14 * p->u),
+         0.9 * p->u, 62, 68, 74, 0.9);
+  stroke(p, WPX(mast_x - 2 * p->u, mast_top + 20 * p->u),
+         WPY(mast_x - 2 * p->u, mast_top + 20 * p->u),
+         WPX(mast_x - 34 * p->u, mast_top + 44 * p->u),
+         WPY(mast_x - 34 * p->u, mast_top + 44 * p->u),
+         1.1 * p->u, 58, 64, 70, 0.9);
+  double hang_sway = sin(p->t * 0.4) * 3 * p->u;
+  stroke(p, WPX(mast_x - 4 * p->u, mast_top), WPY(mast_x - 4 * p->u, mast_top),
+         WPX(mast_x + 26 * p->u + hang_sway, mast_top + 34 * p->u),
+         WPY(mast_x + 26 * p->u + hang_sway, mast_top + 34 * p->u),
+         1.2 * p->u, 62, 68, 74, 0.9);
+  // Slack rigging to bow and deckhouse, plus a cargo wire off the derrick.
+  for (int wire = 0; wire < 3; wire++) {
+    double tx = wire == 0 ? hl * 0.95 : wire == 1 ? dh_x + dh_w * 0.5 : mast_x - 34 * p->u;
+    double ty = wire == 0 ? SHEER(0.97) : wire == 1 ? dh_deck - dh_h - wh_h : mast_top + 60 * p->u;
+    double sag = 10 * p->u + sin(p->t * 0.3 + wire * 2.0) * 2 * p->u;
+    double mx2 = (mast_x - 4 * p->u + tx) * 0.5, my2 = (mast_top + ty) * 0.5 + sag;
+    stroke(p, WPX(mast_x - 4 * p->u, mast_top), WPY(mast_x - 4 * p->u, mast_top),
+           WPX(mx2, my2), WPY(mx2, my2), 0.45 * p->u, 60, 66, 72, 0.6);
+    stroke(p, WPX(mx2, my2), WPY(mx2, my2), WPX(tx, ty), WPY(tx, ty),
+           0.45 * p->u, 60, 66, 72, 0.6);
+  }
+  for (int strand = 0; strand < 4; strand++) {
+    double nx = mast_x + 10 * p->u + strand * 6 * p->u + hang_sway * 0.6;
+    double ny = mast_top + 20 * p->u;
+    double nl = (26 + rnd(strand, 0, 1650) * 14) * p->u;
+    double nsway = sin(p->t * 0.5 + strand) * 3 * p->u;
+    stroke(p, WPX(nx, ny), WPY(nx, ny), WPX(nx + nsway, ny + nl), WPY(nx + nsway, ny + nl),
+           0.45 * p->u, 74, 84, 78, 0.5);
+    for (int knot = 1; knot < 4; knot++) {
+      double kf = knot / 4.0;
+      stroke(p, WPX(nx + nsway * kf - 3 * p->u, ny + nl * kf),
+             WPY(nx + nsway * kf - 3 * p->u, ny + nl * kf),
+             WPX(nx + nsway * kf + 3 * p->u, ny + nl * kf + 2 * p->u),
+             WPY(nx + nsway * kf + 3 * p->u, ny + nl * kf + 2 * p->u),
+             0.4 * p->u, 74, 84, 78, 0.4);
+    }
+  }
+  // Anchor chain leading off the bow toward the sand.
+  for (int link = 0; link < 6; link++) {
+    double lf = link / 5.0;
+    double lx = WPX(hl * 0.9 + lf * 20 * p->u, SHEER(0.95) * 0.5 + lf * hh * 0.6);
+    double ly = WPY(hl * 0.9 + lf * 20 * p->u, SHEER(0.95) * 0.5 + lf * hh * 0.6);
+    int steps = 10;
+    for (int i = 0; i < steps; i++) {
+      double a0 = i / (double)steps * SCENE_TAU, a1 = (i + 1) / (double)steps * SCENE_TAU;
+      stroke(p, lx + cos(a0) * 1.6 * p->u, ly + sin(a0) * 1.6 * p->u,
+             lx + cos(a1) * 1.6 * p->u, ly + sin(a1) * 1.6 * p->u,
+             0.4 * p->u, 66, 72, 78, 0.7);
+    }
+  }
+  // Kelp anchored on the canted rail.
+  fish_kelp_plant(p, WPX(-hl * 0.7, SHEER(0.15)), WPY(-hl * 0.7, SHEER(0.15)) + 2 * p->u,
+                  40 * p->u, 40, 0.6);
+  fish_kelp_plant(p, WPX(hl * 0.55, SHEER(0.78)), WPY(hl * 0.55, SHEER(0.78)) + 2 * p->u,
+                  30 * p->u, 41, 0.55);
+  // Three portholes; the middle one still holds a green light.
+  double glow = 0.5 + 0.5 * sin(p->t * 0.4);
+  for (int port = 0; port < 3; port++) {
+    double f = 0.3 + port * 0.2;
+    double ox = -hl + f * 2 * hl, oy = SHEER(f) * 0.4;
+    double px = WPX(ox, oy), py = WPY(ox, oy);
+    int steps = 16;
+    for (int i = 0; i < steps; i++) {
+      double a0 = i / (double)steps * SCENE_TAU, a1 = (i + 1) / (double)steps * SCENE_TAU;
+      stroke(p, px + cos(a0) * 5 * p->u, py + sin(a0) * 5 * p->u,
+             px + cos(a1) * 5 * p->u, py + sin(a1) * 5 * p->u,
+             0.6 * p->u, 110, 100, 66, 0.9);
+      stroke(p, px + cos(a0) * 3.6 * p->u, py + sin(a0) * 3.6 * p->u,
+             px + cos(a1) * 3.6 * p->u, py + sin(a1) * 3.6 * p->u,
+             0.5 * p->u, 70, 76, 80, 0.9);
+    }
+    if (port == 1) {
+      glow_pool(p, px, py, 3.2 * p->u, 60, 140, 100, 0.4 * glow);
+      glow_pool(p, px, py, 9 * p->u, 80, 180, 120, 0.16 * glow);
+    }
+    stroke(p, WPX(ox, oy + 5 * p->u), WPY(ox, oy + 5 * p->u),
+           WPX(ox + 1 * p->u, oy + 16 * p->u), WPY(ox + 1 * p->u, oy + 16 * p->u),
+           0.6 * p->u, 122, 74, 44, 0.3);
+  }
+  // Silt berm burying the keel.
+  for (int y = (int)(wy - 6 * p->u); y <= (int)(wy + 18 * p->u); y++)
+    for (int x = (int)(wx - hl * 0.9); x <= (int)(wx + hl * 0.9); x++) {
+      double nx = (x - wx) / (hl * 0.9), ny = (y - (wy + 6 * p->u)) / (12 * p->u);
+      double d = nx * nx + ny * ny;
+      double cover = 1.0 - smooth(0.6, 1.05, d);
+      if (cover > 0) blend(p, x, y, 24, 26, 28, cover * 0.9);
+    }
+  // Debris: fallen plates and a barrel on the sand.
+  for (int i = 0; i < 3; i++) {
+    double dx = rnd(i, 0, 1660) * p->w;
+    double dy = floor_y + 3 * p->u;
+    tri_material(p, dx - 7 * p->u, dy, dx + 7 * p->u, dy - 2 * p->u,
+                 dx + 5 * p->u, dy + 4 * p->u, 52, 58, 64, 0.85);
+  }
+  {
+    double bx2 = p->w * 0.18, by2 = floor_y + 2 * p->u;
+    ellipse_material(p, bx2, by2, 8 * p->u, 5 * p->u, 58, 52, 46, 0.9, 1661);
+    stroke(p, bx2 - 7 * p->u, by2, bx2 + 7 * p->u, by2, 0.5 * p->u, 36, 32, 28, 0.8);
+  }
+  // Foreground rock silhouette lower-left with kelp; far mast stump right.
+  ellipse_material(p, p->w * 0.06, p->h * 0.98, 90 * p->u, 40 * p->u, 6, 9, 12, 0.95, 1662);
+  fish_kelp_plant(p, p->w * 0.08, p->h * 0.96, 60 * p->u, 42, 0.8);
+  {
+    double mx2 = p->w * 0.9, my2 = floor_y;
+    stroke(p, mx2, my2, mx2 + 6 * p->u, my2 - 50 * p->u, 1.3 * p->u, 20, 26, 32, 0.5);
+  }
+  #undef KEEL
+  #undef SHEER
+  #undef WPY
+  #undef WPX
+  // The school above the deck: residents, never in the steel.
+  for (int i = 0; i < 8; i++) {
+    double fx = wx - hl * 0.6 + rnd(i, 0, 1670) * hl * 1.2 + sin(p->t * 0.6 + i) * 5 * p->u;
+    double fy = wy - hh * 0.55 - (14 + rnd(i, 0, 1671) * 22) * p->u +
+                sin(p->t * 0.5 + i * 1.3) * 3 * p->u;
+    Salmon resident = {fx, fy, (10 + rnd(i, 0, 1672) * 6) * p->u, i % 2 ? 1.0 : -1.0,
+                       0, p->t * 4.0 + i, 0.72, 0.75, 1673 + i, 1};
+    draw_salmon(p, &resident);
+  }
+  // The wanderer: enters off the left, inspects the bow, leaves off the right.
+  {
+    double f = fmod(p->t * 0.055, 1.45) - 0.22;
+    double fx = f * p->w;
+    double fy = wy - hh * 1.1 + sin(f * 6.0) * 10 * p->u;
+    double pitch = cos(f * 6.0) * 0.10;
+    Salmon wanderer = {fx, fy, 22 * p->u, 1, pitch, p->t * 4.5, 0.92, 0.85, 1680, 1};
+    draw_salmon(p, &wanderer);
+  }
+  // Murk: a green-grey veil, drifting silt banks, and an edge vignette so
+  // visibility falls off before the frame — you see the wreck, not the sea.
+  for (int y = 0; y < p->h; y++)
+    for (int x = 0; x < p->w; x++)
+      blend(p, x, y, 14, 22, 24, 0.16);
+  for (int bank = 0; bank < 4; bank++) {
+    double drift = sin(p->t * (0.05 + rnd(bank, 0, 1690) * 0.04) + bank * 2.1);
+    double bx2 = p->w * (0.15 + bank * 0.24) + drift * 30 * p->u;
+    double by2 = floor_y - (6 + rnd(bank, 0, 1691) * 26) * p->u;
+    double rx = (70 + rnd(bank, 0, 1692) * 60) * p->u;
+    double ry = (14 + rnd(bank, 0, 1693) * 10) * p->u;
+    for (int y = (int)(by2 - ry); y <= (int)(by2 + ry); y++)
+      for (int x = (int)(bx2 - rx); x <= (int)(bx2 + rx); x++) {
+        double nx = (x - bx2) / rx, ny = (y - by2) / ry;
+        double d = nx * nx + ny * ny;
+        double cover = 1.0 - smooth(0.4, 1.05, d);
+        if (cover > 0) blend(p, x, y, 18, 26, 26, cover * 0.22);
+      }
+  }
+  for (int y = 0; y < p->h; y++) {
+    for (int x = 0; x < p->w; x++) {
+      double ex = fmin(x, p->w - 1 - x) / (78.0 * p->u);
+      double ey = fmin(y, p->h - 1 - y) / (78.0 * p->u);
+      double v = 1.0 - fmin(1.0, fmin(ex, ey));
+      if (v > 0) blend(p, x, y, 4, 8, 10, v * v * 0.28);
+    }
+  }
+  particles(p, false);
+}
+
 // A 3x5 bitmap glyph cell for the ROV HUD, drawn as a filled rect so it
 // stays legible at any raster scale (single pixels vanish on upscale).
 static void hud_rect(PhotoCtx *p, double x, double y, double w, double h,
@@ -2490,6 +2899,7 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
   else if (kind == 11) reef_scene(&p);
   else if (kind == 12) vent_scene(&p);
   else if (kind == 13) sargasso_scene(&p);
+  else if (kind == 14) wreck_scene(&p);
   else if (kind == 15) plankton_scene(&p);
   else if (kind == 16) turtle_scene(&p);
   else if (kind == 17) eel_garden_scene(&p);
