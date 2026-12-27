@@ -2070,9 +2070,10 @@ static void wreck_scene(PhotoCtx *p) {
     }
   // Hull: one implicit surface. Invert the cant per pixel, find the station
   // f along the length, then the normalized depth between sheer and keel.
-  static const double band_r[] = {92, 80, 68, 55, 42};
-  static const double band_g[] = {102, 90, 77, 63, 49};
-  static const double band_b[] = {112, 100, 86, 72, 57};
+  // The steel sits near the vector original's (64,72,80): dark, wet, murky.
+  static const double band_r[] = {66, 58, 50, 41, 32};
+  static const double band_g[] = {74, 66, 57, 47, 37};
+  static const double band_b[] = {82, 74, 64, 54, 43};
   int hx0 = (int)(wx - hl * 1.15), hx1 = (int)(wx + hl * 1.15);
   int hy0 = (int)(wy - hh * 0.75), hy1 = (int)(wy + hh * 0.35);
   for (int y = hy0; y <= hy1; y++) {
@@ -2088,7 +2089,7 @@ static void wreck_scene(PhotoCtx *p) {
       int band = (int)fmin(4.0, fmax(0.0, q * 5.0));
       double grain = (noise(x / (3.1 * p->u), y / (3.1 * p->u), 1600) - 0.5) * 0.14;
       // Moonlight rakes from the left, but the steel stays dark and wet.
-      double rake = 0.60 + f * 0.16 + grain;
+      double rake = 0.78 + f * 0.14 + grain;
       double r = band_r[band] * rake, g = band_g[band] * rake, b = band_b[band] * rake;
       // Strake seams: dark valley + lit lip at each band boundary.
       double seam = fabs(q * 5.0 - (band + 1));
@@ -2097,7 +2098,7 @@ static void wreck_scene(PhotoCtx *p) {
         r *= 1.0 - k * 0.5; g *= 1.0 - k * 0.5; b *= 1.0 - k * 0.5;
       } else if (band < 4 && seam < 0.12) {
         double k = 1.0 - (seam - 0.06) / 0.06;
-        r += 26 * k; g += 28 * k; b += 30 * k;
+        r += 15 * k; g += 17 * k; b += 19 * k;
       }
       // Rubbing strake: one dark band along mid-hull.
       if (fabs(q - 0.45) < 0.035) { r *= 0.45; g *= 0.45; b *= 0.45; }
@@ -2107,10 +2108,10 @@ static void wreck_scene(PhotoCtx *p) {
   // Raked stem: curved bow overhang, lit face.
   tri_material(p, WPX(hl, SHEER(1.0)), WPY(hl, SHEER(1.0)),
                WPX(hl * 1.12, SHEER(1.0) * 0.55), WPY(hl * 1.12, SHEER(1.0) * 0.55),
-               WPX(hl * 0.9, KEEL(1.0)), WPY(hl * 0.9, KEEL(1.0)), 74, 84, 94, 0.97);
+               WPX(hl * 0.9, KEEL(1.0)), WPY(hl * 0.9, KEEL(1.0)), 56, 64, 72, 0.97);
   tri_material(p, WPX(hl, SHEER(1.0)), WPY(hl, SHEER(1.0)),
                WPX(hl * 0.9, KEEL(1.0)), WPY(hl * 0.9, KEEL(1.0)),
-               WPX(hl * 0.8, SHEER(0.9)), WPY(hl * 0.8, SHEER(0.9)), 62, 72, 82, 0.97);
+               WPX(hl * 0.8, SHEER(0.9)), WPY(hl * 0.8, SHEER(0.9)), 47, 55, 63, 0.97);
   ellipse_material(p, WPX(hl * 0.9, SHEER(0.95) * 0.5), WPY(hl * 0.9, SHEER(0.95) * 0.5),
                    2.5 * p->u, 2.5 * p->u, 16, 20, 24, 0.9, 1601);
   // Lit sheer rail: a thin curved highlight along the deck edge only.
@@ -2118,7 +2119,7 @@ static void wreck_scene(PhotoCtx *p) {
     double f0 = st / 22.0, f1 = (st + 1) / 22.0;
     double x0 = -hl + 2 * hl * f0, x1 = -hl + 2 * hl * f1;
     stroke(p, WPX(x0, SHEER(f0)), WPY(x0, SHEER(f0)),
-           WPX(x1, SHEER(f1)), WPY(x1, SHEER(f1)), 0.6 * p->u, 130, 144, 156, 0.55);
+           WPX(x1, SHEER(f1)), WPY(x1, SHEER(f1)), 0.6 * p->u, 104, 116, 128, 0.45);
   }
   // Rust streaks under the fittings, and soft patches.
   for (int streak = 0; streak < 9; streak++) {
@@ -2181,17 +2182,17 @@ static void wreck_scene(PhotoCtx *p) {
   tri_material(p, WPX(dh_x, dh_deck), WPY(dh_x, dh_deck),
                WPX(dh_x + dh_w, dh_deck), WPY(dh_x + dh_w, dh_deck),
                WPX(dh_x + dh_w, dh_deck - dh_h), WPY(dh_x + dh_w, dh_deck - dh_h),
-               62, 70, 78, 0.97);
+               50, 57, 64, 0.97);
   tri_material(p, WPX(dh_x, dh_deck), WPY(dh_x, dh_deck),
                WPX(dh_x + dh_w, dh_deck - dh_h), WPY(dh_x + dh_w, dh_deck - dh_h),
-               WPX(dh_x, dh_deck - dh_h), WPY(dh_x, dh_deck - dh_h), 62, 70, 78, 0.97);
+               WPX(dh_x, dh_deck - dh_h), WPY(dh_x, dh_deck - dh_h), 50, 57, 64, 0.97);
   tri_material(p, WPX(dh_x, dh_deck), WPY(dh_x, dh_deck),
                WPX(dh_x, dh_deck - dh_h), WPY(dh_x, dh_deck - dh_h),
                WPX(dh_x + 6 * p->u, dh_deck - dh_h + 2 * p->u),
-               WPY(dh_x + 6 * p->u, dh_deck - dh_h + 2 * p->u), 58, 66, 74, 0.9);
+               WPY(dh_x + 6 * p->u, dh_deck - dh_h + 2 * p->u), 46, 53, 60, 0.9);
   stroke(p, WPX(dh_x, dh_deck - dh_h), WPY(dh_x, dh_deck - dh_h),
          WPX(dh_x + dh_w, dh_deck - dh_h), WPY(dh_x + dh_w, dh_deck - dh_h),
-         0.7 * p->u, 140, 152, 164, 0.8);
+         0.7 * p->u, 108, 118, 128, 0.7);
   {
     double dx0 = dh_x + dh_w * 0.06;
     tri_material(p, WPX(dx0, dh_deck), WPY(dx0, dh_deck),
@@ -2224,11 +2225,11 @@ static void wreck_scene(PhotoCtx *p) {
   tri_material(p, WPX(wh_x, dh_deck - dh_h), WPY(wh_x, dh_deck - dh_h),
                WPX(wh_x + wh_w, dh_deck - dh_h), WPY(wh_x + wh_w, dh_deck - dh_h),
                WPX(wh_x + wh_w, dh_deck - dh_h - wh_h), WPY(wh_x + wh_w, dh_deck - dh_h - wh_h),
-               72, 80, 88, 0.97);
+               58, 65, 72, 0.97);
   tri_material(p, WPX(wh_x, dh_deck - dh_h), WPY(wh_x, dh_deck - dh_h),
                WPX(wh_x + wh_w, dh_deck - dh_h - wh_h), WPY(wh_x + wh_w, dh_deck - dh_h - wh_h),
                WPX(wh_x, dh_deck - dh_h - wh_h), WPY(wh_x, dh_deck - dh_h - wh_h),
-               72, 80, 88, 0.97);
+               58, 65, 72, 0.97);
   stroke(p, WPX(wh_x + wh_w * 0.1, dh_deck - dh_h - wh_h * 0.65),
          WPY(wh_x + wh_w * 0.1, dh_deck - dh_h - wh_h * 0.65),
          WPX(wh_x + wh_w * 0.9, dh_deck - dh_h - wh_h * 0.65),
