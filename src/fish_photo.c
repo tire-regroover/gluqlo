@@ -2032,6 +2032,141 @@ static void megapina_hunt(PhotoCtx *p, double mx, double my, double body,
   }
 }
 
+// A 3x5 bitmap glyph cell for the ROV HUD, drawn as a filled rect so it
+// stays legible at any raster scale (single pixels vanish on upscale).
+static void hud_rect(PhotoCtx *p, double x, double y, double w, double h,
+                     double r, double g, double b, double a) {
+  int x0 = (int)x, y0 = (int)y, x1 = (int)(x + w + 0.5), y1 = (int)(y + h + 0.5);
+  for (int yy = y0; yy <= y1; yy++)
+    for (int xx = x0; xx <= x1; xx++)
+      blend(p, xx, yy, r, g, b, a);
+}
+
+static int hud_glyph_index(char c) {
+  if (c >= '0' && c <= '9') return c - '0';
+  switch (c) {
+    case 'C': return 10; case 'O': return 11; case 'I': return 12;
+    case 'P': return 13; case 'A': return 14; case 'R': return 15;
+    case 'E': return 16; case ':': return 17; case '-': return 18;
+    case '.': return 19; case 'T': return 20; case 'U': return 21;
+    case 'V': return 22; case 'M': return 23; case 'L': return 24;
+    case 'J': return 25; case 'S': return 26; case 'H': return 27;
+    case 'D': return 28; case 'Y': return 29; case 'G': return 30;
+    case 'N': return 31; default: return 12;
+  }
+}
+
+static void hud_text(PhotoCtx *p, double x, double y, const char *text,
+                     double cw, double ch, double adv,
+                     double r, double g, double b, double a) {
+  static const Uint8 glyphs[][5] = {
+    {7,5,5,5,7}, {2,6,2,2,7}, {7,1,7,4,7}, {7,1,3,1,7}, {5,5,7,1,1},
+    {7,4,7,1,7}, {7,4,7,5,7}, {7,1,1,2,2}, {7,5,7,5,7}, {7,5,7,1,7},
+    {7,4,4,4,7}, {7,5,5,5,7}, {2,2,2,2,2}, {7,5,7,4,4}, {7,5,7,5,5},
+    {7,5,6,5,5}, {7,4,7,4,7}, {0,2,0,2,0}, {0,0,7,0,0}, {0,0,0,0,2},
+    {7,2,2,2,2}, {5,5,5,5,7}, {5,5,5,5,2}, {5,7,7,5,5}, {4,4,4,4,7},
+    {1,1,1,5,7}, {7,4,7,1,7}, {5,5,7,5,5}, {6,5,5,5,6}, {5,5,2,2,2},
+    {7,4,5,5,7}, {5,7,7,5,5},
+  };
+  double cx = x;
+  for (const char *q = text; *q; q++) {
+    if (*q == ' ') { cx += adv * 0.7; continue; }
+    int gi = hud_glyph_index(*q);
+    for (int row = 0; row < 5; row++)
+      for (int col = 0; col < 3; col++)
+        if (glyphs[gi][row] & (4 >> col))
+          hud_rect(p, cx + col * cw, y + row * ch, cw, ch, r, g, b, a);
+    cx += adv;
+  }
+}
+
+// Kind 21: the same Megapina hunt through a rover's camera — lamp-lit
+// animal, snow blowing past, and the navigation display overlaid.
+static void megapina_rov_scene(PhotoCtx *p) {
+  open_water(p, 2);
+  shade_water(p, 0.8);
+  double drift_x = sin(p->t * 0.11) * 8 * p->u;
+  double drift_y = sin(p->t * 0.09 + 1.0) * 6 * p->u;
+  double mx = p->w * 0.5 + drift_x;
+  double my = p->h * 0.26 + drift_y;
+  double body = 34.0 * p->u;
+  double prey_x, prey_y, prey_a, strike;
+  megapina_hunt(p, mx, my, body, &prey_x, &prey_y, &prey_a, &strike);
+  // The rover's lamps: two wide soft pools converging on the animal.
+  glow_pool(p, mx - body * 1.5, my + body, body * 3.6, 150, 160, 175, 0.12);
+  glow_pool(p, mx + body * 1.5, my + body, body * 3.6, 150, 160, 175, 0.12);
+  megapinna(p, mx, my, body, 1.0, strike, prey_x, prey_y, true);
+  if (prey_a > 0.02) {
+    Salmon prey = {prey_x, prey_y, 12 * p->u, -1, 0, p->t * 7.0, 0.92, prey_a, 1450, 1};
+    draw_salmon(p, &prey);
+  }
+  // Snow blowing past the camera, faster and nearer than kind 20.
+  for (int i = 0; i < 50; i++) {
+    double px = fmod(rnd(i, 0, 1460) * p->w + p->t * (6 + rnd(i, 0, 1461) * 10) * p->u,
+                     (double)p->w);
+    double py = fmod(rnd(i, 0, 1462) * p->h + p->t * (3 + rnd(i, 0, 1463) * 6) * p->u,
+                     (double)p->h);
+    double edge = smooth(0, 30 * p->u, px) * (1.0 - smooth(p->w - 30 * p->u, p->w, px));
+    blend(p, (int)px, (int)py, 190, 200, 210, 0.35 * edge);
+  }
+  // ---- The navigation display ----
+  double hr = 170, hg = 220, hb = 190;
+  double pad = 14 * p->u;
+  double cw = 2.4 * p->u, ch = 2.0 * p->u;
+  double adv = cw * 3 + 2 * p->u;
+  double lh = ch * 5 + 3 * p->u;
+  const char *lines[] = {"DEPTH 2437M", "HDG 214", "TEMP 1.8C", "ALT 12M"};
+  for (int line = 0; line < 4; line++)
+    hud_text(p, pad, pad + line * lh, lines[line], cw, ch, adv, hr, hg, hb, 0.85);
+  // Compass tape across the top centre.
+  {
+    double tape_w = p->w * 0.3, tape_x = p->w * 0.5 - tape_w * 0.5, tape_y = pad;
+    double tape_h = ch * 5;
+    stroke(p, tape_x, tape_y + tape_h, tape_x + tape_w, tape_y + tape_h,
+           0.5 * p->u, hr, hg, hb, 0.5);
+    double hdg = fmod(214.0 + p->t * 0.2, 360.0);
+    for (int tick = -4; tick <= 4; tick++) {
+      double tx = tape_x + tape_w * 0.5 + tick * tape_w * 0.1 -
+                  fmod(hdg, 10.0) * tape_w * 0.01;
+      stroke(p, tx, tape_y + tape_h * 0.6, tx, tape_y + tape_h,
+             0.5 * p->u, hr, hg, hb, 0.6);
+    }
+    tri_material(p, p->w * 0.5 - 3 * p->u, tape_y + tape_h + 3 * p->u,
+                 p->w * 0.5 + 3 * p->u, tape_y + tape_h + 3 * p->u,
+                 p->w * 0.5, tape_y + tape_h, hr, hg, hb, 0.8);
+  }
+  // Corner brackets on the animal.
+  {
+    double chx = mx, chy = my + body * 0.5, cr = body * 1.6;
+    for (int q = 0; q < 4; q++) {
+      double a0 = q * SCENE_PI / 2.0 + 0.3, a1 = q * SCENE_PI / 2.0 + SCENE_PI / 2.0 - 0.3;
+      double x0 = chx + cos(a0) * cr, y0 = chy + sin(a0) * cr;
+      double x1 = chx + cos(a1) * cr, y1 = chy + sin(a1) * cr;
+      stroke(p, x0, y0, x0 + (chx - x0) * 0.15, y0 + (chy - y0) * 0.15,
+             0.6 * p->u, hr, hg, hb, 0.5);
+      stroke(p, x1, y1, x1 + (chx - x1) * 0.15, y1 + (chy - y1) * 0.15,
+             0.6 * p->u, hr, hg, hb, 0.5);
+    }
+  }
+  // REC dot + timecode, bottom left.
+  {
+    double blink = fmod(p->t, 1.0) < 0.6 ? 1.0 : 0.2;
+    glow_pool(p, pad, p->h - pad, 3.2 * p->u, 230, 80, 70, 0.9 * blink);
+    int secs = (int)p->t;
+    char tc[16];
+    snprintf(tc, sizeof tc, "%02d:%02d:%02d", secs / 3600, (secs / 60) % 60, secs % 60);
+    hud_text(p, pad + 8 * p->u, p->h - pad - ch * 5, tc, cw, ch, adv, hr, hg, hb, 0.85);
+  }
+  // Frame corners, like the camera housing.
+  for (int corner = 0; corner < 4; corner++) {
+    double cx = corner % 2 == 0 ? pad * 0.5 : p->w - pad * 0.5;
+    double cy = corner < 2 ? pad * 0.5 : p->h - pad * 0.5;
+    double dx = corner % 2 == 0 ? 1 : -1, dy = corner < 2 ? 1 : -1;
+    stroke(p, cx, cy, cx + dx * 10 * p->u, cy, 0.6 * p->u, hr, hg, hb, 0.4);
+    stroke(p, cx, cy, cx, cy + dy * 10 * p->u, 0.6 * p->u, hr, hg, hb, 0.4);
+  }
+}
+
 static void megapina_scene(PhotoCtx *p) {
   open_water(p, 2);
   double mx = p->w * (0.5 + 0.06 * sin(p->t * 0.05) + 0.02 * sin(p->t * 0.017));
@@ -2361,6 +2496,7 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
   else if (kind == 18) ice_scene(&p);
   else if (kind == 19) trench_scene(&p);
   else if (kind == 20) megapina_scene(&p);
+  else if (kind == 21) megapina_rov_scene(&p);
   else if (kind == 23) cucumber_california_scene(&p);
   else if (kind == 24) cucumber_tropical_scene(&p);
   else {
