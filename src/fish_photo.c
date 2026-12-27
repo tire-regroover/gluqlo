@@ -2855,29 +2855,43 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
   int rw = (int)(surface->w * resolution), rh = (int)(surface->h * resolution);
   if (rw < 1) rw = 1;
   if (rh < 1) rh = 1;
-  // One streaming texture is kept alive across frames and rebuilt only when
-  // the renderer or raster size changes — creating it per frame was wasteful.
-  static SDL_Texture *tex = NULL;
-  static SDL_Renderer *tex_renderer = NULL;
-  static int tex_w = 0, tex_h = 0;
-  if (tex && (tex_renderer != surface->renderer || tex_w != rw || tex_h != rh)) {
-    SDL_DestroyTexture(tex);
-    tex = NULL;
+  // A small cache of streaming textures, keyed by renderer and raster size:
+  // the app reuses one every frame, while the offscreen harness (a fresh
+  // software renderer per capture) still finds its own entry. Entries are
+  // evicted oldest-first so a destroyed renderer never leaves a live texture.
+  enum { PHOTO_TEX_CACHE = 4 };
+  static struct {
+    SDL_Texture *tex;
+    SDL_Renderer *renderer;
+    int w, h;
+    Uint64 used;
+  } cache[PHOTO_TEX_CACHE];
+  static Uint64 use_clock = 0;
+  int slot = -1, oldest = 0;
+  for (int i = 0; i < PHOTO_TEX_CACHE; i++) {
+    if (cache[i].tex && cache[i].renderer == surface->renderer &&
+        cache[i].w == rw && cache[i].h == rh) { slot = i; break; }
+    if (!cache[i].tex) { oldest = i; }
+    else if (cache[oldest].tex && cache[i].used < cache[oldest].used) oldest = i;
   }
-  if (!tex) {
-    tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA32,
-                            SDL_TEXTUREACCESS_STREAMING, rw, rh);
-    if (!tex) return false;
-    tex_renderer = surface->renderer;
-    tex_w = rw; tex_h = rh;
-    SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
-    SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_LINEAR);
+  if (slot < 0) {
+    slot = oldest;
+    if (cache[slot].tex) SDL_DestroyTexture(cache[slot].tex);
+    cache[slot].tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA32,
+                                        SDL_TEXTUREACCESS_STREAMING, rw, rh);
+    if (!cache[slot].tex) return false;
+    cache[slot].renderer = surface->renderer;
+    cache[slot].w = rw; cache[slot].h = rh;
+    SDL_SetTextureBlendMode(cache[slot].tex, SDL_BLENDMODE_BLEND);
+    SDL_SetTextureScaleMode(cache[slot].tex, SDL_SCALEMODE_LINEAR);
   }
+  cache[slot].used = ++use_clock;
+  SDL_Texture *tex = cache[slot].tex;
   void *pixels = NULL;
   int pitch = 0;
   if (!SDL_LockTexture(tex, NULL, &pixels, &pitch)) {
     SDL_DestroyTexture(tex);
-    tex = NULL;
+    cache[slot].tex = NULL;
     return false;
   }
   photo_seed_salt = seed * 0x9e3779b9u;
