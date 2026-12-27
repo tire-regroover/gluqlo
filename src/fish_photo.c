@@ -1908,6 +1908,166 @@ static void abyss_scene(PhotoCtx *p) {
   }
 }
 
+// The bigfin squid, Magnapinna: huge lateral fins with travelling membranes,
+// a flushing mantle, calm eyes, and ten elbow arms hanging straight down.
+// On the strike the curtain parts and arms 4/5 whip toward the prey.
+static void megapinna(PhotoCtx *p, double mx, double my, double body, double amul,
+                      double strike, double prey_x, double prey_y, bool full) {
+  double flap = sin(p->t * 0.55);
+  for (int side = -1; side <= 1; side += 2) {
+    for (int lobe = 0; lobe < 2; lobe++) {
+      double fl2 = sin(p->t * 0.55 - lobe * 0.4);
+      double fw = body * (2.1 + 0.25 * fl2 * side) * (1.0 - lobe * 0.25);
+      double fh = body * (0.85 - 0.12 * fl2 * side) * (1.0 - lobe * 0.2);
+      double cx = mx + side * body * 1.15, cy = my - body * 0.25;
+      // Fin membrane: a soft gradient lobe, lit at the root, thin at the rim.
+      for (int y = (int)(cy - fh - 1); y <= (int)(cy + fh + 1); y++) {
+        for (int x = (int)(cx - fw - 1); x <= (int)(cx + fw + 1); x++) {
+          double nx = (x - cx) / fw, ny = (y - cy) / fh;
+          double d = nx * nx + ny * ny;
+          double cover = 1.0 - smooth(0.86, 1.03, d);
+          if (cover <= 0) continue;
+          double root = 1.0 - clamp01(fabs(nx));
+          double grain = (noise(x / (5.0 * p->u), y / (5.0 * p->u), 1400 + lobe) - 0.5) * 0.1;
+          double lit = 0.72 + root * 0.30 + grain;
+          blend(p, x, y, 104 * lit, 80 * lit, 86 * lit,
+                cover * amul * (0.34 - lobe * 0.10));
+        }
+      }
+      // Rim highlight along the membrane edge.
+      int steps = 40;
+      for (int i = 0; i < steps; i++) {
+        double a0 = i / (double)steps * SCENE_TAU, a1 = (i + 1) / (double)steps * SCENE_TAU;
+        stroke(p, cx + cos(a0) * fw, cy + sin(a0) * fh,
+               cx + cos(a1) * fw, cy + sin(a1) * fh,
+               0.5 * p->u, 146, 118, 124, amul * 0.30);
+      }
+    }
+    if (full) {
+      double fw = body * (2.1 + 0.25 * flap * side);
+      double fh = body * (0.85 - 0.12 * flap * side);
+      for (int rib = 0; rib < 3; rib++) {
+        double rf = (rib + 1) / 4.0;
+        stroke(p, mx + side * body * 0.4, my - body * 0.25,
+               mx + side * (body * 0.4 + fw * 1.6 * rf),
+               my - body * 0.25 + (rf - 0.5) * fh * 1.4,
+               0.5 * p->u, 126, 102, 108, amul * 0.22);
+      }
+    }
+  }
+  // Mantle, flushing pale on the strike, with chromatophore mottling.
+  double mr = 128 + 60 * strike, mg = 102 + 60 * strike, mb = 106 + 55 * strike;
+  ellipse_material(p, mx, my - body * 0.3, body * 0.55, body * 1.05,
+                   mr, mg, mb, amul * 0.88, 1410);
+  ellipse_material(p, mx - body * 0.1, my - body * 0.45, body * 0.32, body * 0.7,
+                   156, 130, 132, amul * 0.55, 1411);
+  // Head + big calm eyes with wet glints.
+  ellipse_material(p, mx, my + body * 0.72, body * 0.62, body * 0.4,
+                   122, 98, 102, amul * 0.92, 1412);
+  for (int side = -1; side <= 1; side += 2) {
+    ellipse_material(p, mx + side * body * 0.48, my + body * 0.7,
+                     body * 0.2, body * 0.2, 16, 14, 20, amul * 0.95, 1413);
+    glow_pool(p, mx + side * body * 0.44, my + body * 0.62,
+              body * 0.05, 205, 215, 225, amul * 0.8);
+  }
+  // Ten elbow arms: proximal segment out to the elbow, then a long thin
+  // distal filament hanging down, swaying with depth.
+  int segs = full ? 16 : 8;
+  for (int arm = 0; arm < 10; arm++) {
+    double depth = arm / 9.0;
+    double spread = (arm / 9.0 - 0.5) * 2.0 * (1.0 + strike * 0.5);
+    double dim = (0.4 + depth * 0.6) * amul;
+    double root_x = mx + spread * body * 0.5;
+    double root_y = my + body * 1.0;
+    double ang = spread * 0.85 + sin(p->t * 0.11 + arm * 1.7) * 0.06 +
+                 0.03 * sin(p->t * 0.09 + arm * 1.1);
+    double prox = body * (1.5 + rnd(arm, 0, 1420) * 0.8);
+    double ex = root_x + sin(ang) * prox;
+    double ey = root_y + cos(ang) * prox * 0.8;
+    double ar = 138 * dim, ag = 112 * dim, ab = 116 * dim;
+    stroke(p, root_x, root_y, ex, ey, 1.5 * p->u * dim + 0.5, ar, ag, ab, 0.85);
+    ellipse_material(p, ex, ey, 1.6 * p->u * dim + 0.6, 1.4 * p->u * dim + 0.6,
+                     164 * dim, 136 * dim, 140 * dim, 0.85, 1421 + arm);
+    double hang = p->h * (full ? 0.5 + rnd(arm, 0, 1430) * 0.28 : 0.22);
+    bool hunter = full && (arm == 4 || arm == 5) && strike > 0.01;
+    double px = ex, py = ey;
+    for (int seg = 1; seg <= segs; seg++) {
+      double f = seg / (double)segs;
+      double sway = sin(p->t * 0.23 + arm * 1.3 + f * 2.2) * f * f * 14 * p->u +
+                    sin(p->t * 0.07 + arm) * f * 6 * p->u;
+      double curl = smooth(0.82, 1.0, f) * 9 * p->u * sin(p->t * 0.07 + arm * 2.1);
+      double nx = ex + sway + curl;
+      double ny = ey + f * hang;
+      if (hunter) {
+        double reach = strike * f * f;
+        nx += (prey_x - nx) * reach;
+        ny += (prey_y - ny) * reach;
+      }
+      stroke(p, px, py, nx, ny, 1.1 * p->u * dim * (1.0 - f * 0.65) + 0.4,
+             ar, ag, ab, 0.78 * (1.0 - f * 0.35));
+      px = nx; py = ny;
+    }
+  }
+}
+
+// The 60 s hunt clock shared by kinds 20 and 21: prey enters 8-24 s, drifts
+// into the curtain 24-38 s, is taken at 40 s, the animal settles 44-60 s.
+static void megapina_hunt(PhotoCtx *p, double mx, double my, double body,
+                          double *prey_x, double *prey_y, double *prey_a,
+                          double *strike) {
+  double ht = fmod(p->t, 60.0);
+  *strike = smooth(38.5, 40.0, ht) * (1.0 - smooth(42, 46, ht));
+  *prey_x = p->w * 0.9; *prey_y = p->h * 0.55; *prey_a = 0.0;
+  if (ht > 8.0 && ht < 40.5) {
+    double enter = smooth(8, 24, ht);
+    double drift = smooth(24, 38, ht);
+    *prey_x = p->w * (0.95 - 0.30 * enter - 0.13 * drift) +
+              sin(p->t * 0.7 + 1.0) * 5 * p->u;
+    *prey_y = p->h * (0.55 + 0.06 * sin(p->t * 0.3)) + sin(p->t * 0.9) * 4 * p->u;
+    *prey_y += (my + body * 3.2 - *prey_y) * drift * 0.6;
+    double cap = smooth(38.5, 40.0, ht);
+    *prey_x += (mx - *prey_x) * cap;
+    *prey_y += (my + body * 3.2 - *prey_y) * cap;
+    *prey_a = 0.8 * (1.0 - smooth(39.8, 40.4, ht));
+  }
+}
+
+static void megapina_scene(PhotoCtx *p) {
+  open_water(p, 2);
+  double mx = p->w * (0.5 + 0.06 * sin(p->t * 0.05) + 0.02 * sin(p->t * 0.017));
+  double my = p->h * (0.24 + 0.03 * sin(p->t * 0.04 + 1.0));
+  double body = 34.0 * p->u;
+  double prey_x, prey_y, prey_a, strike;
+  megapina_hunt(p, mx, my, body, &prey_x, &prey_y, &prey_a, &strike);
+  // The far animal first, behind the snow.
+  megapinna(p, p->w * (0.82 + 0.02 * sin(p->t * 0.03)),
+            p->h * (0.52 + 0.02 * sin(p->t * 0.025 + 1.0)),
+            12.0 * p->u, 0.22, 0.0, 0, 0, false);
+  glow_pool(p, mx, my, body * 3.0, 90, 80, 100, 0.12);
+  megapinna(p, mx, my, body, 1.0, strike, prey_x, prey_y, true);
+  if (prey_a > 0.02) {
+    Salmon prey = {prey_x, prey_y, 12 * p->u, -1, 0, p->t * 7.0, 0.78, prey_a, 1440, 1};
+    draw_salmon(p, &prey);
+    glow_pool(p, prey_x, prey_y + 2 * p->u, 2 * p->u, 140, 200, 220, prey_a * 0.7);
+  }
+  // Marine snow in three parallax layers.
+  for (int i = 0; i < 40; i++) {
+    double px = rnd(i, 0, 1441) * p->w + sin(p->t * 0.1 + i) * 4 * p->u;
+    double py = fmod(rnd(i, 0, 1442) * p->h + p->t * 1.0 * p->u, (double)p->h);
+    blend(p, (int)px, (int)py, 150, 155, 165, 0.12);
+  }
+  for (int i = 0; i < 25; i++) {
+    double px = rnd(i, 0, 1443) * p->w + sin(p->t * 0.12 + i) * 5 * p->u;
+    double py = fmod(rnd(i, 0, 1444) * p->h + p->t * 2.5 * p->u, (double)p->h);
+    blend(p, (int)px, (int)py, 155, 160, 170, 0.25);
+  }
+  for (int i = 0; i < 8; i++) {
+    double px = rnd(i, 0, 1445) * p->w + sin(p->t * 0.15 + i) * 6 * p->u;
+    double py = fmod(rnd(i, 0, 1446) * p->h + p->t * 4.5 * p->u, (double)p->h);
+    glow_pool(p, px, py, 2.2 * p->u, 165, 170, 180, 0.4);
+  }
+}
+
 bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int scale,
                              double fade, Uint32 seed) {
   // Geometry is calibrated to the original 100k-pixel composition, while the
@@ -1967,6 +2127,7 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
   else if (kind == 17) eel_garden_scene(&p);
   else if (kind == 18) ice_scene(&p);
   else if (kind == 19) trench_scene(&p);
+  else if (kind == 20) megapina_scene(&p);
   else {
     SDL_UnlockTexture(tex);
     return false;

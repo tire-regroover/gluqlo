@@ -5068,7 +5068,9 @@ void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     case 19:
       if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_trench();
       break;
-    case 20: fish_megapina(); break;
+    case 20:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_megapina();
+      break;
     case 21: fish_megapina_rov(); break;
     case 22: fish_dave(); break;
     case 23: fish_cucumber_california(); break;
