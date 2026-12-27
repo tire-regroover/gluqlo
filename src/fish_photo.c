@@ -20,8 +20,13 @@ typedef struct {
   Uint32 seed;
 } PhotoCtx;
 
+// The launch seed folds into every material hash, so -seed changes the
+// cobbles, spots, grain and flora of every scene while staying deterministic.
+static Uint32 photo_seed_salt = 0;
+
 static Uint32 phash(int x, int y, int salt) {
-  Uint32 h = (Uint32)x * 0x8da6b343u ^ (Uint32)y * 0xd8163841u ^ (Uint32)salt * 0xcb1ab31fu;
+  Uint32 h = (Uint32)x * 0x8da6b343u ^ (Uint32)y * 0xd8163841u ^
+             ((Uint32)salt + photo_seed_salt) * 0xcb1ab31fu;
   h ^= h >> 15; h *= 0x2c1b3c6du;
   h ^= h >> 12; h *= 0x297a2d39u;
   h ^= h >> 15;
@@ -1650,15 +1655,32 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
   int rw = (int)(surface->w * resolution), rh = (int)(surface->h * resolution);
   if (rw < 1) rw = 1;
   if (rh < 1) rh = 1;
-  SDL_Texture *tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA32,
-                                       SDL_TEXTUREACCESS_STREAMING, rw, rh);
-  if (!tex) return false;
+  // One streaming texture is kept alive across frames and rebuilt only when
+  // the renderer or raster size changes — creating it per frame was wasteful.
+  static SDL_Texture *tex = NULL;
+  static SDL_Renderer *tex_renderer = NULL;
+  static int tex_w = 0, tex_h = 0;
+  if (tex && (tex_renderer != surface->renderer || tex_w != rw || tex_h != rh)) {
+    SDL_DestroyTexture(tex);
+    tex = NULL;
+  }
+  if (!tex) {
+    tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA32,
+                            SDL_TEXTUREACCESS_STREAMING, rw, rh);
+    if (!tex) return false;
+    tex_renderer = surface->renderer;
+    tex_w = rw; tex_h = rh;
+    SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+    SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_LINEAR);
+  }
   void *pixels = NULL;
   int pitch = 0;
   if (!SDL_LockTexture(tex, NULL, &pixels, &pitch)) {
     SDL_DestroyTexture(tex);
+    tex = NULL;
     return false;
   }
+  photo_seed_salt = seed * 0x9e3779b9u;
   double geometry_unit = scale / 768.0 * (reference / resolution);
   PhotoCtx p = {(Uint8 *)pixels, pitch, rw, rh, geometry_unit, phase / 1000.0, seed};
   double geometry_floor = 0.4 * (reference / resolution);
@@ -1683,14 +1705,10 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
   else if (kind == 19) trench_scene(&p);
   else {
     SDL_UnlockTexture(tex);
-    SDL_DestroyTexture(tex);
     return false;
   }
   SDL_UnlockTexture(tex);
-  SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
-  SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_LINEAR);
   SDL_SetTextureAlphaMod(tex, (Uint8)(clamp01(fade) * 255.0));
   SDL_RenderTexture(surface->renderer, tex, NULL, NULL);
-  SDL_DestroyTexture(tex);
   return true;
 }
