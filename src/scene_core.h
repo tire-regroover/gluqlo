@@ -85,10 +85,12 @@ typedef struct {
 void observe_effects_begin(bool enabled);
 const RunningEffect *observed_effects(size_t *count);
 
-// The next event the schedule has already decided on: every slot's outcome is
-// a pure function of its slot number, so the next run is known ahead of time.
-// `in_ms` is how long until it starts. In a forced -effect list it is the next
-// item of the list. Returns false when nothing is queued.
+// The next main scene the schedule has already decided on: every slot's
+// outcome is a pure function of its slot number, so the next run is known
+// ahead of time. Only GROUP_TAKEOVER scenes count — sky events and battles
+// layer over a scene and never hide the next one. `in_ms` is how long until
+// it starts. In a forced -effect list it is the next item of the list.
+// Returns false when nothing is queued.
 typedef struct {
   const EffectSpec *spec;
   int kind;

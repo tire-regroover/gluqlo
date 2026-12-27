@@ -688,6 +688,9 @@ static int scheduled_kind_for(const EffectSpec *spec, Uint32 seed) {
 }
 
 
+static bool soonest_run_after(Uint32 after, Uint64 *start, const EffectSpec **spec_out,
+                              Uint32 *seed_out);
+
 // The next event, decided ahead of time. Every slot's outcome is a pure
 // function of (spec, slot), so the schedule can be walked forward from `now`
 // and the soonest future run reported with its kind. In a forced -effect list
@@ -716,30 +719,18 @@ bool next_scheduled_event(NextEvent *next) {
     next->in_ms = (Uint32)(next_at - now);
     return true;
   }
-  bool found = false;
-  Uint64 best_start = UINT64_MAX;
-  for (size_t i = 0; i < effect_count; i++) {
-    const EffectSpec *spec = effect_table[i];
-    // Walk this effect's slots from the one containing `now` until a run
-    // starts in the future. Gates make most slots empty; 4096 slots covers
-    // years of even the slowest cycle, so the walk always terminates.
-    Uint64 slot = now / spec->cycle;
-    for (int step = 0; step < 4096; step++, slot++) {
-      EffectRun run;
-      if (!effect_run(spec, (Uint32)slot, false, &run)) continue;
-      if (run.start <= now) continue;
-      if (effect_blocked(spec, &run)) continue;
-      if (run.start < best_start) {
-        best_start = run.start;
-        next->spec = spec;
-        next->kind = scheduled_kind_for(spec, run.seed);
-        found = true;
-      }
-      break;  // this effect's soonest future run is found
-    }
-  }
-  if (found) next->in_ms = (Uint32)(best_start - now);
-  return found;
+  // "Next" means the next main scene, exactly like the Left/Right tour:
+  // sky events, battles and foreground particles layer OVER a scene and
+  // several can run at once, so reporting one of them hid the next takeover
+  // scene behind a stream of short sky blips.
+  Uint64 start = 0;
+  const EffectSpec *spec = NULL;
+  Uint32 seed = 0;
+  if (!soonest_run_after(now, &start, &spec, &seed)) return false;
+  next->spec = spec;
+  next->kind = scheduled_kind_for(spec, seed);
+  next->in_ms = (Uint32)(start - now);
+  return true;
 }
 
 

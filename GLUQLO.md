@@ -163,8 +163,11 @@ install `gettext` only to rebuild a `.po` after editing it). Catalogues are sear
 `GLUQLO_LOCALEDIR`, the system install dirs, and `translations/` next to the executable or the
 working directory; a requested language with no catalogue warns on stderr and falls back to
 English. The retro scenes' 5×7 pixel font carries the French accents (26 added glyphs), and the
-same face ships as a standalone TrueType font, `assets/LSpaceCine5x7.ttf` ("L-Space Cine 5x7",
-pixel-exact at grid-multiple sizes; the scenes still render the bitmap directly). The clock's date
+same face ships as a standalone TrueType font, `assets/LSpaceCine5x7.ttf` ("L-Space Cine 5x7"),
+and the retro scenes render from it at runtime: opened at 7 pt with hinting off (one font pixel =
+one screen pixel), each glyph rasterized once and thresholded back into the same row bytes, so the
+output is pixel-identical to the compiled tables, which remain the fallback when the font file is
+missing (`GLUQLO_CINE_FONT` overrides the path, `GLUQLO_CINE_BITMAP=1` forces the tables). The clock's date
 line follows the system's `LC_TIME` locale, which must be generated on the host (e.g. `fr_FR.UTF-8`
 in `/etc/locale.gen` on Arch) — without it the date falls back to the numeric format with a warning.
 Errors and warnings are colored on supported terminals, but not when stderr is redirected,
@@ -213,9 +216,11 @@ Escape closes the menu. `-show-info` starts the event information overlay, which
 in the menu (**Info**) or with the **i** key at any time; the kind descriptions toggle in the menu
 (**Info descriptions**) or with the **d** key (or start with `-no-info-desc`), and the
 next-queued-event field toggles in the menu (**Info next event**) or with the **q** key
-(or start with `-no-info-next`). The overlay's **Next** box names the event the schedule has already
-decided on — every slot's outcome is fixed by its slot number, so the next run and its kind are known
-ahead of time — with a countdown; in a forced `-effect` list it names the next item of the list.
+(or start with `-no-info-next`). The overlay's **Next** box names the next main scene the schedule
+has already decided on — every slot's outcome is fixed by its slot number, so the next run and its
+kind are known ahead of time — with a countdown; it is exactly the scene the Right arrow steps to.
+Sky events and battles layer over a scene and never appear here. In a forced `-effect` list it names
+the next item of the list.
 **Esc** or **x** quits the application (**q** no longer quits). `-anykeyclose` disables the menu and
 retains its key and mouse-motion exit behavior.
 
@@ -1907,6 +1912,27 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-27 — The retro scenes render from their TTF; Next names the next main scene
+
+- **`LSpaceCine5x7.ttf` is now the live font.** `render_retro_gallery()` opens it once at 7 pt /
+  72 dpi with `TTF_HINTING_NONE` — the pixel-exact recipe the font was generated for — and each
+  glyph is rasterized once, thresholded at half alpha, and cached as the same `Uint8[7]` row bytes
+  the compiled tables use. The whole text/wrap/typing pipeline runs unchanged; the `g` descender
+  stays drawn by the two text bars (the TTF's baked tail row is not copied). Path search mirrors
+  the clock fonts: `GLUQLO_CINE_FONT` env, next to the executable, `assets/`, cwd, then the installed
+  `/usr/share/gluqlo/LSpaceCine5x7.ttf` (`CINE_FONT_PATH` define). Missing font or uninitialized
+  SDL_ttf falls back to the tables; `GLUQLO_CINE_BITMAP=1` forces them. Verified three ways:
+  `make test` now includes `test_cine_ttf` (121 glyphs byte-identical), all seven text-bearing retro
+  kinds capture pixel-identical with the TTF vs the tables (English and French), and a live alert
+  capture under Xvfb matches. `make uninstall` now removes the installed TTF too.
+- **The Next box names the next main scene, never a battle.** `next_scheduled_event()` previously
+  reported the soonest run of ANY effect, so `background_battle`, `battle_flyby`, `dogfight` and the
+  other sky layers — short, frequent, layered over the scene — won the race about 44% of the time
+  and hid the next takeover scene. It now uses the same `soonest_run_after()` walker as the
+  Left/Right tour, so **Next is exactly the scene Right steps to**. New regression checks sweep an
+  hour of schedule time: every answer is a takeover scene and agrees with `scene_step(+1)`.
+  Verified live: Next said `world_jump in 67 s`, Right landed on world_jump.
 
 ### 2026-12-27 — Nine kinds keep their painted art; warning cleanup
 

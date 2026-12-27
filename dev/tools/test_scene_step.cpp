@@ -49,6 +49,30 @@ int main(void) {
         "Left restores the previous item across a shuffled pass boundary");
 
   clear_event_sequence();
+
+  // The "Next:" display reports the next MAIN scene, never a sky/battle layer:
+  // across an hour of schedule time every answer must be a takeover scene,
+  // and it must agree with where Right actually steps.
+  {
+    int sky_answers = 0, mismatches = 0, samples = 0;
+    for (Uint32 t = 0; t < 3600000; t += 30000) {
+      scene_offset = (Uint32)(t - SDL_GetTicks());
+      NextEvent next;
+      if (!next_scheduled_event(&next)) continue;
+      samples++;
+      if (next.spec->group != GROUP_TAKEOVER) sky_answers++;
+      Uint32 saved_offset = scene_offset;
+      NextEvent stepped;
+      if (scene_step(1, &stepped) &&
+          (stepped.spec != next.spec || stepped.kind != next.kind))
+        mismatches++;
+      scene_offset = saved_offset;
+    }
+    check(samples > 0, "scheduled Next answers exist across the sweep");
+    check(sky_answers == 0, "Next never reports a sky/battle layer");
+    check(mismatches == 0, "Next agrees with the Right scene step");
+  }
+
   SDL_Quit();
   printf(failures ? "SCENE STEP TESTS FAILED (%d)\n" : "SCENE STEP TESTS PASSED\n", failures);
   return failures ? 1 : 0;

@@ -47,20 +47,37 @@ Design rules learned the hard way:
 
 ## How the scenes render it (today)
 
-`src/retro_gallery.c` draws glyphs **directly from the bitmap tables** into the
-320×200 scene framebuffer — one `cine_put` per lit pixel, palette colours, no
-font file, no scaling, no antialiasing. The framebuffer is then stretched over
-the window with nearest-neighbour, so pixels stay hard squares at any size.
+**The TTF is the live font** (since 2026-12-27). `render_retro_gallery()` calls
+`cine_select_face()`, which opens `LSpaceCine5x7.ttf` once at **7 pt / 72 dpi
+with `TTF_HINTING_NONE`** — the pixel-exact recipe: 100 font units per bitmap
+pixel, so one font pixel rasterizes to exactly one screen pixel. Each glyph is
+rendered once with `TTF_RenderGlyph_Blended`, placed by its metrics
+(`maxy` = rows above the baseline, `minx` = left bearing), thresholded at half
+alpha, and cached as the same `Uint8[7]` row bytes the tables use
+(`cine_ttf_face_rows`). The `CineFace` pointer swaps to `CINE_FACE_TTF`; the
+whole text/wrap/typing pipeline runs unchanged. The `g`'s baked-in tail row is
+not copied — the cell stays 7 rows and the two text bars draw the tail
+themselves, exactly as before.
+
+Path search mirrors the clock fonts: `GLUQLO_CINE_FONT` env override, then
+next to the executable (`assets/` or bare), `./assets/`, cwd, then the
+installed `/usr/share/gluqlo/LSpaceCine5x7.ttf` (`CINE_FONT_PATH` define).
+**The compiled tables remain the fallback**: missing font file, failed open,
+or uninitialized SDL_ttf (some offscreen harnesses) leaves `CINE_FACE_DEFAULT`
+in charge. `GLUQLO_CINE_BITMAP=1` forces the tables explicitly.
+
+Glyphs still land in the 320×200 scene framebuffer — one `cine_put` per lit
+pixel, palette colours, no scaling, no antialiasing — stretched over the window
+with nearest-neighbour, so pixels stay hard squares at any size.
 
 Text is UTF-8: `cine_char()`/`cine_decode()` turn bytes into codepoints, so
 accents type out and word-wrap as single characters in all three text bars.
 
-**The TTF is not loaded by the game yet.** It is the same design in a
-standalone, installable format. Rendering the scenes *from* the TTF is planned
-(the owner wants it); the constraint is that at non-integer sizes TTF hinting
-and antialiasing soften the pixels, which is unacceptable on a 1080p TV. The
-safe route: rasterize the TTF at native pixel size with hinting off and feed
-the result into the same glyph pipeline, keeping the bitmap tables as fallback.
+**Proof:** `make test` runs `dev/tools/test_cine_ttf.cpp` — all 121 glyphs
+byte-identical to the tables in-process. All seven text-bearing retro kinds
+capture pixel-identical TTF-vs-tables (English and French), and a live alert
+under Xvfb matches. `dev/font/tools/verify_ttf_pixels.py` remains the
+independent FreeType-side proof.
 
 ## The TrueType font
 
