@@ -5010,30 +5010,64 @@ void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
   F.t = phase / 1000.0;
   F.seed = seed;
   switch (kind) {
-    case 0: fish_kelp_forest(); break;
-    case 1: fish_sardine_run(); break;
-    case 2: fish_barracuda_pack(); break;
-    case 3: fish_reef_night(); break;
-    case 4: fish_jelly_drift(); break;
+    case 0:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_kelp_forest();
+      break;
+    case 1:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_sardine_run();
+      break;
+    case 2:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_barracuda_pack();
+      break;
+    case 3:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_reef_night();
+      break;
+    case 4:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_jelly_drift();
+      break;
     case 5: fish_abyss_lure(); break;
-    case 6: fish_shark_pass(); break;
-    case 7: fish_tide_pool(); break;
+    case 6:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_shark_pass();
+      break;
+    case 7:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_tide_pool();
+      break;
     case 8:
       if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_salmon_run();
       break;
-    case 9: fish_whale_fall(); break;
-    case 10: fish_octopus_den(); break;
+    case 9:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_whale_fall();
+      break;
+    case 10:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_octopus_den();
+      break;
     case 11:
       if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_squid_hunt();
       break;
-    case 12: fish_vent_field(); break;
-    case 13: fish_sargasso(); break;
-    case 14: fish_wreck(); break;
-    case 15: fish_plankton_bloom(); break;
-    case 16: fish_turtle_crossing(); break;
-    case 17: fish_eel_garden(); break;
-    case 18: fish_ice_dive(); break;
-    case 19: fish_trench(); break;
+    case 12:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_vent_field();
+      break;
+    case 13:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_sargasso();
+      break;
+    case 14:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_wreck();
+      break;
+    case 15:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_plankton_bloom();
+      break;
+    case 16:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_turtle_crossing();
+      break;
+    case 17:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_eel_garden();
+      break;
+    case 18:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_ice_dive();
+      break;
+    case 19:
+      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_trench();
+      break;
     case 20: fish_megapina(); break;
     case 21: fish_megapina_rov(); break;
     case 22: fish_dave(); break;

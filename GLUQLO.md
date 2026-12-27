@@ -798,8 +798,10 @@ looping narrative beat. Most kinds run 60 s; the two Megapina scenes and the two
 180 s so the whole hunt / the slow feeding plays out (`fish_kind_duration_ms()`). While one is showing the whole sky stands down: bird flocks hide, and weather
 (rain, snow, fog, lightning, aurora), the sun, stars, falling leaves and petals, sky battles, rare sky events
 and the foreground particles all dim with the scene's own fade (`fish_event_fade()`), easing back as the water
-fades out. Each scene is a pure function of (kind, phase, scale, fade, seed) in `src/fish_gallery.c`, built
-from shared helpers: a smooth vertex-gradient water column, soft-edged god rays, marine snow, gradient
+fades out. Each scene is a pure function of (kind, phase, scale, fade, seed). `src/fish_gallery.c`
+dispatches the gallery; kinds 0–4 and 6–19 use the bounded-resolution, per-pixel material renderer in
+`src/fish_photo.c`, with the procedural renderer as a fallback. Shared helpers include a smooth
+vertex-gradient water column, soft-edged god rays, marine snow, gradient
 depth fog, a wavering surface line with light pooling beneath it, dancing caustic nets on sunlit floors
 (`caustic_net`), undulating floors (`floor_h`/`floor_undulate`), lumpy boulders, soft light pools
 (`soft_glow`), swaying kelp ribbons, and shaded fish that rotate as one body — their torsos are single
@@ -1900,6 +1902,19 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-27 — Fish scenes: the procedural material renderer expands
+
+- The per-pixel material renderer introduced for the salmon run and reef squid now covers kinds 0–4
+  and 6–19. New scene-specific compositions bring the kelp forest, bait ball, barracuda pack, night
+  moray, jellyfish, sharks, tide pool, whale fall, octopus, vents, sargasso, wreck, plankton, turtle,
+  eel garden, ice-diving seal and trench snailfish into the same shaded-water treatment.
+- The shared implicit-surface fish renderer now has distinct salmonid, silver-shoaler, barracuda,
+  tuna, shark and reef-fish proportions and colouration. Sharks lose the cycloid scale pattern and
+  gain five separate gill slits; the other species retain their scale, spot, fin and eye detail.
+- Scene geometry is evaluated into a bounded roughly 100k-pixel streaming texture and reconstructed
+  with linear scaling, keeping CPU cost independent of the output window size. Unsupported kinds and
+  texture-allocation failures still use the original procedural renderer.
 
 ### 2026-12-26 — Detail pockets: the last line art, painted
 
