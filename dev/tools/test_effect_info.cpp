@@ -234,7 +234,10 @@ int main() {
   input.key.key = SDLK_RIGHT;
   menu_handle_event(&menu, &input);
   assert(strcmp(menu.kind, "0") == 0);
+  // ROW_KIND -> ROW_PAUSE -> ROW_TIME -> ROW_CUSTOM_TIMING ->
+  // ROW_PLAY_SELECTED -> ROW_PLAY_ALL (five rows since Custom timing joined).
   input.key.key = SDLK_DOWN;
+  menu_handle_event(&menu, &input);
   menu_handle_event(&menu, &input);
   menu_handle_event(&menu, &input);
   menu_handle_event(&menu, &input);
@@ -287,6 +290,7 @@ int main() {
   SDL_strlcpy(menu.effect_list, "fractal:23-24", sizeof(menu.effect_list));
   SDL_strlcpy(menu.time, "1", sizeof(menu.time));
   SDL_strlcpy(menu.pause, "0", sizeof(menu.pause));
+  menu.custom_timing = true;  // the typed time/pause only apply with the toggle on
   menu.ampm = true;
   menu.flip = false;
   assert(handle_menu_action(MENU_ACTION_PLAY_LIST, 0, &scale, &seed_given, &seed,
