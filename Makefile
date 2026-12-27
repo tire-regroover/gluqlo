@@ -4,10 +4,12 @@ DATE_FONT_PATH=/usr/share/gluqlo/ChakraPetch-Bold.ttf
 DATE_FONT_INSTALL_PATH=$(FONTDIR)/ChakraPetch-Bold.ttf
 DATE_FONT_PRIMARY_PATH=/usr/share/gluqlo/Audiowide-Regular.ttf
 DATE_FONT_PRIMARY_INSTALL_PATH=$(FONTDIR)/Audiowide-Regular.ttf
+CINE_FONT_PATH=/usr/share/gluqlo/LSpaceCine5x7.ttf
 # Source files use C++ features (bool, mixed declarations), so compile with -x c++.
 CXXFLAGS?=-O2
 CXXFLAGS+=-Wall -MMD -MP $(shell pkg-config --cflags sdl3 sdl3-ttf fontconfig pangocairo) \
-	-DFONT='"$(FONTDIR)/gluqlo.ttf"' -DDATE_FONT_PATH='"$(DATE_FONT_PATH)"' -DDATE_FONT_PRIMARY_PATH='"$(DATE_FONT_PRIMARY_PATH)"'
+	-DFONT='"$(FONTDIR)/gluqlo.ttf"' -DDATE_FONT_PATH='"$(DATE_FONT_PATH)"' -DDATE_FONT_PRIMARY_PATH='"$(DATE_FONT_PRIMARY_PATH)"' \
+	-DCINE_FONT_PATH='"$(CINE_FONT_PATH)"'
 LDFLAGS=$(shell pkg-config --libs sdl3 sdl3-ttf fontconfig pangocairo) -lm
 
 SRCS=src/gluqlo.c src/menu.c src/effect_info.c src/gfx_primitives.c src/scene_core.c src/ships_battles.c \
@@ -58,6 +60,8 @@ test: gluqlo
 	objcopy --redefine-sym main=gluqlo_main src/gluqlo.o dev/build/scene_step/gluqlo_nomain.o
 	$(CXX) $(CXXFLAGS) dev/tools/test_scene_step.cpp dev/build/scene_step/gluqlo_nomain.o $(filter-out src/gluqlo.o,$(OBJS)) -o dev/tools/test_scene_step $(LDFLAGS)
 	SDL_VIDEODRIVER=dummy dev/tools/test_scene_step
+	$(CXX) $(CXXFLAGS) dev/tools/test_cine_ttf.cpp dev/build/scene_step/gluqlo_nomain.o $(filter-out src/gluqlo.o src/retro_gallery.o,$(OBJS)) -o dev/tools/test_cine_ttf $(LDFLAGS)
+	SDL_VIDEODRIVER=dummy dev/tools/test_cine_ttf
 
 gluqlo: $(OBJS)
 	$(CXX) -o gluqlo $(OBJS) $(LDFLAGS)
@@ -93,11 +97,12 @@ uninstall:
 	rm -f $(DESTDIR)/usr/share/xscreensaver/config/gluqlo.xml $(DESTDIR)/usr/share/applications/screensavers/gluqlo.desktop \
 		$(DESTDIR)/usr/libexec/xscreensaver/gluqlo $(FONTDIR)/gluqlo.ttf $(DATE_FONT_INSTALL_PATH) \
 		$(FONTDIR)/ChakraPetch-OFL.txt $(DATE_FONT_PRIMARY_INSTALL_PATH) $(FONTDIR)/Audiowide-OFL.txt $(DESTDIR)/usr/share/pixmaps/gluqlo.png \
+		$(FONTDIR)/LSpaceCine5x7.ttf \
 		$(DESTDIR)/usr/share/man/man1/gluqlo.1.gz \
 		$(DESTDIR)/usr/share/bash-completion/completions/gluqlo $(DESTDIR)/usr/share/zsh/site-functions/_gluqlo \
 		$(DESTDIR)/usr/local/bin/gluqlo
 
 clean:
-	rm -f gluqlo $(OBJS) $(DEPS) dev/tools/test_effect_info dev/tools/test_effect_info.d dev/tools/test_fling_physics dev/tools/test_scene_step dev/tools/test_scene_step.d dev/build/scene_step/gluqlo_nomain.o
+	rm -f gluqlo $(OBJS) $(DEPS) dev/tools/test_effect_info dev/tools/test_effect_info.d dev/tools/test_fling_physics dev/tools/test_scene_step dev/tools/test_scene_step.d dev/tools/test_cine_ttf dev/tools/test_cine_ttf.d dev/build/scene_step/gluqlo_nomain.o
 	@# The .mo catalogues are committed build artifacts for boxes without
 	@# gettext (e.g. a Raspberry Pi); clean must not delete them.

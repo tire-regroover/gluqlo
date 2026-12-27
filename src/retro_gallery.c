@@ -1,6 +1,11 @@
 #include "scene_gallery.h"
 #include "gfx_primitives.h"
 #include "i18n.h"
+#ifdef _WIN32
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
 
 /*
  * Retro gallery: whole-screen homages to classic games, drawn as one scene per
@@ -860,6 +865,135 @@ static const Uint8 *cine_default_rows(int cp) {
 
 static const CineFace CINE_FACE_DEFAULT = {5, 7, cine_default_rows};
 static const CineFace *cine_face = &CINE_FACE_DEFAULT;
+
+// ---------------------------------------------------------------------------
+// The same face, loaded from assets/LSpaceCine5x7.ttf at runtime. The TTF is
+// generated pixel-exact from the tables above (dev/font/tools/gen_cine_ttf.py):
+// 100 font units per bitmap pixel, so at 7 pt / 72 dpi with hinting off, one
+// font pixel rasterizes to exactly one screen pixel. Each glyph is rasterized
+// once, thresholded back into the same Uint8 row bytes, and cached — so the
+// whole text/wrap/typing pipeline below runs unchanged and the output stays
+// pixel-identical to the bitmap. If the font file is missing or SDL_ttf is not
+// initialized (some offscreen harnesses), the compiled tables remain the face.
+// GLUQLO_CINE_FONT overrides the path; GLUQLO_CINE_BITMAP=1 forces the tables.
+// ---------------------------------------------------------------------------
+#ifndef CINE_FONT_PATH
+#define CINE_FONT_PATH "/usr/share/gluqlo/LSpaceCine5x7.ttf"
+#endif
+
+static bool cine_file_readable(const char *path) {
+#ifdef _WIN32
+  return path && *path && _access(path, 4) == 0;
+#else
+  return path && *path && access(path, R_OK) == 0;
+#endif
+}
+
+static const char *cine_font_path(void) {
+  static char resolved[1024];
+  if (resolved[0] && cine_file_readable(resolved)) return resolved;
+  const char *env = getenv("GLUQLO_CINE_FONT");
+  if (cine_file_readable(env)) {
+    SDL_strlcpy(resolved, env, sizeof(resolved));
+    return resolved;
+  }
+  const char *base = SDL_GetBasePath();
+  const char *candidates[] = {
+    "assets/LSpaceCine5x7.ttf", "LSpaceCine5x7.ttf",
+    "./assets/LSpaceCine5x7.ttf", "./LSpaceCine5x7.ttf", CINE_FONT_PATH,
+  };
+  for (size_t i = 0; i < sizeof(candidates) / sizeof(candidates[0]); i++) {
+    char probe[1024];
+    if (i < 2 && base)
+      SDL_snprintf(probe, sizeof(probe), "%s%s", base, candidates[i]);
+    else
+      SDL_strlcpy(probe, candidates[i], sizeof(probe));
+    if (cine_file_readable(probe)) {
+      SDL_strlcpy(resolved, probe, sizeof(resolved));
+      return resolved;
+    }
+  }
+  return NULL;
+}
+
+// Rasterized glyph cache: ASCII 32-126 plus the accent table, in the same
+// order the resolver below searches them.
+enum { CINE_TTF_GLYPHS = 95 + CINE_ACC_COUNT };
+static Uint8 cine_ttf_rows[CINE_TTF_GLYPHS][7];
+static bool cine_ttf_done[CINE_TTF_GLYPHS];
+static TTF_Font *cine_ttf_font = NULL;
+
+static int cine_ttf_slot(int cp) {
+  if (cp >= 32 && cp <= 126) return cp - 32;
+  for (size_t i = 0; i < CINE_ACC_COUNT; i++)
+    if (cine_acc_code[i] == cp) return 95 + (int)i;
+  return -1;
+}
+
+// Rebuild one glyph's row bytes from the TTF. The glyph image is placed by
+// its metrics (maxy = rows above the baseline, minx = left bearing), exactly
+// the reconstruction dev/font/tools/verify_ttf_pixels.py proves against the
+// tables. The g's descender tail is baked into the TTF below the baseline;
+// the cell stays 7 rows and the two text bars draw the tail themselves, so
+// the tail row is simply not copied here.
+static bool cine_ttf_rasterize(int slot, int cp) {
+  SDL_Color white = {255, 255, 255, 255};
+  SDL_Surface *glyph = TTF_RenderGlyph_Blended(cine_ttf_font, (Uint32)cp, white);
+  if (!glyph) return false;
+  int minx = 0, maxx = 0, miny = 0, maxy = 0, adv = 0;
+  TTF_GetGlyphMetrics(cine_ttf_font, (Uint32)cp, &minx, &maxx, &miny, &maxy, &adv);
+  memset(cine_ttf_rows[slot], 0, 7);
+  bool ok = true;
+  if (SDL_LockSurface(glyph)) {
+    const SDL_PixelFormatDetails *fmt = SDL_GetPixelFormatDetails(glyph->format);
+    for (int y = 0; y < glyph->h; y++) {
+      int row = 7 - maxy + y;
+      if (row < 0 || row >= 7) continue;  // the g tail lives below the cell
+      const Uint8 *src = (const Uint8 *)glyph->pixels + y * glyph->pitch;
+      for (int x = 0; x < glyph->w; x++) {
+        int col = minx + x;
+        if (col < 0 || col >= 5) { ok = false; continue; }
+        Uint8 r, g, b, a;
+        SDL_GetRGBA(*(const Uint32 *)(src + x * 4), fmt, NULL, &r, &g, &b, &a);
+        if (a >= 128) cine_ttf_rows[slot][row] |= (Uint8)(0x10 >> col);
+      }
+    }
+    SDL_UnlockSurface(glyph);
+  } else {
+    ok = false;
+  }
+  SDL_DestroySurface(glyph);
+  return ok;
+}
+
+static const Uint8 *cine_ttf_face_rows(int cp) {
+  int slot = cine_ttf_slot(cp);
+  if (slot < 0) return cine_default_rows(cp);  // outside the face: tables
+  if (!cine_ttf_done[slot]) {
+    cine_ttf_done[slot] = true;
+    if (!cine_ttf_rasterize(slot, cp)) return cine_default_rows(cp);
+  }
+  return cine_ttf_rows[slot];
+}
+
+static const CineFace CINE_FACE_TTF = {5, 7, cine_ttf_face_rows};
+
+// Pick the face once per scene: the TTF when it can be opened, the compiled
+// tables otherwise. Opening at 7 pt with hinting off is the pixel-exact
+// recipe; a font that fails to open leaves the tables in charge.
+static void cine_select_face(void) {
+  cine_face = &CINE_FACE_DEFAULT;
+  const char *force = getenv("GLUQLO_CINE_BITMAP");
+  if (force && *force && strcmp(force, "0") != 0) return;
+  if (!cine_ttf_font) {
+    const char *path = cine_font_path();
+    if (!path) return;
+    cine_ttf_font = TTF_OpenFont(path, 7.0f);
+    if (!cine_ttf_font) return;
+    TTF_SetFontHinting(cine_ttf_font, TTF_HINTING_NONE);
+  }
+  cine_face = &CINE_FACE_TTF;
+}
 
 // Decode one UTF-8 character at s into a codepoint; *len = bytes consumed.
 // Invalid sequences consume one byte and decode to '?' so walking never stalls.
@@ -4316,6 +4450,7 @@ static void draw_retro_intruders_critical(RenderTarget *surface, Uint32 phase, i
 void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                           Uint32 seed) {
   if (kind < 0 || kind >= RETRO_KIND_COUNT || surface->w <= 0 || surface->h <= 0) return;
+  cine_select_face();
   if (kind == RETRO_FAERY_TALE) {
     draw_retro_faery_tale(surface, phase, scale, fade, seed);
   } else if (kind == RETRO_TAMBRY) {
