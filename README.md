@@ -188,8 +188,8 @@ The macOS Intel packages still in [`downloads/l-space/`](https://github.com/tire
 - Audiowide is by Brian J. Bonislawsky and is licensed under the SIL Open Font License 1.1;
   see [assets/Audiowide-OFL.txt](./assets/Audiowide-OFL.txt). Chakra Petch is by The Chakra Petch Project
   Authors and is licensed under the same licence; see [assets/ChakraPetch-OFL.txt](./assets/ChakraPetch-OFL.txt).
-- L-Space © 2026 tire-regroover, developed with AI assistance (GitHub Copilot: Claude, Gemini, GPT, DeepSeek,
-  Qwen, Z.ai GLM, Brave). Directed and reviewed by tire-regroover.
+- L-Space © 2026 tire-regroover, developed with AI assistance (GitHub Copilot: Claude, Gemini, GPT, Kimi,
+  DeepSeek, Qwen, Z.ai GLM, Brave). Directed and reviewed by tire-regroover.
 
 Released under the ISC licence, the same as upstream. See `LICENSE`.
 

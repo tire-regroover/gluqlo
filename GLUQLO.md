@@ -89,7 +89,7 @@ endorsed by, the upstream project.
 
 L-Space is directed and reviewed by tire-regroover, who designs the scenes, judges every capture and decides
 what ships. The code itself is written with AI coding agents working inside the editor: GitHub Copilot driving
-Claude, Gemini, GPT, DeepSeek, Qwen and Brave, each taking its turn at the keyboard. The workflow is the same
+Claude, Gemini, GPT, Kimi, DeepSeek, Qwen and Brave, each taking its turn at the keyboard. The workflow is the same
 throughout — tire-regroover describes what a scene should look like, the agent writes and renders it offscreen,
 and the captures are reviewed before anything is committed. The AI credits in [README.md](README.md#credits-and-licence)
 carry the same list.
