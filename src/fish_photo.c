@@ -822,11 +822,11 @@ static void fish_kelp_blade(PhotoCtx *p, double ax, double ay, double len, doubl
   // soft edge, so a skipped segment could never have won anyway.
   double vx[N], vy[N], l2[N], slen[N];
   double bx0[N], bx1[N], by0[N], by1[N];
+  double m = half_max * 2.0 + 2.0;
   for (int i = 0; i < N; i++) {
     vx[i] = xs[i + 1] - xs[i]; vy[i] = ys[i + 1] - ys[i];
     l2[i] = vx[i] * vx[i] + vy[i] * vy[i] + 1e-9;
     slen[i] = sqrt(l2[i]);
-    double m = half_max * 2.0 + 2.0;
     bx0[i] = fmin(xs[i], xs[i + 1]) - m; bx1[i] = fmax(xs[i], xs[i + 1]) + m;
     by0[i] = fmin(ys[i], ys[i + 1]) - m; by1[i] = fmax(ys[i], ys[i + 1]) + m;
   }
@@ -859,7 +859,6 @@ static void fish_kelp_blade(PhotoCtx *p, double ax, double ay, double len, doubl
           signed_side = (dx * -vy[i] + dy * vx[i]) / slen[i];
         }
       }
-      if (best >= 1e9) continue;
       if (best >= 1e9) continue;
       double s = (seg + along) / N;
       double wl = left[seg] + (left[seg + 1] - left[seg]) * along;
