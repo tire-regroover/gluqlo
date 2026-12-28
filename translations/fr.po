@@ -583,6 +583,22 @@ msgstr "Un passant surgit de nulle part. Reg ne peut pas s'arrêter ; lui non pl
 msgid "Reg wakes in a clean bed with a drip and a banner. Two pints left on the meter. The nurse says he was singing. He does not remember."
 msgstr "Reg se réveille dans un lit propre, avec une perfusion et une banderole. Deux pintes restantes au compteur. L'infirmière dit qu'il chantait. Il ne s'en souvient pas."
 
+# --- Retro: Bozo's Night Out — The Taxi Home (Reg, dry and fond) ---
+msgid "Reg folds himself into the back of a black cab. The driver asks where to. Reg says home, and means it this time."
+msgstr "Reg se plie à l'arrière d'un taxi noir. Le chauffeur demande où aller. Reg dit maison, et cette fois il le pense."
+
+msgid "The high street runs backwards past the window. Every lit chip shop is a small regret. The meter does not care."
+msgstr "La grand-rue défile à l'envers derrière la vitre. Chaque friterie éclairée est un petit regret. Le compteur s'en moque."
+
+msgid "Over the river the city goes quiet. The moon rides along in the water. Reg tells the driver it is following them."
+msgstr "Au-dessus de la rivière, la ville se tait. La lune voyage dans l'eau. Reg dit au chauffeur qu'elle les suit."
+
+msgid "At the bus stop the pink elephant is waiting for the number 38. It waves. Reg waves back. The driver sees nobody."
+msgstr "À l'arrêt de bus, l'éléphant rose attend le numéro 38. Il fait signe. Reg lui répond. Le chauffeur ne voit personne."
+
+msgid "Home. The top window is lit; someone waited up. Reg pays the fare and a bit more, and the cab pulls away without him."
+msgstr "Maison. La fenêtre du haut est éclairée ; quelqu'un a veillé. Reg paie la course et un peu plus, et le taxi repart sans lui."
+
 # --- i18n runtime messages ---
 msgid "Language for the UI text (e.g. fr, en); default: the system locale\n"
 msgstr "Langue du texte de l'interface (p. ex. fr, en) ; par défaut : la locale du système\n"

@@ -1,4 +1,19 @@
-# retro:9 Bozo's Night Out (first draft 2026-12-28, l-space)
+# retro:9 Bozo's Night Out + retro:10 The Taxi Home (first drafts 2026-12-28, l-space)
+
+## Kind 10: The Taxi Home (sequel, added 2026-12-28)
+- Reg in the back of a black cab; the night scrolls past the window. FARE meter header
+  (PLAYER 1, fare fixed per beat 3/9/15/21/27, lit lamps). Five beats/90 s: pulling away,
+  high street (chip shops), river bridge (towers+cable+moon), bus stop (elephant waits for
+  the number 38, waves; driver sees nobody), home (top window lit, someone waited up).
+- Window scenery clipped to x20..300 y44..96 via cine_clip_y0; road drawn AFTER scenery
+  (tx_road) so elephant/house sit on the far pavement, road in front, nothing overlaps.
+- Elephant/house slide in via smooth_step over the beat's first 4 s then hold mid-window
+  (fmod wrap put them off-screen — don't wrap the hero props).
+- bz_bar_labelled() takes the tally label (PINTS / FARE); bz_bar wraps it for kind 9.
+- FR narration for all 5 beats in fr.po. Proof: dev/captures/bozo-taxi/all-beats.png.
+- RETRO_BOZO_TAXI=10, RETRO_KIND_COUNT=11, RETRO_GALLERY_KIND_COUNT=11, 90000 duration.
+
+## Kind 9: Bozo's Night Out
 
 - ORIGINAL homage "in the spirit of" the 1984 Taskset C64 game — NOT a copy.
   USER DECISION: the hero is **Reg**, not Bozo. Dry, fond narration; no audio ever.

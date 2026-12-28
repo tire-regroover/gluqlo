@@ -373,7 +373,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `demoscene` | 58 |
 | `fractal` | 56 |
 | `life` | 97 |
-| `retro` | 10 |
+| `retro` | 11 |
 | `trees` | 10 |
 | `fish` | 26 |
 | `moon` | 12 |
@@ -895,7 +895,7 @@ and leave off the screen edges — nothing teleports.
 
 ## 6a. Retro game scenes
 
-_Retro: 10 kinds (0–9)._
+_Retro: 11 kinds (0–10)._
 
 [Back to contents](#contents)
 
@@ -946,6 +946,7 @@ those scenes are framed game screens; the open-world reference kinds keep both.
 | 7 | Intruder Alert (yellow, offset) | 180 s | The same yellow lower-level alert as kind 6, but running half a sweep out of phase (t + 1.9 s): two screens side by side never flash in lockstep, so a multi-display installation reads as independent klaxons rather than one mirrored image. Identical UI, tempo, beats and 50 s script looping inside the 3-minute window. Like the whole alert family (kinds 5–8) it is never picked by the normal schedule — only an explicit menu play or -effect item shows it. |
 | 8 | Intruder Alert (critical) | 180 s | The maximum-severity red alert: the same console as kind 5 but reading INTRUDER ALERT, at 1.5× klaxon tempo — faster beacon rotation, faster pulse, faster headline strobe, harder jitter on the final beat. For when they are definitely inside. Same 50 s script looping inside the 3-minute window, same sunset suppression with the other sky effects running. Reachable from the menu or -effect retro:8 (the signals fire kinds 5 and 6); like the whole alert family it is never picked by the normal schedule. |
 | 9 | Bozo's Night Out | 90 s | An original C64-style night out in the spirit of the 1984 Taskset game — our hero is Reg, not Bozo. True VIC-II palette on the shared 320×200 framebuffer, with the game's signature beer-mug meter up top (PLAYER 1, a pint count fixed within each beat — 5 at the pub, 17 on the street, 45 in the park, 40 at the collision, 2 in hospital — and four rows of mugs that fill to match). Five narrated beats typed in the bottom bar: Reg at the pub bar with the winking fruit machine, then the stagger home past Gibbo's Joint (lit windows, the sign, pedestrians passing the other way on their own paving row), then the park where a pink elephant falls into step beside him (only Reg sees it), then the collision with a pedestrian and the circling stars, and finally the hospital bed under a GET WELL SOON banner with the drip beeping and the pint meter reset to 2. Sprites never overlap — boots move with the legs, lanes stay apart, the stars circle above the fallen. The narration is dry and fond — "He has seen worse on a number 38 bus." Loops over 90 s and blends over the backdrop at the scheduler's fade. Preview: `dev/captures/bozo-beats/shot2-stagger.gif`. |
+| 10 | Bozo's Night Out: The Taxi Home | 90 s | The sequel — Reg folds himself into the back of a black cab and the night runs backwards past the window. Same VIC-II palette and 320×200 framebuffer; the header swaps the beer meter for a FARE meter (PLAYER 1, a fare fixed within each beat — 3, 9, 15, 21, 27 — and a row of lit meter lamps). Five narrated beats typed in the bottom bar: the cab pulls away ("Reg says home, and means it this time"), the high street with its lit chip shops ("every lit chip shop is a small regret"), the river bridge where the moon rides in the water, the bus stop where the pink elephant waits for the number 38 and waves (the driver sees nobody), and home — the top window lit, someone waited up, Reg pays the fare and a bit more. Reg sits in the back, the cabbie up front; nothing overlaps. Loops over 90 s. Preview: `dev/captures/bozo-taxi/shot1-taxi.png`. |
 
 ---
 
@@ -1915,6 +1916,20 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-28 — retro:10 Bozo's Night Out: The Taxi Home
+
+- **New kind 10: The Taxi Home** — the sequel. Reg folds himself into the back of a black cab and
+  the night runs backwards past the window. Same VIC-II palette and 320×200 framebuffer; the
+  header swaps the beer meter for a **FARE meter** (PLAYER 1, fare fixed per beat — 3/9/15/21/27 —
+  and a row of lit meter lamps). Five beats over 90 s: pulling away, the high street with its lit
+  chip shops, the river bridge (towers, cable, moon in the water), the bus stop where the pink
+  elephant waits for the number 38 and waves (the driver sees nobody), and home — the top window
+  lit, someone waited up. Reg in the back, the cabbie up front; the road draws in front of the
+  scenery so nothing overlaps. French narration for all five beats in `fr.po`.
+- Wiring: `RETRO_BOZO_TAXI = 10`, `RETRO_KIND_COUNT` 11, `RETRO_GALLERY_KIND_COUNT` 11, explicit
+  90000 in `retro_kind_duration_ms()`, dispatch in `render_retro_gallery()`. The bottom bar is now
+  `bz_bar_labelled()` (PINTS for the night out, FARE for the taxi). Proof: `dev/captures/bozo-taxi/`.
 
 ### 2026-12-28 — Bozo spacing pass: nothing overlaps, pints fixed per beat
 
