@@ -35,6 +35,9 @@ A flip clock that sits inside a night landscape. Things happen behind it while i
 ![The Batman '89 parade scene with the date in French](assets/preview_batman_fr.png)
 *The Joker Money (`retro:4`): the Batman parade with the Bat-Signal and Joker bills, in French (`LC_TIME=fr_FR.UTF-8`).*
 
+![Gluqlo L-Space: Bozo's Night Out, Reg at the pub bar](assets/preview_bozo.png)
+*Bozo's Night Out (`retro:9`): an original C64-style night out — Reg at the pub, the beer-mug meter up top, narration typed below. "Reg said one pint. That was four pints ago."*
+
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of the
 [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is itself based on
 [noflipqlo](https://github.com/bhm/noflipqlo) (Now Open Flipqlo 2.0) by [Jacek Kuźniarski](https://github.com/bhm).
@@ -50,7 +53,7 @@ It is not affiliated with, or endorsed by, the upstream project.
 - Fractals (Julia sets, Mandelbrot variants, Newton basins), scheduled as their own effect.
 - Conway's Game of Life, including the Gosper guns, the famous Sir Robin knightship and Snark reflector, and seeds such as Pentadecathlon, a spaceship, Acorn and Pulsar.
 - Rare sky events, hill events, battles, autumn leaves and cherry blossoms.
-- Retro game scenes: Amiga-style pixel-art homages, from a Faery Tale Adventure cinematic to a Batman '89 money parade.
+- Retro game scenes: Amiga-style pixel-art homages, from a Faery Tale Adventure cinematic to a Batman '89 money parade, plus Bozo's Night Out — an original C64-style night out with a beer-mug meter and a pink elephant only Reg sees.
 - A remote intruder alert for a security system: `SIGUSR1` slams on a red alert for 3 minutes, steps down to yellow for 3 more, then returns to the schedule; `SIGUSR2` shows yellow for 3 minutes. Alerts are never part of the normal schedule (`ssh you@clockbox 'pkill -USR1 -x gluqlo'`).
 - Keyboard shortcuts for every menu toggle with on-screen key hints, and Left/Right to step through a forced `-effect` list or the scheduled scenes.
 

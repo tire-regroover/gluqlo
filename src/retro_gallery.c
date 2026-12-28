@@ -4118,17 +4118,18 @@ static void bz_reg(int x, int y, double time, int dir, int wobble) {
   cine_fill(RP(2, 9), 8, 4, CP_C64_LBLUE);          // the vest stripe
   cine_fill(RP(0, 8), 2, 5, skin);
   cine_fill(RP(10, 8), 2, 5, skin);
-  // Legs, two frames.
+  // Legs, two frames. Boots sit EXACTLY under their legs — same width,
+  // same x — so the foot reads as attached, never a floating slab.
   if (frame == 0) {
     cine_fill(RP(2, 15), 3, 5, pants);
     cine_fill(RP(7, 15), 3, 5, pants);
-    cine_fill(RP(1, 20), 4, 2, boot);
-    cine_fill(RP(7, 20), 4, 2, boot);
+    cine_fill(RP(2, 20), 3, 2, boot);
+    cine_fill(RP(7, 20), 3, 2, boot);
   } else {
     cine_fill(RP(3, 15), 3, 5, pants);
     cine_fill(RP(6, 15), 3, 5, pants);
-    cine_fill(RP(2, 20), 4, 2, boot);
-    cine_fill(RP(6, 20), 4, 2, boot);
+    cine_fill(RP(3, 20), 3, 2, boot);
+    cine_fill(RP(6, 20), 3, 2, boot);
   }
   #undef RP
 }
