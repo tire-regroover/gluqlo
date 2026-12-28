@@ -373,7 +373,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `demoscene` | 58 |
 | `fractal` | 56 |
 | `life` | 97 |
-| `retro` | 9 |
+| `retro` | 10 |
 | `trees` | 10 |
 | `fish` | 26 |
 | `moon` | 12 |
@@ -895,7 +895,7 @@ and leave off the screen edges — nothing teleports.
 
 ## 6a. Retro game scenes
 
-_Retro: 9 kinds (0–8)._
+_Retro: 10 kinds (0–9)._
 
 [Back to contents](#contents)
 
@@ -945,6 +945,7 @@ those scenes are framed game screens; the open-world reference kinds keep both.
 | 6 | Intruder Alert (yellow) | 180 s | The lower-level alert: the same security console in YELLOW instead of red — yellow klaxon glows, hazard tape, radar sweep, blips, frame and THREAT bar, and its own yellow-tinted room (background, grid, panel, steel) so the whole scene reads yellow, never orange — with the headline and console message reading INTRUDER ALERT. The klaxon tempo is slower (0.65×): urgent, not yet critical. Same five beats, same 50 s script, same sunset suppression with the other sky effects running. Fires remotely on SIGUSR2, at full strength for a timed 3 minutes and then straight back to the schedule (info overlay hides, clock stays); a SIGUSR1 red alert also steps down to this yellow stage for its final 3 minutes. Never picked by the normal schedule — signal or explicit play only; a played run lasts 3 minutes. The two-level trigger for wiring into a security system (motion at the fence = yellow, actual break-in = red). |
 | 7 | Intruder Alert (yellow, offset) | 180 s | The same yellow lower-level alert as kind 6, but running half a sweep out of phase (t + 1.9 s): two screens side by side never flash in lockstep, so a multi-display installation reads as independent klaxons rather than one mirrored image. Identical UI, tempo, beats and 50 s script looping inside the 3-minute window. Like the whole alert family (kinds 5–8) it is never picked by the normal schedule — only an explicit menu play or -effect item shows it. |
 | 8 | Intruder Alert (critical) | 180 s | The maximum-severity red alert: the same console as kind 5 but reading INTRUDER ALERT, at 1.5× klaxon tempo — faster beacon rotation, faster pulse, faster headline strobe, harder jitter on the final beat. For when they are definitely inside. Same 50 s script looping inside the 3-minute window, same sunset suppression with the other sky effects running. Reachable from the menu or -effect retro:8 (the signals fire kinds 5 and 6); like the whole alert family it is never picked by the normal schedule. |
+| 9 | Bozo's Night Out | 90 s | An original C64-style night out in the spirit of the 1984 Taskset game — our hero is Reg, not Bozo. True VIC-II palette on the shared 320×200 framebuffer, with the game's signature beer-mug meter up top (PLAYER 1, a pint count, five rows of mugs that fill as the night goes on). Five narrated beats typed in the bottom bar: Reg at the pub bar with the winking fruit machine, then the stagger home past Gibbo's Joint (lit windows, the sign, pedestrians passing the other way), then the park where a pink elephant falls into step beside him (only Reg sees it), then the collision with a pedestrian and the circling stars, and finally the hospital bed under a GET WELL SOON banner with the drip beeping and the pint meter reset to 2. The narration is dry and fond — "He has seen worse on a number 38 bus." Loops over 90 s and blends over the backdrop at the scheduler's fade. |
 
 ---
 
@@ -1914,6 +1915,21 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-28 — retro:9 Bozo's Night Out (first draft)
+
+- **New kind 9: Bozo's Night Out** — an original C64-style night out in the spirit of the 1984
+  Taskset game, not a copy: our hero is **Reg**, not Bozo. True VIC-II palette appended after
+  kind 8's block (no earlier kind's rows move), chunky sprites on the shared 320×200 framebuffer,
+  the beer-mug meter up top (PLAYER 1, pint count, five rows of mugs that drain with the night),
+  narration typed in the bottom bar. Five beats over 90 s: the pub with the winking fruit
+  machine, the stagger home past Gibbo's Joint, the park with the pink elephant only Reg sees,
+  the collision and its circling stars, the hospital bed under GET WELL SOON with the meter
+  reset to 2. Loops at 90 s; normally scheduled (not signal-only like the alert family).
+- Wiring: `RETRO_BOZO = 9`, `RETRO_KIND_COUNT` 10, explicit 90000 in `retro_kind_duration_ms()`,
+  dispatch in `render_retro_gallery()`; `RETRO_GALLERY_KIND_COUNT` was already 10.
+  `RETRO_NEW_KINDS` stays 9 (kind 9 is unreleased). French narration for all five beats in
+  `fr.po`. Proof frames for every beat in `dev/captures/bozo-beats/`.
 
 ### 2026-12-28 — All fish kinds run the 60 s default; kelp roots into the bed
 

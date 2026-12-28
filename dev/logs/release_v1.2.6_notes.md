@@ -1,7 +1,8 @@
 # v1.2.6 "Externalized: The Font Within"
 
-The font's design leaves the C tables and becomes a real TrueType font — then
-moves *into* the binary, so the clock carries its own voice wherever it runs.
+The retro font moves out of hardcoded C tables and becomes a real TrueType
+font.
+
 Plus a new moon gallery, the fish documentary overhaul, and a Next box that
 finally tells the truth.
 

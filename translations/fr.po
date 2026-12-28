@@ -567,6 +567,22 @@ msgstr "INTRUS DÉTECTÉS"
 msgid "INTRUDER ALERT"
 msgstr "ALERTE INTRUS"
 
+# --- Retro: Bozo's Night Out (Reg, dry and fond) ---
+msgid "Reg said one pint. That was four pints ago. The fruit machine keeps winking at him. Time for home."
+msgstr "Reg avait dit une pinte. C'était il y a quatre pintes. La machine à sous n'arrête pas de lui faire de l'œil. Il est temps de rentrer."
+
+msgid "The street is a ship's deck. Reg tacks port to starboard past Gibbo's Joint. Every pedestrian is a buoy he nearly hits."
+msgstr "La rue est un pont de navire. Reg louvoie de bâbord à tribord devant le Gibbo's Joint. Chaque passant est une bouée qu'il manque de percuter."
+
+msgid "In the park a pink elephant falls into step beside him. Reg is not surprised. He has seen worse on a number 38 bus."
+msgstr "Dans le parc, un éléphant rose se met à marcher à côté de lui. Reg n'est pas surpris. Il a vu pire dans le bus numéro 38."
+
+msgid "A pedestrian steps out of nowhere. Reg cannot stop; neither can he. The stars that burst are the only ones he sees all night."
+msgstr "Un passant surgit de nulle part. Reg ne peut pas s'arrêter ; lui non plus. Les étoiles qui éclatent sont les seules qu'il verra de toute la nuit."
+
+msgid "Reg wakes in a clean bed with a drip and a banner. Two pints left on the meter. The nurse says he was singing. He does not remember."
+msgstr "Reg se réveille dans un lit propre, avec une perfusion et une banderole. Deux pintes restantes au compteur. L'infirmière dit qu'il chantait. Il ne s'en souvient pas."
+
 # --- i18n runtime messages ---
 msgid "Language for the UI text (e.g. fr, en); default: the system locale\n"
 msgstr "Langue du texte de l'interface (p. ex. fr, en) ; par défaut : la locale du système\n"
