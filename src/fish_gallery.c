@@ -5069,6 +5069,9 @@ void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
       if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed))
         fish_cucumber_tropical();
       break;
+    // Kind 25: the original painted anglerfish, kept as its own scene by
+    // request — the line-art lure beside the photographic kind 5.
+    case 25: fish_abyss_lure(); break;
     default: break;
   }
   // The photographic grade goes over every scene — one camera, one water.

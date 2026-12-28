@@ -1913,7 +1913,9 @@ static void abyss_scene(PhotoCtx *p) {
     glow_pool(p, p->w * 0.87, p->h * 0.68, 3.5 * p->u, 150, 190, 210, 0.4 * b2);
   }
   // ---- The female ----
-  double L = 150.0 * p->u;
+  // Camera-close like the painted original: she fills a good part of the
+  // frame so the teeth, skin and lure light read on a big screen.
+  double L = 230.0 * p->u;
   double snap = smooth(18.95, 19.08, t32) * (1.0 - smooth(19.15, 19.45, t32));
   double lunge = smooth(19.0, 19.10, t32) * (1.0 - smooth(19.3, 19.9, t32));
   double hover_x = sin(p->t * 0.31) * 3 * p->u + sin(p->t * 0.83 + 1.0) * 2 * p->u;
