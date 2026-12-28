@@ -1,0 +1,15 @@
+static const char *fr_msgs[] = {
+  "Reg avait dit une pinte. C'était il y a quatre pintes. La machine à sous n'arrête pas de lui faire de l'œil. Il est temps de rentrer.",
+  "La rue est un pont de navire. Reg louvoie de bâbord à tribord devant le Gibbo's Joint. Chaque passant est une bouée qu'il manque de percuter.",
+  "Dans le parc, un éléphant rose se met à marcher à côté de lui. Reg n'est pas surpris. Il a vu pire dans le bus numéro 38.",
+  "Un passant surgit de nulle part. Reg ne peut pas s'arrêter ; lui non plus. Les étoiles qui éclatent sont les seules qu'il verra de toute la nuit.",
+  "Reg se réveille dans un lit propre, avec une perfusion et une banderole. Deux pintes restantes au compteur. L'infirmière dit qu'il chantait. Il ne s'en souvient pas.",
+  "Enfin sorti. Reg se plie à l'arrière d'un taxi jaune devant l'hôpital. Le chauffeur demande où aller. Reg dit nord, ce qui n'est pas une destination, et le chauffeur, qui a entendu pire, met le compteur en marche.",
+  "Le chauffeur dit que l'éléphant sur le toit est en supplément. Reg dit qu'il n'y a pas d'éléphant. Le chauffeur dit qu'il y en a un maintenant, et ajoute deux livres. Reg décide de ne pas lever les yeux.",
+  "Ils passent deux fois devant la même friterie. Reg le sait parce que l'éléphant lui fait signe les deux fois. Le chauffeur prend le chemin le plus long, qui est le seul qu'il connaisse.",
+  "La radio passe une chanson qui parle de rentrer à la maison. Reg fredonne les mauvaises paroles avec beaucoup de sentiment. L'éléphant, public captif, ne dit rien, ce qui est la critique exacte.",
+  "Le nord se révèle être la maison, comme toujours quand on arrête de discuter avec le chauffeur. Le taxi s'arrête. Le compteur s'arrête. L'éléphant saute du toit et s'éloigne sans un mot, discret jusqu'au bout.",
+  "Un type sur le pas de la porte dit quelque chose sur la casquette de Reg. Reg, qui a mangé du poulet et du kimchi et qui est en paix avec le monde, enlève sa casquette et la lui tend, poliment, puis le met sur le trottoir.",
+  "Les oiseaux arrivent comme dans les images, tournant autour de la tête du type, gazouillant l'hymne national du K.-O. Reg ne savait pas qu'il pouvait faire ça. Le type non plus, franchement.",
+  "Reg remet sa casquette, fait un signe de tête aux oiseaux comme à des collègues, et rentre. Les oiseaux se sont arrêtés. Ils restent en l'air, silencieux, comme ils font quand c'est fini. La lumière de la fenêtre du haut s'éteint. Quelqu'un qui a veillé a décidé qu'il était rentré, et a raison.",
+};

@@ -1921,6 +1921,17 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-28 — Bozo narration bar: nothing cut off, same font
+
+- **The retro:9/10 bottom bar no longer drops the tail of long messages.** The old layout
+  reserved the tally column on every row and capped the wrap at 4 lines, silently losing up
+  to 109 characters (beat 7 of the taxi). Now the tally (PINTS/FARE) sits on the first row
+  only, the narration wraps across the full bar width, and longer text is SPLIT INTO PAGES:
+  a page of up to four rows types out, holds 2 s, then the next page types. Same 5×7 face,
+  same words — every character of every beat shows, English and French (verified with a
+  wrap probe, `dev/build/bar_fit.cpp`, and captures in `dev/captures/bozo-taxi/barfit/`).
+  Four rows at 8 px pitch end at the bar's last row, g-tails included.
+
 ### 2026-12-28 — Nothing flashes out of existence: retro:9/10 continuity pass
 
 - **The retro:2 prop rules applied to the Bozo cinematics** (`dev/memories/repo/retro2-prop-rules.md`).

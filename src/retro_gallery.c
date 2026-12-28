@@ -4369,7 +4369,12 @@ static void bz_hospital(double time) {
 
 // The bottom bar: black, the narration typed out, the tally at right.
 // The tally label is the scene's own currency (PINTS for the night out,
-// FARE for the taxi home).
+// FARE for the taxi home). The tally sits on the FIRST row only; the
+// narration wraps across the FULL bar width below it. The bar shows four
+// rows at a time (8 px pitch: y0+12, +20, +28, +36 — 7-row glyphs plus the
+// g tail end at y0+43, the bar's last row). Longer narration is SPLIT INTO
+// PAGES: a page types out, holds 2 s, then the next page types. Same font,
+// same words — nothing is clipped, nothing is dropped.
 static void bz_bar_labelled(double beat_time, const char *message, int tally,
                             const char *label) {
   int y0 = CINE_H - CINE_BAR_H;
@@ -4378,15 +4383,15 @@ static void bz_bar_labelled(double beat_time, const char *message, int tally,
   char tally_s[32];
   snprintf(tally_s, sizeof tally_s, "%s %d", label, tally);
   int tw = cine_text_w_utf8(tally_s, -1);
-  cine_text_utf8(CINE_W - tw - 6, y0 + 4, tally_s, CP_C64_YELLOW);
-  int tx0 = 6, max_w = CINE_W - tw - 18;
+  cine_text_utf8(CINE_W - tw - 6, y0 + 3, tally_s, CP_C64_YELLOW);
+  int tx0 = 6, max_w = CINE_W - 12;
   int cps[512];
   int len = cine_decode(message, cps, 512);
-  int shown = (int)(beat_time * 24.0);
-  if (shown > len) shown = len;
-  int wrap_at[4];
-  int lines = 1, at = 0;
-  while (at < len && lines < 4) {
+  if (len == 0) return;
+  // Wrap the WHOLE message at full bar width — no line cap.
+  int wrap_at[16];
+  int lines = 0, at = 0;
+  while (at < len && lines < 16) {
     int end = at, w = 0;
     while (end < len && w + cine_adv_cp(cps[end]) - 1 <= max_w) w += cine_adv_cp(cps[end++]);
     if (end < len) {
@@ -4394,18 +4399,38 @@ static void bz_bar_labelled(double beat_time, const char *message, int tally,
       while (sp > at && cps[sp - 1] != ' ') sp--;
       if (sp > at + 1) end = sp;
     }
-    wrap_at[lines - 1] = end;
+    wrap_at[lines++] = end;
     at = end;
     while (at < len && cps[at] == ' ') at++;
-    lines++;
   }
-  wrap_at[lines - 1] = len;
-  int ty = y0 + 4;
-  for (int ln = 0; ln < lines; ln++) {
+  // Find the current page on the beat's timeline: each page takes its
+  // typing time plus a 2 s hold; the last page stays up for the rest.
+  int pages = (lines + 3) / 4;
+  int page = 0;
+  double t = beat_time;
+  while (page < pages - 1) {
+    int ps = page ? wrap_at[page * 4 - 1] : 0;
+    int pe = wrap_at[page * 4 + 3];
+    double dur = (pe - ps) / 24.0 + 2.0;
+    if (t < dur) break;
+    t -= dur;
+    page++;
+  }
+  int first = page * 4;
+  int last = first + 4;
+  if (last > lines) last = lines;
+  int page_start = first ? wrap_at[first - 1] : 0;
+  while (page_start < len && cps[page_start] == ' ') page_start++;
+  int page_end = wrap_at[last - 1];
+  int page_chars = page_end - page_start;
+  int shown = (int)(t * 24.0);
+  if (shown > page_chars) shown = page_chars;
+  int ty = y0 + 12;
+  for (int ln = first; ln < last; ln++) {
     int start = ln ? wrap_at[ln - 1] : 0;
     while (start < len && cps[start] == ' ') start++;
     int end = wrap_at[ln];
-    int n = shown - start;
+    int n = shown - (start - page_start);
     if (n <= 0) break;
     if (n > end - start) n = end - start;
     int tx = tx0;
@@ -4421,9 +4446,9 @@ static void bz_bar_labelled(double beat_time, const char *message, int tally,
       }
       tx += cine_adv_cp(c);
     }
-    if (shown < len && shown <= end && ((int)(beat_time * 3.0) & 1))
+    if (shown < page_chars && shown <= end - page_start && ((int)(beat_time * 3.0) & 1))
       cine_fill(tx, ty, 5, 7, CP_C64_WHITE);
-    ty += 10;
+    ty += 8;
   }
 }
 

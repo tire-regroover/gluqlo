@@ -42,3 +42,16 @@
   Render proof per beat: dev/captures/bozo-beats/ (draw_retro.sh 9 9 PHASE).
 - First draft status: all beats render, tests green. Possible later passes:
   sprite detail vs reference, elephant gait, pub crowd, title card.
+
+## Narration bar pagination (2026-12-28, user: "text getting cut off, don't change the font")
+- OLD bz_bar_labelled reserved the tally column on EVERY row (max_w = 320-tw-18)
+  and capped wrap at 4 lines -> silently dropped up to 109 chars (taxi beat 7).
+- NEW: tally on row 1 only (y0+3), narration full width (max_w=308), wrap with
+  NO line cap (wrap_at[16]), then PAGES of 4 rows: page types at 24 cps, holds
+  2 s, next page types; last page stays. Rows at y0+12/20/28/36 (8 px pitch),
+  g-tail ends y0+43 = bar's last row (CINE_BAR_H=44, y0=156).
+- Probe: dev/build/bar_fit.cpp (includes retro_gallery.c; link gluqlo_nomain.o
+  + all .o EXCEPT retro_gallery.o; needs SDL_Init+TTF_Init+cine_select_face).
+  All 8 taxi + 5 night-out beats, EN + FR: zero drops; worst FR page total
+  14.3 s inside a 22 s beat. Proof: dev/captures/bozo-taxi/barfit/.
+- FONT UNTOUCHED (user law): same 5x7 TTF face, same words, just split more.
