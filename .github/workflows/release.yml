@@ -139,6 +139,10 @@ jobs:
     needs: [linux, windows]
     if: always() && needs.linux.result == 'success' && needs.windows.result == 'success'
     continue-on-error: true
+    # A starved macOS runner must not hold the release hostage: the job gives
+    # up after 25 minutes (queued time counts), and the release job publishes
+    # with linux + windows regardless.
+    timeout-minutes: 25
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
