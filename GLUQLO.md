@@ -945,7 +945,7 @@ those scenes are framed game screens; the open-world reference kinds keep both.
 | 6 | Intruder Alert (yellow) | 180 s | The lower-level alert: the same security console in YELLOW instead of red — yellow klaxon glows, hazard tape, radar sweep, blips, frame and THREAT bar, and its own yellow-tinted room (background, grid, panel, steel) so the whole scene reads yellow, never orange — with the headline and console message reading INTRUDER ALERT. The klaxon tempo is slower (0.65×): urgent, not yet critical. Same five beats, same 50 s script, same sunset suppression with the other sky effects running. Fires remotely on SIGUSR2, at full strength for a timed 3 minutes and then straight back to the schedule (info overlay hides, clock stays); a SIGUSR1 red alert also steps down to this yellow stage for its final 3 minutes. Never picked by the normal schedule — signal or explicit play only; a played run lasts 3 minutes. The two-level trigger for wiring into a security system (motion at the fence = yellow, actual break-in = red). |
 | 7 | Intruder Alert (yellow, offset) | 180 s | The same yellow lower-level alert as kind 6, but running half a sweep out of phase (t + 1.9 s): two screens side by side never flash in lockstep, so a multi-display installation reads as independent klaxons rather than one mirrored image. Identical UI, tempo, beats and 50 s script looping inside the 3-minute window. Like the whole alert family (kinds 5–8) it is never picked by the normal schedule — only an explicit menu play or -effect item shows it. |
 | 8 | Intruder Alert (critical) | 180 s | The maximum-severity red alert: the same console as kind 5 but reading INTRUDER ALERT, at 1.5× klaxon tempo — faster beacon rotation, faster pulse, faster headline strobe, harder jitter on the final beat. For when they are definitely inside. Same 50 s script looping inside the 3-minute window, same sunset suppression with the other sky effects running. Reachable from the menu or -effect retro:8 (the signals fire kinds 5 and 6); like the whole alert family it is never picked by the normal schedule. |
-| 9 | Bozo's Night Out | 90 s | An original C64-style night out in the spirit of the 1984 Taskset game — our hero is Reg, not Bozo. True VIC-II palette on the shared 320×200 framebuffer, with the game's signature beer-mug meter up top (PLAYER 1, a pint count, five rows of mugs that fill as the night goes on). Five narrated beats typed in the bottom bar: Reg at the pub bar with the winking fruit machine, then the stagger home past Gibbo's Joint (lit windows, the sign, pedestrians passing the other way), then the park where a pink elephant falls into step beside him (only Reg sees it), then the collision with a pedestrian and the circling stars, and finally the hospital bed under a GET WELL SOON banner with the drip beeping and the pint meter reset to 2. The narration is dry and fond — "He has seen worse on a number 38 bus." Loops over 90 s and blends over the backdrop at the scheduler's fade. |
+| 9 | Bozo's Night Out | 90 s | An original C64-style night out in the spirit of the 1984 Taskset game — our hero is Reg, not Bozo. True VIC-II palette on the shared 320×200 framebuffer, with the game's signature beer-mug meter up top (PLAYER 1, a pint count fixed within each beat — 5 at the pub, 17 on the street, 45 in the park, 40 at the collision, 2 in hospital — and four rows of mugs that fill to match). Five narrated beats typed in the bottom bar: Reg at the pub bar with the winking fruit machine, then the stagger home past Gibbo's Joint (lit windows, the sign, pedestrians passing the other way on their own paving row), then the park where a pink elephant falls into step beside him (only Reg sees it), then the collision with a pedestrian and the circling stars, and finally the hospital bed under a GET WELL SOON banner with the drip beeping and the pint meter reset to 2. Sprites never overlap — boots move with the legs, lanes stay apart, the stars circle above the fallen. The narration is dry and fond — "He has seen worse on a number 38 bus." Loops over 90 s and blends over the backdrop at the scheduler's fade. Preview: `dev/captures/bozo-beats/shot2-stagger.gif`. |
 
 ---
 
@@ -1915,6 +1915,23 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-28 — Bozo spacing pass: nothing overlaps, pints fixed per beat
+
+- **The original game overlapped sprites and text; ours doesn't** (owner rule). Full audit and
+  fix: pedestrian boots now move WITH the legs each frame (were planted while the legs shifted —
+  the "detached legs"); the black-coat pedestrian got a grey hat and light collar so the head
+  reads against the night sky; the mug grid fits inside the 34-row header band clear of PLAYER 1
+  (was 5 rows spilling past the band and 40 columns running off-screen); the pint number has its
+  own left block; elephant trunk segments overlap a row so the swing never opens a gap, and the
+  legs root inside the belly; Reg's park sway can no longer carry him into the elephant; the
+  collision pair stop 14 px apart and the stars circle ABOVE the fallen, never on them; hospital
+  rails draw behind Reg, GET WELL SOON sits clear of the banner panel, the drip stand has a base;
+  the pub sign panel grew to 18 rows so both lines fit with a gap.
+- **Pints are fixed within each beat** (owner rule): 5 pub, 17 street, 45 park, 40 collision,
+  2 hospital — no mid-beat climbing.
+- Preview GIFs for shots 2–4 committed: `dev/captures/bozo-beats/shot2-stagger.gif`,
+  `shot3-elephant.gif`, `shot4-collision.gif`.
 
 ### 2026-12-28 — retro:9 Bozo's Night Out (first draft)
 

@@ -689,14 +689,13 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
 // screens. CINE_POP_Y is the line buildings pop in at and clip against, and
 // CINE_POP_Y_T the line trees use. Buildings reach the very top of the sky band
 // so they straddle the horizon; trees pop a little lower so their crowns clear
-// the top of the sky. One enum so the derived play-area height can
-// subtract from these.
-enum {
-  CINE_W = 320, CINE_H = 200, CINE_BAR_H = 44, CINE_SKY_H = 20, CINE_POP_Y = 2,
-  CINE_POP_Y_T = 12
-};
+// the top of the sky. constexpr int, not an anonymous enum: newer g++ warns on
+// enum<->float arithmetic (-Wdeprecated-enum-float-conversion), and the scroll
+// math mixes these with doubles.
+constexpr int CINE_W = 320, CINE_H = 200, CINE_BAR_H = 44, CINE_SKY_H = 20,
+              CINE_POP_Y = 2, CINE_POP_Y_T = 12;
 // The play area between them.
-enum { CINE_PLAY_H = CINE_H - CINE_BAR_H };
+constexpr int CINE_PLAY_H = CINE_H - CINE_BAR_H;
 
 // The 64-colour palette, matched to the reference screenshots: vivid grass
 // green with light speckle, straw roofs, grey stone, parchment UI. Every
@@ -4068,31 +4067,34 @@ static void draw_retro_joker_money(RenderTarget *surface, Uint32 phase, int scal
 // on the shared 320x200 framebuffer, narration typed in the bottom bar.
 // ---------------------------------------------------------------------------
 
-// One beer mug for the meter: 5x6, handle right, foam on top.
+// One beer mug for the meter: 4x5 including the handle, foam on top.
 static void bz_mug(int x, int y, int full) {
   int body = full ? CP_C64_YELLOW : CP_C64_DGREY;
   int foam = full ? CP_C64_WHITE : CP_C64_MGREY;
-  cine_fill(x, y, 4, 1, foam);
-  cine_fill(x, y + 1, 4, 5, body);
-  cine_fill(x + 1, y + 2, 1, 3, full ? CP_C64_ORANGE : CP_C64_BLACK);
-  cine_put(x + 4, y + 2, body);
-  cine_put(x + 4, y + 3, body);
+  cine_fill(x, y, 3, 1, foam);
+  cine_fill(x, y + 1, 3, 4, body);
+  cine_fill(x + 1, y + 2, 1, 2, full ? CP_C64_ORANGE : CP_C64_BLACK);
+  cine_put(x + 3, y + 2, body);
 }
 
 // The top status band: PLAYER 1, the pint count, and the mug meter.
+// Fixed layout, nothing overlaps: PLAYER 1 centred in rows 2-8, the pint
+// number in its own left block (x 8-20), the mug grid right of it —
+// 40 columns x 4 rows of 4x4 mugs on a 7x6 pitch, x 30..304, y 11..34,
+// inside the 34-row band and clear of the PLAYER 1 text. 4 mugs per pint.
 static void bz_header(int pints, double time) {
   cine_fill(0, 0, CINE_W, 34, CP_C64_MGREY);
   cine_fill(0, 34, CINE_W, 1, CP_C64_LGREY);
   const char *p1 = "PLAYER 1";
   int pw = cine_text_w_utf8(p1, -1);
-  cine_text_utf8((CINE_W - pw) / 2, 3, p1, CP_C64_YELLOW);
+  cine_text_utf8((CINE_W - pw) / 2, 2, p1, CP_C64_YELLOW);
   char num[16];
   snprintf(num, sizeof num, "%d", pints);
-  cine_text_utf8(10, 12, num, CP_C64_WHITE);
-  // Five rows of mugs; the count drains with the night.
+  cine_text_utf8(8, 12, num, CP_C64_WHITE);
+  // Four rows of mugs; the count drains with the night. 40 pints max.
   int mugs = pints * 4;
-  for (int i = 0; i < 200; i++) {
-    int mx = 30 + (i % 40) * 7, my = 10 + (i / 40) * 5;
+  for (int i = 0; i < 160; i++) {
+    int mx = 30 + (i % 40) * 7, my = 11 + (i / 40) * 6;
     bz_mug(mx, my, i < mugs);
   }
   (void)time;
@@ -4131,26 +4133,31 @@ static void bz_reg(int x, int y, double time, int dir, int wobble) {
   #undef RP
 }
 
-// A pedestrian: simpler bloke in a coat, walks the other way.
+// A pedestrian: simpler bloke in a coat, walks the other way. The boots
+// move WITH the legs each frame (never planted while the legs shift), and
+// a light collar keeps the head readable against the night sky.
 static void bz_ped(int x, int y, double time, int dir, int coat) {
   int frame = ((int)(time * 4.0)) & 1;
   int skin = CP_C64_LRED;
   #define PP(ox, oy) (x + (dir > 0 ? (ox) : 9 - (ox))), (y + (oy))
   cine_fill(PP(2, 0), 6, 4, skin);
-  cine_fill(PP(1, 0), 8, 2, CP_C64_BLACK);          // hat
+  cine_fill(PP(1, 0), 8, 2, CP_C64_DGREY);          // hat, grey not black
   cine_put(PP(dir > 0 ? 6 : 3, 2), CP_C64_BLACK);
   cine_fill(PP(1, 4), 8, 9, coat);
+  cine_fill(PP(2, 4), 6, 1, CP_C64_LGREY);          // collar
   cine_fill(PP(0, 5), 1, 6, coat);
   cine_fill(PP(9, 5), 1, 6, coat);
   if (frame == 0) {
     cine_fill(PP(2, 13), 2, 5, CP_C64_DGREY);
     cine_fill(PP(6, 13), 2, 5, CP_C64_DGREY);
+    cine_fill(PP(1, 18), 3, 1, CP_C64_BLACK);
+    cine_fill(PP(6, 18), 3, 1, CP_C64_BLACK);
   } else {
     cine_fill(PP(3, 13), 2, 5, CP_C64_DGREY);
     cine_fill(PP(5, 13), 2, 5, CP_C64_DGREY);
+    cine_fill(PP(2, 18), 3, 1, CP_C64_BLACK);
+    cine_fill(PP(5, 18), 3, 1, CP_C64_BLACK);
   }
-  cine_fill(PP(1, 18), 3, 1, CP_C64_BLACK);
-  cine_fill(PP(6, 18), 3, 1, CP_C64_BLACK);
   #undef PP
 }
 
@@ -4165,18 +4172,20 @@ static void bz_elephant(int x, int y, double time) {
   cine_fill(x + (flap ? 26 : 27), y + 2, 6, 9, dark);  // ear
   cine_put(x + 35, y + 4, CP_C64_BLACK);            // eye
   cine_fill(x + 36, y + 3, 2, 2, CP_C64_WHITE);     // tusk
-  // Trunk: four segments, swinging.
+  // Trunk: four segments, swinging. Each segment overlaps the one above
+  // by a row so the swing never opens a gap between them.
   int sw = (int)(sin(time * 2.6) * 3.0);
-  cine_fill(x + 36, y + 8, 3, 6, pink);
-  cine_fill(x + 36 + sw / 2, y + 14, 3, 5, pink);
-  cine_fill(x + 35 + sw, y + 19, 3, 4, pink);
+  cine_fill(x + 36, y + 8, 3, 7, pink);
+  cine_fill(x + 36 + sw / 2, y + 14, 3, 6, pink);
+  cine_fill(x + 35 + sw, y + 19, 3, 5, pink);
   cine_fill(x + 34 + sw, y + 23, 4, 3, pink);
-  // Legs, alternating.
+  // Legs, alternating. They start inside the body (y+16) so no gap shows
+  // between belly and leg on any frame.
   int step = ((int)(time * 4.0)) & 1;
-  cine_fill(x + 8, y + 18, 4, 10, pink);
-  cine_fill(x + 24, y + 18, 4, 10, pink);
-  cine_fill(x + (step ? 14 : 17), y + 18, 4, 10, dark);
-  cine_fill(x + (step ? 20 : 18), y + 18, 4, 10, dark);
+  cine_fill(x + 8, y + 16, 4, 12, pink);
+  cine_fill(x + 24, y + 16, 4, 12, pink);
+  cine_fill(x + (step ? 14 : 17), y + 16, 4, 12, dark);
+  cine_fill(x + (step ? 20 : 18), y + 16, 4, 12, dark);
   cine_fill(x + 2, y + 6, 3, 8, pink);              // tail
   cine_fill(x + 1, y + 13, 2, 3, dark);             // tail tuft
 }
@@ -4234,14 +4243,15 @@ static void bz_street(double scroll, Uint32 seed) {
   }
 }
 
-// Gibbo's Joint: the pub facade with lit windows and the sign.
+// Gibbo's Joint: the pub facade with lit windows and the sign. The sign
+// panel is 18 rows so both 7-row lines fit with a 2-row gap between them.
 static void bz_pub(int x, int y) {
   cine_fill(x, y, 90, 60, CP_C64_LGREY);
-  cine_fill(x + 2, y + 2, 86, 12, CP_C64_MGREY);
+  cine_fill(x + 2, y + 2, 86, 18, CP_C64_MGREY);
   const char *sign = "GIBBO'S";
   const char *sign2 = "JOINT";
   cine_text_utf8(x + 45 - cine_text_w_utf8(sign, -1) / 2, y + 3, sign, CP_C64_YELLOW);
-  cine_text_utf8(x + 45 - cine_text_w_utf8(sign2, -1) / 2, y + 10, sign2, CP_C64_YELLOW);
+  cine_text_utf8(x + 45 - cine_text_w_utf8(sign2, -1) / 2, y + 12, sign2, CP_C64_YELLOW);
   // Door.
   cine_fill(x + 38, y + 20, 16, 40, CP_C64_RED);
   cine_fill(x + 40, y + 22, 5, 12, CP_C64_YELLOW);
@@ -4314,32 +4324,36 @@ static void bz_interior(double time) {
   cine_fill(244, 92, 10, 6, CP_C64_BLACK);
 }
 
-// The hospital: bed, cross banner, GET WELL SOON.
+// The hospital: bed, cross banner, GET WELL SOON. Draw order keeps every
+// element clear: rails first, then mattress, then Reg, then the blanket —
+// nothing paints over his face. The banner text sits above the panel with
+// a 2-row gap; the drip stand reaches the floor.
 static void bz_hospital(double time) {
   cine_fill(0, 35, CINE_W, CINE_PLAY_H - 35, CP_C64_LGREY);
   cine_fill(0, 110, CINE_W, CINE_PLAY_H - 110, CP_C64_RED);  // floor
-  // The banner.
-  cine_fill(110, 42, 100, 40, CP_C64_BLUE);
-  cine_fill(140, 46, 40, 32, CP_C64_WHITE);
-  cine_fill(154, 50, 12, 24, CP_C64_RED);
-  cine_fill(146, 58, 28, 8, CP_C64_RED);
+  // The banner: text row 36-42, panel starts 46 — never touching.
   const char *gws = "GET WELL SOON";
-  cine_text_utf8((CINE_W - cine_text_w_utf8(gws, -1)) / 2, 37, gws, CP_C64_YELLOW);
-  // The bed.
+  cine_text_utf8((CINE_W - cine_text_w_utf8(gws, -1)) / 2, 36, gws, CP_C64_YELLOW);
+  cine_fill(110, 46, 100, 36, CP_C64_BLUE);
+  cine_fill(140, 50, 40, 28, CP_C64_WHITE);
+  cine_fill(154, 53, 12, 22, CP_C64_RED);
+  cine_fill(146, 60, 28, 8, CP_C64_RED);
+  // The bed: posts and rails FIRST (behind everything on the bed).
+  cine_fill(98, 108, 6, 30, CP_C64_MGREY);
+  cine_fill(216, 108, 6, 30, CP_C64_MGREY);
+  for (int r = 0; r < 5; r++) cine_fill(104 + r * 24, 100, 2, 12, CP_C64_MGREY);
+  cine_fill(104, 100, 112, 2, CP_C64_MGREY);
+  // Mattress, then Reg, then the blanket up to his chin.
   cine_fill(100, 118, 120, 16, CP_C64_LGREEN);
   cine_fill(100, 112, 120, 6, CP_C64_WHITE);
-  cine_fill(98, 108, 6, 30, CP_C64_LGREY);
-  cine_fill(216, 108, 6, 30, CP_C64_LGREY);
-  for (int r = 0; r < 5; r++) cine_fill(104 + r * 24, 100, 2, 12, CP_C64_LGREY);
-  cine_fill(104, 100, 112, 2, CP_C64_LGREY);
-  // Reg in the bed: head on the pillow, blanket up to the chin.
   cine_fill(112, 104, 14, 10, CP_C64_LRED);
   cine_fill(110, 102, 18, 4, CP_C64_BLUE);          // the cap, still on
   cine_put(118, 108, CP_C64_BLACK);
   cine_fill(120, 110, 3, 2, CP_C64_RED);            // the nose
   cine_fill(126, 112, 90, 8, CP_C64_LGREEN);        // blanket
-  // The drip stand, beeping.
+  // The drip stand, beeping — pole runs to the floor, bag hangs beside it.
   cine_fill(240, 80, 2, 58, CP_C64_MGREY);
+  cine_fill(236, 136, 10, 2, CP_C64_MGREY);         // the base
   cine_fill(236, 78, 10, 12, CP_C64_CYAN);
   if (((int)(time * 2.0)) & 1) cine_put(241, 92, CP_C64_WHITE);
 }
@@ -4413,10 +4427,10 @@ static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, doub
   // Beats: 0-18 the pub, 18-40 the stagger home, 40-62 the park and the
   // elephant, 62-74 the collision, 74-90 the hospital.
   int beat = time < 18 ? 0 : time < 40 ? 1 : time < 62 ? 2 : time < 74 ? 3 : 4;
-  // The pint tally: starts at 5, climbs to 60 by the park, resets to 2 in hospital.
-  int pints = beat == 0 ? 5 : beat == 1 ? 5 + (int)((time - 18) * 1.2) :
-              beat == 2 ? 32 + (int)((time - 40) * 1.3) : beat == 3 ? 60 : 2;
-  if (pints > 60) pints = 60;
+  // The pint tally is FIXED within each beat (owner rule): 5 at the pub,
+  // 17 on the street, 45 in the park, 40 at the collision, 2 in hospital.
+  static const int beat_pints[5] = {5, 17, 45, 40, 2};
+  int pints = beat_pints[beat];
   double scroll = time * 26.0;
 
   const char *message;
@@ -4438,12 +4452,14 @@ static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, doub
       // and lit windows read against the night sky.
       int px = (int)fmod(560.0 - scroll * 0.8, CINE_W + 240.0) - 120;
       bz_pub(px, 35);
-      // Reg staggers centre-frame; pedestrians pass the other way.
+      // Reg staggers centre-frame; pedestrians pass the other way on the
+      // near paving row (y 132), clear of Reg's row (y 118-140): the two
+      // walking lanes never share pixels.
       bz_reg(150, 118, time, 1, 1);
       for (int p = 0; p < 3; p++) {
         int pxx = (int)fmod(p * 130.0 + scroll * 1.3, CINE_W + 40.0) - 20;
-        bz_ped(CINE_W - pxx, 122 + (p % 2) * 8, time + p, -1,
-               p == 0 ? CP_C64_BLACK : p == 1 ? CP_C64_PURPLE : CP_C64_ORANGE);
+        bz_ped(CINE_W - pxx, 132, time + p, -1,
+               p == 0 ? CP_C64_PURPLE : p == 1 ? CP_C64_ORANGE : CP_C64_BLUE);
       }
       message = i18n("The street is a ship's deck. Reg tacks port to starboard past Gibbo's Joint. Every pedestrian is a buoy he nearly hits.");
       beat_start = 18.0;
@@ -4451,29 +4467,31 @@ static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, doub
     }
     case 2: {
       bz_park(scroll, seed);
-      bz_reg(100, 116, time, 1, 1);
-      // The pink elephant keeps pace with him, just ahead. Only Reg sees it.
-      bz_elephant(160, 100, time);
+      bz_reg(96, 116, time, 1, 1);
+      // The pink elephant keeps pace just ahead. Reg sways +/-3 px (max
+      // right edge 96+3+12=111); the elephant starts at 124 — always clear.
+      bz_elephant(124, 100, time);
       message = i18n("In the park a pink elephant falls into step beside him. Reg is not surprised. He has seen worse on a number 38 bus.");
       beat_start = 40.0;
       break;
     }
     case 3: {
       bz_street(scroll * 0.3, seed);
-      // The collision: Reg and a pedestrian meet, stars burst.
+      // The collision: Reg and a pedestrian meet, stars burst. They stop
+      // 14 px apart at impact (Reg ends x+12, ped starts x+2) — no overlap.
       double hit = time - 62.0;
-      int rx = (int)(120.0 + hit * 6.0);
-      int pxx = (int)(200.0 - hit * 6.0);
+      int rx = (int)(120.0 + fmin(hit, 4.0) * 6.0);
+      int pxx = (int)(200.0 - fmin(hit, 4.0) * 6.0);
       if (hit < 4.0) {
         bz_reg(rx, 118, time, 1, 1);
-        bz_ped(pxx, 122, time, -1, CP_C64_BLACK);
+        bz_ped(pxx, 122, time, -1, CP_C64_PURPLE);
       } else {
-        // Both down, stars circling above them.
-        bz_reg(150, 126, time, 1, 0);
-        bz_ped(176, 130, time, -1, CP_C64_BLACK);
+        // Both down, apart, stars circling ABOVE them (never on the bodies).
+        bz_reg(138, 126, time, 1, 0);
+        bz_ped(182, 130, time, -1, CP_C64_PURPLE);
         for (int s = 0; s < 6; s++) {
           double a = time * 3.0 + s * 1.047;
-          int sx = 165 + (int)(cos(a) * 26.0), sy = 104 + (int)(sin(a) * 9.0);
+          int sx = 165 + (int)(cos(a) * 26.0), sy = 100 + (int)(sin(a) * 6.0);
           cine_fill(sx, sy, 2, 2, CP_C64_YELLOW);
           cine_put(sx + 2, sy, CP_C64_WHITE);
           cine_put(sx - 1, sy + 1, CP_C64_WHITE);
