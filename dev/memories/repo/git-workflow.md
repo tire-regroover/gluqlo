@@ -1,3 +1,33 @@
+# Git workflow + release rules
+
+## HARD RULES (user)
+- Release authorization (2026-12-22, after an unauthorized v1.2.3 tag+dispatch): a release
+  request is REVOKED by "wait" and must be RE-CONFIRMED explicitly after any further changes.
+  Never infer approval from an earlier message. Tag/dispatch ONLY on a fresh, explicit
+  "release it now". Codespace token cannot cancel runs (403) — user must cancel in UI.
+- NEVER push to origin/master (an agent session mangled it once; realigned to upstream
+  324e2cd). master = pristine upstream alexanderk23/gluqlo. All desktop work goes to
+  l-space; the android port lives on android.
+- After ANY reset/force-push, diff the old tip against the new one for user content (docs,
+  assets) and carry it forward — user's manual additions were lost once (restored 750b754).
+- DANGER (2026-12-20): origin/l-space was once overwritten with android-branch history
+  (CMake, no Makefile); a blind `git pull --rebase` vanished the Makefile. Before rebasing
+  onto origin/l-space, sanity-check the remote tip (Makefile present, desktop-looking log).
+  Recovery: reset to pre-rebase reflog tip, cherry-pick the work commit, force-with-lease.
+- User runs ./gluqlo DIRECTLY (2026-12-27): Wayland desktop, xscreensaver hasn't caught up.
+  Do NOT offer `sudo make install` as a follow-up; the repo binary is what they run.
+- NEXT RELEASE TITLE (user FINAL 2026-12-28): "Externalized: The Font Within" — the font
+  design externalized from C tables into a TTF, embedded within the binary. NOT yet
+  authorized to tag/dispatch. Contents since v1.2.5: moon gallery, fish overhaul + painted
+  reverts, embedded TTF, Next-box fix.
+- Release layout (user's established pattern, do NOT consolidate): TWO releases per version —
+  vX.Y.Z = desktop 3 pkgs only; vX.Y.Z-android = APK + same 3 desktop pkgs. Never change the
+  layout without asking FIRST. Check existing releases/assets BEFORE creating/building anything;
+  reuse verified artifacts (the APK trick: a committed/released APK matching the tag can be
+  extracted with `git show <tag>:<path>` — no rebuild, no Android SDK needed here).
+- gh needs -R tire-regroover/gluqlo (two remotes, no default).
+
+## Mechanics
 - Always commit and push every change immediately to `origin l-space` (`https://github.com/tire-regroover/gluqlo/tree/l-space`) after verifying it builds (`make`).
 - Add `[skip ci]` to commit messages on code pushes; never push tags or start release builds unless asked.
 - Retagging: `git push :refs/tags/vX` can silently fail (push it with `git push origin --delete vX` instead). Deleting the remote tag flips the GitHub release to DRAFT — republish with `gh release edit vX --draft=false`; notes and assets survive the toggle.
