@@ -704,20 +704,23 @@ static void moon_eclipse(void) {
   // The bright moon first.
   moon(mx, my, r, 0.5, 0.0, 0.95 * (1.0 - totality * 0.85));
   // The umbra: a dark disc with a soft penumbral rim, clipped to the moon.
+  // Per-pixel coverage from the umbra's signed distance, so the curved edge
+  // advances smoothly — no row-wide boxes popping in as one hard jump.
   if (overlap > 0.01) {
     for (int dy = -(int)r; dy <= (int)r; dy++) {
       double sy = my + dy;
       double mhalf = sqrt(fmax(0.0, r * r - (double)dy * dy));
-      double ddy = sy - my;
-      double shalf = sqrt(fmax(0.0, sr * sr - ddy * ddy));
-      if (shalf <= 0) continue;
-      double a0 = fmax(mx - mhalf, sx - shalf), a1 = fmin(mx + mhalf, sx + shalf);
-      if (a1 <= a0) continue;
-      // Copper at totality, near-black at the bite's edge.
-      Uint8 ur = (Uint8)(14 + totality * 96), ug = (Uint8)(10 + totality * 34),
-            ub = (Uint8)(12 + totality * 18);
-      boxRGBA(M.s, (int)a0, (int)sy, (int)a1, (int)sy, ur, ug, ub,
-              ma(0.88 * overlap));
+      for (int ddx = -(int)mhalf; ddx <= (int)mhalf; ddx++) {
+        double px2 = mx + ddx;
+        double dist = sqrt((px2 - sx) * (px2 - sx) + (sy - my) * (sy - my));
+        // 1 inside the umbra core, feathered over ~3 px at the edge.
+        double cover = 1.0 - smooth_step(sr - 3.0 * M.u, sr, dist);
+        if (cover <= 0.01) continue;
+        // Copper at totality, near-black at the bite's edge.
+        Uint8 ur = (Uint8)(14 + totality * 96), ug = (Uint8)(10 + totality * 34),
+              ub = (Uint8)(12 + totality * 18);
+        pixelRGBA(M.s, (int)px2, (int)sy, ur, ug, ub, ma(0.88 * cover));
+      }
     }
     // A faint turquoise fringe at the umbra edge (ozone absorption).
     if (totality < 0.9 && overlap > 0.1) {
