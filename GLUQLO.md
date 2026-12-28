@@ -184,8 +184,10 @@ Private development flags (deliberately absent from `-help`, but documented here
                                            the -unreleased kind ranges plus CHANGED_KINDS_SINCE_RELEASE
                                            (src/gluqlo.h), both maintained as work lands and cleared
                                            when a release ships — derived from the release markers,
-                                           not a hand-curated reel (currently: retro:9-10, fish:23-25
-                                           new; fish:20,23 changed)
+                                           not a hand-curated reel. Right after a release (nothing
+                                           new/changed yet) it falls back to that release's novelties
+                                           (the *_PREV_NEW_KINDS markers). Currently: fish:23-25,
+                                           retro:9-10, moon:0-11 new; fish:20,23 changed
 
 Both accept the usual `-pause`, `-time`, `-shuffle` and `-seed` modifiers.
 
