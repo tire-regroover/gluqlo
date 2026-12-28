@@ -692,13 +692,17 @@ static void moon_eclipse(void) {
   night(3, 5, 14, 8, 12, 28, 0.97);
   double mx = M.s->w * 0.5, my = M.s->h * 0.32, r = 60.0 * M.u;
   double t90 = fmod(M.t, 90.0);
-  // Shadow centre crosses the disc left to right over the middle 60 s.
-  double cross = smooth_step(15.0, 75.0, t90);
-  double sx = mx + (cross * 2.6 - 1.3) * r * 1.15;
-  double sr = r * 1.35;                              // umbra bigger than the moon
+  // Earth's shadow crosses the FULL moon — the moon never changes phase.
+  // The umbra travels from fully off the left to fully off the right, so at
+  // both ends of the loop the disc is whole and the wrap never jumps.
+  double cross = smooth_step(12.0, 78.0, t90);
+  double sr = r * 2.6;                 // Earth's umbra ~2.6 moon radii: its
+                                       // edge is a gentle arc, not a phase curve
+  double travel = r + sr + 4.0 * M.u;  // fully clear of the disc at both ends
+  double sx = mx + (cross * 2.0 - 1.0) * travel;
   double dx = sx - mx;
-  double overlap = 1.0 - smooth_step(r + sr * 0.55, r + sr, fabs(dx));
-  double totality = 1.0 - smooth_step(0.0, r * 0.5, fabs(dx));
+  double overlap = 1.0 - smooth_step(sr - r, sr + r, fabs(dx));
+  double totality = 1.0 - smooth_step((sr - r) * 0.70, sr - r, fabs(dx));
   stars(170, 0.75, mx, my, r * 3.0, 0.35 + overlap * 0.55);
   ridge(M.s->h * 0.84, 16.0 * M.u, 6, 10, 18, 0.96, 6);
   // The bright moon first.
