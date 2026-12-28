@@ -1,5 +1,25 @@
 # Fish gallery (src/fish_gallery.c) — art pass + documentary pass 2026-12-21 (v1.2.1)
 
+## CPU FIX 2026-12-28: kelp forest lag (user: "like it's using the cpu")
+- water_and_bed() re-rasterized the FULL water+bed (Worley, grain, noise) every
+  frame; kelp blades scanned all 20 segments per pixel. 347 ms/frame @1080p.
+- FIX: BedBase cache (2 slots, keyed w/h/reef/u/seed) stores the static base px
+  PLUS per-pixel caustic gain cob[3] = base_cobble_colour * 0.16 * (1-haze) * edge
+  (ZERO on gap<0.035 lines — the original caustic was inside the else branch).
+  Animated pass: copy base, add ray*(1-edge) [rays went into WATER before the bed
+  edge-mix] + cob*caustic. caustic=pow8(cs), ray=pow18 (integer squaring, no libm).
+  Kelp blades: hoist vx/vy/l2/slen per segment, cull by padded box (half_max*2+2)
+  + row-active list + row span. ~3x faster: 120 ms @1.2M budget, 43 ms @280k.
+- PIXEL-VERIFIED vs git HEAD renderer (dev/build/fish_photo_old.c): kinds 0/2/14
+  at 3 phases, max channel diff 1/255. Probes: dev/build/kelp_perf.cpp (frame ms
+  at 4 budgets), kelp_parts.cpp (component split). Link gluqlo_nomain.o + all .o
+  EXCEPT fish_photo.o when including fish_photo.c; -Isrc for the old copy.
+- LESSON: nearest-segment cull boxes must be padded by the FULL blade half-width
+  (half_max*2), not per-segment width — a narrow box flips ties at blade edges
+  (62 pixels diff>8). Lookup tables for sin/cos/exp also flipped edge pixels;
+  the safe wins are caching + hoisting + conservative culls, NOT approximating
+  the shading math.
+
 ## OVERHAUL 2026-12-27 (tag pre-fish-overhaul-2 = before; final split SETTLED)
 - 25 kinds now (0-24; 23/24 = sea cucumbers, 180 s). 15/25 render via src/fish_photo.c
   per-pixel materials: kinds 0-2, 5, 6, 8, 9, 11, 13-15, 19, 20, 23, 24.

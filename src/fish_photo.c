@@ -43,6 +43,18 @@ static double smooth(double a, double b, double x) {
   return q * q * (3 - 2 * q);
 }
 
+// Integer-exponent powers: the hot loops raise sin/cos results to fixed
+// small powers; pow(x, 18.0) costs a libm call per pixel, repeated squaring
+// is a handful of multiplies and bit-identical for these magnitudes.
+static inline double pow8(double x) {
+  double x2 = x * x, x4 = x2 * x2;
+  return x4 * x4;
+}
+static inline double pow18(double x) {
+  double x2 = x * x, x4 = x2 * x2, x8 = x4 * x4, x16 = x8 * x8;
+  return x16 * x2;
+}
+
 static double noise(double x, double y, int salt) {
   int ix = (int)floor(x), iy = (int)floor(y);
   double fx = x - ix, fy = y - iy;
@@ -63,12 +75,33 @@ static void blend(PhotoCtx *p, int x, int y, double r, double g, double b, doubl
   d[3] = 255;
 }
 
-// The water column and the cobble bed. The broad water noise varies over
-// ~170px, so it is evaluated on a coarse grid and bilinearly interpolated —
-// visually identical, a fraction of the cost at high raster budgets. The
-// bed's Worley cells use a 3x3 neighbourhood; the cell grid is walked per
-// row so the inner loop only does the distance math.
-static void water_and_bed(PhotoCtx *p, bool reef) {
+// The water column and the cobble bed, split into a STATIC base and cheap
+// animated light. The base (broad water noise, Worley cobbles, grain) does
+// not depend on time, so it is rasterized once per (size, seed, unit, reef)
+// and cached; each frame only copies it and adds the moving god rays and
+// caustics. Same pixels, a fraction of the per-frame cost.
+typedef struct {
+  int w, h, reef;
+  double u;
+  Uint32 seed;
+  Uint8 *px;   // w*h*4, tightly packed: the static water+bed colour
+  // Per-pixel caustic gain: base cobble colour * 0.16 * (1-haze) * edge,
+  // zero on the dark gap lines. The animated pass multiplies it by the
+  // caustic value to reproduce the original single-pass lighting exactly.
+  float *cob;  // w*h*3
+} BedBase;
+static BedBase bed_cache[2];
+static int bed_cache_next = 0;
+
+static void bed_base_free(BedBase *b) {
+  free(b->px);
+  free(b->cob);
+  b->px = NULL;
+  b->cob = NULL;
+}
+
+static void water_and_bed_base(PhotoCtx *p, bool reef, Uint8 *out,
+                               float *cob) {
   double horizon = p->h * (reef ? 0.56 : 0.61);
   // Coarse grid for the broad water noise (cell ~24 raster px).
   enum { GRID = 24 };
@@ -80,20 +113,16 @@ static void water_and_bed(PhotoCtx *p, bool reef) {
     for (int gx = 0; gx < gw; gx++)
       grid[gy * 256 + gx] = noise(gx * GRID / (170.0 * p->u),
                                   gy * GRID / (130.0 * p->u), 41) - 0.5;
-  double ray_phase = p->t * 0.06;
-  double inv_ray = 1.0 / (83.0 * p->u);
   for (int y = 0; y < p->h; y++) {
     double depth = y / (double)p->h;
     double fy = y / (double)GRID;
     int gy = (int)fy;
     double ty = fy - gy;
     const double *g0 = grid + gy * 256, *g1 = g0 + 256;
-    double ray_y = y * 0.31 * inv_ray + ray_phase;
     double base_r = reef ? 24 + depth * 7 : 43 - depth * 17;
     double base_g = reef ? 91 - depth * 27 : 76 - depth * 31;
     double base_b = reef ? 126 - depth * 34 : 57 - depth * 24;
     double amp_r = reef ? 9 : 10, amp_g = reef ? 13 : 14, amp_b = reef ? 15 : 11;
-    double ray_r = reef ? 5 : 8, ray_g = reef ? 10 : 12, ray_b = reef ? 13 : 10;
     bool bed_row = y > horizon - 12.0 * p->u;
     double z = bed_row ? clamp01((y - horizon) / (p->h - horizon)) : 0;
     double haze = (1.0 - z) * 0.25;
@@ -119,10 +148,8 @@ static void water_and_bed(PhotoCtx *p, bool reef) {
         }
       }
     }
-    double caustic_y = sin(y / (31.0 * p->u) - p->t * 0.23);
-    double inv_caustic_x = 1.0 / (27.0 * p->u);
     double inv_grain = 1.0 / (2.3 * p->u);
-    Uint8 *d = p->px + y * p->pitch;
+    Uint8 *d = out + (size_t)y * p->w * 4;
     for (int x = 0; x < p->w; x++, d += 4) {
       double fx = x / (double)GRID;
       int gx = (int)fx;
@@ -130,11 +157,9 @@ static void water_and_bed(PhotoCtx *p, bool reef) {
       double b00 = g0[gx], b10 = g0[gx + 1], b01 = g1[gx], b11 = g1[gx + 1];
       double broad = (b00 + (b10 - b00) * tx) +
                      ((b01 + (b11 - b01) * tx) - (b00 + (b10 - b00) * tx)) * ty;
-      double ray_s = sin(x * inv_ray + ray_y);
-      double ray = ray_s > 0 ? pow(ray_s, 18.0) : 0;
-      double r = base_r + broad * amp_r + ray * ray_r;
-      double g = base_g + broad * amp_g + ray * ray_g;
-      double b = base_b + broad * amp_b + ray * ray_b;
+      double r = base_r + broad * amp_r;
+      double g = base_g + broad * amp_g;
+      double b = base_b + broad * amp_b;
       if (bed_row) {
         double water_r = r, water_g = g, water_b = b;
         double vx = x * inv_cx;
@@ -156,18 +181,29 @@ static void water_and_bed(PhotoCtx *p, bool reef) {
         best = sqrt(best); second = sqrt(second);
         double gap = second - best;
         double grain = noise(x * inv_grain, y * inv_grain, 57) - 0.5;
-        double cs = sin(x * inv_caustic_x + sin(y / (19.0 * p->u) + p->t * 0.4)) * caustic_y;
-        double caustic = cs > 0 ? pow(cs, 8.0) : 0;
+        // The caustic sat inside `lit`, multiplying the BASE cobble colour
+        // (at lit=1) channel by channel, then haze and edge applied. Store
+        // that gain per pixel so the animated pass just scales it by the
+        // caustic value. On the dark gap lines the original added NO
+        // caustic (it was inside the else branch), so the gain is zero.
+        size_t idx = (size_t)y * p->w + x;
+        double gain = gap < 0.035 ? 0.0 : 0.16 * (1.0 - haze) * edge;
         if (gap < 0.035) {
           r = reef ? 19 : 27; g = reef ? 49 : 43; b = reef ? 48 : 29;
+          cob[idx * 3] = 0; cob[idx * 3 + 1] = 0; cob[idx * 3 + 2] = 0;
         } else {
           double nz = sqrt(fmax(0.0, 1.0 - best * best * 1.35));
-          double lit = 0.60 + nz * 0.31 - by * 0.14 + grain * 0.15 + caustic * 0.16;
+          double lit = 0.60 + nz * 0.31 - by * 0.14 + grain * 0.15;
+          double br, bg, bb;
           if (reef) {
-            r = (55 + id * 65) * lit; g = (91 + id * 59) * lit; b = (91 + id * 51) * lit;
+            br = 55 + id * 65; bg = 91 + id * 59; bb = 91 + id * 51;
           } else {
-            r = (68 + id * 61) * lit; g = (65 + id * 55) * lit; b = (40 + id * 39) * lit;
+            br = 68 + id * 61; bg = 65 + id * 55; bb = 40 + id * 39;
           }
+          cob[idx * 3] = (float)(br * gain);
+          cob[idx * 3 + 1] = (float)(bg * gain);
+          cob[idx * 3 + 2] = (float)(bb * gain);
+          r = br * lit; g = bg * lit; b = bb * lit;
         }
         r = r * (1.0 - haze) + (reef ? 28 : 40) * haze;
         g = g * (1.0 - haze) + (reef ? 79 : 63) * haze;
@@ -179,6 +215,65 @@ static void water_and_bed(PhotoCtx *p, bool reef) {
       d[0] = (Uint8)fmax(0.0, fmin(255.0, r));
       d[1] = (Uint8)fmax(0.0, fmin(255.0, g));
       d[2] = (Uint8)fmax(0.0, fmin(255.0, b));
+      d[3] = 255;
+    }
+  }
+}
+
+static void water_and_bed(PhotoCtx *p, bool reef) {
+  // Find or build the static base for this exact raster.
+  BedBase *b = NULL;
+  for (int i = 0; i < 2; i++) {
+    BedBase *c = &bed_cache[i];
+    if (c->px && c->w == p->w && c->h == p->h && c->reef == (int)reef &&
+        c->u == p->u && c->seed == p->seed) { b = c; break; }
+  }
+  if (!b) {
+    b = &bed_cache[bed_cache_next];
+    bed_cache_next = (bed_cache_next + 1) % 2;
+    bed_base_free(b);
+    size_t n = (size_t)p->w * p->h;
+    b->px = (Uint8 *)malloc(n * 4);
+    b->cob = (float *)malloc(n * 3 * sizeof(float));
+    if (!b->px || !b->cob) { bed_base_free(b); return; }
+    b->w = p->w; b->h = p->h; b->reef = reef; b->u = p->u; b->seed = p->seed;
+    water_and_bed_base(p, reef, b->px, b->cob);
+  }
+  double horizon = p->h * (reef ? 0.56 : 0.61);
+  double ray_phase = p->t * 0.06;
+  double inv_ray = 1.0 / (83.0 * p->u);
+  double ray_r = reef ? 5 : 8, ray_g = reef ? 10 : 12, ray_b = reef ? 13 : 10;
+  double inv_caustic_x = 1.0 / (27.0 * p->u);
+  // The original added the god rays to the WATER colour first, then mixed
+  // the bed over it by `edge` — so on bed rows the ray contribution is
+  // (1-edge) of the full ray, and the caustic (inside the bed's `lit`)
+  // carries edge*(1-haze). Reproduce that ordering exactly.
+  for (int y = 0; y < p->h; y++) {
+    double ray_y = y * 0.31 * inv_ray + ray_phase;
+    bool bed_row = y > horizon - 12.0 * p->u;
+    double edge = bed_row ? smooth(horizon - 12.0 * p->u, horizon + 24.0 * p->u, y) : 0;
+    double ray_scale = 1.0 - edge;
+    double caustic_y = sin(y / (31.0 * p->u) - p->t * 0.23);
+    double caustic_inner = sin(y / (19.0 * p->u) + p->t * 0.4);
+    const Uint8 *s = b->px + (size_t)y * p->w * 4;
+    const float *cob = b->cob + (size_t)y * p->w * 3;
+    Uint8 *d = p->px + y * p->pitch;
+    for (int x = 0; x < p->w; x++, s += 4, d += 4, cob += 3) {
+      double ray_s = sin(x * inv_ray + ray_y);
+      double ray = ray_s > 0 ? pow18(ray_s) : 0;
+      double rr = ray * ray_r * ray_scale;
+      double gg = ray * ray_g * ray_scale;
+      double bb = ray * ray_b * ray_scale;
+      if (bed_row) {
+        double cs = sin(x * inv_caustic_x + caustic_inner) * caustic_y;
+        double caustic = cs > 0 ? pow8(cs) : 0;
+        // cob holds the base cobble colour * 0.16 * (1-haze) * edge — the
+        // exact caustic gain the single-pass original applied inside lit.
+        rr += cob[0] * caustic; gg += cob[1] * caustic; bb += cob[2] * caustic;
+      }
+      d[0] = (Uint8)fmin(255.0, s[0] + rr);
+      d[1] = (Uint8)fmin(255.0, s[1] + gg);
+      d[2] = (Uint8)fmin(255.0, s[2] + bb);
       d[3] = 255;
     }
   }
@@ -720,25 +815,59 @@ static void fish_kelp_blade(PhotoCtx *p, double ax, double ay, double len, doubl
   int y0 = (int)fmax(0.0, floor(miny - pad - 2.0));
   int y1 = (int)fmin(p->h - 1.0, ceil(maxy + pad + 2.0));
   double variant = rnd(blade, id, 728);
+  // Per-segment constants hoisted out of the pixel loop (the original
+  // recomputed vx/vy/l2 and sqrt(l2) for every segment at every pixel).
+  // Each segment's padded box lets a pixel skip segments that cannot be
+  // its nearest; the box is padded by the FULL blade half-width plus the
+  // soft edge, so a skipped segment could never have won anyway.
+  double vx[N], vy[N], l2[N], slen[N];
+  double bx0[N], bx1[N], by0[N], by1[N];
+  for (int i = 0; i < N; i++) {
+    vx[i] = xs[i + 1] - xs[i]; vy[i] = ys[i + 1] - ys[i];
+    l2[i] = vx[i] * vx[i] + vy[i] * vy[i] + 1e-9;
+    slen[i] = sqrt(l2[i]);
+    double m = half_max * 2.0 + 2.0;
+    bx0[i] = fmin(xs[i], xs[i + 1]) - m; bx1[i] = fmax(xs[i], xs[i + 1]) + m;
+    by0[i] = fmin(ys[i], ys[i + 1]) - m; by1[i] = fmax(ys[i], ys[i + 1]) + m;
+  }
   for (int y = y0; y <= y1; y++) {
-    for (int x = x0; x <= x1; x++) {
+    // Segments whose padded box spans this row.
+    int act[N], nact = 0;
+    for (int i = 0; i < N; i++)
+      if (y >= by0[i] && y <= by1[i]) act[nact++] = i;
+    if (!nact) continue;
+    // Row span: only the columns some active segment can reach.
+    int rxa = x1 + 1, rxb = x0 - 1;
+    for (int a = 0; a < nact; a++) {
+      int i = act[a];
+      int ia = (int)fmax((double)x0, floor(bx0[i]));
+      int ib = (int)fmin((double)x1, ceil(bx1[i]));
+      if (ia < rxa) rxa = ia;
+      if (ib > rxb) rxb = ib;
+    }
+    for (int x = rxa; x <= rxb; x++) {
       double best = 1e9, along = 0, signed_side = 0;
       int seg = 0;
-      for (int i = 0; i < N; i++) {
-        double vx = xs[i + 1] - xs[i], vy = ys[i + 1] - ys[i];
-        double l2 = vx * vx + vy * vy + 1e-9;
-        double q = clamp01(((x - xs[i]) * vx + (y - ys[i]) * vy) / l2);
-        double dx = x - (xs[i] + vx * q), dy = y - (ys[i] + vy * q);
+      for (int a = 0; a < nact; a++) {
+        int i = act[a];
+        if (x < bx0[i] || x > bx1[i]) continue;
+        double q = clamp01(((x - xs[i]) * vx[i] + (y - ys[i]) * vy[i]) / l2[i]);
+        double dx = x - (xs[i] + vx[i] * q), dy = y - (ys[i] + vy[i] * q);
         double d2 = dx * dx + dy * dy;
         if (d2 < best) {
           best = d2; seg = i; along = q;
-          signed_side = (dx * -vy + dy * vx) / sqrt(l2);
+          signed_side = (dx * -vy[i] + dy * vx[i]) / slen[i];
         }
       }
+      if (best >= 1e9) continue;
+      if (best >= 1e9) continue;
       double s = (seg + along) / N;
       double wl = left[seg] + (left[seg + 1] - left[seg]) * along;
       double wr = right[seg] + (right[seg + 1] - right[seg]) * along;
       double width = signed_side > 0 ? wl : wr;
+      // Cheap reject before any transcendental: beyond the soft edge the
+      // coverage is exactly zero.
+      if (best > (width + 0.75) * (width + 0.75)) continue;
       double dist = sqrt(best);
       double cover = 1.0 - smooth(width - 0.65, width + 0.75, dist);
       if (cover <= 0) continue;

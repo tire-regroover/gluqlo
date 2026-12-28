@@ -1921,6 +1921,23 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-28 — Kelp forest CPU fix: static bed cached, blades culled
+
+- **fish:0 (and every photo scene) was re-rasterizing the whole water column and
+  cobble bed every frame** — Worley noise, grain and all — on top of the kelp blades
+  scanning all 20 segments per pixel. At 1080p that was ~347 ms/frame (3 fps).
+- The water+bed base is time-independent, so it is now rasterized ONCE per
+  (size, seed, unit, reef) and cached; each frame copies it and adds only the moving
+  god rays and caustics. The caustic gain (base cobble colour × 0.16 × (1−haze) × edge,
+  zero on gap lines) is stored per pixel so the animated light reproduces the original
+  single-pass ordering exactly. Kelp blades hoist per-segment constants out of the
+  pixel loop and cull segments by padded box + row span.
+- **~3× faster**: 347 → ~120 ms/frame at the 1.2M-pixel budget, 95 → ~43 ms at the old
+  280k budget. Pixel-verified against the pre-change renderer at three phases for
+  kinds 0/2/14: max channel diff 1/255 (float-rounding only). Probes:
+  `dev/build/kelp_perf.cpp`, `kelp_parts.cpp`; proof captures in
+  `dev/captures/fish/kelp_perf/`.
+
 ### 2026-12-28 — Bozo narration bar: nothing cut off, same font
 
 - **The retro:9/10 bottom bar no longer drops the tail of long messages.** The old layout
