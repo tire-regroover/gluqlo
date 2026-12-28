@@ -1,5 +1,23 @@
 # Fish gallery (src/fish_gallery.c) — art pass + documentary pass 2026-12-21 (v1.2.1)
 
+## GOD RAYS + KELP STALKS 2026-12-28 (owner: beams shouldn't all be the same)
+- god_rays() now takes a per-scene `salt` (last arg). Call sites: kelp 100,
+  sardine 200, barracuda 300, reef_night 400, shark 500, tide 600, salmon 700,
+  octopus 800, squid 900, sargasso 1000, wreck 1100, plankton 1200, turtle
+  1300, eel 1400, ice 1500+lead, dave 1600, cucumber_ca 1700, cucumber_tr 1800.
+  Seeded via frnd(ray, salt+11..17): lean DIRECTION (dir=±1 from salt+16),
+  lean_base 30-80u (salt+17), per-ray lean +0-40u (salt+13), spacing jitter
+  ±0.09 (salt+14), sway phase (salt+15). frnd folds F.seed -> per-run too.
+- Photo rays seeded (rnd folds photo_seed_salt): water_and_bed salts 1900-02
+  (slant 0.22-0.42, space 70-100, phase +0-6); open_water 1910-12 (slant
+  0.18-0.38, space 80-114); cucumber_ca 1920-22 (slant 0.16-0.34, space
+  74-104). Rays added OUTSIDE the bed cache so seeding doesn't break it.
+  light_shaft (whale fall) is VERTICAL, left alone.
+- KELP STALKS: fish_kelp_plant stipe stroke width now height*(0.005+(1-f)*
+  0.008) — sized from plant HEIGHT not p->u (which is ~0.33px, made the old
+  0.55-1.85u stalk a thread). Base ~0.013*height, tip ~0.005*height.
+- Proof: dev/captures/fish/rays/ (2 seeds, ~90% pixels differ), kelp_stalk/.
+
 ## OWNER REVIEW PASS 2026-12-28 (batch, all verified)
 - WHALE FALL kind 9: REVERTED to painted line art (owner liked it). Photo
   whale_fall_scene marked [[maybe_unused]], removed from photo dispatch.

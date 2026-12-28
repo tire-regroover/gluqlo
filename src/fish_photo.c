@@ -243,8 +243,14 @@ static void water_and_bed(PhotoCtx *p, bool reef) {
     water_and_bed_base(p, reef, b->px, b->cob);
   }
   double horizon = p->h * (reef ? 0.56 : 0.61);
-  double ray_phase = p->t * 0.06;
-  double inv_ray = 1.0 / (83.0 * p->u);
+  // The diagonal god rays vary per run seed: slant, spacing and drift phase
+  // are seeded (salts 1900-1902), so the beams are not the same fixed fan in
+  // every scene/run. They are added per-frame OUTSIDE the cached bed base,
+  // so seeding them does not invalidate the cache.
+  double ray_slant = 0.22 + rnd(0, 0, 1900) * 0.20;      // 0.22..0.42
+  double ray_space = 70.0 + rnd(1, 0, 1901) * 30.0;      // 70..100 px
+  double ray_phase = p->t * 0.06 + rnd(2, 0, 1902) * 6.0;
+  double inv_ray = 1.0 / (ray_space * p->u);
   double ray_r = reef ? 5 : 8, ray_g = reef ? 10 : 12, ray_b = reef ? 13 : 10;
   double inv_caustic_x = 1.0 / (27.0 * p->u);
   // The original added the god rays to the WATER colour first, then mixed
@@ -252,7 +258,7 @@ static void water_and_bed(PhotoCtx *p, bool reef) {
   // (1-edge) of the full ray, and the caustic (inside the bed's `lit`)
   // carries edge*(1-haze). Reproduce that ordering exactly.
   for (int y = 0; y < p->h; y++) {
-    double ray_y = y * 0.31 * inv_ray + ray_phase;
+    double ray_y = y * ray_slant * inv_ray + ray_phase;
     bool bed_row = y > horizon - 12.0 * p->u;
     double edge = bed_row ? smooth(horizon - 12.0 * p->u, horizon + 24.0 * p->u, y) : 0;
     double ray_scale = 1.0 - edge;
@@ -728,11 +734,18 @@ static void draw_squid(PhotoCtx *p, double x, double y, double size, double dir,
 static void particles(PhotoCtx *p, bool reef);
 
 static void open_water(PhotoCtx *p, int palette) {
+  // Seeded diagonal rays (salts 1910-1912): slant, spacing and phase vary
+  // per run so the open-water scenes don't all share one fixed beam fan.
+  double slant = 0.18 + rnd(0, 0, 1910) * 0.20;       // 0.18..0.38
+  double space = 80.0 + rnd(1, 0, 1911) * 34.0;       // 80..114 px
+  double phase = p->t * 0.04 + rnd(2, 0, 1912) * 6.0;
+  double inv_space = 1.0 / (space * p->u);
   for (int y = 0; y < p->h; y++) {
     double d = y / (double)p->h;
+    double ray_y = y * slant * inv_space + phase;
     for (int x = 0; x < p->w; x++) {
       double n = noise(x / (150.0 * p->u), y / (120.0 * p->u), 700 + palette) - 0.5;
-      double ray = pow(fmax(0.0, sin((x + y * 0.27) / (96.0 * p->u) + p->t * 0.04)), 20.0);
+      double ray = pow(fmax(0.0, sin(x * inv_space + ray_y)), 20.0);
       double r, g, b;
       if (palette == 1) { r = 17 + n * 8; g = 55 - d * 20 + n * 12; b = 83 - d * 24 + n * 16; }
       else if (palette == 2) { r = 4 + n * 4; g = 10 - d * 5 + n * 6; b = 18 - d * 7 + n * 8; }
@@ -918,7 +931,11 @@ static void fish_kelp_plant(PhotoCtx *p, double x, double base, double height,
                    58, 64, 32, alpha * 0.95, 744 + id);
   for (int i = 1; i <= N; i++) {
     double f = i / (double)N;
-    stroke(p, sx[i - 1], sy[i - 1], sx[i], sy[i], (0.55 + (1.0 - f) * 1.3) * p->u,
+    // The stipe: a sturdy stalk sized from the plant HEIGHT (not the tiny
+    // geometry unit), so it reads as a kelp stem ~half a blade wide at the
+    // base, tapering toward the tip. Owner: "thicken the stalks".
+    stroke(p, sx[i - 1], sy[i - 1], sx[i], sy[i],
+           height * (0.005 + (1.0 - f) * 0.008),
            67 + id % 3 * 4, 77 + id % 3 * 5, 35, alpha * 0.92);
   }
   for (int j = 0; j < 9; j++) {
@@ -3093,12 +3110,18 @@ static void sediment_plain(PhotoCtx *p, double floor_y, double amp,
 }
 
 static void cucumber_california_scene(PhotoCtx *p) {
-  // Cold green-gold kelp light over a sediment plain.
+  // Cold green-gold kelp light over a sediment plain. Seeded diagonal rays
+  // (salts 1920-1922) so the slant/spacing/phase vary per run.
+  double slant = 0.16 + rnd(0, 0, 1920) * 0.18;       // 0.16..0.34
+  double space = 74.0 + rnd(1, 0, 1921) * 30.0;       // 74..104 px
+  double phase = p->t * 0.05 + rnd(2, 0, 1922) * 6.0;
+  double inv_space = 1.0 / (space * p->u);
   for (int y = 0; y < p->h; y++) {
     double d = y / (double)p->h;
+    double ray_y = y * slant * inv_space + phase;
     for (int x = 0; x < p->w; x++) {
       double n = noise(x / (140.0 * p->u), y / (110.0 * p->u), 1550) - 0.5;
-      double ray = pow(fmax(0.0, sin((x + y * 0.24) / (88.0 * p->u) + p->t * 0.05)), 16.0);
+      double ray = pow(fmax(0.0, sin(x * inv_space + ray_y)), 16.0);
       double r = 16 - d * 10 + n * 7 + ray * 6;
       double g = 46 - d * 28 + n * 11 + ray * 10;
       double b = 40 - d * 24 + n * 9 + ray * 6;

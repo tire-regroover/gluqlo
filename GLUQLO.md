@@ -1921,6 +1921,19 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-28 — Fish light: per-scene/per-run god rays, thicker kelp stalks
+
+- **The diagonal light beams now differ per scene and per run** instead of every scene
+  sharing one fixed fan. Painted `god_rays()` takes a per-scene salt: lean direction
+  (left or right), lean magnitude, spacing jitter and sway phase all come from the run
+  seed, so each scene's shafts fan differently and re-roll each showing. The three
+  per-pixel photo ray formulas (water+bed, open water, California cucumber) likewise seed
+  their slant, spacing and drift phase. The vertical submersible shaft (whale fall) is
+  unchanged. Proof: `dev/captures/fish/rays/` (same scene, two seeds — the fan shifts).
+- **Kelp forest stalks thickened** — the stipe is now sized from the plant height (~half a
+  blade wide at the base, tapering to the tip) instead of a sub-pixel thread, so the kelp
+  reads as sturdy stems. Proof: `dev/captures/fish/kelp_stalk/`.
+
 ### 2026-12-28 — Bozo bars: date at bottom right, pints only climb
 
 - **The Bozo bottom bars now show the local date at bottom right**, like the other retro

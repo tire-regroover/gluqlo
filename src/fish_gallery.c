@@ -50,16 +50,26 @@ static void water(double tr, double tg, double tb, double br, double bg, double 
   SDL_RenderGeometry(F.s->renderer, NULL, v, 4, idx, 6);
 }
 
-// Slanted light shafts from the surface, slowly breathing.
+// Slanted light shafts from the surface, slowly breathing. `salt` is a
+// per-scene offset so each scene's fan differs (same run seed, different
+// geometry per scene); within a run it is stable. The lean direction, the
+// spacing jitter and the widths all come from the seed, so the beams are
+// never the identical diagonal fan in every scene.
 static void god_rays(int count, double base_x, double spread, double r, double g, double b,
-                     double strength) {
+                     double strength, int salt) {
+  // One shared slant direction for the whole fan (light comes from one side),
+  // magnitude varies per scene/run; each ray leans a little differently.
+  double dir = frnd(0, salt + 16) > 0.5 ? 1.0 : -1.0;
+  double lean_base = (30.0 + frnd(1, salt + 17) * 50.0) * F.u;
   for (int ray = 0; ray < count; ray++) {
     double f = count > 1 ? (double)ray / (count - 1) : 0.5;
-    double sway = sin(F.t * 0.11 + ray * 1.7) * 14.0 * F.u;
-    double x0 = base_x + f * spread + sway;
-    double w0 = (6.0 + frnd(ray, 11) * 10.0) * F.u;
-    double w1 = w0 * (3.2 + frnd(ray, 12) * 2.0);
-    double lean = (40.0 + frnd(ray, 13) * 60.0) * F.u;
+    // Jitter the spacing so the fan is not a perfectly even comb.
+    double jitter = (frnd(ray, salt + 14) - 0.5) * 0.18;
+    double sway = sin(F.t * 0.11 + ray * 1.7 + frnd(ray, salt + 15) * 6.0) * 14.0 * F.u;
+    double x0 = base_x + (f + jitter) * spread + sway;
+    double w0 = (6.0 + frnd(ray, salt + 11) * 10.0) * F.u;
+    double w1 = w0 * (3.2 + frnd(ray, salt + 12) * 2.0);
+    double lean = dir * (lean_base + frnd(ray, salt + 13) * 40.0 * F.u);
     double breathe = 0.6 + 0.4 * sin(F.t * 0.23 + ray * 2.3);
     double af = fa(strength * breathe) / 255.0;
     // Eight vertices, three strips: transparent left edge, bright core pair,
@@ -1053,7 +1063,7 @@ static void surface_shimmer(double r, double g, double b, double strength) {
 static void fish_kelp_forest(void) {
   water(14, 42, 38, 4, 14, 12, 0.96);
   surface_shimmer(180, 210, 150, 0.25);
-  god_rays(5, F.s->w * 0.15, F.s->w * 0.6, 150, 190, 120, 0.10);
+  god_rays(5, F.s->w * 0.15, F.s->w * 0.6, 150, 190, 120, 0.10, 100);
   double t32 = fmod(F.t, 32.0);
   double threat = smooth_step(14, 16, t32) * (1.0 - smooth_step(19, 22, t32));
   double floor_y = F.s->h * 0.88;
@@ -1267,7 +1277,7 @@ static void tuna(double x, double y, double len, double dir, double beat, double
 static void fish_sardine_run(void) {
   water(10, 34, 62, 3, 10, 26, 0.96);
   surface_shimmer(150, 195, 230, 0.28);
-  god_rays(4, F.s->w * 0.3, F.s->w * 0.5, 120, 170, 210, 0.08);
+  god_rays(4, F.s->w * 0.3, F.s->w * 0.5, 120, 170, 210, 0.08, 200);
   double t30 = fmod(F.t, 30.0);
   double cx = F.s->w * (0.5 + 0.06 * sin(SCENE_TAU * F.t / 30.0));
   double cy = F.s->h * (0.42 + 0.04 * sin(SCENE_TAU * F.t / 15.0 + 1.0));
@@ -1341,7 +1351,7 @@ static void fish_sardine_run(void) {
 // and re-gather. Two far cuda drift the other way for depth.
 static void fish_barracuda_pack(void) {
   water(12, 32, 48, 3, 9, 18, 0.97);
-  god_rays(3, F.s->w * 0.5, F.s->w * 0.4, 120, 160, 190, 0.08);
+  god_rays(3, F.s->w * 0.5, F.s->w * 0.4, 120, 160, 190, 0.08, 300);
   double t28 = fmod(F.t, 28.0);
   double floor_y = F.s->h * 0.86;
   floor_undulate(floor_y, 10.0 * F.u, 44, 52, 58, 70, 82, 90, 0.95);
@@ -1443,7 +1453,7 @@ static void fish_barracuda_pack(void) {
 static void fish_reef_night(void) {
   water(8, 18, 32, 2, 5, 12, 0.97);
   // A faint moon shaft down onto the reef — the night diver's torch beam.
-  god_rays(2, F.s->w * 0.3, F.s->w * 0.3, 120, 160, 200, 0.07);
+  god_rays(2, F.s->w * 0.3, F.s->w * 0.3, 120, 160, 200, 0.07, 400);
   double floor_y = F.s->h * 0.8;
   // Coral heads: domes with a lit crown and maze grooves, plus staghorn branches.
   for (int i = 0; i < 6; i++) {
@@ -1977,7 +1987,7 @@ static void fish_abyss_lure(void) {
 static void fish_shark_pass(void) {
   water(16, 26, 38, 4, 8, 14, 0.96);
   surface_shimmer(160, 190, 210, 0.22);
-  god_rays(4, F.s->w * 0.2, F.s->w * 0.6, 130, 160, 180, 0.06);
+  god_rays(4, F.s->w * 0.2, F.s->w * 0.6, 130, 160, 180, 0.06, 500);
   double t36 = fmod(F.t, 36.0);
   // Far shark, crossing opposite, dim.
   {
@@ -2097,7 +2107,7 @@ static void fish_tide_pool(void) {
   double surge = smooth_step(0.0, 0.10, sp) * (1.0 - smooth_step(0.22, 0.45, sp));
   // Sun pooling through the surface.
   surface_shimmer(210, 240, 230, 0.4);
-  god_rays(4, F.s->w * 0.25, F.s->w * 0.5, 220, 240, 210, 0.09);
+  god_rays(4, F.s->w * 0.25, F.s->w * 0.5, 220, 240, 210, 0.09, 600);
   // The pool is a bowl: undulating sand, deeper in the centre.
   floor_undulate(floor_y, 5.0 * F.u, 104, 92, 66, 130, 116, 84, 0.92);
   for (int x = 0; x < F.s->w; x += (int)(6.0 * F.u)) {
@@ -2328,7 +2338,7 @@ static void fish_tide_pool(void) {
 static void fish_salmon_run(void) {
   water(18, 44, 40, 6, 18, 18, 0.95);
   surface_shimmer(170, 215, 195, 0.30);
-  god_rays(4, F.s->w * 0.2, F.s->w * 0.55, 150, 200, 170, 0.07);
+  god_rays(4, F.s->w * 0.2, F.s->w * 0.55, 150, 200, 170, 0.07, 700);
   double floor_y = F.s->h * 0.86;
   floor_undulate(floor_y, 7.0 * F.u, 30, 40, 34, 52, 64, 52, 0.92);
   // Boulders on the profile, plus three half-buried giants.
@@ -2657,7 +2667,7 @@ static void fish_octopus_den(void) {
   // Dusk light from above: faint shafts and a shimmer so the den sits in
   // lit water, not a flat tank.
   surface_shimmer(90, 130, 160, 0.14);
-  god_rays(3, F.s->w * 0.25, F.s->w * 0.4, 70, 110, 140, 0.05);
+  god_rays(3, F.s->w * 0.25, F.s->w * 0.4, 70, 110, 140, 0.05, 800);
   double floor_y = F.s->h * 0.78;
   floor_undulate(floor_y, 6.0 * F.u, 14, 16, 22, 30, 34, 44, 0.95);
   // The den: two boulders and a lintel, dark cavity behind the animal.
@@ -2821,7 +2831,7 @@ static void fish_squid_hunt(void) {
   water(4, 8, 16, 1, 2, 5, 0.98);
   // Night hunt: the faintest moon shafts reach down — just enough to give
   // the water a direction without lifting the black.
-  god_rays(2, F.s->w * 0.35, F.s->w * 0.3, 60, 80, 110, 0.035);
+  god_rays(2, F.s->w * 0.35, F.s->w * 0.3, 60, 80, 110, 0.035, 900);
   // Squid positions first — the lanternfish react to them.
   double sqx[2], sqy[2], sqj[2];
   for (int sq = 0; sq < 2; sq++) {
@@ -3070,7 +3080,7 @@ static void fish_vent_field(void) {
 static void fish_sargasso(void) {
   water(24, 52, 48, 8, 22, 22, 0.93);
   surface_shimmer(200, 220, 150, 0.3);
-  god_rays(5, F.s->w * 0.1, F.s->w * 0.7, 190, 200, 130, 0.10);
+  god_rays(5, F.s->w * 0.1, F.s->w * 0.7, 190, 200, 130, 0.10, 1000);
   // The passing silhouette, behind the deep weed.
   {
     double shx = F.s->w * (-0.2 + fmod(swim_distance(F.t, 167, 0.018), 1.4));
@@ -3200,7 +3210,7 @@ static void fish_sargasso(void) {
 static void fish_wreck(void) {
   water(10, 26, 38, 3, 8, 14, 0.97);
   // Moonlight raking across her from the left.
-  god_rays(3, F.s->w * 0.30, F.s->w * 0.22, 140, 170, 200, 0.12);
+  god_rays(3, F.s->w * 0.30, F.s->w * 0.22, 140, 170, 200, 0.12, 1100);
   double floor_y = F.s->h * 0.84;
   floor_undulate(floor_y, 10.0 * F.u, 18, 20, 22, 34, 38, 42, 0.95);
   double wx = F.s->w * 0.5, wy = floor_h(wx, floor_y, 10.0 * F.u) - 6.0 * F.u;
@@ -3542,7 +3552,7 @@ static void fish_plankton_bloom(void) {
   water(2, 6, 14, 0, 1, 4, 0.99);
   // Moonlight barely reaches this deep — one wide faint shaft so the blue
   // fire has a cold ambient to play against.
-  god_rays(1, F.s->w * 0.45, F.s->w * 0.2, 50, 70, 100, 0.03);
+  god_rays(1, F.s->w * 0.45, F.s->w * 0.2, 50, 70, 100, 0.03, 1200);
   // The reef silhouette below, kelp at the edges.
   floor_undulate(F.s->h * 0.90, 8.0 * F.u, 4, 10, 18, 20, 60, 90, 0.95);
   kelp(F.s->w * 0.12, F.s->h * 0.92, F.s->h * 0.35, 3.0 * F.u, 1.2, 6, 14, 20, 0.8);
@@ -3604,7 +3614,7 @@ static void fish_plankton_bloom(void) {
 static void fish_turtle_crossing(void) {
   water(14, 40, 62, 4, 12, 28, 0.95);
   surface_shimmer(160, 200, 230, 0.25);
-  god_rays(5, F.s->w * 0.2, F.s->w * 0.6, 140, 180, 210, 0.09);
+  god_rays(5, F.s->w * 0.2, F.s->w * 0.6, 140, 180, 210, 0.09, 1300);
   // Jellyfish ahead: small violet bells it is heading toward.
   for (int j = 0; j < 3; j++) {
     double jx = F.s->w * (0.75 + j * 0.08), jy = F.s->h * (0.25 + j * 0.12);
@@ -3705,7 +3715,7 @@ static void fish_eel_garden(void) {
   // Bright shallow day: shimmer, shafts, and a living caustic net on the
   // sand — the garden sits in clear sunlit water.
   surface_shimmer(170, 210, 230, 0.25);
-  god_rays(4, F.s->w * 0.2, F.s->w * 0.5, 140, 180, 210, 0.07);
+  god_rays(4, F.s->w * 0.2, F.s->w * 0.5, 140, 180, 210, 0.07, 1400);
   double floor_y = F.s->h * 0.84;
   floor_undulate(floor_y, 12.0 * F.u, 88, 80, 62, 110, 100, 78, 0.9);
   // Ripples following the profile, shell fragments, a pebble.
@@ -3864,7 +3874,7 @@ static void fish_ice_dive(void) {
     double lx = F.s->w * (0.22 + 0.28 * lead) + (frnd(lead, 206) - 0.5) * 40.0 * F.u;
     boxRGBA(F.s, (int)(lx - 13.0 * F.u), 0, (int)(lx + 13.0 * F.u), (int)ICEY(lx),
             230, 245, 255, fa(0.9));
-    god_rays(1, lx, 10.0 * F.u, 170, 200, 220, 0.14);
+    god_rays(1, lx, 10.0 * F.u, 170, 200, 220, 0.14, 1500 + lead);
     soft_glow(lx, floor_h(lx, floor_y, 8.0 * F.u), 80.0 * F.u, 170, 200, 220, 0.10);
   }
   // The brinicle: an ice finger with a frost web at its tip.
@@ -4428,7 +4438,7 @@ static void fish_megapina_rov(void) {
 static void fish_dave(void) {
   water(20, 60, 90, 8, 26, 44, 0.93);
   surface_shimmer(230, 245, 235, 0.4);
-  god_rays(5, F.s->w * 0.2, F.s->w * 0.6, 220, 240, 210, 0.10);
+  god_rays(5, F.s->w * 0.2, F.s->w * 0.6, 220, 240, 210, 0.10, 1600);
   double floor_y = F.s->h * 0.86;
   floor_undulate(floor_y, 10.0 * F.u, 96, 88, 64, 130, 120, 90, 0.92);
   // Cheerful coral: pink, orange, teal domes with polka dots.
@@ -4889,7 +4899,7 @@ static void sea_cucumber(double cx, double cy, double len, double dir, int warty
 static void fish_cucumber_california(void) {
   water(16, 46, 40, 6, 18, 16, 0.96);
   surface_shimmer(180, 210, 150, 0.22);
-  god_rays(5, F.s->w * 0.2, F.s->w * 0.55, 150, 190, 120, 0.09);
+  god_rays(5, F.s->w * 0.2, F.s->w * 0.55, 150, 190, 120, 0.09, 1700);
   double floor_y = F.s->h * 0.80;
   floor_undulate(floor_y, 12.0 * F.u, 40, 46, 34, 70, 76, 56, 0.95);
   // Sediment detail: scattered grains and a few small pebbles.
@@ -4939,7 +4949,7 @@ static void fish_cucumber_california(void) {
 static void fish_cucumber_tropical(void) {
   water(20, 70, 90, 10, 40, 52, 0.96);
   surface_shimmer(200, 235, 240, 0.3);
-  god_rays(6, F.s->w * 0.15, F.s->w * 0.7, 170, 215, 225, 0.11);
+  god_rays(6, F.s->w * 0.15, F.s->w * 0.7, 170, 215, 225, 0.11, 1800);
   double floor_y = F.s->h * 0.78;
   floor_undulate(floor_y, 8.0 * F.u, 150, 140, 110, 190, 180, 150, 0.95);
   // Bright tropical shallows: a strong caustic net on the white sand.
