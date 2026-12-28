@@ -4367,33 +4367,49 @@ static void bz_hospital(double time) {
   if (((int)(time * 2.0)) & 1) cine_put(241, 92, CP_C64_WHITE);
 }
 
-// The bottom bar: black, the narration typed out, the tally at right.
-// The tally label is the scene's own currency (PINTS for the night out,
-// FARE for the taxi home). The tally sits on the FIRST row only; the
-// narration wraps across the FULL bar width below it. The bar shows four
-// rows at a time (8 px pitch: y0+12, +20, +28, +36 — 7-row glyphs plus the
-// g tail end at y0+43, the bar's last row). Longer narration is SPLIT INTO
-// PAGES: a page types out, holds 2 s, then the next page types. Same font,
-// same words — nothing is clipped, nothing is dropped.
-static void bz_bar_labelled(double beat_time, const char *message, int tally,
-                            const char *label) {
+// The bottom bar: black, the narration typed out, the DATE at bottom right
+// like the other retro scenes (the pint/fare count lives in the header).
+// The narration wraps across the full bar width; the LAST row of each page
+// wraps short of the date so they never overlap. The bar shows four rows at
+// a time (8 px pitch: y0+12, +20, +28, +36 — 7-row glyphs plus the g tail
+// end at y0+43, the bar's last row). Longer narration is SPLIT INTO PAGES:
+// a page types out, holds 2 s, then the next page types. Same font, same
+// words — nothing is clipped, nothing is dropped.
+static void bz_bar_date(double beat_time, const char *message) {
   int y0 = CINE_H - CINE_BAR_H;
   cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_C64_BLACK);
   cine_fill(0, y0, CINE_W, 1, CP_C64_MGREY);
-  char tally_s[32];
-  snprintf(tally_s, sizeof tally_s, "%s %d", label, tally);
-  int tw = cine_text_w_utf8(tally_s, -1);
-  cine_text_utf8(CINE_W - tw - 6, y0 + 3, tally_s, CP_C64_YELLOW);
+  // The date, bottom right, dim grey — same format ladder as the Batman
+  // panel: full weekday first, drop the month before abbreviating the day.
+  static char dline[48];
+  static int cached_yday = -1;
+  time_t raw = time(NULL);
+  struct tm tmn;
+  if (localtime_safe(&raw, &tmn) && tmn.tm_yday != cached_yday) {
+    cached_yday = tmn.tm_yday;
+    strftime(dline, sizeof dline, "%A %d %b", &tmn);
+    if (cine_text_w_utf8(dline, -1) > CINE_W / 2) {
+      strftime(dline, sizeof dline, "%A %d", &tmn);
+      if (cine_text_w_utf8(dline, -1) > CINE_W / 2)
+        strftime(dline, sizeof dline, "%a %d", &tmn);
+    }
+  }
+  int dw = cine_text_w_utf8(dline, -1);
+  int dx = CINE_W - dw - 6;
+  cine_text_utf8(dx, y0 + 36, dline, CP_C64_LGREY);
   int tx0 = 6, max_w = CINE_W - 12;
+  int last_w = dx - 4 - tx0;   // room left of the date on a page's last row
   int cps[512];
   int len = cine_decode(message, cps, 512);
   if (len == 0) return;
-  // Wrap the WHOLE message at full bar width — no line cap.
+  // Wrap the WHOLE message — no line cap. Every fourth row (the one that
+  // shares the date's row) wraps short of the date.
   int wrap_at[16];
   int lines = 0, at = 0;
   while (at < len && lines < 16) {
+    int lim = (lines % 4 == 3) ? last_w : max_w;
     int end = at, w = 0;
-    while (end < len && w + cine_adv_cp(cps[end]) - 1 <= max_w) w += cine_adv_cp(cps[end++]);
+    while (end < len && w + cine_adv_cp(cps[end]) - 1 <= lim) w += cine_adv_cp(cps[end++]);
     if (end < len) {
       int sp = end;
       while (sp > at && cps[sp - 1] != ' ') sp--;
@@ -4452,9 +4468,9 @@ static void bz_bar_labelled(double beat_time, const char *message, int tally,
   }
 }
 
-// The night-out bar keeps its PINTS tally.
-static void bz_bar(double beat_time, const char *message, int pints) {
-  bz_bar_labelled(beat_time, message, pints, "PINTS");
+// The night-out bar: narration + date (the pint count is in the header).
+static void bz_bar(double beat_time, const char *message) {
+  bz_bar_date(beat_time, message);
 }
 
 static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, double fade,
@@ -4469,9 +4485,11 @@ static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, doub
   // Beats: 0-18 the pub, 18-40 the stagger home, 40-62 the park and the
   // elephant, 62-74 the collision, 74-90 the hospital.
   int beat = time < 18 ? 0 : time < 40 ? 1 : time < 62 ? 2 : time < 74 ? 3 : 4;
-  // The pint tally is FIXED within each beat (owner rule): 5 at the pub,
-  // 17 on the street, 45 in the park, 40 at the collision, 2 in hospital.
-  static const int beat_pints[5] = {5, 17, 45, 40, 2};
+  // The pint tally is FIXED within each beat (owner rule) and only ever
+  // goes UP as the night goes on — he's getting drunker and drunker: 5 at
+  // the pub, 17 on the street, 28 in the park, 40 at the collision. Only
+  // the hospital resets it: 2 left on the meter.
+  static const int beat_pints[5] = {5, 17, 28, 40, 2};
   int pints = beat_pints[beat];
   double scroll = time * 26.0;
 
@@ -4561,7 +4579,7 @@ static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, doub
   }
 
   bz_header(pints, time);
-  bz_bar(time - beat_start, message, pints);
+  bz_bar(time - beat_start, message);
 
   SDL_Texture *tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA8888,
                                        SDL_TEXTUREACCESS_STREAMING, CINE_W, CINE_H);
@@ -4990,7 +5008,7 @@ static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale,
   }
 
   tx_header(fare, time);
-  bz_bar_labelled(time - beat_start, message, fare, "FARE");
+  bz_bar_date(time - beat_start, message);
 
   SDL_Texture *tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA8888,
                                        SDL_TEXTUREACCESS_STREAMING, CINE_W, CINE_H);

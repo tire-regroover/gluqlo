@@ -1,5 +1,19 @@
 # retro:9 Bozo's Night Out + retro:10 The Taxi Home (first drafts 2026-12-28, l-space)
 
+## BAR DATE + PINT LADDER 2026-12-28 (owner)
+- Bottom bar: bz_bar_labelled REPLACED by bz_bar_date(beat_time, message) —
+  no tally param. Date bottom-right (y0+36, CP_C64_LGREY), same ladder as
+  Batman: "%A %d %b" -> "%A %d" -> "%a %d" if > CINE_W/2. Every 4th wrap row
+  (lines%4==3) wraps short of the date (last_w = dx-4-tx0). Pint/fare count
+  stays in the HEADER meter only. bz_bar(msg) wraps bz_bar_date; taxi calls
+  bz_bar_date directly.
+- Pints only CLIMB (owner: "he's getting drunker and drunker", "maybe only
+  back down in the hospital bed"): beat_pints = {5, 17, 28, 40, 2}.
+  Was {5,17,45,40,2} — the 45->40 dip is gone. Hospital reset to 2 stays
+  (narration "Two pints left on the meter" still matches).
+- Proof: dev/captures/bozo-date/sheet_bars.png (all 5 night-out beats + 3
+  taxi beats, date visible, no overlap).
+
 ## Kind 10: The Taxi Home (sequel, added 2026-12-28)
 - Reg in the back of a black cab; the night scrolls past the window. FARE meter header
   (PLAYER 1, fare fixed per beat 3/9/15/21/27, lit lamps). Five beats/90 s: pulling away,
