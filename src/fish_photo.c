@@ -2797,7 +2797,7 @@ static void cucumber(PhotoCtx *p, double cx, double cy, double len, double dir,
   #define CU_R(f) (1.0 + 0.08 * sin(wave_t - (f) * 5.0) * (0.3 + 0.7 * (f)))
   #define CU_Y(f) (cy - hgt * (0.12 * sin((f) * SCENE_PI)))
   #define CU_X(f) (cx + dir * len * ((f) - 0.5))
-  #define CU_TAPER(f) (0.18 + 0.82 * pow(sin((f) * SCENE_PI), 0.6))
+  #define CU_TAPER(f) (0.05 + 0.95 * pow(sin((f) * SCENE_PI), 0.6))
   #define CU_RH(f) (hgt * 0.5 * CU_TAPER(f) * CU_R(f))
   // Contact shadow hugging the sole.
   for (int y = (int)(cy + hgt * 0.38); y <= (int)(cy + hgt * 0.66); y++) {
@@ -2812,7 +2812,10 @@ static void cucumber(PhotoCtx *p, double cx, double cy, double len, double dir,
   // then shade by normalized height — dorsal light, flank, paler sole.
   int x0 = (int)(cx - len * 0.52), x1 = (int)(cx + len * 0.52);
   for (int x = x0; x <= x1; x++) {
-    double f = clamp01((x - cx) / (dir * len) + 0.5);
+    // No clamping: past the body ends there is no body, so the silhouette
+    // closes to a rounded tip instead of a constant-height stub.
+    double f = (x - cx) / (dir * len) + 0.5;
+    if (f < 0.0 || f > 1.0) continue;
     double sy = CU_Y(f), rh = CU_RH(f);
     if (rh < 0.5) continue;
     for (int y = (int)(sy - rh - 1); y <= (int)(sy + rh + 1); y++) {
@@ -2870,36 +2873,41 @@ static void cucumber(PhotoCtx *p, double cx, double cy, double len, double dir,
     glow_pool(p, x + sway, top - ph, 1.1 * p->u,
               br * 1.5 + 50, bg * 1.45 + 44, bb * 1.4 + 38, a * (warty ? 0.7 : 0.4));
   }
-  // Mouth: recessed oral disc, then the feeding tentacle crown.
+  // Mouth: no painted disc — in life it is just a small opening at the body
+  // end, defined by the tentacle crown that surrounds it. The tentacles
+  // radiate from the mouth point (mx,my); a tiny dark speck marks the opening.
   double mx = CU_X(0.0), my = CU_Y(0.0);
-  ellipse_material(p, mx, my, hgt * 0.30, hgt * 0.34,
-                   br * 0.6, bg * 0.6, bb * 0.6, a * 0.9, 1520);
+  blend(p, (int)mx, (int)my, br * 0.4, bg * 0.4, bb * 0.4, a * 0.8);
   int tent_n = warty ? 12 : 10;
   for (int i = 0; i < tent_n; i++) {
     double spread = (i / (tent_n - 1.0) - 0.5) * 1.5;
     double cyc = fmod(p->t * 0.22 + rnd(i, 0, 1521), 1.0);
     double reach = smooth(0.0, 0.35, cyc) * (1.0 - smooth(0.55, 0.95, cyc));
-    double tl = (10 + reach * 16) * p->u;
-    double ang = spread + sin(p->t * 0.5 + i * 1.3) * 0.12;
-    double tx = mx + dir * cos(ang) * tl * 0.4 - dir * tl * 0.6;
-    double ty = my + sin(ang) * tl * 0.5 + tl * 0.55;
-    stroke(p, mx, my, tx, ty, 0.9 * p->u,
+    // The crown drapes FORWARD and DOWN onto the sediment in front of the
+    // mouth: tips land on the bed near the body's sole line, never sticking
+    // straight out into the water. Each tentacle bows down along its length.
+    double tl = (8 + reach * 12) * p->u;
+    double sway = sin(p->t * 0.5 + i * 1.3) * 0.10;
+    double tx = mx - dir * (tl * (0.7 + 0.3 * fabs(spread))) ;
+    double ty = my + hgt * 0.45 + spread * hgt * 0.22 + sway * tl;
+    // Draw as two strokes with a downward bow, so it reads as a soft arm.
+    double midx = (mx + tx) / 2.0, midy = (my + ty) / 2.0 + 2.5 * p->u;
+    stroke(p, mx, my, midx, midy, 0.9 * p->u,
            br * 1.2 + 24, bg * 1.15 + 20, bb * 1.1 + 16, a * 0.85);
-    for (int d = 0; d < 3; d++) {
-      double da = ang + (d - 1) * 0.5;
-      double dx = tx + cos(da) * 3.5 * p->u, dy = ty + sin(da) * 3.5 * p->u + 2 * p->u;
-      ellipse_material(p, dx, dy, 1.6 * p->u, 1.4 * p->u,
-                       br * 1.35 + 36, bg * 1.3 + 30, bb * 1.25 + 24, a * 0.85, 1522 + i);
-    }
+    stroke(p, midx, midy, tx, ty, 0.8 * p->u,
+           br * 1.2 + 24, bg * 1.15 + 20, bb * 1.1 + 16, a * 0.85);
+    // Peltate tip: a small flattened shield dabbing the sand, not a ball.
+    double sw = 2.2 * p->u;
+    stroke(p, tx - sw, ty, tx + sw, ty, 1.2 * p->u,
+           br * 1.35 + 36, bg * 1.3 + 30, bb * 1.25 + 24, a * 0.85);
     if (cyc > 0.55 && cyc < 0.95) {
       double back = (cyc - 0.55) / 0.4;
       blend(p, (int)(tx + (mx - tx) * back), (int)(ty + (my - ty) * back),
             150, 135, 100, a * 0.7);
     }
   }
-  // Anus: a small raised opening.
-  ellipse_material(p, CU_X(1.0), CU_Y(1.0), hgt * 0.16, hgt * 0.18,
-                   br * 0.55, bg * 0.55, bb * 0.55, a * 0.9, 1530);
+  // Anus: a tiny opening at the far end, not a raised ellipse — just a speck.
+  blend(p, (int)CU_X(1.0), (int)CU_Y(1.0), br * 0.4, bg * 0.4, bb * 0.4, a * 0.8);
   #undef CU_RH
   #undef CU_TAPER
   #undef CU_X
