@@ -4556,14 +4556,24 @@ static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, doub
 // palette, 320x200 framebuffer, nothing overlaps.
 // ---------------------------------------------------------------------------
 
-// A little C64 bird for the dazed circle: 5x3, two flap frames, facing dir.
+// A little C64 bird for the dazed circle: 7x5, V-wings that flap up/down,
+// body + head + beak facing dir. Reads as a bird even at 320x200.
 static void tx_bird(int x, int y, int dir, int frame) {
   int body = CP_C64_WHITE, wing = CP_C64_LGREY;
-  cine_fill(x - 2, y, 4, 2, body);
-  cine_put(x + (dir > 0 ? 2 : -3), y, CP_C64_YELLOW);   // beak
-  cine_put(x + (dir > 0 ? 1 : -2), y, CP_C64_BLACK);    // eye
-  if (frame == 0) { cine_put(x - 1, y - 1, wing); cine_put(x, y - 1, wing); }
-  else { cine_put(x - 1, y + 2, wing); cine_put(x, y + 2, wing); }
+  // Wings: a V above the body (frame 0) or below it (frame 1).
+  int wy = frame == 0 ? -1 : 3;
+  int s = frame == 0 ? -1 : 1;
+  cine_put(x - 3, y + wy + s, wing);
+  cine_put(x - 2, y + wy, wing);
+  cine_put(x + 2, y + wy + s, wing);
+  cine_put(x + 1, y + wy, wing);
+  // Body: 5x2, with the head end facing dir.
+  cine_fill(x - 2, y, 5, 2, body);
+  int hx = x + (dir > 0 ? 2 : -2);
+  cine_put(hx, y - 1, body);                          // head
+  cine_put(hx + (dir > 0 ? 1 : -1), y - 1, CP_C64_YELLOW);  // beak
+  cine_put(hx, y, CP_C64_BLACK);                      // eye
+  cine_put(x + (dir > 0 ? -3 : 3), y, wing);          // tail
 }
 
 // The taxi header: PLAYER 1, the fare, and a row of meter lamps. Fixed layout.
@@ -4587,36 +4597,40 @@ static void tx_header(int fare, double time) {
   }
 }
 
-// The yellow cab, seen from behind/above as it heads north up the road.
-// Chunky C64: yellow body, black windows, roof sign, red tail lights, wheels.
-// (x,y) is the top-left of the 30x22 body. The elephant rides the roof rack.
+// The yellow cab, seen from behind as it heads north. A car silhouette, not a
+// box: a narrower cabin on a wider body, rear window, bumper, wheel arches,
+// tail lights. (x,y) is the top-left of the 34-wide body; the cabin is inset.
+// The roof sign is a full 7 rows tall so TAXI's letters are never clipped.
 static void tx_cab(int x, int y, double time, int elephant) {
   int bounce = ((int)(time * 6.0)) & 1;
   y += bounce;
-  // Wheels: dark, poking out each side.
-  cine_fill(x - 2, y + 4, 3, 7, CP_C64_BLACK);
-  cine_fill(x + 29, y + 4, 3, 7, CP_C64_BLACK);
-  cine_fill(x - 2, y + 14, 3, 7, CP_C64_BLACK);
-  cine_fill(x + 29, y + 14, 3, 7, CP_C64_BLACK);
-  // Body: yellow, with a darker yellow skirt.
-  cine_fill(x, y, 30, 22, CP_C64_YELLOW);
-  cine_fill(x, y + 18, 30, 4, CP_C64_ORANGE);
-  // Roof + rear window (the cab faces away, north).
-  cine_fill(x + 4, y + 2, 22, 6, CP_C64_BLACK);
-  cine_fill(x + 6, y + 3, 18, 4, CP_C64_LBLUE);
-  // The roof sign: TAXI, lit. Wide enough for the four letters.
-  cine_fill(x + 2, y - 4, 26, 5, CP_C64_WHITE);
-  cine_text_utf8(x + 4, y - 3, "TAXI", CP_C64_BLACK);
-  // Tail lights.
-  cine_fill(x + 1, y + 19, 4, 2, CP_C64_RED);
-  cine_fill(x + 25, y + 19, 4, 2, CP_C64_RED);
-  // Number plate.
-  cine_fill(x + 11, y + 19, 8, 3, CP_C64_WHITE);
+  // Wheels: dark arches poking out below the body, each side.
+  cine_fill(x - 2, y + 16, 4, 8, CP_C64_BLACK);
+  cine_fill(x + 32, y + 16, 4, 8, CP_C64_BLACK);
+  cine_fill(x - 1, y + 17, 2, 6, CP_C64_DGREY);
+  cine_fill(x + 33, y + 17, 2, 6, CP_C64_DGREY);
+  // Body: wide yellow lower half with a darker skirt and a bumper.
+  cine_fill(x, y + 10, 34, 12, CP_C64_YELLOW);
+  cine_fill(x, y + 19, 34, 3, CP_C64_ORANGE);
+  cine_fill(x + 2, y + 22, 30, 2, CP_C64_MGREY);      // bumper
+  // Cabin: narrower, inset 4 each side, with the rear window.
+  cine_fill(x + 4, y + 2, 26, 9, CP_C64_YELLOW);
+  cine_fill(x + 6, y + 3, 22, 6, CP_C64_BLACK);       // window frame
+  cine_fill(x + 8, y + 4, 18, 4, CP_C64_LBLUE);       // glass
+  // The roof sign: TAXI, lit. A full 7 rows so no letter is clipped.
+  cine_fill(x + 6, y - 8, 22, 8, CP_C64_WHITE);
+  cine_fill(x + 6, y - 8, 22, 1, CP_C64_LGREY);
+  cine_text_utf8(x + 8, y - 7, "TAXI", CP_C64_BLACK);
+  // Tail lights on the body corners.
+  cine_fill(x + 1, y + 16, 5, 3, CP_C64_RED);
+  cine_fill(x + 28, y + 16, 5, 3, CP_C64_RED);
+  // Number plate centred on the bumper line.
+  cine_fill(x + 13, y + 16, 8, 4, CP_C64_WHITE);
   // The elephant on the roof rack: only Reg sees it, so it rides along.
-  // It stands ABOVE the sign: feet on the rack at y-6, sign top at y-4.
+  // It stands ABOVE the sign: feet on the rack at y-9, sign top at y-8.
   if (elephant) {
     int pink = CP_C64_LRED, dark = CP_C64_RED;
-    int ex = x + 6, ey = y - 18;
+    int ex = x + 9, ey = y - 21;
     cine_fill(ex, ey + 2, 16, 7, pink);
     cine_fill(ex + 12, ey, 6, 6, pink);
     cine_fill(ex + 15, ey + 4, 2, 5, pink);     // trunk
@@ -4625,7 +4639,7 @@ static void tx_cab(int x, int y, double time, int elephant) {
     cine_fill(ex + 11, ey + 9, 2, 3, pink);
     cine_fill(ex + 6, ey + 9, 2, 3, dark);
     // The rack bars under its feet, clear of the sign.
-    cine_fill(x + 4, y - 6, 22, 1, CP_C64_DGREY);
+    cine_fill(x + 7, y - 9, 20, 1, CP_C64_DGREY);
   }
 }
 
@@ -4683,7 +4697,7 @@ static void tx_north_road(int cam_y, Uint32 seed, double time) {
 }
 
 // Reg seated in the back, seen through the rear window: cap, head, shoulders.
-// The glass interior is rows y+3..y+6 of the cab; he fits entirely inside it.
+// The glass interior is rows y+4..y+7 of the cab; he fits entirely inside it.
 static void tx_reg_back(int x, int y, double time) {
   int sway = (int)(sin(time * 1.7) * 1.0);
   x += sway;
@@ -4712,7 +4726,7 @@ static void tx_street_home(double time) {
   for (int sx = 0; sx < CINE_W; sx += 24) cine_fill(sx, 118, 1, CINE_PLAY_H - 118, CP_C64_DGREY);
   cine_fill(0, 118, CINE_W, 1, CP_C64_LGREY);
   // The yellow cab parked at the kerb, right side, tail lights on.
-  tx_cab(230, 96, time, 0);
+  tx_cab(228, 94, time, 0);
 }
 
 static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale, double fade,
@@ -4739,7 +4753,7 @@ static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale,
     fare = fare1[beat];
     tx_north_road(cam_y, seed, time);
     // The cab sits centre-frame, heading north; Reg in the rear window.
-    tx_cab(CINE_W / 2 - 15, 96, time, 1);
+    tx_cab(CINE_W / 2 - 17, 96, time, 1);
     tx_reg_back(CINE_W / 2 - 4, 100, time);
     switch (beat) {
       case 0:
