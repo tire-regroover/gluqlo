@@ -596,8 +596,8 @@ msgstr "Ils passent deux fois devant la même friterie. Reg le sait parce que l'
 msgid "The radio plays a song about going home. Reg hums the wrong words with great feeling. The elephant, a captive audience, says nothing, which is the correct review."
 msgstr "La radio passe une chanson qui parle de rentrer à la maison. Reg fredonne les mauvaises paroles avec beaucoup de sentiment. L'éléphant, public captif, ne dit rien, ce qui est la critique exacte."
 
-msgid "North turns out to be home, the way it always does when you stop arguing with the driver. The cab pulls up. The meter stops. The elephant, discreetly, is already gone."
-msgstr "Le nord se révèle être la maison, comme toujours quand on arrête de discuter avec le chauffeur. Le taxi s'arrête. Le compteur s'arrête. L'éléphant, discrètement, est déjà parti."
+msgid "North turns out to be home, the way it always does when you stop arguing with the driver. The cab pulls up. The meter stops. The elephant hops down off the roof and ambles off without a word, discreet to the last."
+msgstr "Le nord se révèle être la maison, comme toujours quand on arrête de discuter avec le chauffeur. Le taxi s'arrête. Le compteur s'arrête. L'éléphant saute du toit et s'éloigne sans un mot, discret jusqu'au bout."
 
 msgid "A bloke from the doorway says something about Reg's cap. Reg, who has eaten chicken and kimchi and is at peace with the world, takes off the cap and hands it to him, politely, and then puts him on the pavement."
 msgstr "Un type sur le pas de la porte dit quelque chose sur la casquette de Reg. Reg, qui a mangé du poulet et du kimchi et qui est en paix avec le monde, enlève sa casquette et la lui tend, poliment, puis le met sur le trottoir."

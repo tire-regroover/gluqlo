@@ -4487,7 +4487,10 @@ static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, doub
       bz_reg(96, 116, time, 1, 1);
       // The pink elephant keeps pace just ahead. Reg sways +/-3 px (max
       // right edge 96+3+12=111); the elephant starts at 124 — always clear.
-      bz_elephant(124, 100, time);
+      // At the end of the beat it LEAVES by walking off the right edge
+      // (58-62 s) — it does not flash out when the camera cuts.
+      int ex = 124 + (int)(smooth_step(58.0, 62.0, time) * 220.0);
+      if (ex < CINE_W + 4) bz_elephant(ex, 100, time);
       message = i18n("In the park a pink elephant falls into step beside him. Reg is not surprised. He has seen worse on a number 38 bus.");
       beat_start = 40.0;
       break;
@@ -4499,9 +4502,14 @@ static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, doub
       double hit = time - 62.0;
       int rx = (int)(120.0 + fmin(hit, 4.0) * 6.0);
       int pxx = (int)(200.0 - fmin(hit, 4.0) * 6.0);
-      if (hit < 4.0) {
-        bz_reg(rx, 118, time, 1, 1);
-        bz_ped(pxx, 122, time, -1, CP_C64_PURPLE);
+      // The fall plays across 1 s after impact: both tip and drop into
+      // their down positions — one sprite each, no ghost, no pose-snap.
+      double down = smooth_step(4.0, 5.0, hit);
+      if (down < 0.5) {
+        bz_reg(rx + (int)((138 - rx) * down * 2.0), 118 + (int)(16.0 * down),
+               time, 1, 1);
+        bz_ped(pxx + (int)((182 - pxx) * down * 2.0), 122 + (int)(16.0 * down),
+               time, -1, CP_C64_PURPLE);
       } else {
         // Both down, apart. Reg is the dazed one — he's the drunk who ends
         // up in hospital — so the stars circle HIS head, not the midpoint.
@@ -4597,11 +4605,29 @@ static void tx_header(int fare, double time) {
   }
 }
 
+// The pink elephant that rides the roof rack, drawn on its own so it can
+// LEAVE by moving: it hops off the roof and walks out of frame, never
+// flashes out of existence. (x,y) is the same anchor tx_cab used: feet on
+// the rack at y+12, body above. 20 px wide, 15 tall.
+static void tx_roof_elephant(int x, int y, double time) {
+  int pink = CP_C64_LRED, dark = CP_C64_RED;
+  int ex = x, ey = y;
+  cine_fill(ex, ey + 2, 16, 7, pink);
+  cine_fill(ex + 12, ey, 6, 6, pink);
+  cine_fill(ex + 15, ey + 4, 2, 5, pink);     // trunk
+  cine_put(ex + 15, ey + 1, CP_C64_BLACK);    // eye
+  int step = ((int)(time * 4.0)) & 1;
+  cine_fill(ex + 2, ey + 9, 2, 3, pink);
+  cine_fill(ex + 11, ey + 9, 2, 3, pink);
+  cine_fill(ex + (step ? 6 : 7), ey + 9, 2, 3, dark);
+}
+
 // The yellow cab, seen from behind as it heads north. A car silhouette, not a
 // box: a narrower cabin on a wider body, rear window, bumper, wheel arches,
 // tail lights. (x,y) is the top-left of the 34-wide body; the cabin is inset.
 // The roof sign is a full 7 rows tall so TAXI's letters are never clipped.
-static void tx_cab(int x, int y, double time, int elephant) {
+// rack: draw the empty roof rack (the elephant has its own helper now).
+static void tx_cab(int x, int y, double time, int rack) {
   int bounce = ((int)(time * 6.0)) & 1;
   y += bounce;
   // Wheels: dark arches poking out below the body, each side.
@@ -4626,21 +4652,9 @@ static void tx_cab(int x, int y, double time, int elephant) {
   cine_fill(x + 28, y + 16, 5, 3, CP_C64_RED);
   // Number plate centred on the bumper line.
   cine_fill(x + 13, y + 16, 8, 4, CP_C64_WHITE);
-  // The elephant on the roof rack: only Reg sees it, so it rides along.
-  // It stands ABOVE the sign: feet on the rack at y-9, sign top at y-8.
-  if (elephant) {
-    int pink = CP_C64_LRED, dark = CP_C64_RED;
-    int ex = x + 9, ey = y - 21;
-    cine_fill(ex, ey + 2, 16, 7, pink);
-    cine_fill(ex + 12, ey, 6, 6, pink);
-    cine_fill(ex + 15, ey + 4, 2, 5, pink);     // trunk
-    cine_put(ex + 15, ey + 1, CP_C64_BLACK);    // eye
-    cine_fill(ex + 2, ey + 9, 2, 3, pink);
-    cine_fill(ex + 11, ey + 9, 2, 3, pink);
-    cine_fill(ex + 6, ey + 9, 2, 3, dark);
-    // The rack bars under its feet, clear of the sign.
-    cine_fill(x + 7, y - 9, 20, 1, CP_C64_DGREY);
-  }
+  // The rack bars above the sign, clear of it (sign top at y-8). The
+  // elephant has its own helper (tx_roof_elephant) so it can leave by moving.
+  if (rack) cine_fill(x + 7, y - 9, 20, 1, CP_C64_DGREY);
 }
 
 // The north road through the CITY at night (they just left the hospital):
@@ -4702,7 +4716,10 @@ static void tx_north_road(int cam_y, Uint32 seed, double time) {
       int x = side < 0 ? cx - half - 12 - w : cx + half + 12;
       if (feet - h < horizon - 4) continue;   // not fully in yet
       Uint32 hh = jm_hash(seed, k + (side > 0 ? 40 : 0), 33);
-      int hosp = (k % 6 == (int)(hh % 2));    // one in six carries the cross
+      // One in six carries the cross — but the first left building is ALWAYS
+      // the hospital: they just left it, so the red cross must be on screen
+      // at departure whatever the seed.
+      int hosp = (side < 0 && k == 0) ? 1 : (k % 6 == (int)(hh % 2));
       if (nb < 16) bs[nb++] = (struct B){feet, x, w, h, side, hosp};
     }
   }
@@ -4761,19 +4778,23 @@ static void tx_reg_back(int x, int y, double time) {
 }
 
 // The street outside home for movement two: terrace, lit door, pavement.
-static void tx_street_home(double time) {
+// reg_in: Reg has gone inside — the door light dies with him. top_off: the
+// top window goes dark, someone who waited up has decided he is home.
+static void tx_street_home(double time, int reg_in, int top_off) {
   cine_fill(0, 35, CINE_W, CINE_PLAY_H - 35, CP_C64_BLACK);   // night
   // The terrace house, left of centre.
   int hx = 30, hy = 44;
   cine_fill(hx, hy, 90, 70, CP_C64_RED);
   cine_fill(hx + 4, hy + 4, 82, 8, CP_C64_BROWN);
-  cine_fill(hx + 36, hy + 26, 18, 44, CP_C64_YELLOW);   // lit door
-  cine_fill(hx + 38, hy + 28, 14, 40, CP_C64_ORANGE);
+  cine_fill(hx + 36, hy + 26, 18, 44, reg_in ? CP_C64_DGREY : CP_C64_YELLOW);   // door
+  cine_fill(hx + 38, hy + 28, 14, 40, reg_in ? CP_C64_BLACK : CP_C64_ORANGE);
   cine_put(hx + 49, hy + 48, CP_C64_BLACK);
   for (int wx = 0; wx < 2; wx++)
     cine_fill(hx + 8 + wx * 56, hy + 22, 14, 14, CP_C64_YELLOW);
-  // The top window: someone waited up, light flickering.
-  cine_fill(hx + 36, hy + 8, 16, 8, ((int)(time * 1.5)) & 1 ? CP_C64_YELLOW : CP_C64_ORANGE);
+  // The top window: someone waited up, light flickering — until it goes off.
+  cine_fill(hx + 36, hy + 8, 16, 8,
+            top_off ? CP_C64_BLACK
+                    : (((int)(time * 1.5)) & 1 ? CP_C64_YELLOW : CP_C64_ORANGE));
   // Pavement across the bottom.
   cine_fill(0, 118, CINE_W, CINE_PLAY_H - 118, CP_C64_MGREY);
   for (int sx = 0; sx < CINE_W; sx += 24) cine_fill(sx, 118, 1, CINE_PLAY_H - 118, CP_C64_DGREY);
@@ -4785,20 +4806,51 @@ static void tx_street_home(double time) {
 // The bloke on the pavement: lying on his back, head to the right, cap off
 // beside him. He stays down for the rest of the scene — nobody flashes out
 // of existence. Birds circle HIS head (he's the dazed one).
-static void tx_bloke_down(int x, int y) {
+// (x,y) anchors the torso; the whole body spans rows y..y+6 and columns
+// x-9..x+23, so y=118 puts him flat ON the pavement (top row 118), not
+// floating against the night. dy lifts him during the fall animation.
+static void tx_bloke_down(int x, int y, int dy) {
+  y += dy;
   int skin = CP_C64_LRED, coat = CP_C64_PURPLE;
   // Body horizontal: coat torso, legs to the left, boots at the end.
-  cine_fill(x, y + 2, 12, 5, coat);
-  cine_fill(x + 2, y + 2, 8, 1, CP_C64_LGREY);      // collar
-  cine_fill(x - 7, y + 3, 7, 3, CP_C64_DGREY);      // legs
-  cine_fill(x - 9, y + 3, 2, 3, CP_C64_BLACK);      // boots
+  cine_fill(x, y + 1, 12, 5, coat);
+  cine_fill(x + 2, y + 1, 8, 1, CP_C64_LGREY);      // collar
+  cine_fill(x - 7, y + 2, 7, 3, CP_C64_DGREY);      // legs
+  cine_fill(x - 9, y + 2, 2, 3, CP_C64_BLACK);      // boots
   // Head to the right, on the pavement, eye closed (a line, not a dot).
-  cine_fill(x + 12, y + 1, 6, 5, skin);
-  cine_fill(x + 13, y + 3, 3, 1, CP_C64_BLACK);     // closed eye
+  cine_fill(x + 12, y, 6, 5, skin);
+  cine_fill(x + 13, y + 2, 3, 1, CP_C64_BLACK);     // closed eye
   // His hat, fallen off beside his head.
-  cine_fill(x + 19, y + 4, 5, 2, CP_C64_DGREY);
+  cine_fill(x + 19, y + 3, 5, 2, CP_C64_DGREY);
   // One arm flopped out.
-  cine_fill(x + 4, y + 7, 5, 2, skin);
+  cine_fill(x + 4, y + 5, 5, 2, skin);
+}
+
+// The five birds, one formula for the whole scene so nothing ever teleports:
+// they FLY IN from the right edge (staggered, off-screen at the beat start),
+// settle into the circle over the bloke's head, and at t=128 FREEZE at their
+// exact positions — same angles, same radius, wings still. Nothing vanishes.
+static void tx_birds(double time) {
+  double st = time - 108.0;
+  double spin = time < 128.0 ? time : 128.0;
+  for (int b = 0; b < 5; b++) {
+    double a = spin * 2.5 + b * 1.257;
+    int cx = 211 + (int)(cos(a) * 13.0), cy = 106 + (int)(sin(a) * 4.0);
+    double fly = smooth_step(0.0, 3.0, st - b * 0.6);
+    int sx = 330 + b * 12, sy = 44 + b * 7;   // off the right edge, in the sky
+    int bx = sx + (int)((cx - sx) * fly);
+    int by = sy + (int)((cy - sy) * fly);
+    // Face the way they fly: along the path while arriving, tangent to the
+    // circle once settled (and at the freeze, the tangent they held).
+    int dir;
+    if (fly < 1.0) {
+      dir = cx < sx ? -1 : 1;
+    } else {
+      dir = -sin(a) > 0 ? 1 : -1;
+    }
+    int frame = time < 128.0 ? (((int)(time * 5.0) + b) & 1) : 0;
+    tx_bird(bx, by, dir, frame);
+  }
 }
 
 static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale, double fade,
@@ -4825,8 +4877,20 @@ static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale,
     fare = fare1[beat];
     tx_north_road(cam_y, seed, time);
     // The cab sits centre-frame, heading north; Reg in the rear window.
-    tx_cab(CINE_W / 2 - 17, 96, time, 1);
+    int cx0 = CINE_W / 2 - 17;
+    tx_cab(cx0, 96, time, 1);
     tx_reg_back(CINE_W / 2 - 4, 100, time);
+    // The elephant rides the roof until the last beat, then LEAVES by
+    // moving: a hop off the roof BESIDE the cab (74-76 s), a walk to the
+    // right edge (76-84 s), gone before the camera switches. No flash-out.
+    {
+      int bounce = ((int)(time * 6.0)) & 1;
+      double hop = smooth_step(74.0, 76.0, time);
+      double walk = smooth_step(76.0, 84.0, time);
+      int ex = cx0 + 9 + (int)(hop * 32.0) + (int)(walk * 200.0);
+      int ey = 75 + (int)(bounce * (1.0 - hop)) + (int)(hop * 42.0);
+      if (ex < CINE_W + 4) tx_roof_elephant(ex, ey, time);
+    }
     switch (beat) {
       case 0:
         message = i18n("Discharged at last. Reg folds into the back of a yellow cab outside the hospital. The driver asks where to. Reg says north, which is not a destination, and the driver, who has heard worse, starts the meter.");
@@ -4841,7 +4905,7 @@ static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale,
         message = i18n("The radio plays a song about going home. Reg hums the wrong words with great feeling. The elephant, a captive audience, says nothing, which is the correct review.");
         beat_start = 54.0; break;
       default:
-        message = i18n("North turns out to be home, the way it always does when you stop arguing with the driver. The cab pulls up. The meter stops. The elephant, discreetly, is already gone.");
+        message = i18n("North turns out to be home, the way it always does when you stop arguing with the driver. The cab pulls up. The meter stops. The elephant hops down off the roof and ambles off without a word, discreet to the last.");
         beat_start = 72.0; break;
     }
   } else {
@@ -4850,43 +4914,51 @@ static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale,
     beat = st < 18 ? 5 : st < 38 ? 6 : 7;
     static const int fare2[3] = {24, 24, 24};
     fare = fare2[beat - 5];
-    tx_street_home(time);
+    // Reg goes IN at the end of the last beat: he steps into the doorway
+    // (140-142 s), the door light dies with him, and two seconds later the
+    // top window goes off — someone who waited up has decided he is home.
+    int reg_in = st >= 52;
+    int top_off = st >= 54;
+    tx_street_home(time, reg_in, top_off);
     if (beat == 5) {
-      // Reg steps out, steady. The bloke approaches; at the end of the beat
-      // Reg puts him down — the fall plays across the last 2 s, no flash.
+      // Reg steps out, steady. The bloke walks in from the right; at the
+      // end of the beat Reg puts him down — a real fall: he tips and drops
+      // across 2 s (16-18), the standing sprite gone the moment he lands.
       double fall = smooth_step(16.0, 18.0, st);
       bz_reg(150, 100, time, 1, 0);
-      if (fall < 1.0) {
-        int px = (int)(210.0 - 8.0 * smooth_step(0.0, 14.0, st));
-        bz_ped(px, 104, time, -1, CP_C64_PURPLE);
+      // He WALKS IN from off the right edge (never present at the cut),
+      // passing in front of the parked cab on the near pavement lane.
+      int px = (int)(330.0 - 128.0 * smooth_step(0.0, 14.0, st));
+      if (fall < 0.5) {
+        // Still on his feet, tipping as he goes down.
+        bz_ped(px, 104 + (int)(fall * 14.0), time, -1, CP_C64_PURPLE);
+      } else {
+        // Down: the lying body settles the last few px into place as the
+        // fall completes — one continuous motion, no ghost double-image.
+        tx_bloke_down(196, 118, -(int)((1.0 - fall) * 16.0));
       }
-      if (fall > 0.0) tx_bloke_down(196, 112);
       message = i18n("A bloke from the doorway says something about Reg's cap. Reg, who has eaten chicken and kimchi and is at peace with the world, takes off the cap and hands it to him, politely, and then puts him on the pavement.");
       beat_start = 90.0;
     } else if (beat == 6) {
       // Reg deals the damage: the bloke LIES on the pavement, birds circle
-      // HIS head. He stays down — he does not vanish.
+      // HIS head. He stays down — he does not vanish. The birds FLY IN from
+      // the right edge, staggered, and settle into the circle.
       bz_reg(150, 100, time, 1, 0);
-      tx_bloke_down(196, 112);
-      for (int b = 0; b < 5; b++) {
-        double a = time * 2.5 + b * 1.257;
-        int bx = 211 + (int)(cos(a) * 13.0), by = 106 + (int)(sin(a) * 4.0);
-        tx_bird(bx, by, cos(a) > 0 ? 1 : -1, ((int)(time * 5.0) + b) & 1);
-      }
+      tx_bloke_down(196, 118, 0);
+      tx_birds(time);
       message = i18n("The birds arrive the way they do in the pictures, circling the bloke's head, tweeting the national anthem of being knocked out. Reg did not know he could do that. Neither, frankly, did the bloke.");
       beat_start = 108.0;
     } else {
-      // Reg walks to the door. The birds STOP — frozen mid-circle, perched
-      // in the air the way they go quiet when it is over. The bloke does not
-      // move. The stillness says it without saying it.
+      // Reg walks to the door and GOES IN: the walk ends with him standing
+      // INSIDE the lit doorway (x 72, door spans 66-84); he pauses two
+      // seconds, then the door light dies with him — he is inside. The
+      // birds STOP, frozen at their exact circling positions, wings still.
+      // The bloke does not move.
       double walk = smooth_step(0.0, 12.0, st - 38.0);
-      bz_reg((int)(150.0 - walk * 96.0), 100, time, -1, 0);
-      tx_bloke_down(196, 112);
-      for (int b = 0; b < 3; b++) {
-        double a = 128.0 * 2.0 + b * 2.09;   // frozen at the beat-7 start angle
-        int bx = 211 + (int)(cos(a) * 11.0), by = 106 + (int)(sin(a) * 4.0);
-        tx_bird(bx, by, cos(a) > 0 ? 1 : -1, 0);   // wings still
-      }
+      if (!reg_in)
+        bz_reg((int)(150.0 - walk * 78.0), 100, time, -1, 0);
+      tx_bloke_down(196, 118, 0);
+      tx_birds(time);
       message = i18n("Reg puts the cap back on, nods at the birds like colleagues, and goes in. The birds have stopped. They sit in the air, quiet, the way they do when it is over. The light in the top window goes off. Someone who waited up has decided he is home, and is right.");
       beat_start = 128.0;
     }
