@@ -9,20 +9,26 @@ TrueType generator, and proof captures.
 
     dev/font/
       src/
-        cine_font_5x7.inc    ASCII 32–126, the original face (95 glyphs)
-        cine_font_acc.inc    26 French accent glyphs, appended after ASCII
+        cine_font_5x7.inc    ASCII 32–126, the original face (95 glyphs) — TEST ORACLE
+        cine_font_acc.inc    26 French accent glyphs, appended after ASCII — TEST ORACLE
       tools/
         gen_cine_ttf.py      bitmap tables -> assets/LSpaceCine5x7.ttf
+        embed_cine_ttf.py    assets/LSpaceCine5x7.ttf -> src/cine_ttf_data.inc
+        verify_ttf_pixels.py independent FreeType proof vs the tables
       proofs/
         cine_ttf_proof.png   TTF rendered beside the in-scene bitmap
         cine_ttf_accents.png accent glyph sheet
 
-The shipped font itself is `assets/LSpaceCine5x7.ttf` (installed by
-`make install` to `/usr/share/gluqlo/LSpaceCine5x7.ttf`).
+The shipped font is `assets/LSpaceCine5x7.ttf`, and its bytes are EMBEDDED in
+the binary as `src/cine_ttf_data.inc` — the scenes open it from memory, so
+there is no runtime file dependency. `make install` still installs the TTF to
+`/usr/share/gluqlo/LSpaceCine5x7.ttf` as a usable system font.
 
 ## How the format works
 
-Both `.inc` files are C arrays, `#include`d directly by `src/retro_gallery.c`:
+Both `.inc` files are C arrays. Since 2026-12-27 they are the **test oracle**:
+only `dev/tools/test_cine_ttf.cpp` includes them, comparing every glyph of the
+embedded font against them (`make test`). The runtime draws from the font.
 
 - **7 bytes per glyph**, one per row, top to bottom.
 - Low 5 bits are the columns; `0x10` = leftmost pixel, `0x01` = rightmost.
@@ -47,24 +53,26 @@ Design rules learned the hard way:
 
 ## How the scenes render it (today)
 
-**The TTF is the live font** (since 2026-12-27). `render_retro_gallery()` calls
-`cine_select_face()`, which opens `LSpaceCine5x7.ttf` once at **7 pt / 72 dpi
-with `TTF_HINTING_NONE`** — the pixel-exact recipe: 100 font units per bitmap
-pixel, so one font pixel rasterizes to exactly one screen pixel. Each glyph is
-rendered once with `TTF_RenderGlyph_Blended`, placed by its metrics
-(`maxy` = rows above the baseline, `minx` = left bearing), thresholded at half
-alpha, and cached as the same `Uint8[7]` row bytes the tables use
-(`cine_ttf_face_rows`). The `CineFace` pointer swaps to `CINE_FACE_TTF`; the
-whole text/wrap/typing pipeline runs unchanged. The `g`'s baked-in tail row is
-not copied — the cell stays 7 rows and the two text bars draw the tail
-themselves, exactly as before.
+**The embedded TTF is the only font** (since 2026-12-27). `render_retro_gallery()`
+calls `cine_select_face()`, which opens the embedded bytes (`cine_ttf_data.inc`)
+via `TTF_OpenFontIO` once at **7 pt / an explicit 72 dpi with
+`TTF_HINTING_NONE`** — the pixel-exact recipe: 100 font units per bitmap pixel,
+so one font pixel rasterizes to exactly one screen pixel. The explicit DPI
+matters: `TTF_OpenFont` alone can inherit a display-scale-dependent DPI on a
+real desktop and rasterize off-grid (this mangled text on Wayland once).
 
-Path search mirrors the clock fonts: `GLUQLO_CINE_FONT` env override, then
-next to the executable (`assets/` or bare), `./assets/`, cwd, then the
-installed `/usr/share/gluqlo/LSpaceCine5x7.ttf` (`CINE_FONT_PATH` define).
-**The compiled tables remain the fallback**: missing font file, failed open,
-or uninitialized SDL_ttf (some offscreen harnesses) leaves `CINE_FACE_DEFAULT`
-in charge. `GLUQLO_CINE_BITMAP=1` forces the tables explicitly.
+Each glyph is rendered once with `TTF_RenderGlyph_Blended`, which returns a
+**full-cell surface** — the glyph already at its cell position, blank padding
+around it. Surface row y IS cell row y; the bytes are thresholded at half alpha
+and cached (`cine_ttf_face_rows`). An off-grid guard rejects ink outside the
+5×7 cell (draws '?' instead of shifted rows). The `g`'s baked-in tail row is
+not copied — the cell stays 7 rows and the two text bars draw the tail
+themselves, exactly as before. The whole text/wrap/typing pipeline runs
+unchanged on the cached rows.
+
+There is no runtime fallback and no path search: the font cannot be missing.
+SDL_ttf must be initialized (the app does it at startup; `cine_select_face`
+checks `TTF_WasInit`, and the offscreen harnesses call `TTF_Init`).
 
 Glyphs still land in the 320×200 scene framebuffer — one `cine_put` per lit
 pixel, palette colours, no scaling, no antialiasing — stretched over the window
@@ -94,22 +102,25 @@ independent FreeType-side proof.
 ### Regenerating
 
     python3 dev/font/tools/gen_cine_ttf.py [output.ttf]
+    make            # regenerates src/cine_ttf_data.inc when the TTF is newer
+    make test       # test_cine_ttf: every glyph vs the oracle tables
 
 Needs `fontTools` (`pip install fonttools`). Default output is
-`assets/LSpaceCine5x7.ttf`. After regenerating, eyeball `proofs/` or render a
-sample sheet; the generator is deterministic, so a tables-unchanged rebuild
-should be byte-stable apart from timestamps.
+`assets/LSpaceCine5x7.ttf`. The generator is deterministic, so a
+tables-unchanged rebuild should be byte-stable apart from timestamps. The
+embed step (`embed_cine_ttf.py`) runs automatically from the Makefile; run it
+by hand only to inspect the header.
 
 ## Adding glyphs (e.g. a new language)
 
 1. Append rows to `cine_font_acc.inc` (or a new `.inc` following the same
    format) — **never insert into the ASCII block**.
-2. Add the codepoints to `cine_acc_code[]` in the same order.
-3. If the renderer needs a new include, add it beside the existing two in
-   `src/retro_gallery.c`.
-4. Regenerate the TTF; the generator picks up any glyph whose comment starts
-   with a single character.
-5. Capture a proof (see below) and check the accents type/wrap correctly.
+2. Add the codepoints to `cine_acc_code[]` in `src/retro_gallery.c` in the
+   same order (the runtime cache slots) — `test_cine_ttf` checks the list
+   against the oracle and fails on drift.
+3. Regenerate the TTF; the generator picks up any glyph whose comment starts
+   with a single character. Then `make && make test`.
+4. Capture a proof (see below) and check the accents type/wrap correctly.
 
 CJK and other large scripts will not fit this 5×7 single-byte design; that is
 a different font project, not an extension of this one.
@@ -128,6 +139,9 @@ French scene text: `LC_ALL=fr_FR.UTF-8` or `-lang fr`. See also
 
 ## History
 
+- 2026-12-27 — the TTF becomes the live font, then is EMBEDDED in the binary;
+  the tables retire to test oracle. The Wayland DPI mangling is fixed by
+  pinning 72 dpi; the full-cell surface placement is documented above.
 - 2026-12-21 — the face hand-placed for the retro scenes; the `g` descender
   fixed ("we worked on it and nailed the g").
 - 2026-12-24 — 26 French accent glyphs appended; UTF-8 decoding in all three

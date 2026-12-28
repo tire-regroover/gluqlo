@@ -13,6 +13,9 @@ int main(int argc, char **argv) {
   // Time the scene so the day/night cycle and the hero's walk have progressed.
   Uint32 phase = argc > 4 ? (Uint32)atoi(argv[4]) : 20000u;
   if (!SDL_Init(SDL_INIT_VIDEO)) return 1;
+  // The retro scenes draw their text from the embedded TTF, so SDL_ttf must
+  // be up just like in the real app.
+  if (!TTF_Init()) return 1;
   for (int kind = first; kind <= last; kind++) {
     const int w = 640, h = 480;
     SDL_Surface *surface = SDL_CreateSurface(w, h, SDL_PIXELFORMAT_RGBA8888);
@@ -28,6 +31,7 @@ int main(int argc, char **argv) {
     SDL_DestroyRenderer(sw_renderer);
     SDL_DestroySurface(surface);
   }
+  TTF_Quit();
   SDL_Quit();
   return 0;
 }

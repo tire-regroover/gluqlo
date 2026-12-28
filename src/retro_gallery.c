@@ -836,88 +836,41 @@ static void cine_dither(int x, int y, int w, int h, int a, int b, double amount)
   }
 }
 
-// The cinematic's UI face: the original hand-placed 5x7 bitmap, ASCII 32-127,
-// restored verbatim (messed-up g and y and all). cine_glyph() renders it at 3x
-// and filters it down into the 6x7 cell, so the type fits the panel better.
-#include "../dev/font/src/cine_font_5x7.inc"
-#include "../dev/font/src/cine_font_acc.inc"
+// ---------------------------------------------------------------------------
+// The cinematic's UI face: L-Space Cine 5x7, the hand-placed pixel design
+// (messed-up g and y and all), carried IN THE BINARY as TrueType bytes.
+// The font is generated pixel-exact from the original bitmap tables
+// (dev/font/tools/gen_cine_ttf.py): 100 font units per bitmap pixel, so at
+// 7 pt / an explicit 72 dpi with hinting off, one font pixel rasterizes to
+// exactly one screen pixel. Each glyph is rasterized once, thresholded back
+// into Uint8 row bytes, and cached; the text/wrap/typing pipeline below runs
+// on those rows. The original tables live on in dev/font/src as the TEST
+// ORACLE: make test (test_cine_ttf) compares every glyph of the embedded
+// font against them, so a regenerated font that drifts fails the build.
+// ---------------------------------------------------------------------------
+#include "cine_ttf_data.inc"
 
 // A bitmap face: glyph rows, cell size, and a codepoint->glyph resolver.
-// Scenes pick a face; the shared text helpers below draw through whatever
-// face is current, so a new scene can bring a whole new font (any cell size,
-// any script) without touching the text/wrap/typing code.
+// The shared text helpers draw through whatever face is current, so a new
+// scene can bring a whole new font (any cell size, any script) without
+// touching the text/wrap/typing code.
 typedef struct {
   int cell_w, cell_h;
   const Uint8 *(*rows)(int codepoint);  // NULL = no glyph (draws '?')
 } CineFace;
 
-static const Uint8 *cine_ascii_rows(int cp) {
-  if (cp < 32 || cp > 126) cp = '?';
-  return cine_font[cp - 32];
-}
+// The accent codepoints the font covers beyond ASCII, in the font's order —
+// the cache slots after the 95 ASCII glyphs. test_cine_ttf walks this same
+// list against the oracle tables, so font and list cannot drift apart.
+static const unsigned short cine_acc_code[] = {
+    0x00E9, 0x00E8, 0x00EA, 0x00EB, 0x00E0, 0x00E2, 0x00E7,
+    0x00EE, 0x00EF, 0x00F4, 0x00FB, 0x00F9, 0x00FC,
+    0x00C9, 0x00C8, 0x00CA, 0x00C0, 0x00C2, 0x00C7,
+    0x00CE, 0x00D4, 0x00DB, 0x0152, 0x0153, 0x00AB, 0x00BB,
+};
+#define CINE_ACC_COUNT (sizeof(cine_acc_code) / sizeof(cine_acc_code[0]))
 
-// Resolve one codepoint through the accent table, then ASCII.
-static const Uint8 *cine_default_rows(int cp) {
-  for (size_t i = 0; i < CINE_ACC_COUNT; i++)
-    if (cine_acc_code[i] == cp) return cine_font_acc[i];
-  return cine_ascii_rows(cp);
-}
-
-static const CineFace CINE_FACE_DEFAULT = {5, 7, cine_default_rows};
-static const CineFace *cine_face = &CINE_FACE_DEFAULT;
-
-// ---------------------------------------------------------------------------
-// The same face, loaded from assets/LSpaceCine5x7.ttf at runtime. The TTF is
-// generated pixel-exact from the tables above (dev/font/tools/gen_cine_ttf.py):
-// 100 font units per bitmap pixel, so at 7 pt / 72 dpi with hinting off, one
-// font pixel rasterizes to exactly one screen pixel. Each glyph is rasterized
-// once, thresholded back into the same Uint8 row bytes, and cached — so the
-// whole text/wrap/typing pipeline below runs unchanged and the output stays
-// pixel-identical to the bitmap. If the font file is missing or SDL_ttf is not
-// initialized (some offscreen harnesses), the compiled tables remain the face.
-// GLUQLO_CINE_FONT overrides the path; GLUQLO_CINE_BITMAP=1 forces the tables.
-// ---------------------------------------------------------------------------
-#ifndef CINE_FONT_PATH
-#define CINE_FONT_PATH "/usr/share/gluqlo/LSpaceCine5x7.ttf"
-#endif
-
-static bool cine_file_readable(const char *path) {
-#ifdef _WIN32
-  return path && *path && _access(path, 4) == 0;
-#else
-  return path && *path && access(path, R_OK) == 0;
-#endif
-}
-
-static const char *cine_font_path(void) {
-  static char resolved[1024];
-  if (resolved[0] && cine_file_readable(resolved)) return resolved;
-  const char *env = getenv("GLUQLO_CINE_FONT");
-  if (cine_file_readable(env)) {
-    SDL_strlcpy(resolved, env, sizeof(resolved));
-    return resolved;
-  }
-  const char *base = SDL_GetBasePath();
-  const char *candidates[] = {
-    "assets/LSpaceCine5x7.ttf", "LSpaceCine5x7.ttf",
-    "./assets/LSpaceCine5x7.ttf", "./LSpaceCine5x7.ttf", CINE_FONT_PATH,
-  };
-  for (size_t i = 0; i < sizeof(candidates) / sizeof(candidates[0]); i++) {
-    char probe[1024];
-    if (i < 2 && base)
-      SDL_snprintf(probe, sizeof(probe), "%s%s", base, candidates[i]);
-    else
-      SDL_strlcpy(probe, candidates[i], sizeof(probe));
-    if (cine_file_readable(probe)) {
-      SDL_strlcpy(resolved, probe, sizeof(resolved));
-      return resolved;
-    }
-  }
-  return NULL;
-}
-
-// Rasterized glyph cache: ASCII 32-126 plus the accent table, in the same
-// order the resolver below searches them.
+// Rasterized glyph cache: ASCII 32-126 plus the accents above.
 enum { CINE_TTF_GLYPHS = 95 + CINE_ACC_COUNT };
 static Uint8 cine_ttf_rows[CINE_TTF_GLYPHS][7];
 static bool cine_ttf_done[CINE_TTF_GLYPHS];
@@ -930,17 +883,17 @@ static int cine_ttf_slot(int cp) {
   return -1;
 }
 
-// Rebuild one glyph's row bytes from the TTF. The glyph image is placed by
-// its metrics (maxy = rows above the baseline, minx = left bearing), exactly
-// the reconstruction dev/font/tools/verify_ttf_pixels.py proves against the
-// tables. The g's descender tail is baked into the TTF below the baseline;
-// the cell stays 7 rows and the two text bars draw the tail themselves, so
-// the tail row is simply not copied here.
+// Rebuild one glyph's row bytes from the embedded TTF. The glyph image is
+// placed by its metrics (maxy = rows above the baseline, minx = left
+// bearing), exactly the reconstruction dev/font/tools/verify_ttf_pixels.py
+// proves against the oracle tables. The g's descender tail is baked into the
+// font below the baseline; the cell stays 7 rows and the two text bars draw
+// the tail themselves, so the tail row is simply not copied here.
 //
-// Every glyph is validated against the compiled table before it is accepted:
-// if the raster ever lands off the pixel grid (a display-scale-dependent DPI,
-// a hinting quirk, a regenerated font that drifted), the face falls back to
-// the tables for the rest of the run instead of drawing shifted rows.
+// The off-grid guard stays: at the native size the ink box never exceeds the
+// cell. A glyph that lands off the grid draws as '?' rather than shifted
+// rows — with the DPI pinned and make test gating the font against the
+// oracle, this can only fire on a genuinely broken rasterizer.
 static bool cine_ttf_rasterize(int slot, int cp) {
   SDL_Color white = {255, 255, 255, 255};
   SDL_Surface *glyph = TTF_RenderGlyph_Blended(cine_ttf_font, (Uint32)cp, white);
@@ -949,21 +902,26 @@ static bool cine_ttf_rasterize(int slot, int cp) {
   TTF_GetGlyphMetrics(cine_ttf_font, (Uint32)cp, &minx, &maxx, &miny, &maxy, &adv);
   Uint8 rows[7] = {0, 0, 0, 0, 0, 0, 0};
   bool ok = true;
-  // Off-grid guard: at the native size the ink box never exceeds the cell
-  // (the g's tail row hangs one below the baseline, so maxy - miny <= 8).
+  // The g's tail row hangs one below the baseline, so maxy - miny <= 8.
   if (maxx - minx > 5 || maxy - miny > 8 || minx < 0 || maxy > 7) ok = false;
   if (ok && SDL_LockSurface(glyph)) {
     const SDL_PixelFormatDetails *fmt = SDL_GetPixelFormatDetails(glyph->format);
+    // TTF_RenderGlyph_Blended returns a FULL-CELL surface: ascent rows above
+    // the baseline plus the descender row, the glyph already at its cell
+    // position with blank padding around it — not a tight ink box. Surface
+    // row y IS cell row y; for the g the last row is the tail below the
+    // baseline and falls outside the 7-row cell, which the bars draw.
     for (int y = 0; y < glyph->h; y++) {
-      int row = 7 - maxy + y;
-      if (row < 0 || row >= 7) continue;  // the g tail lives below the cell
+      int row = y;
+      if (row >= 7) continue;  // the g tail lives below the cell
       const Uint8 *src = (const Uint8 *)glyph->pixels + y * glyph->pitch;
       for (int x = 0; x < glyph->w; x++) {
-        int col = minx + x;
-        if (col < 0 || col >= 5) { ok = false; continue; }
+        int col = x;
         Uint8 r, g, b, a;
         SDL_GetRGBA(*(const Uint32 *)(src + x * 4), fmt, NULL, &r, &g, &b, &a);
-        if (a >= 128) rows[row] |= (Uint8)(0x10 >> col);
+        if (a < 128) continue;  // blank advance padding is fine
+        if (col >= 5) { ok = false; continue; }  // ink outside the cell: off-grid
+        rows[row] |= (Uint8)(0x10 >> col);
       }
     }
     SDL_UnlockSurface(glyph);
@@ -971,54 +929,45 @@ static bool cine_ttf_rasterize(int slot, int cp) {
     ok = false;
   }
   SDL_DestroySurface(glyph);
-  if (ok && memcmp(rows, cine_default_rows(cp), 7) != 0) ok = false;
   if (ok) memcpy(cine_ttf_rows[slot], rows, 7);
   return ok;
 }
 
-static bool cine_ttf_failed = false;  // one bad raster demotes to the tables
+static const Uint8 cine_empty_rows[7] = {0, 0, 0, 0, 0, 0, 0};
 
 static const Uint8 *cine_ttf_face_rows(int cp) {
+  if (cp == ' ') return cine_empty_rows;
   int slot = cine_ttf_slot(cp);
-  if (slot < 0 || cine_ttf_failed) return cine_default_rows(cp);
+  if (slot < 0 || !cine_ttf_font) return NULL;  // outside the face: '?'
   if (!cine_ttf_done[slot]) {
     cine_ttf_done[slot] = true;
-    if (!cine_ttf_rasterize(slot, cp)) {
-      cine_ttf_failed = true;
-      return cine_default_rows(cp);
-    }
+    if (!cine_ttf_rasterize(slot, cp)) return NULL;
   }
   return cine_ttf_rows[slot];
 }
 
 static const CineFace CINE_FACE_TTF = {5, 7, cine_ttf_face_rows};
+static const CineFace *cine_face = &CINE_FACE_TTF;
 
-// Pick the face once per scene: the TTF when it can be opened, the compiled
-// tables otherwise. The size is pinned to 7 px at an explicit 72 dpi —
-// TTF_OpenFont alone can inherit a display-scale-dependent DPI on a real
-// desktop, which rasterizes off the pixel grid and shifts every row. The
-// ascent check confirms the grid before any glyph is drawn; a font that
-// fails to open (or lands off-grid) leaves the tables in charge.
+// Open the embedded font once. The size is pinned to 7 px at an explicit
+// 72 dpi — TTF_OpenFont alone can inherit a display-scale-dependent DPI on a
+// real desktop, which rasterizes off the pixel grid and shifts every row.
+// The ascent check confirms the grid before any glyph is drawn. SDL_ttf must
+// be initialized first (the app does it at startup; offscreen harnesses that
+// skip it get no text rather than a crash inside the library).
 static void cine_select_face(void) {
-  cine_face = &CINE_FACE_DEFAULT;
-  const char *force = getenv("GLUQLO_CINE_BITMAP");
-  if (force && *force && strcmp(force, "0") != 0) return;
-  if (cine_ttf_failed) return;
-  if (!cine_ttf_font) {
-    const char *path = cine_font_path();
-    if (!path) return;
-    cine_ttf_font = TTF_OpenFont(path, 7.0f);
+  if (!cine_ttf_font && TTF_WasInit()) {
+    SDL_IOStream *io = SDL_IOFromConstMem(cine_ttf_data, cine_ttf_data_len);
+    if (!io) return;
+    cine_ttf_font = TTF_OpenFontIO(io, true, 7.0f);
     if (!cine_ttf_font) return;
     TTF_SetFontHinting(cine_ttf_font, TTF_HINTING_NONE);
     if (!TTF_SetFontSizeDPI(cine_ttf_font, 7.0f, 72, 72) ||
         TTF_GetFontAscent(cine_ttf_font) != 7) {
       TTF_CloseFont(cine_ttf_font);
       cine_ttf_font = NULL;
-      cine_ttf_failed = true;
-      return;
     }
   }
-  cine_face = &CINE_FACE_TTF;
 }
 
 // Decode one UTF-8 character at s into a codepoint; *len = bytes consumed.

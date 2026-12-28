@@ -4,12 +4,10 @@ DATE_FONT_PATH=/usr/share/gluqlo/ChakraPetch-Bold.ttf
 DATE_FONT_INSTALL_PATH=$(FONTDIR)/ChakraPetch-Bold.ttf
 DATE_FONT_PRIMARY_PATH=/usr/share/gluqlo/Audiowide-Regular.ttf
 DATE_FONT_PRIMARY_INSTALL_PATH=$(FONTDIR)/Audiowide-Regular.ttf
-CINE_FONT_PATH=/usr/share/gluqlo/LSpaceCine5x7.ttf
 # Source files use C++ features (bool, mixed declarations), so compile with -x c++.
 CXXFLAGS?=-O2
 CXXFLAGS+=-Wall -MMD -MP $(shell pkg-config --cflags sdl3 sdl3-ttf fontconfig pangocairo) \
-	-DFONT='"$(FONTDIR)/gluqlo.ttf"' -DDATE_FONT_PATH='"$(DATE_FONT_PATH)"' -DDATE_FONT_PRIMARY_PATH='"$(DATE_FONT_PRIMARY_PATH)"' \
-	-DCINE_FONT_PATH='"$(CINE_FONT_PATH)"'
+	-DFONT='"$(FONTDIR)/gluqlo.ttf"' -DDATE_FONT_PATH='"$(DATE_FONT_PATH)"' -DDATE_FONT_PRIMARY_PATH='"$(DATE_FONT_PRIMARY_PATH)"'
 LDFLAGS=$(shell pkg-config --libs sdl3 sdl3-ttf fontconfig pangocairo) -lm
 
 SRCS=src/gluqlo.c src/menu.c src/effect_info.c src/gfx_primitives.c src/scene_core.c src/ships_battles.c \
@@ -65,6 +63,13 @@ test: gluqlo
 
 gluqlo: $(OBJS)
 	$(CXX) -o gluqlo $(OBJS) $(LDFLAGS)
+
+# The retro scenes' font is embedded in the binary: regenerate the header
+# whenever the TTF is newer (after dev/font/tools/gen_cine_ttf.py).
+src/cine_ttf_data.inc: assets/LSpaceCine5x7.ttf dev/font/tools/embed_cine_ttf.py
+	python3 dev/font/tools/embed_cine_ttf.py
+
+src/retro_gallery.o: src/cine_ttf_data.inc
 
 %.o: %.c src/gluqlo.h
 	$(CXX) -x c++ $(CXXFLAGS) -c $< -o $@
