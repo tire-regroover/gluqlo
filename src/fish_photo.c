@@ -771,6 +771,20 @@ static void fish_kelp_plant(PhotoCtx *p, double x, double base, double height,
     sx[i] = x + lean * f + sway + secondary;
     sy[i] = base - height * f + sin(f * SCENE_PI) * height * 0.018;
   }
+  // The holdfast: kelp anchors to the bed, it doesn't float. A dark contact
+  // shadow, a gnarled root knob straddling the sediment line, and short
+  // haptera fingers gripping down into it.
+  ellipse_material(p, x, base + 2.5 * p->u, 7.0 * p->u, 2.2 * p->u,
+                   10, 12, 10, alpha * 0.5, 741 + id);
+  for (int h = 0; h < 5; h++) {
+    double ha = (h / 4.0 - 0.5) * 2.0;
+    double hx = x + ha * 5.5 * p->u;
+    double hy = base + (1.0 + rnd(h, id, 742) * 2.5) * p->u;
+    stroke(p, x + ha * 1.5 * p->u, base - 1.0 * p->u, hx, hy,
+           (0.9 + rnd(h, id, 743) * 0.5) * p->u, 52, 58, 30, alpha * 0.9);
+  }
+  ellipse_material(p, x, base - 0.5 * p->u, 3.4 * p->u, 2.4 * p->u,
+                   58, 64, 32, alpha * 0.95, 744 + id);
   for (int i = 1; i <= N; i++) {
     double f = i / (double)N;
     stroke(p, sx[i - 1], sy[i - 1], sx[i], sy[i], (0.55 + (1.0 - f) * 1.3) * p->u,
@@ -2940,8 +2954,10 @@ static void cucumber_california_scene(PhotoCtx *p) {
                    50, 56, 48, 0.9, 1554);
   ellipse_material(p, p->w * 0.90, floor_y - 4 * p->u, 20 * p->u, 13 * p->u,
                    46, 52, 44, 0.9, 1555);
-  fish_kelp_plant(p, p->w * 0.06, floor_y, p->h * 0.7, 30, 0.5);
-  fish_kelp_plant(p, p->w * 0.95, floor_y, p->h * 0.65, 31, 0.45);
+  // Bases sit below the local sediment crest so the holdfasts read as
+  // buried in the bed, not standing on top of it.
+  fish_kelp_plant(p, p->w * 0.06, floor_y + 8 * p->u, p->h * 0.7, 30, 0.5);
+  fish_kelp_plant(p, p->w * 0.95, floor_y + 8 * p->u, p->h * 0.65, 31, 0.45);
   // A rockfish holding station above the cucumber, for scale.
   Salmon rockfish = {p->w * 0.72 + sin(p->t * 0.6) * 4 * p->u,
                      p->h * 0.42 + sin(p->t * 0.35 + 1.0) * 6 * p->u,

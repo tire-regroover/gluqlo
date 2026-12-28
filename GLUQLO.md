@@ -801,8 +801,8 @@ _Fish: 26 kinds (0–25)._
 
 Whole-screen underwater scenes on a 300 s cycle, drawn behind the flip cards with the date line kept — each a
 little deep-sea documentary: a focal animal with real behaviour, supporting life, undulating terrain and a
-looping narrative beat. Most kinds run 60 s; the two Megapina scenes and the two sea-cucumber scenes run
-180 s so the whole hunt / the slow feeding plays out (`fish_kind_duration_ms()`). While one is showing the whole sky stands down: bird flocks hide, and weather
+looping narrative beat. Every kind runs 60 s (`fish_kind_duration_ms()`) — the Megapina hunt and the
+cucumber feeding loop inside that minute like every other scene's beat. While one is showing the whole sky stands down: bird flocks hide, and weather
 (rain, snow, fog, lightning, aurora), the sun, stars, falling leaves and petals, sky battles, rare sky events
 and the foreground particles all dim with the scene's own fade (`fish_event_fade()`), easing back as the water
 fades out. Each scene is a pure function of (kind, phase, scale, fade, seed). `src/fish_gallery.c`
@@ -846,11 +846,11 @@ abyssal dark, a whale fall. (Kind 22 is the one exception: it is deliberately wh
 | 17 | Eel garden: sixty eels rise from undulating sand; every ~22 s a ray's winged shadow sweeps the floor and the eels duck in a travelling wave, re-emerging slowly; wrasse patrol and eels flinch locally |
 | 18 | Ice dive: a jagged ice ceiling with three bright leads, a brinicle, ice keels; icefish hover and dart; a seal undulates across, hesitates under the middle lead to breathe, then cruises off |
 | 19 | The trench: hadal dark over noduled sediment; a snailfish patrols terrain-following, rippling, turning edge-on, dipping to peck a bait fall that boils with amphipods; a second snailfish hangs far above |
-| 20 | Megapina (180 s): the bigfin squid hunting in the bathyal dark — the water sinks toward black with depth and a vignette closes the edges in; all ten identical arms hold the elbow (outer ones wide and angular, inner ones drooping, as in the ROV footage), a prey fish drifts into the curtain, the arms part and two whips close on it tip-first over a slow multi-second coil, the prey is drawn up into the flushing mantle, then stillness returns; a far animal barely shows in the distance |
-| 21 | Megapina: ROV view (180 s): the same hunt through a rover's camera — lamp-lit animal, snow blowing past, navigation display overlaid: depth, heading, temperature, compass tape, crosshair, REC dot and timecode |
+| 20 | Megapina: the bigfin squid hunting in the bathyal dark — the water sinks toward black with depth and a vignette closes the edges in; all ten identical arms hold the elbow (outer ones wide and angular, inner ones drooping, as in the ROV footage), a prey fish drifts into the curtain, the arms part and two whips close on it tip-first over a slow multi-second coil, the prey is drawn up into the flushing mantle, then stillness returns; a far animal barely shows in the distance |
+| 21 | Megapina: ROV view: the same hunt through a rover's camera — lamp-lit animal, snow blowing past, navigation display overlaid: depth, heading, temperature, compass tape, crosshair, REC dot and timecode |
 | 22 | Bancho, David and Duff: a whimsical Blue Hole day trip — Dave, a big jolly diver, paddles the reef with his harpoon; Bancho, wiry and buff in his chef whites and red bandana, rises out of a giant sushi roll slicing as he drifts; Duff the gun mechanic — same heavy build, orange jumpsuit, wrench in hand — loops around them both; bubbles, sparkles, a paper boat, sushi rain |
-| 23 | California sea cucumber (180 s): Apostichopus californicus, camera-close on a cold sediment plain — a large warty red-orange holothurian creeping on a slow peristaltic wave, tube feet working the sole, a crown of peltate tentacles sweeping sand to the mouth; kelp fronds sway in the green-gold light, a rockfish holds station for scale, a hermit crab crosses the foreground |
-| 24 | Black sea cucumber (180 s): Holothuria atra on a bright tropical sand flat — a long smooth charcoal cylinder dusted with a fine film of sand, low sparse knobs, tentacles dabbing the sediment; coral rubble and a lit coral head, small damselfish flicking in the shallow water above. The still centre of a busy reef |
+| 23 | California sea cucumber: Apostichopus californicus, camera-close on a cold sediment plain — a large warty red-orange holothurian creeping on a slow peristaltic wave, tube feet working the sole, a crown of peltate tentacles sweeping sand to the mouth; kelp fronds sway in the green-gold light, a rockfish holds station for scale, a hermit crab crosses the foreground |
+| 24 | Black sea cucumber: Holothuria atra on a bright tropical sand flat — a long smooth charcoal cylinder dusted with a fine film of sand, low sparse knobs, tentacles dabbing the sediment; coral rubble and a lit coral head, small damselfish flicking in the shallow water above. The still centre of a busy reef |
 | 25 | The anglerfish, painted: the original line-art lure scene kept as its own kind by request — a female Melanocetus rim-lit over the abyssal plain, illicium arcing forward with a glowing esca, a lanternfish approaching in stages over ~32 s and taken; the painted companion to the photographic kind 5 |
 
 ---
@@ -1914,6 +1914,15 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-28 — All fish kinds run the 60 s default; kelp roots into the bed
+
+- **The 180 s exception is gone** (owner decision): `fish_kind_duration_ms()` returns 60 s for
+  every kind. The Megapina hunt clock and the cucumber feeding loop play inside the minute like
+  every other scene's narrative beat; the four "(180 s)" markers in §6c are removed.
+- **Kelp holdfasts**: `fish_kelp_plant()` now draws a contact shadow, a gnarled root knob and
+  five haptera fingers gripping into the sediment, and the California cucumber scene plants its
+  two kelp bases 8 px below the floor line so they read as buried, not standing on top.
 
 ### 2026-12-28 — Megapina: darker water, a strike that plays across frames, elbows verified
 

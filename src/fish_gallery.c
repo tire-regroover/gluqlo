@@ -4953,11 +4953,11 @@ static void fish_cucumber_tropical(void) {
   depth_fog(8, 34, 44, 0.3);
 }
 
-// Length of one fish kind in milliseconds. The Megapina scenes run long
-// (180 s) so the whole hunt plays out; the cucumber scenes run long too so
-// the slow feeding reads; the rest keep the family default.
+// Length of one fish kind in milliseconds. Every kind runs the family
+// default (60 s) by owner decision — the Megapina hunt and the cucumber
+// feeding loop inside it like every other scene's narrative beat.
 Uint32 fish_kind_duration_ms(int kind) {
-  if (kind == 20 || kind == 21 || kind == 23 || kind == 24) return 180000;
+  (void)kind;
   return 60000;
 }
 
