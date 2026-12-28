@@ -4655,9 +4655,10 @@ static void tx_north_road(int cam_y, Uint32 seed, double time) {
     int sx = (int)(h % CINE_W), sy = 36 + (int)((h >> 9) % (horizon - 37));
     if (((int)(time * 2.0) + k) % 7 != 0) cine_put(sx, sy, CP_C64_LGREY);
   }
-  // The moon, high right.
-  cine_fill(262, 38, 9, 9, CP_C64_WHITE);
-  cine_fill(264, 40, 5, 5, CP_C64_LGREY);
+  // The moon, high right — fits entirely inside the sky band (35..39), so
+  // the grass fill never chops it flat at the horizon.
+  cine_fill(262, 35, 5, 5, CP_C64_WHITE);
+  cine_fill(263, 36, 3, 3, CP_C64_LGREY);
   // Grass verge: dark green with world-fixed speckle, scrolling with cam_y.
   cine_fill(0, horizon, CINE_W, CINE_PLAY_H - horizon, CP_C64_GREEN);
   for (int py = horizon; py < CINE_PLAY_H; py++) {
@@ -4690,6 +4691,10 @@ static void tx_north_road(int cam_y, Uint32 seed, double time) {
     int side = (k & 1) ? 1 : -1;
     int lx = side < 0 ? cx - half - 8 : cx + half + 6;
     int ph = 18 + (feet - horizon) / 6;   // taller as it nears
+    // retro:2 rule: a prop appears only when its whole silhouette fits below
+    // the sky top — a pole whose head hides behind the header reads as teeth
+    // on the top border (the old retro:3 glitch).
+    if (feet - ph < horizon - 4) continue;
     cine_fill(lx, feet - ph, 2, ph, CP_C64_MGREY);
     cine_fill(lx + (side < 0 ? 0 : -4), feet - ph, 6, 2, CP_C64_MGREY);
     cine_fill(lx + (side < 0 ? 1 : -3), feet - ph + 2, 3, 2, CP_C64_YELLOW);
