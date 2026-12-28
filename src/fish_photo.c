@@ -58,7 +58,10 @@ static inline double pow18(double x) {
 static double noise(double x, double y, int salt) {
   int ix = (int)floor(x), iy = (int)floor(y);
   double fx = x - ix, fy = y - iy;
-  fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+  // Quintic fade: zero 2nd derivative at the lattice points kills the
+  // plus-sign creases the cubic fade left in the broad water noise.
+  fx = fx * fx * fx * (fx * (fx * 6 - 15) + 10);
+  fy = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
   double a = rnd(ix, iy, salt), b = rnd(ix + 1, iy, salt);
   double c = rnd(ix, iy + 1, salt), d = rnd(ix + 1, iy + 1, salt);
   return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
@@ -1316,7 +1319,9 @@ static void simple_eel(PhotoCtx *p, double x, double y, double len, double phase
   ellipse_material(p, px, py, len * 0.042, len * 0.028, r, g, b, alpha, 930);
 }
 
-static void whale_fall_scene(PhotoCtx *p) {
+// Kept for reference: kind 9 renders the painted vector scene by request —
+// the owner liked the old line art, and the skeleton is re-rolled per run.
+[[maybe_unused]] static void whale_fall_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.68, false);
   shade_water(p, 0.29);
   light_shaft(p, p->w * 0.51, p->w * 0.18, 0.12);
@@ -3016,13 +3021,11 @@ static void cucumber(PhotoCtx *p, double cx, double cy, double len, double dir,
   for (int i = 0; i < tent_n; i++) {
     double spread = (i / (tent_n - 1.0) - 0.5) * 1.5;
     double cyc = fmod(p->t * 0.22 + rnd(i, 0, 1521), 1.0);
-    double reach = smooth(0.0, 0.35, cyc) * (1.0 - smooth(0.55, 0.95, cyc));
-    // The crown drapes FORWARD and DOWN onto the sediment in front of the
-    // mouth: tips land on the bed near the body's sole line, never sticking
-    // straight out into the water. Each tentacle bows down along its length.
-    // The crown fans out ON the sand in front of the snout: tips spread
-    // mostly FORWARD (different reaches) with only a small lateral fan, all
-    // at sediment level — a feeding crown, not a single plumb line.
+    // The feeding cycle, made VISIBLE: reach out (0-0.35), dab and load up
+    // (0.35-0.55), then the whole tentacle RETRACTS — tip and shield come
+    // back to the mouth (0.55-0.9), the load rides the shield in and is
+    // wiped off. The arm shortens with the tip, so the curl reads.
+    double reach = smooth(0.0, 0.35, cyc) * (1.0 - smooth(0.55, 0.90, cyc));
     double tl = (13 + reach * 14 + rnd(i, 0, 1523) * 8) * p->u;
     double sway = sin(p->t * 0.5 + i * 1.3) * 0.6 * p->u;
     double sand_y = cy + hgt * 0.50;
@@ -3038,22 +3041,25 @@ static void cucumber(PhotoCtx *p, double cx, double cy, double len, double dir,
     double sw = 2.6 * p->u;
     stroke(p, tx - sw, ty, tx + sw, ty, 1.5 * p->u,
            br * 1.4 + 70, bg * 1.35 + 62, bb * 1.3 + 52, a * 0.9);
-    // FEEDING, visibly: on the reach the shield picks up a load of sand;
-    // on the return the whole tentacle curls to the mouth and the load is
-    // wiped off into it. Sand grains ride the shield back to the mouth.
-    if (cyc > 0.30 && cyc < 0.55) {
-      // A picked-up load sitting on the shield.
-      blend(p, (int)tx, (int)(ty - 1.2 * p->u), 168, 152, 112, a * 0.85);
-      blend(p, (int)(tx + p->u), (int)(ty - 1.0 * p->u), 150, 138, 100, a * 0.7);
+    // The sand load: a small cluster of grains on the shield (a filled disc
+    // plus two offset grains — big enough to read at the scene's unit, not a
+    // sub-pixel speck). It rides the shield back to the mouth on the return.
+    double load_r = 1.8 * p->u;
+    if (cyc > 0.35 && cyc < 0.55) {
+      ellipse_material(p, tx, ty - 1.6 * p->u, load_r, load_r * 0.8,
+                       172, 156, 116, a * 0.9, 1524 + i);
+      blend(p, (int)(tx + 1.6 * p->u), (int)(ty - 1.2 * p->u), 150, 138, 100, a * 0.8);
+      blend(p, (int)(tx - 1.4 * p->u), (int)(ty - 0.8 * p->u), 158, 144, 106, a * 0.7);
     }
-    if (cyc > 0.55 && cyc < 0.95) {
-      double back = (cyc - 0.55) / 0.4;
-      // The load travels the whole way to the mouth and disappears into it.
-      double gx = tx + (mx - tx) * back, gy = ty + (my - ty) * back;
-      blend(p, (int)gx, (int)gy, 168, 152, 112, a * 0.85);
-      blend(p, (int)(gx + p->u), (int)gy, 150, 138, 100, a * 0.7);
-      if (back > 0.9)  // wiped into the mouth
-        blend(p, (int)mx, (int)my, 150, 138, 100, a * 0.5);
+    if (cyc > 0.55 && cyc < 0.90) {
+      // The load stays ON the retracting shield all the way to the mouth.
+      ellipse_material(p, tx, ty - 1.6 * p->u, load_r, load_r * 0.8,
+                       172, 156, 116, a * 0.9, 1524 + i);
+      blend(p, (int)(tx + 1.6 * p->u), (int)(ty - 1.2 * p->u), 150, 138, 100, a * 0.8);
+    }
+    if (cyc > 0.88 && cyc < 0.97) {
+      // Wiped into the mouth: a brief bright dab at the mouth itself.
+      ellipse_material(p, mx, my, 2.0 * p->u, 1.6 * p->u, 168, 152, 112, a * 0.7, 1526 + i);
     }
   }
   // Anus: a tiny opening at the far end, not a raised ellipse — just a speck.
@@ -3124,18 +3130,65 @@ static void cucumber_california_scene(PhotoCtx *p) {
   double len = p->w * 0.62;
   double cx = p->w * 0.46, cy = floor_y - 6 * p->u;
   cucumber(p, cx, cy, len, 1, true, 150, 62, 34, 0.95);
-  // A hermit crab crossing the foreground, tiny against the cucumber.
+  // A hermit crab crossing the foreground sediment IN FRONT of the cucumber
+  // (below its body line, so it never overlaps the animal): a spiral whelk
+  // shell it carries, cephalothorax out the aperture, two eyestalks, antennae,
+  // a big left claw and walking legs that step. Sized to the scene — a few cm
+  // beside a 30 cm cucumber — so it reads as a crab, not a speck.
   {
     double hx = p->w * (-0.1 + fmod(p->t * 0.02, 1.3));
-    double hy = floor_y + 10 * p->u;
-    ellipse_material(p, hx, hy, 7 * p->u, 5 * p->u, 122, 92, 62, 0.85, 1570);
-    ellipse_material(p, hx - 5 * p->u, hy + 1 * p->u, 2.4 * p->u, 2.2 * p->u,
-                     152, 82, 52, 0.85, 1571);
+    double hy = floor_y + (p->h - floor_y) * 0.55;
+    double u = p->w * 0.006;   // ~7.7 px per unit at 1280 wide: shell ~20 px
+    double step = p->t * 6.0;
+    // Contact shadow on the sediment.
+    ellipse_material(p, hx, hy + 6.5 * u, 9 * u, 2.0 * u, 18, 20, 16, 0.35, 1572);
+    // Walking legs: three per side, jointed, alternating step. Drawn first
+    // so the body and shell sit over their roots.
     for (int l = 0; l < 3; l++) {
-      double lx = hx - 2 * p->u + l * 3 * p->u;
-      stroke(p, lx, hy + 3 * p->u, lx + sin(p->t * 6.0 + l) * 2 * p->u, hy + 6 * p->u,
-             0.6 * p->u, 132, 72, 47, 0.8);
+      double ph = step + l * 2.1;
+      double lift = fmax(0.0, sin(ph)) * 1.6 * u;
+      double lx = hx - 3 * u + l * 2.6 * u;
+      double kx = lx + 1.8 * u, ky = hy + 3.2 * u - lift * 0.4;
+      double fx = lx + 3.2 * u + cos(ph) * 1.4 * u, fy = hy + 6.2 * u - lift;
+      stroke(p, lx, hy + 1.5 * u, kx, ky, 0.7 * u, 132, 72, 47, 0.85);
+      stroke(p, kx, ky, fx, fy, 0.55 * u, 142, 80, 52, 0.85);
     }
+    // The borrowed shell: a spiral whelk, spire up-right, aperture down-left
+    // where the crab emerges. Whorls grow toward the aperture.
+    double sx = hx + 3.2 * u, sy = hy - 2.2 * u;
+    ellipse_material(p, sx, sy, 6.4 * u, 5.0 * u, 148, 128, 96, 0.95, 1570);
+    ellipse_material(p, sx + 1.6 * u, sy - 1.4 * u, 4.2 * u, 3.2 * u, 162, 142, 108, 0.9, 1573);
+    ellipse_material(p, sx + 2.8 * u, sy - 2.6 * u, 2.4 * u, 1.8 * u, 176, 156, 120, 0.9, 1574);
+    ellipse_material(p, sx + 3.6 * u, sy - 3.4 * u, 1.2 * u, 1.0 * u, 190, 170, 132, 0.9, 1575);
+    // Growth lines across the body whorl, and the dark aperture lip.
+    stroke(p, sx - 4.5 * u, sy - 1.0 * u, sx + 3.0 * u, sy - 3.4 * u, 0.4 * u, 110, 94, 66, 0.5);
+    stroke(p, sx - 5.0 * u, sy + 1.2 * u, sx + 2.0 * u, sy - 1.0 * u, 0.4 * u, 110, 94, 66, 0.45);
+    ellipse_material(p, sx - 4.6 * u, sy + 2.2 * u, 2.2 * u, 2.6 * u, 60, 48, 36, 0.8, 1576);
+    // Cephalothorax out the aperture, facing left (the way it walks).
+    double bx = hx - 4.6 * u, by = hy + 0.8 * u;
+    ellipse_material(p, bx, by, 3.0 * u, 2.2 * u, 152, 82, 52, 0.95, 1571);
+    // Eyestalks: two short stalks with dark tips, looking ahead.
+    stroke(p, bx - 1.6 * u, by - 1.4 * u, bx - 2.6 * u, by - 3.4 * u, 0.5 * u, 152, 82, 52, 0.9);
+    stroke(p, bx - 0.4 * u, by - 1.6 * u, bx - 0.9 * u, by - 3.8 * u, 0.5 * u, 152, 82, 52, 0.9);
+    ellipse_material(p, bx - 2.6 * u, by - 3.6 * u, 0.7 * u, 0.7 * u, 20, 16, 14, 0.95, 1577);
+    ellipse_material(p, bx - 0.9 * u, by - 4.0 * u, 0.7 * u, 0.7 * u, 20, 16, 14, 0.95, 1578);
+    // Antennae: two long thin feelers sweeping ahead.
+    double ant = sin(p->t * 2.2) * 1.2 * u;
+    stroke(p, bx - 2.2 * u, by - 0.6 * u, bx - 7.0 * u, by - 2.0 * u + ant, 0.3 * u, 160, 92, 60, 0.7);
+    stroke(p, bx - 2.2 * u, by + 0.2 * u, bx - 6.6 * u, by + 0.8 * u - ant, 0.3 * u, 160, 92, 60, 0.7);
+    // The big left claw (hermits keep one oversized cheliped): arm out front,
+    // then the pincer — a fixed finger and a movable one that slowly opens.
+    double cx2 = bx - 3.4 * u, cy2 = by + 2.0 * u;
+    stroke(p, bx - 1.0 * u, by + 1.4 * u, cx2, cy2, 0.9 * u, 142, 76, 48, 0.9);
+    ellipse_material(p, cx2 - 1.2 * u, cy2, 1.9 * u, 1.4 * u, 168, 96, 60, 0.95, 1579);
+    double gape = 0.5 + 0.5 * sin(p->t * 1.3);
+    stroke(p, cx2 - 2.6 * u, cy2 - 0.2 * u, cx2 - 4.4 * u, cy2 - 0.8 * u - gape * 0.8 * u,
+           0.6 * u, 176, 104, 66, 0.95);
+    stroke(p, cx2 - 2.6 * u, cy2 + 0.4 * u, cx2 - 4.2 * u, cy2 + 0.6 * u,
+           0.6 * u, 168, 96, 60, 0.95);
+    // A smaller right claw tucked under the body.
+    stroke(p, bx + 0.5 * u, by + 1.8 * u, bx - 0.8 * u, by + 3.4 * u, 0.6 * u, 142, 76, 48, 0.8);
+    ellipse_material(p, bx - 1.2 * u, by + 3.8 * u, 1.0 * u, 0.8 * u, 160, 90, 56, 0.9, 1580);
   }
   particles(p, false);
 }
@@ -3185,9 +3238,12 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
   // material pass rasterizes at up to 1.2M pixels (native on 1080p-class
   // windows) so the photoreal materials read as footage, not chunks; the
   // cap keeps 4K windows bounded. GLUQLO_FISH_PIXELS overrides the budget.
+  // Sardine (1), sargasso (13) and wreck (14) keep the OLD 280k budget by
+  // request: at native resolution their fine detail reads worse, not
+  // better — the softer raster is the look the owner liked.
   double output_pixels = surface->w * (double)surface->h;
   double reference = fmin(0.75, sqrt(100000.0 / output_pixels));
-  double budget = 1200000.0;
+  double budget = (kind == 1 || kind == 13 || kind == 14) ? 280000.0 : 1200000.0;
   const char *budget_env = getenv("GLUQLO_FISH_PIXELS");
   if (budget_env && *budget_env) {
     double v = atof(budget_env);
@@ -3241,15 +3297,14 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
   PhotoCtx p = {(Uint8 *)pixels, pitch, rw, rh, geometry_unit, phase / 1000.0, seed};
   double geometry_floor = 0.4 * (reference / resolution);
   if (p.u < geometry_floor) p.u = geometry_floor;
-  // Kinds 3, 4, 7, 10, 12, 16, 17, 18 and 21 stay vector by request: their
-  // painted look is the one the owner wants, not the material pass.
+  // Kinds 3, 4, 7, 9, 10, 12, 16, 17, 18 and 21 stay vector by request:
+  // their painted look is the one the owner wants, not the material pass.
   if (kind == 0) kelp_scene(&p);
   else if (kind == 1) sardine_scene(&p);
   else if (kind == 2) barracuda_scene(&p);
   else if (kind == 5) abyss_scene(&p);
   else if (kind == 6) shark_scene(&p);
   else if (kind == 8) salmon_scene(&p);
-  else if (kind == 9) whale_fall_scene(&p);
   else if (kind == 11) reef_scene(&p);
   else if (kind == 13) sargasso_scene(&p);
   else if (kind == 14) wreck_scene(&p);

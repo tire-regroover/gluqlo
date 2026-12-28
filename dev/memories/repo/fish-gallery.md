@@ -1,5 +1,33 @@
 # Fish gallery (src/fish_gallery.c) — art pass + documentary pass 2026-12-21 (v1.2.1)
 
+## OWNER REVIEW PASS 2026-12-28 (batch, all verified)
+- WHALE FALL kind 9: REVERTED to painted line art (owner liked it). Photo
+  whale_fall_scene marked [[maybe_unused]], removed from photo dispatch.
+  Skeleton RE-ROLLED per run seed (salts 140-154): nseg 14-20, span, arc_h,
+  skew, rib_scale, skull_s/tilt, fluke_spread, rib_start/end, per-rib survival
+  (frnd<0.20 = lost), neural-spine breaks. Osedax ride the seeded spine arc.
+  Proof: dev/captures/fish/whale_random/ (2 seeds differ, 1.4% subpixels).
+- DAVE kind 22: name tags + title card + dave_text/dave_text_w font REMOVED
+  (owner: "get rid of the text labels"). Characters carry the scene.
+- CALIFORNIA CUCUMBER kind 23: hermit crab rebuilt (was 2 ellipses + 3 strokes
+  = an orange speck). Now: spiral whelk shell (4 whorls + growth lines +
+  aperture), cephalothorax, 2 eyestalks, 2 antennae, big left claw w/ gape,
+  small right claw, 3 jointed stepping legs, contact shadow. u = w*0.006
+  (scene-relative, NOT p->u which is ~0.33px here), hy = floor_y + 55% of the
+  sediment band so it's IN FRONT of the cucumber, never overlapping.
+- BOTH CUCUMBERS 23/24: feeding made visible. Sand load = ellipse_material
+  cluster (1.8u) + 2 grains, rides the RETRACTING shield (reach fades
+  0.55-0.90 so the arm shortens with the tip), wiped into mouth at 0.88-0.97.
+  Old load was a single blend() pixel at p->u=0.33 -> invisible.
+- RESOLUTION REVERTS: kinds 1 (sardine), 13 (sargasso), 14 (wreck) back on the
+  OLD 280k budget (owner: native 1.2M reads worse). budget = (kind==1||13||14)
+  ? 280000 : 1200000. Others keep 1.2M. GLUQLO_FISH_PIXELS still overrides.
+- NOISE PLUS-SIGNS: value-noise cubic fade left 2nd-derivative creases at
+  lattice points = fuzzy plus shapes in nebula band + broad water noise.
+  FIX: quintic fade 6t^5-15t^4+10t^3 in BOTH scene_core.c smooth_noise AND
+  fish_photo.c noise. Backdrop quarter-res upscale NEAREST->LINEAR (melts the
+  4px blocks). Owner confirmed the artifact in sky AND water scenes.
+
 ## CPU FIX 2026-12-28: kelp forest lag (user: "like it's using the cpu")
 - USER CONFIRMED on real desktop: "it's much better now" (a613885 + 6088720).
 - water_and_bed() re-rasterized the FULL water+bed (Worley, grain, noise) every

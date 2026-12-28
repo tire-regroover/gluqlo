@@ -2457,11 +2457,26 @@ static void fish_salmon_run(void) {
 // vast skeleton half-buried in the silt — long rostrum skull, vertebrae with
 // neural spines, curved ribs, a bacterial mat glowing faintly over the
 // bones — hagfish knotting at the ribs, a slow snow of bone-white motes.
+// The skeleton is RE-ROLLED from the run seed every showing: spine length
+// and arc, vertebra count, which ribs survive, rib lengths, skull size and
+// tilt, fluke spread — a different fall each time, stable within one run.
 static void fish_whale_fall(void) {
   water(4, 6, 10, 1, 1, 3, 0.99);
   double floor_y = F.s->h * 0.78;
   floor_undulate(floor_y, 4.0 * F.u, 12, 13, 16, 26, 27, 30, 0.95);
   double cx = F.s->w * 0.5, cy = floor_h(cx, floor_y, 4.0 * F.u) + 6.0 * F.u;
+  // This fall's bones (salts 140-152, all folded through F.seed).
+  int nseg = 14 + (int)(frnd(0, 140) * 7.0);          // 14..20 vertebrae
+  double span = 0.46 + frnd(1, 141) * 0.18;           // spine reach, fraction of w
+  double arc_h = (7.0 + frnd(2, 142) * 11.0) * F.u;   // spine arc height
+  double skew = (frnd(3, 143) - 0.5) * 0.10;          // arc leans left or right
+  double rib_scale = 0.75 + frnd(4, 144) * 0.55;      // overall rib length
+  double skull_s = 0.82 + frnd(5, 145) * 0.40;        // skull size
+  double skull_tilt = (frnd(6, 146) - 0.5) * 8.0 * F.u;  // snout up or down
+  double fluke_spread = 0.22 + frnd(7, 147) * 0.22;   // tail fan angles
+  int rib_start = 2 + (int)(frnd(8, 148) * 2.0);      // first ribbed vertebra
+  int rib_end = nseg - 3 - (int)(frnd(9, 149) * 3.0); // last ribbed vertebra
+  double spine0 = cx - F.s->w * span * 0.46;          // spine start x
   // The submersible's light: a cold shaft from above, pooling on the floor.
   // (Vertex-gradient quad like god_rays — a big weapon_glow reads as hard discs.)
   {
@@ -2491,26 +2506,37 @@ static void fish_whale_fall(void) {
              (int)(fy2 + (frnd(frag, 128) - 0.5) * 3.0 * F.u), 110, 108, 100, fa(0.5));
   }
   // Spine: individual vertebrae along a shallow arc, each with a neural spine.
-  double px = cx - F.s->w * 0.26, py = cy;
-  for (int seg = 1; seg <= 18; seg++) {
-    double f = seg / 18.0;
-    double nx = cx - F.s->w * 0.26 + f * F.s->w * 0.56;
-    double ny = cy - sin(f * SCENE_PI) * 12.0 * F.u;
+  // Count, reach, arc and lean come from this run's seed; some ribs are lost
+  // to the scavengers (per-vertebra survival roll), the rest vary in length.
+  double px = spine0, py = cy;
+  for (int seg = 1; seg <= nseg; seg++) {
+    double f = seg / (double)nseg;
+    double nx = spine0 + f * F.s->w * span;
+    double ny = cy - sin(f * SCENE_PI) * arc_h + skew * F.s->w * f;
     thickLineRGBA(F.s, (int)px, (int)py, (int)nx, (int)ny, (int)(2.4 * F.u),
                   150, 148, 138, fa(0.8));
-    // The vertebra centrum: a small pale knob.
-    filledCircleRGBA(F.s, (int)nx, (int)ny, (int)(2.6 * F.u), 168, 166, 154, fa(0.85));
-    // Neural spine sticking up, shorter toward the tail.
-    double spine_h = (7.0 + sin(f * SCENE_PI) * 7.0) * F.u;
-    lineRGBA(F.s, (int)nx, (int)ny, (int)(nx + 1.5 * F.u), (int)(ny - spine_h),
-             140, 138, 128, fa(0.7));
-    // Ribs: curved arcs of three segments, sweeping down and inward.
-    if (seg % 2 == 0 && seg > 2 && seg < 15) {
-      double rib_len = (26.0 + sin(f * SCENE_PI) * 30.0) * F.u;
+    // The vertebra centrum: a small pale knob, size jittered per bone.
+    double knob = (2.2 + frnd(seg, 150) * 1.0) * F.u;
+    filledCircleRGBA(F.s, (int)nx, (int)ny, (int)knob, 168, 166, 154, fa(0.85));
+    // Neural spine sticking up, shorter toward the tail; some snapped off.
+    if (frnd(seg, 151) > 0.22) {
+      double spine_h = (6.0 + sin(f * SCENE_PI) * (6.0 + frnd(seg, 152) * 4.0)) * F.u;
+      double lean_x = (frnd(seg, 153) - 0.3) * 3.0 * F.u;
+      lineRGBA(F.s, (int)nx, (int)ny, (int)(nx + lean_x), (int)(ny - spine_h),
+               140, 138, 128, fa(0.7));
+    }
+    // Ribs: curved arcs of three segments, sweeping down and inward. Every
+    // other vertebra in the rib cage carries a pair — unless this run's
+    // roll says that rib is gone, or only one side survives.
+    if (seg % 2 == 0 && seg > rib_start && seg < rib_end) {
+      double rib_len = (24.0 + sin(f * SCENE_PI) * 30.0) * rib_scale * F.u;
       for (int side = -1; side <= 1; side += 2) {
-        double r1x = nx + side * rib_len * 0.3, r1y = ny + rib_len * 0.35;
-        double r2x = nx + side * rib_len * 0.42, r2y = ny + rib_len * 0.7;
-        double r3x = nx + side * rib_len * 0.3, r3y = ny + rib_len * 0.95;
+        double survive = frnd(seg * 2 + (side > 0 ? 1 : 0), 154);
+        if (survive < 0.20) continue;                 // this rib is lost
+        double rl = rib_len * (0.8 + survive * 0.35); // surviving length varies
+        double r1x = nx + side * rl * 0.3, r1y = ny + rl * 0.35;
+        double r2x = nx + side * rl * 0.42, r2y = ny + rl * 0.7;
+        double r3x = nx + side * rl * 0.3, r3y = ny + rl * 0.95;
         lineRGBA(F.s, (int)nx, (int)ny, (int)r1x, (int)r1y, 136, 134, 126, fa(0.7));
         lineRGBA(F.s, (int)r1x, (int)r1y, (int)r2x, (int)r2y, 136, 134, 126, fa(0.65));
         lineRGBA(F.s, (int)r2x, (int)r2y, (int)r3x, (int)r3y, 126, 124, 116, fa(0.55));
@@ -2518,24 +2544,27 @@ static void fish_whale_fall(void) {
     }
     px = nx; py = ny;
   }
-  // Tail fluke bones: two small fans at the far end.
+  // Tail fluke bones: two small fans at the far end, spread from the seed.
   for (int side = -1; side <= 1; side += 2) {
     for (int finger = 0; finger < 3; finger++) {
-      double ang = side * (0.3 + finger * 0.25);
+      double ang = side * (fluke_spread + finger * 0.25);
       lineRGBA(F.s, (int)px, (int)py,
                (int)(px + cos(ang) * 14.0 * F.u), (int)(py + sin(ang) * 14.0 * F.u * side),
                120, 118, 110, fa(0.5));
     }
   }
-  // Skull: the long whale rostrum — a tapered flat snout, jaw line, eye socket.
-  double skx = cx - F.s->w * 0.28;
-  filledTrigonRGBA(F.s, (int)(skx - 46.0 * F.u), (int)(cy + 2.0 * F.u),
+  // Skull: the long whale rostrum — a tapered flat snout, jaw line, eye
+  // socket. Size and tilt from the seed; it sits at the spine's head end.
+  double skx = spine0 - 2.0 * F.u;
+  double skt = skull_tilt;
+  filledTrigonRGBA(F.s, (int)(skx - 46.0 * skull_s * F.u), (int)(cy + 2.0 * F.u + skt),
                    (int)(skx + 16.0 * F.u), (int)(cy - 10.0 * F.u),
                    (int)(skx + 16.0 * F.u), (int)(cy + 8.0 * F.u), 150, 148, 138, fa(0.85));
   filledEllipseRGBA(F.s, (int)(skx + 12.0 * F.u), (int)(cy - 2.0 * F.u),
-                    (int)(16.0 * F.u), (int)(11.0 * F.u), 158, 156, 146, fa(0.85));
+                    (int)(16.0 * skull_s * F.u), (int)(11.0 * skull_s * F.u),
+                    158, 156, 146, fa(0.85));
   // Jaw line and the dark eye socket.
-  lineRGBA(F.s, (int)(skx - 44.0 * F.u), (int)(cy + 3.0 * F.u),
+  lineRGBA(F.s, (int)(skx - 44.0 * skull_s * F.u), (int)(cy + 3.0 * F.u + skt),
            (int)(skx + 20.0 * F.u), (int)(cy + 6.0 * F.u), 100, 98, 90, fa(0.7));
   filledCircleRGBA(F.s, (int)(skx + 10.0 * F.u), (int)(cy - 4.0 * F.u),
                    (int)(3.4 * F.u), 20, 20, 22, fa(0.9));
@@ -2570,10 +2599,11 @@ static void fish_whale_fall(void) {
     pixelRGBA(F.s, (int)ppx, (int)ppy, 40, 36, 44, fa(0.8));
   }
   // Osedax: bone-eating worms, red dots with palps on the ribs and skull.
+  // They sit on THIS fall's spine arc, not a fixed one.
   for (int i = 0; i < 12; i++) {
     double f = frnd(i, 131);
-    double ox2 = cx - F.s->w * 0.26 + f * F.s->w * 0.56;
-    double oy2 = cy - sin(f * SCENE_PI) * 12.0 * F.u + 2.0 * F.u;
+    double ox2 = spine0 + f * F.s->w * span;
+    double oy2 = cy - sin(f * SCENE_PI) * arc_h + skew * F.s->w * f + 2.0 * F.u;
     double sway = sin(F.t * 1.1 + i) * 0.5 * F.u;
     pixelRGBA(F.s, (int)ox2, (int)oy2, 180, 60, 60, fa(0.5));
     lineRGBA(F.s, (int)ox2, (int)oy2, (int)(ox2 + sway), (int)(oy2 - 2.0 * F.u),
@@ -4389,47 +4419,6 @@ static void fish_megapina_rov(void) {
   }
 }
 
-// A tiny 3x5 bitmap font for the Dave-scene name tags and title card, so the
-// ode to Dave the Diver reads on screen: DAVE, BANCHO, DUFF and the title.
-// Scaled SDL_FRects (not single pixels) so the text stays legible at any F.u.
-static void dave_text(double x, double y, const char *s, double cell,
-                      Uint8 r, Uint8 g, Uint8 b, double a) {
-  // 3x5 glyphs, MSB-left (bit 4 = left column). Only the letters needed.
-  static const struct { char ch; Uint8 row[5]; } G[] = {
-    {'A', {2,5,7,5,5}}, {'B', {6,5,6,5,6}}, {'C', {3,4,4,4,3}},
-    {'D', {6,5,5,5,6}}, {'E', {7,4,6,4,7}}, {'F', {7,4,6,4,4}},
-    {'H', {5,5,7,5,5}}, {'I', {7,2,2,2,7}}, {'L', {4,4,4,4,7}},
-    {'N', {5,7,7,5,5}}, {'O', {2,5,5,5,2}}, {'R', {6,5,6,5,5}},
-    {'T', {7,2,2,2,2}}, {'U', {5,5,5,5,7}}, {'V', {5,5,5,5,2}},
-    {'Y', {5,5,2,2,2}}, {'\'', {2,2,0,0,0}},
-  };
-  double cx = x;
-  for (const char *p = s; *p; p++) {
-    if (*p == ' ') { cx += cell * 2.0; continue; }
-    const Uint8 *rows = NULL;
-    for (size_t i = 0; i < sizeof(G) / sizeof(G[0]); i++)
-      if (G[i].ch == *p) { rows = G[i].row; break; }
-    if (rows) {
-      for (int ry = 0; ry < 5; ry++)
-        for (int col = 0; col < 3; col++)
-          if (rows[ry] & (4 >> col)) {
-            SDL_FRect rc = {(float)(cx + col * cell), (float)(y + ry * cell),
-                            (float)cell, (float)cell};
-            SDL_SetRenderDrawColor(F.s->renderer, r, g, b, fa(a));
-            SDL_RenderFillRect(F.s->renderer, &rc);
-          }
-    }
-    cx += cell * 4.0;
-  }
-}
-
-// Width of a dave_text string, for centring.
-static double dave_text_w(const char *s, double cell) {
-  double w = 0;
-  for (const char *p = s; *p; p++) w += (*p == ' ') ? cell * 2.0 : cell * 4.0;
-  return w > 0 ? w - cell : 0;
-}
-
 // Kind 22: Bancho, David and Duff. A whimsical Blue Hole day trip: Dave —
 // a big jolly diver — paddles down the reef with his harpoon while Bancho,
 // wiry and buff, rises out of a giant sushi roll slicing as he drifts, and
@@ -4694,33 +4683,6 @@ static void fish_dave(void) {
   bubbles(F.s->w * 0.2, floor_y, 5, 10.0 * F.u, 0.4);
   bubbles(F.s->w * 0.8, floor_y, 4, 8.0 * F.u, 0.35);
   particulate(30, 220, 235, 220, 0.25);
-
-  // ---- Name tags + title card: the ode reads on screen ----
-  // Each tag sits just above its character, on a soft dark pill so it stays
-  // legible over the bright water. They follow the characters as they move.
-  double cell = 1.6 * F.u;
-  auto tag = [&](double cx, double cy, const char *name) {
-    double tw = dave_text_w(name, cell);
-    double px = cx - tw / 2.0, py = cy;
-    SDL_FRect pill = {(float)(px - 3.0 * F.u), (float)(py - 2.0 * F.u),
-                      (float)(tw + 6.0 * F.u), (float)(cell * 5.0 + 4.0 * F.u)};
-    SDL_SetRenderDrawColor(F.s->renderer, 10, 24, 40, fa(0.55));
-    SDL_RenderFillRect(F.s->renderer, &pill);
-    dave_text(px, py, name, cell, 255, 245, 200, 0.95);
-  };
-  tag(dvx + 10.0 * F.u, dvy - 34.0 * F.u, "DAVE");
-  tag(bx + 4.0 * F.u, by - 44.0 * F.u, "BANCHO");
-  tag(dx, dy - 30.0 * F.u, "DUFF");
-  // The title card, top centre: a nod to the game itself.
-  const char *title = "DAVE THE DIVER";
-  double tcell = 2.2 * F.u;
-  double tw = dave_text_w(title, tcell);
-  double tx = F.s->w / 2.0 - tw / 2.0, ty = F.s->h * 0.055;
-  SDL_FRect pill = {(float)(tx - 5.0 * F.u), (float)(ty - 3.0 * F.u),
-                    (float)(tw + 10.0 * F.u), (float)(tcell * 5.0 + 6.0 * F.u)};
-  SDL_SetRenderDrawColor(F.s->renderer, 10, 24, 40, fa(0.6));
-  SDL_RenderFillRect(F.s->renderer, &pill);
-  dave_text(tx, ty, title, tcell, 255, 220, 90, 0.95);
 }
 
 // --- Sea cucumbers (kinds 23-24) -------------------------------------------
@@ -5102,9 +5064,7 @@ void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     case 8:
       if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_salmon_run();
       break;
-    case 9:
-      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_whale_fall();
-      break;
+    case 9: fish_whale_fall(); break;
     case 10: fish_octopus_den(); break;
     case 11:
       if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_squid_hunt();

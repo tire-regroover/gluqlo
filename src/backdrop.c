@@ -112,7 +112,9 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
     backdrop_base = SDL_CreateTextureFromSurface(surface->renderer, base_surf);
     SDL_DestroySurface(base_surf);
     if (backdrop_base) {
-      SDL_SetTextureScaleMode(backdrop_base, SDL_SCALEMODE_NEAREST);
+      // Linear upscale of the quarter-res base: a tiny blur that melts the
+      // 4px blocks and the value-noise plus-signs in the nebula band.
+      SDL_SetTextureScaleMode(backdrop_base, SDL_SCALEMODE_LINEAR);
       SDL_SetTextureBlendMode(backdrop_base, SDL_BLENDMODE_NONE);
       backdrop_base_w = surface->w;
       backdrop_base_h = surface->h;

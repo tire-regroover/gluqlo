@@ -1921,6 +1921,31 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-28 — Owner review pass: whale fall, crab, feeding, resolution, noise
+
+- **Whale fall (fish:9) back to the painted line art** — the owner liked the old skeleton,
+  so the per-pixel composition is kept for reference but no longer renders. The skeleton is
+  now **re-rolled from the run seed every showing**: vertebra count (14–20), spine reach and
+  arc lean, which ribs survive and their lengths, neural-spine breaks, skull size and tilt,
+  fluke spread. Stable within one run, a different fall each time. Proof:
+  `dev/captures/fish/whale_random/` (two seeds, same phase).
+- **Dave the Diver (fish:22): no text labels** — the DAVE/BANCHO/DUFF name tags and the
+  title card (and their 3×5 font) are removed; the characters carry the scene.
+- **California cucumber (fish:23): the hermit crab reads as a crab** — spiral whelk shell,
+  cephalothorax, eyestalks, antennae, an oversized left claw that opens and closes, jointed
+  stepping legs, contact shadow. Sized to the scene and placed on the open sediment in
+  front of the cucumber, not as a sub-pixel speck on the body.
+- **Both cucumbers (23/24): feeding is visible** — the sand load is a real grain cluster
+  (not a sub-pixel dot) that rides the retracting tentacle shield back to the mouth and is
+  wiped in; the arm shortens with the tip so the curl reads.
+- **Sardine (1), sargasso (13), wreck (14) back on the old 280k raster budget** — at native
+  1.2M resolution their fine detail read worse, not better; the softer raster is the look
+  the owner liked. Other photo kinds keep the high budget.
+- **Nebula/water plus-sign artifacts smoothed** — the value-noise fade is now quintic
+  (zero 2nd derivative at lattice points) in both `smooth_noise` and the photo `noise`,
+  and the quarter-res backdrop upscales with linear filtering instead of nearest. The
+  fuzzy squares and plus shapes in the nebula band and broad water noise melt away.
+
 ### 2026-12-28 — Kelp forest CPU fix: static bed cached, blades culled
 
 - **fish:0 (and every photo scene) was re-rasterizing the whole water column and
