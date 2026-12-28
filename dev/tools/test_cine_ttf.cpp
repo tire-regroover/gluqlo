@@ -8,10 +8,13 @@
 // The retro source for its static face machinery, then the oracle tables
 // under renamed symbols so they can sit beside the runtime's own list.
 #include "../../src/retro_gallery.c"
-enum { RUNTIME_ACC_COUNT = CINE_ACC_COUNT };
+constexpr int RUNTIME_ACC_COUNT = CINE_ACC_COUNT;
 #define cine_font oracle_cine_font
 #define cine_font_acc oracle_cine_font_acc
 #define cine_acc_code oracle_cine_acc_code
+// The oracle header defines its own CINE_ACC_COUNT; drop it so the rename
+// below is the only definition in scope (no -Wmacro-redefined).
+#undef CINE_ACC_COUNT
 #define CINE_ACC_COUNT ORACLE_ACC_COUNT
 #include "../../dev/font/src/cine_font_5x7.inc"
 #include "../../dev/font/src/cine_font_acc.inc"
@@ -19,7 +22,7 @@ enum { RUNTIME_ACC_COUNT = CINE_ACC_COUNT };
 #undef cine_font_acc
 #undef cine_acc_code
 #undef CINE_ACC_COUNT
-enum { ORACLE_ACC_COUNT = sizeof(oracle_cine_acc_code) / sizeof(oracle_cine_acc_code[0]) };
+constexpr int ORACLE_ACC_COUNT = sizeof(oracle_cine_acc_code) / sizeof(oracle_cine_acc_code[0]);
 #define CINE_ACC_COUNT RUNTIME_ACC_COUNT
 
 static const Uint8 *oracle_rows(int cp) {

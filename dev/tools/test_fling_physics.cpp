@@ -137,7 +137,8 @@ void test_velocity_calculation(const TestCase& tc) {
     // Add samples
     for (size_t i = 0; i < tc.y_positions.size() && i < tc.timestamps.size(); i++) {
         sim.add_sample(tc.y_positions[i], tc.timestamps[i]);
-        printf("  Sample %zu: y=%.1f @ %llu ms\n", i, tc.y_positions[i], tc.timestamps[i]);
+        printf("  Sample %zu: y=%.1f @ %llu ms\n", i, tc.y_positions[i],
+               (unsigned long long)tc.timestamps[i]);
     }
     
     // Calculate velocity at release
@@ -195,11 +196,8 @@ void test_fling_deceleration(const TestCase& tc, float initial_velocity) {
            total_time_ms - expected_stop_time,
            (total_time_ms - expected_stop_time) / expected_stop_time * 100.0f);
     
-    // Calculate expected distance: d = v₀*t - 0.5*a*t²
-    // Or: d = v₀²/(2*a)
+    // Calculate expected distance: d = v₀²/(2*a)
     float v0_ms = fabsf(initial_velocity);  // in px/s
-    float v0_s = v0_ms / 1000.0f;  // convert to px per millisecond
-    float decel_pms2 = DECEL / 1000.0f;  // convert to px/ms²
     float expected_distance = (v0_ms * v0_ms) / (2.0f * DECEL);
     printf("  Expected distance: %.1f px\n", expected_distance);
     if (expected_distance > 0) {

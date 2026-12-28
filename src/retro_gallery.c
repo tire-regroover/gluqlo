@@ -4119,7 +4119,8 @@ static void bz_reg(int x, int y, double time, int dir, int wobble) {
   cine_fill(RP(0, 8), 2, 5, skin);
   cine_fill(RP(10, 8), 2, 5, skin);
   // Legs, two frames. Boots sit EXACTLY under their legs — same width,
-  // same x — so the foot reads as attached, never a floating slab.
+  // same x — so the foot reads as attached, never a floating slab. Both
+  // frames keep a gap between the legs so they never merge into a skirt.
   if (frame == 0) {
     cine_fill(RP(2, 15), 3, 5, pants);
     cine_fill(RP(7, 15), 3, 5, pants);
@@ -4127,9 +4128,9 @@ static void bz_reg(int x, int y, double time, int dir, int wobble) {
     cine_fill(RP(7, 20), 3, 2, boot);
   } else {
     cine_fill(RP(3, 15), 3, 5, pants);
-    cine_fill(RP(6, 15), 3, 5, pants);
+    cine_fill(RP(7, 15), 3, 5, pants);
     cine_fill(RP(3, 20), 3, 2, boot);
-    cine_fill(RP(6, 20), 3, 2, boot);
+    cine_fill(RP(7, 20), 3, 2, boot);
   }
   #undef RP
 }
@@ -4155,9 +4156,9 @@ static void bz_ped(int x, int y, double time, int dir, int coat) {
     cine_fill(PP(6, 18), 3, 1, CP_C64_BLACK);
   } else {
     cine_fill(PP(3, 13), 2, 5, CP_C64_DGREY);
-    cine_fill(PP(5, 13), 2, 5, CP_C64_DGREY);
+    cine_fill(PP(6, 13), 2, 5, CP_C64_DGREY);
     cine_fill(PP(2, 18), 3, 1, CP_C64_BLACK);
-    cine_fill(PP(5, 18), 3, 1, CP_C64_BLACK);
+    cine_fill(PP(6, 18), 3, 1, CP_C64_BLACK);
   }
   #undef PP
 }

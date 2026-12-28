@@ -1,10 +1,11 @@
 #!/bin/bash
-# usage: draw_retro.sh FIRST LAST [PHASE_MS]
+# usage: draw_retro.sh FIRST LAST [PHASE_MS] [WxH]
 #   -> /workspaces/gluqlo/dev/kindtest/out/retroharness-N.png and a labelled contact sheet
 #      /workspaces/gluqlo/dev/kindtest/out/sheet_retro_FIRST_LAST.png
 ROOT=/workspaces/gluqlo
 OUT=${OUT:-/workspaces/gluqlo/dev/kindtest/out}
 PHASE=${3:-20000}
+SIZE=${4:-640x480}
 mkdir -p "$OUT"
 make -s -C "$ROOT" -j4 || exit 1
 # gluqlo.o holds the program's globals (renderer, font_*), so it is linked too, with its
@@ -15,7 +16,7 @@ g++ -O1 -w $(pkg-config --cflags sdl3 sdl3-ttf fontconfig pangocairo) \
         -o /tmp/draw_retro "$ROOT/dev/tools/draw_retro.cpp" \
         $OBJS $(pkg-config --libs sdl3 sdl3-ttf fontconfig pangocairo) -lm || exit 1
 # Needs no display: renders through a software renderer with the dummy video driver.
-SDL_VIDEODRIVER=dummy /tmp/draw_retro "$1" "$2" "$OUT" "$PHASE" || exit 1
+SDL_VIDEODRIVER=dummy /tmp/draw_retro "$1" "$2" "$OUT" "$PHASE" "$SIZE" || exit 1
 cd "$OUT" || exit 1
 python3 - "$1" "$2" <<'PY'
 import sys
