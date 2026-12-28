@@ -16,10 +16,13 @@
   Recovery: reset to pre-rebase reflog tip, cherry-pick the work commit, force-with-lease.
 - User runs ./gluqlo DIRECTLY (2026-12-27): Wayland desktop, xscreensaver hasn't caught up.
   Do NOT offer `sudo make install` as a follow-up; the repo binary is what they run.
-- NEXT RELEASE TITLE (user FINAL 2026-12-28): "Externalized: The Font Within" — the font
-  design externalized from C tables into a TTF, embedded within the binary. NOT yet
-  authorized to tag/dispatch. Contents since v1.2.5: moon gallery, fish overhaul + painted
-  reverts, embedded TTF, Next-box fix.
+- v1.2.6 "Externalized: The Font Within" PUBLISHED 2026-12-28 (desktop; tag 19debb0).
+  Assets are VERSIONED (gluqlo-linux-x86_64-v1.2.6.tar.gz etc.), inner folder unversioned.
+  Workflow: release publishes linux+windows immediately; macOS builds alongside (25-min
+  timeout) and macos-publish appends its archive to the published release if it succeeds.
+  The workflow names the release only by tag — set the title with `gh release edit vX
+  --title 'vX "Name"'` after publishing. Cancelled runs can leak duplicate unversioned
+  assets into the release/downloads — clean with gh release delete-asset + git rm.
 - Release layout (user's established pattern, do NOT consolidate): TWO releases per version —
   vX.Y.Z = desktop 3 pkgs only; vX.Y.Z-android = APK + same 3 desktop pkgs. Never change the
   layout without asking FIRST. Check existing releases/assets BEFORE creating/building anything;
