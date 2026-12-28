@@ -4141,28 +4141,33 @@ static void bz_reg(int x, int y, double time, int dir, int wobble) {
 static void bz_ped(int x, int y, double time, int dir, int coat) {
   int frame = ((int)(time * 4.0)) & 1;
   int skin = CP_C64_LRED;
-  #define PP(ox, oy) (x + (dir > 0 ? (ox) : 9 - (ox))), (y + (oy))
-  cine_fill(PP(2, 0), 6, 4, skin);
-  cine_fill(PP(1, 0), 8, 2, CP_C64_DGREY);          // hat, grey not black
-  cine_put(PP(dir > 0 ? 6 : 3, 2), CP_C64_BLACK);
-  cine_fill(PP(1, 4), 8, 9, coat);
-  cine_fill(PP(2, 4), 6, 1, CP_C64_LGREY);          // collar
-  cine_fill(PP(0, 5), 1, 6, coat);
-  cine_fill(PP(9, 5), 1, 6, coat);
+  // Width-aware mirror: a rect [ox, ox+w) facing left maps to
+  // [10-ox-w, 10-ox), so every part stays aligned under the coat. The old
+  // anchor-only mirror (9-ox) shifted each part by its width and detached
+  // the legs from the body when facing left.
+  #define PF(ox, oy, w, h, col) \
+    cine_fill(x + (dir > 0 ? (ox) : 10 - (ox) - (w)), y + (oy), w, h, col)
+  PF(2, 0, 6, 4, skin);
+  PF(1, 0, 8, 2, CP_C64_DGREY);                   // hat, grey not black
+  cine_put(x + (dir > 0 ? 6 : 3), y + 2, CP_C64_BLACK);  // eye, facing side
+  PF(1, 4, 8, 9, coat);
+  PF(2, 4, 6, 1, CP_C64_LGREY);                   // collar
+  PF(0, 5, 1, 6, coat);
+  PF(9, 5, 1, 6, coat);
   // Boots are EXACTLY the leg width at the leg x, so each foot sits flush
   // under its leg (no outward splay, no floating slab) and moves with it.
   if (frame == 0) {
-    cine_fill(PP(2, 13), 2, 5, CP_C64_DGREY);
-    cine_fill(PP(6, 13), 2, 5, CP_C64_DGREY);
-    cine_fill(PP(2, 18), 2, 1, CP_C64_BLACK);
-    cine_fill(PP(6, 18), 2, 1, CP_C64_BLACK);
+    PF(2, 13, 2, 5, CP_C64_DGREY);
+    PF(6, 13, 2, 5, CP_C64_DGREY);
+    PF(2, 18, 2, 1, CP_C64_BLACK);
+    PF(6, 18, 2, 1, CP_C64_BLACK);
   } else {
-    cine_fill(PP(3, 13), 2, 5, CP_C64_DGREY);
-    cine_fill(PP(6, 13), 2, 5, CP_C64_DGREY);
-    cine_fill(PP(3, 18), 2, 1, CP_C64_BLACK);
-    cine_fill(PP(6, 18), 2, 1, CP_C64_BLACK);
+    PF(3, 13, 2, 5, CP_C64_DGREY);
+    PF(6, 13, 2, 5, CP_C64_DGREY);
+    PF(3, 18, 2, 1, CP_C64_BLACK);
+    PF(6, 18, 2, 1, CP_C64_BLACK);
   }
-  #undef PP
+  #undef PF
 }
 
 // The pink elephant: 40x28, trunk swinging, ears flapping. Only Reg sees it.
@@ -4498,12 +4503,13 @@ static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, doub
         bz_reg(rx, 118, time, 1, 1);
         bz_ped(pxx, 122, time, -1, CP_C64_PURPLE);
       } else {
-        // Both down, apart, stars circling ABOVE them (never on the bodies).
+        // Both down, apart. Reg is the dazed one — he's the drunk who ends
+        // up in hospital — so the stars circle HIS head, not the midpoint.
         bz_reg(138, 126, time, 1, 0);
         bz_ped(182, 130, time, -1, CP_C64_PURPLE);
         for (int s = 0; s < 6; s++) {
           double a = time * 3.0 + s * 1.047;
-          int sx = 165 + (int)(cos(a) * 26.0), sy = 100 + (int)(sin(a) * 6.0);
+          int sx = 144 + (int)(cos(a) * 14.0), sy = 120 + (int)(sin(a) * 5.0);
           cine_fill(sx, sy, 2, 2, CP_C64_YELLOW);
           cine_put(sx + 2, sy, CP_C64_WHITE);
           cine_put(sx - 1, sy + 1, CP_C64_WHITE);
