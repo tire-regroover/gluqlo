@@ -60,6 +60,7 @@ test: gluqlo
 	SDL_VIDEODRIVER=dummy dev/tools/test_scene_step
 	$(CXX) $(CXXFLAGS) dev/tools/test_cine_ttf.cpp dev/build/scene_step/gluqlo_nomain.o $(filter-out src/gluqlo.o src/retro_gallery.o,$(OBJS)) -o dev/tools/test_cine_ttf $(LDFLAGS)
 	SDL_VIDEODRIVER=dummy dev/tools/test_cine_ttf
+	python3 dev/tools/test_cli_docs.py
 
 gluqlo: $(OBJS)
 	$(CXX) -o gluqlo $(OBJS) $(LDFLAGS)

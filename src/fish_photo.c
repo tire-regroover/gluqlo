@@ -136,42 +136,54 @@ static void water_and_bed(PhotoCtx *p, bool reef) {
 }
 
 static double species_profile(int species, double f) {
-  static const double shapes[6][13] = {
+  static const double shapes[8][13] = {
     {0.12, 0.38, 0.61, 0.78, 0.90, 0.97, 1.00, 0.98, 0.89, 0.75, 0.57, 0.38, 0.20},
     {0.08, 0.32, 0.55, 0.72, 0.85, 0.93, 0.98, 1.00, 0.90, 0.72, 0.48, 0.28, 0.16},
     {0.04, 0.17, 0.34, 0.50, 0.62, 0.71, 0.76, 0.77, 0.72, 0.60, 0.43, 0.26, 0.13},
     {0.15, 0.48, 0.75, 0.93, 1.04, 1.08, 1.02, 0.88, 0.66, 0.42, 0.25, 0.16, 0.10},
-    {0.03, 0.20, 0.43, 0.67, 0.85, 0.96, 1.00, 0.96, 0.82, 0.62, 0.43, 0.26, 0.12},
-    {0.20, 0.55, 0.85, 1.05, 1.10, 1.02, 0.88, 0.70, 0.52, 0.34, 0.22, 0.15, 0.10}
+    // 4: the blue shark — slender, long-snouted, built for open water.
+    {0.03, 0.16, 0.36, 0.58, 0.76, 0.88, 0.94, 0.92, 0.80, 0.62, 0.44, 0.28, 0.14},
+    {0.20, 0.55, 0.85, 1.05, 1.10, 1.02, 0.88, 0.70, 0.52, 0.34, 0.22, 0.15, 0.10},
+    // 6: the great white — conical snout, heavy chest, torpedo taper.
+    {0.09, 0.34, 0.62, 0.85, 0.98, 1.02, 0.98, 0.88, 0.74, 0.58, 0.42, 0.28, 0.16},
+    // 7: the tiger shark — blunt head, long body, low tapering tail.
+    {0.12, 0.36, 0.60, 0.80, 0.92, 0.98, 0.98, 0.94, 0.86, 0.74, 0.60, 0.44, 0.28}
   };
   double q = fmax(0.0, fmin(12.0, f * 12.0));
   int i = (int)q;
   if (i > 11) i = 11;
-  const double *v = shapes[species >= 0 && species < 6 ? species : 0];
+  const double *v = shapes[species >= 0 && species < 8 ? species : 0];
   return v[i] + (v[i + 1] - v[i]) * (q - i);
 }
+
+static int is_shark(int species) { return species == 4 || species == 6 || species == 7; }
 
 static void species_colour(int species, double shade, double *r, double *g, double *b) {
   double rr = 132, gg = 142, bb = 139;
   if (species == 1) { rr = 112; gg = 145; bb = 164; }
   else if (species == 2) { rr = 117; gg = 135; bb = 137; }
   else if (species == 3) { rr = 68; gg = 99; bb = 139; }
-  else if (species == 4) { rr = 70; gg = 108; bb = 137; }
+  else if (species == 4) { rr = 58; gg = 92; bb = 148; }   // blue shark: indigo blue
   else if (species == 5) { rr = 142; gg = 116; bb = 87; }
+  else if (species == 6) { rr = 96; gg = 104; bb = 110; }  // great white: steel grey
+  else if (species == 7) { rr = 104; gg = 100; bb = 88; }  // tiger: grey-brown
   *r = rr * shade; *g = gg * shade; *b = bb * shade;
 }
 
 typedef struct Salmon {
   double x, y, len, dir, pitch, beat, shade, alpha;
   int id;
-  int species = 0; // 0 salmonid, 1 silver shoaler, 2 barracuda, 3 tuna, 4 shark, 5 reef fish
+  // 0 salmonid, 1 silver shoaler, 2 barracuda, 3 tuna, 4 blue shark,
+  // 5 reef fish, 6 great white, 7 tiger shark
+  int species = 0;
 } Salmon;
 
 static void draw_salmon(PhotoCtx *p, const Salmon *s) {
   double cp = cos(s->pitch), sp = sin(s->pitch);
   double body_ratio = s->species == 1 ? 0.075 : s->species == 2 ? 0.067 :
-                      s->species == 3 ? 0.108 : s->species == 4 ? 0.098 :
-                      s->species == 5 ? 0.138 : 0.095;
+                      s->species == 3 ? 0.108 : s->species == 4 ? 0.088 :
+                      s->species == 5 ? 0.138 : s->species == 6 ? 0.118 :
+                      s->species == 7 ? 0.104 : 0.095;
   int x0 = (int)(s->x - s->len * 0.68), x1 = (int)(s->x + s->len * 0.68);
   int y0 = (int)(s->y - s->len * 0.27), y1 = (int)(s->y + s->len * 0.27);
   for (int y = y0; y <= y1; y++) {
@@ -184,7 +196,7 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
       // The caudal root begins inside the rear body, not at a zero-width
       // endpoint behind it. Follow the body wave through that overlap, then
       // hand off continuously to the lagged foil angle beyond the peduncle.
-      double tail_length = s->species == 4 ? 0.30 : 0.25;
+      double tail_length = is_shark(s->species) ? (s->species == 4 ? 0.32 : s->species == 7 ? 0.34 : 0.30) : 0.25;
       double u = -ox - s->len * 0.29;
       if (u > 0 && u < s->len * tail_length) {
         double q = u / (s->len * tail_length);
@@ -194,21 +206,38 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
         double centre = f <= 1.0 ? spine : end_spine - tan(ta) * extension;
         double root_span = s->len * body_ratio * species_profile(s->species, 0.9125) * 1.04;
         double peduncle = root_span * (1.0 - smooth(0.18, 0.58, q));
-        double fan_size = s->species == 3 ? 0.067 : s->species == 5 ? 0.043 : 0.055;
+        double fan_size = s->species == 3 ? 0.067 : s->species == 5 ? 0.043 :
+                          s->species == 6 ? 0.125 : is_shark(s->species) ? 0.070 : 0.055;
         double fan = s->len * fan_size * pow(smooth(0.16, 0.92, q), 0.72);
-        if (s->species == 4) centre -= fan * 0.20;
-        double upper = peduncle + fan * (s->species == 4 ? 1.55 : 1.0);
-        double lower = peduncle + fan * (s->species == 4 ? 0.68 : 1.0);
-        if (s->species == 4) {
-          upper = peduncle + (upper - peduncle) * (1.0 - smooth(0.82, 1.0, q));
-          lower = peduncle + (lower - peduncle) * (1.0 - smooth(0.62, 0.91, q));
+        if (is_shark(s->species)) centre -= fan * (s->species == 7 ? 0.10 : 0.20);
+        double upper = peduncle + fan * (is_shark(s->species) ? (s->species == 6 ? 1.45 : s->species == 7 ? 1.25 : 1.55) : 1.0);
+        double lower = peduncle + fan * (is_shark(s->species) ? (s->species == 7 ? 0.85 : 0.68) : 1.0);
+        if (is_shark(s->species)) {
+          // The great white's tail is a crescent: the upper lobe sweeps up
+          // and back to a pointed tip, the lower lobe is a strong triangle.
+          // A subterminal notch bites the upper trailing edge near the tip.
+          if (s->species == 6) {
+            upper = peduncle + (upper - peduncle) * (0.30 + 0.70 * smooth(0.08, 0.80, q));
+            upper *= 1.0 - smooth(0.95, 1.0, q) * 0.90;
+            lower = peduncle + (lower - peduncle) * (1.0 - smooth(0.55, 0.85, q));
+          } else {
+            upper = peduncle + (upper - peduncle) * (1.0 - smooth(0.94, 1.0, q));
+            lower = peduncle + (lower - peduncle) * (1.0 - smooth(0.55, 0.80, q));
+          }
         }
         double signed_y = oy - centre;
         double ay = fabs(signed_y);
         double span = signed_y < 0 ? upper : lower;
-        double notch_size = s->species == 3 ? 0.034 : s->species == 5 || s->species == 4 ? 0.0 : 0.023;
+        double notch_size = s->species == 3 ? 0.034 : s->species == 5 || is_shark(s->species) ? 0.0 : 0.023;
         double notch = q > 0.72 ? s->len * notch_size * smooth(0.72, 1.0, q) : 0;
-        if (ay < span + 1.0 && (ay > notch || q < 0.80)) {
+        // The white's subterminal notch: a bite out of the upper lobe's
+        // trailing edge just before the tip.
+        bool in_notch = false;
+        if (s->species == 6 && signed_y < 0 && q > 0.80 && q < 0.94) {
+          double bite = s->len * 0.024 * sin((q - 0.80) / 0.14 * SCENE_PI);
+          in_notch = ay > span - bite;
+        }
+        if (ay < span + 1.0 && !in_notch && (ay > notch || q < 0.80)) {
           double root = 1.0 - smooth(0.20, 0.43, q);
           cover = (1.0 - smooth(span - 0.65, span + 0.8, ay)) * (0.58 + root * 0.39);
           double nz = sqrt(fmax(0.0, 1.0 - pow(ay / (span + 0.8), 2.0)));
@@ -225,28 +254,33 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
         double d = s->len * body_ratio * species_profile(s->species, f);
         double base = spine - d;
         double belly = spine + d;
-        double start = s->species == 4 ? 0.31 : s->species == 3 ? 0.30 :
+        double start = s->species == 6 ? 0.30 : s->species == 7 ? 0.34 : s->species == 4 ? 0.34 : s->species == 3 ? 0.30 :
                        s->species == 2 ? 0.40 : s->species == 5 ? 0.24 : 0.36;
-        double end = s->species == 4 ? 0.55 : s->species == 3 ? 0.52 :
+        double end = s->species == 6 ? 0.52 : s->species == 7 ? 0.56 : s->species == 4 ? 0.54 : s->species == 3 ? 0.52 :
                      s->species == 2 ? 0.52 : s->species == 5 ? 0.82 : 0.62;
         if (f > start && f < end) {
           double q = (f - start) / (end - start);
           double triangle = q < 0.43 ? q / 0.43 : (1.0 - q) / 0.57;
-          double shape = s->species == 4 || s->species == 3 || s->species == 2 ?
+          // The great white's dorsal: near-vertical leading edge, apex at
+          // ~40%, then a long concave sweep back to a free rear tip.
+          double white_dorsal = q < 0.38 ? pow(q / 0.38, 0.62) :
+                                pow(fmax(0.0, (1.0 - q) / 0.62), 1.35);
+          double shape = s->species == 6 ? white_dorsal :
+                         is_shark(s->species) || s->species == 3 || s->species == 2 ?
                          fmax(0.0, triangle) : pow(sin(q * SCENE_PI), 0.70);
-          double height_ratio = s->species == 4 ? 0.135 : s->species == 3 ? 0.080 :
+          double height_ratio = s->species == 6 ? 0.150 : s->species == 7 ? 0.090 : s->species == 4 ? 0.110 : s->species == 3 ? 0.080 :
                                 s->species == 2 ? 0.052 : s->species == 5 ? 0.048 : 0.034;
           double height = s->len * height_ratio * shape * (1.05 - q * 0.28);
           if (oy < base && oy > base - height) {
-            cover = s->species == 4 ? 0.88 : 0.58;
+            cover = is_shark(s->species) ? 0.88 : 0.58;
             species_colour(s->species, s->shade * 0.79, &fr, &fg, &fb);
           }
         }
-        double second_start = s->species == 4 ? 0.69 : s->species == 3 || s->species == 2 ? 0.70 : 0.76;
+        double second_start = is_shark(s->species) ? 0.69 : s->species == 3 || s->species == 2 ? 0.70 : 0.76;
         double second_end = second_start + (s->species == 5 ? 0.0 : 0.12);
         if (f > second_start && f < second_end) {
           double q = (f - second_start) / (second_end - second_start);
-          double height = s->len * (s->species == 4 ? 0.047 : 0.034) *
+          double height = s->len * (is_shark(s->species) ? 0.047 : 0.034) *
                           (q < 0.45 ? q / 0.45 : (1.0 - q) / 0.55);
           if (oy < base && oy > base - height) {
             cover = 0.66;
@@ -261,7 +295,7 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
             cover = 0.82; fr = 166 * s->shade; fg = 151 * s->shade; fb = 69 * s->shade;
           }
         }
-        if (s->species != 4 && s->species != 3 && f > 0.69 && f < 0.84) {
+        if (!is_shark(s->species) && s->species != 3 && f > 0.69 && f < 0.84) {
           double q = (f - 0.69) / 0.15;
           double height = s->len * 0.030 * sin(q * SCENE_PI);
           if (oy > belly && oy < belly + height) {
@@ -281,12 +315,24 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
       double r, g, b;
       species_colour(s->species, s->shade, &r, &g, &b);
       if (ny < -0.35) {
-        double dorsal = s->species == 3 || s->species == 4 ? 0.56 : 0.70;
-        r *= dorsal; g *= s->species == 3 || s->species == 4 ? 0.68 : 0.77; b *= 0.79;
+        double dorsal = s->species == 3 || is_shark(s->species) ? 0.56 : 0.70;
+        r *= dorsal; g *= s->species == 3 || is_shark(s->species) ? 0.68 : 0.77; b *= 0.79;
       }
       if (ny > 0.40) {
-        double belly = s->species == 4 ? 48 : s->species == 3 ? 28 : 18;
+        double belly = s->species == 6 ? 62 : is_shark(s->species) ? 48 : s->species == 3 ? 28 : 18;
         r += belly; g += belly; b += belly * 0.72;
+      }
+      // The great white's countershading: a clean wavy boundary between the
+      // steel-grey back and the white belly, running just below the midline.
+      if (s->species == 6) {
+        double boundary = 0.18 + 0.05 * sin(f * 19.0 + s->id);
+        double white_side = smooth(boundary - 0.06, boundary + 0.06, ny);
+        double grey_r = r, grey_g = g, grey_b = b;
+        double wr2 = 208 * s->shade * (0.82 + nz * 0.18), wg2 = 212 * s->shade * (0.82 + nz * 0.18),
+               wb2 = 210 * s->shade * (0.82 + nz * 0.18);
+        r = grey_r + (wr2 - grey_r) * white_side;
+        g = grey_g + (wg2 - grey_g) * white_side;
+        b = grey_b + (wb2 - grey_b) * white_side;
       }
       double spec = pow(fmax(0.0, nz * 0.94 - ny * 0.30), 22.0) *
                     exp(-pow((f - 0.34) / 0.26, 2.0)) * 48.0;
@@ -307,18 +353,27 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
       if (s->species == 2) {
         double bars = pow(0.5 + 0.5 * sin(f * 92.0 + ny * 0.8), 12.0) * smooth(0.28, 0.42, f);
         r *= 1.0 - bars * 0.25; g *= 1.0 - bars * 0.23; b *= 1.0 - bars * 0.22;
+      } else if (s->species == 7) {
+        // Tiger shark: dark vertical bars and saddle blotches, strongest on
+        // the upper flank, fading toward the belly (they fade with age too).
+        double bars = pow(0.5 + 0.5 * sin(f * 46.0 + ny * 1.6), 6.0) *
+                      (1.0 - smooth(0.1, 0.75, ny)) * smooth(0.10, 0.22, f);
+        double saddle = pow(0.5 + 0.5 * sin(f * 23.0 + 1.7), 8.0) *
+                        (1.0 - smooth(-0.6, 0.1, ny)) * 0.5;
+        double mark = fmin(0.55, bars * 0.34 + saddle * 0.22);
+        r *= 1.0 - mark; g *= 1.0 - mark * 0.97; b *= 1.0 - mark * 0.92;
       } else if (s->species == 5) {
         double markings = pow(0.5 + 0.5 * sin(f * (31.0 + s->id % 5 * 4.0) + ny * 2.0), 10.0);
         r += markings * 13; g += markings * 9; b += markings * 5;
       }
       // Fine cycloid scale edges, subordinate to the volume lighting.
-      double scales = s->species == 4 ? 0 :
+      double scales = is_shark(s->species) ? 0 :
                       sin(f * 420.0 + floor(ny * 14.0) * 0.7) * sin(ny * 88.0);
       r += scales * 2.2; g += scales * 2.4; b += scales * 2.3;
       // Operculum and closed mouth.
       double gill = exp(-pow((f - (0.205 + ny * ny * 0.012)) / 0.0045, 2.0)) *
                     (1.0 - smooth(0.68, 0.85, fabs(ny))) * 0.34;
-      if (s->species == 4) {
+      if (is_shark(s->species)) {
         gill = 0;
         for (int slit = 0; slit < 5; slit++)
           gill += exp(-pow((f - (0.19 + slit * 0.018 + ny * ny * 0.006)) / 0.0035, 2.0)) *
@@ -329,7 +384,7 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
         double jaw_line = 0.08 + (0.19 - f) * 0.60;
         double mouth = exp(-pow((ny - jaw_line) / 0.030, 2.0)) * smooth(0.19, 0.025, f) * 0.66;
         r *= 1.0 - mouth; g *= 1.0 - mouth; b *= 1.0 - mouth;
-      } else if (s->species == 4 && f > 0.055 && f < 0.17 && ny > 0.20) {
+      } else if (is_shark(s->species) && f > 0.055 && f < 0.17 && ny > 0.20) {
         double mouth = exp(-pow((ny - (0.43 + sin((f - 0.055) / 0.115 * SCENE_PI) * 0.16)) / 0.035, 2.0)) * 0.54;
         r *= 1.0 - mouth; g *= 1.0 - mouth; b *= 1.0 - mouth;
       } else if (s->species != 2 && s->species != 4 && f < 0.085) {
@@ -338,11 +393,11 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
       }
       blend(p, x, y, r, g, b, body * s->alpha);
       // Species-specific eye placement follows the snout and cranium.
-      double eye_f = s->species == 2 ? 0.072 : s->species == 4 ? 0.115 : 0.105;
+      double eye_f = s->species == 2 ? 0.072 : s->species == 6 ? 0.100 : is_shark(s->species) ? 0.115 : 0.105;
       double eye_depth = s->len * body_ratio * species_profile(s->species, eye_f);
       double ex = s->len * (0.44 - 0.80 * eye_f);
       double ey = sin(s->beat - eye_f * 3.4) * s->len * 0.020 * pow(eye_f, 2.4) - eye_depth * 0.43;
-      double eye_radius = s->species == 4 || s->species == 2 ? 0.014 : 0.017;
+      double eye_radius = s->species == 6 ? 0.011 : is_shark(s->species) || s->species == 2 ? 0.014 : 0.017;
       double ed = sqrt((ox - ex) * (ox - ex) + (oy - ey) * (oy - ey)) / s->len;
       if (ed < eye_radius) {
         double pupil = 1.0 - smooth(eye_radius * 0.47, eye_radius * 0.60, ed);
@@ -355,16 +410,16 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
         blend(p, x, y, 218, 230, 215, glint * body * s->alpha * 0.78);
       }
       // Broad swept shark pectorals; smaller flexible fins on bony fish.
-      double pox = s->len * (s->species == 4 ? 0.19 : 0.208), poy = spine + depth * 0.25;
-      double fin_length = s->species == 4 ? 0.22 : s->species == 2 ? 0.10 : 0.13;
+      double pox = s->len * (is_shark(s->species) ? 0.19 : 0.208), poy = spine + depth * 0.25;
+      double fin_length = s->species == 6 ? 0.24 : s->species == 4 ? 0.26 : s->species == 7 ? 0.22 : s->species == 2 ? 0.10 : 0.13;
       double q = (pox - ox) / (s->len * fin_length);
       if (q > 0 && q < 1) {
-        double centre = poy + q * s->len * (s->species == 4 ? 0.115 : 0.055) +
+        double centre = poy + q * s->len * (is_shark(s->species) ? 0.115 : 0.055) +
                         sin(s->beat * 0.48 + s->id) * s->len * 0.005;
-        double width = s->len * (s->species == 4 ? 0.039 * (1.0 - q) * sqrt(sin(q * SCENE_PI)) :
+        double width = s->len * (s->species == 6 ? 0.046 * (1.0 - q) * sqrt(sin(q * SCENE_PI)) : s->species == 4 ? 0.030 * (1.0 - q) * sqrt(sin(q * SCENE_PI)) : s->species == 7 ? 0.042 * (1.0 - q) * sqrt(sin(q * SCENE_PI)) :
                                    0.015 * sin(q * SCENE_PI));
         double fin = (1.0 - smooth(width * 0.8, width + 0.8, fabs(oy - centre))) *
-                     (s->species == 4 ? 0.76 : 0.44);
+                     (is_shark(s->species) ? 0.76 : 0.44);
         double fr, fg, fb;
         species_colour(s->species, s->shade * 0.84, &fr, &fg, &fb);
         blend(p, x, y, fr, fg, fb, fin * s->alpha);
@@ -974,17 +1029,26 @@ static void shark_scene(PhotoCtx *p) {
   open_water(p, 1);
   double phase = fmod(p->t / 38.0, 1.0);
   double x = p->w * (-0.20 + phase * 1.40), y = p->h * 0.38 + sin(p->t * 0.24) * 25 * p->u;
+  // A blue shark crosses far below — slender, indigo, long-snouted.
   Salmon far = {p->w * (1.20 - fmod(p->t / 55.0, 1.0) * 1.40), p->h * 0.73,
                 128 * p->u, -1, 0.025, p->t * 1.8, 0.46, 0.42, 880, 4};
   draw_salmon(p, &far);
+  // A tiger shark patrols the middle distance on a long slow beat, its
+  // barred flank catching what light reaches this depth.
+  double tiger_phase = fmod(p->t / 71.0 + 0.35, 1.0);
+  Salmon tiger = {p->w * (1.25 - tiger_phase * 1.50), p->h * 0.58 + sin(p->t * 0.17) * 14 * p->u,
+                  156 * p->u, -1, 0.02, p->t * 1.5 + 2.0, 0.55, 0.55, 885, 7};
+  draw_salmon(p, &tiger);
   for (int i = 0; i < 5; i++) {
     Salmon pilot = {x - (40 + i * 18) * p->u + sin(p->t * 0.5 + i) * 8 * p->u,
                     y + (i % 2 ? -36 : 35) * p->u, (13 + i * 2) * p->u, 1, 0,
                     p->t * 3.3 + i, 0.74, 0.62, 881 + i, 1};
     draw_salmon(p, &pilot);
   }
-  Salmon shark = {x, y, 222 * p->u, 1, sin(p->t * 0.24) * 0.035,
-                  p->t * 2.0 + sin(p->t * 0.4) * 0.4, 0.98, 0.96, 890, 4};
+  // The star: a great white. Heavy chest, blunt conical snout, tall
+  // triangular dorsal, broad swept pectorals, steel back to white belly.
+  Salmon shark = {x, y, 280 * p->u, 1, sin(p->t * 0.24) * 0.035,
+                  p->t * 1.7 + sin(p->t * 0.4) * 0.4, 0.98, 0.97, 890, 6};
   draw_salmon(p, &shark);
   double detach = smooth(0.36, 0.42, fmod(p->t / 24.0, 1.0)) *
                   (1.0 - smooth(0.60, 0.70, fmod(p->t / 24.0, 1.0)));
@@ -2857,11 +2921,19 @@ static void cucumber_tropical_scene(PhotoCtx *p) {
 
 bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int scale,
                              double fade, Uint32 seed) {
-  // Geometry is calibrated to the original 100k-pixel composition, while the
-  // material pass rasterizes at 280k pixels for finer fins and body contours.
+  // Geometry is calibrated to the original 100k-pixel composition. The
+  // material pass rasterizes at up to 1.2M pixels (native on 1080p-class
+  // windows) so the photoreal materials read as footage, not chunks; the
+  // cap keeps 4K windows bounded. GLUQLO_FISH_PIXELS overrides the budget.
   double output_pixels = surface->w * (double)surface->h;
   double reference = fmin(0.75, sqrt(100000.0 / output_pixels));
-  double resolution = fmin(1.0, sqrt(280000.0 / output_pixels));
+  double budget = 1200000.0;
+  const char *budget_env = getenv("GLUQLO_FISH_PIXELS");
+  if (budget_env && *budget_env) {
+    double v = atof(budget_env);
+    if (v >= 100000.0 && v <= 8000000.0) budget = v;
+  }
+  double resolution = fmin(1.0, sqrt(budget / output_pixels));
   int rw = (int)(surface->w * resolution), rh = (int)(surface->h * resolution);
   if (rw < 1) rw = 1;
   if (rh < 1) rh = 1;
