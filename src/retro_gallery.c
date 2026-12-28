@@ -4643,11 +4643,14 @@ static void tx_cab(int x, int y, double time, int elephant) {
   }
 }
 
-// The north road, retro:2 style: tarmac band down the centre, streaming
-// toward the viewer with cam_y; dashed centre line, kerbs, grass verge with
-// world-fixed speckle. Night sky above the horizon with a moon and stars.
+// The north road through the CITY at night (they just left the hospital):
+// tarmac down the centre, pavements each side, buildings with lit windows
+// streaming toward the viewer retro:2-style — a building appears only when
+// its whole silhouette fits below the header, then slides past. One building
+// in six is the hospital, red cross lit, sliding away behind them.
 static void tx_north_road(int cam_y, Uint32 seed, double time) {
   int horizon = 40;
+  double scroll = -cam_y;
   // Night sky.
   cine_fill(0, 35, CINE_W, horizon - 35, CP_C64_BLACK);
   for (int k = 0; k < 22; k++) {
@@ -4655,45 +4658,90 @@ static void tx_north_road(int cam_y, Uint32 seed, double time) {
     int sx = (int)(h % CINE_W), sy = 36 + (int)((h >> 9) % (horizon - 37));
     if (((int)(time * 2.0) + k) % 7 != 0) cine_put(sx, sy, CP_C64_LGREY);
   }
-  // The moon, high right — fits entirely inside the sky band (35..39), so
-  // the grass fill never chops it flat at the horizon.
+  // The moon, high right — fits entirely inside the sky band (35..39).
   cine_fill(262, 35, 5, 5, CP_C64_WHITE);
   cine_fill(263, 36, 3, 3, CP_C64_LGREY);
-  // Grass verge: dark green with world-fixed speckle, scrolling with cam_y.
-  cine_fill(0, horizon, CINE_W, CINE_PLAY_H - horizon, CP_C64_GREEN);
-  for (int py = horizon; py < CINE_PLAY_H; py++) {
-    int wy = py + cam_y;
-    for (int px = 0; px < CINE_W; px++) {
-      unsigned int h = (unsigned int)(px * 7 + wy * 13) * 2654435761u;
-      if ((h >> 24) % 9 == 0) cine_put(px, py, CP_C64_LGREEN);
-      else if ((h >> 24) % 17 == 0) cine_put(px, py, CP_C64_BROWN);
-    }
-  }
+  // City ground: dark, not grass.
+  cine_fill(0, horizon, CINE_W, CINE_PLAY_H - horizon, CP_C64_DGREY);
   // The tarmac: a straight band down the centre, kerbs each side.
   int cx = CINE_W / 2, half = 34;
-  cine_fill(cx - half, horizon, half * 2, CINE_PLAY_H - horizon, CP_C64_DGREY);
+  cine_fill(cx - half, horizon, half * 2, CINE_PLAY_H - horizon, CP_C64_BLACK);
+  // Pavements: grey strips beside the kerbs, slab joints scrolling.
   for (int py = horizon; py < CINE_PLAY_H; py++) {
+    int wy = py + cam_y;
+    cine_fill(cx - half - 10, py, 10, 1, CP_C64_MGREY);
+    cine_fill(cx + half, py, 10, 1, CP_C64_MGREY);
     cine_put(cx - half - 1, py, CP_C64_LGREY);
     cine_put(cx + half, py, CP_C64_LGREY);
+    if (((wy % 12) + 12) % 12 == 0) {
+      cine_fill(cx - half - 10, py, 10, 1, CP_C64_DGREY);
+      cine_fill(cx + half, py, 10, 1, CP_C64_DGREY);
+    }
   }
   // Dashed centre line, streaming toward the viewer.
   for (int py = horizon; py < CINE_PLAY_H; py++) {
     int wy = py + cam_y;
     if (((wy % 16) + 16) % 16 < 8) cine_fill(cx - 1, py, 2, 1, CP_C64_YELLOW);
   }
-  // Lamp posts pop over the horizon and slide past, alternating sides.
+  // Buildings stream past both sides, back to front. Depth wraps over 480
+  // world px; nearer buildings are taller and wider. A building pops in only
+  // when its whole silhouette fits below the sky top (no header teeth).
+  struct B { int feet, x, w, h, side, hosp; };
+  struct B bs[16];
+  int nb = 0;
+  for (int side = -1; side <= 1; side += 2) {
+    for (int k = 0; k < 8; k++) {
+      double d = k * 60.0 + (side > 0 ? 30.0 : 0.0);
+      double z = fmod(d + scroll, 480.0);
+      int feet = horizon + (int)z;
+      // retro:2 rule: never cull until the WHOLE prop has slid off the
+      // bottom — popping out mid-screen is the old glitch.
+      if (feet - (24 + (int)(z / 6.0)) >= CINE_PLAY_H) continue;
+      int w = 26 + (int)(z / 12.0);
+      int h = 24 + (int)(z / 6.0);
+      int x = side < 0 ? cx - half - 12 - w : cx + half + 12;
+      if (feet - h < horizon - 4) continue;   // not fully in yet
+      Uint32 hh = jm_hash(seed, k + (side > 0 ? 40 : 0), 33);
+      int hosp = (k % 6 == (int)(hh % 2));    // one in six carries the cross
+      if (nb < 16) bs[nb++] = (struct B){feet, x, w, h, side, hosp};
+    }
+  }
+  // Sort by feet ascending (far first) so near buildings occlude far ones.
+  for (int i = 1; i < nb; i++)
+    for (int j = i; j > 0 && bs[j].feet < bs[j - 1].feet; j--) {
+      struct B t = bs[j]; bs[j] = bs[j - 1]; bs[j - 1] = t;
+    }
+  for (int i = 0; i < nb; i++) {
+    int x = bs[i].x, w = bs[i].w, feet = bs[i].feet, h = bs[i].h;
+    int top = feet - h;
+    // Facade: brown brick, darker roof line, lit windows on a grid.
+    cine_fill(x, top, w, h, CP_C64_BROWN);
+    cine_fill(x, top, w, 2, CP_C64_RED);
+    for (int wy = top + 5; wy < feet - 6; wy += 8)
+      for (int wx = x + 3; wx < x + w - 4; wx += 7) {
+        Uint32 lh = jm_hash(seed, wx * 3 + wy, 34);
+        cine_fill(wx, wy, 4, 5, (lh % 3) ? CP_C64_YELLOW : CP_C64_BLACK);
+      }
+    // Door at street level.
+    cine_fill(x + w / 2 - 3, feet - 8, 6, 8, CP_C64_BLACK);
+    if (bs[i].hosp) {
+      // The hospital: a lit white panel with the red cross.
+      int px = x + w / 2 - 6, py = top + 3;
+      cine_fill(px, py, 12, 10, CP_C64_WHITE);
+      cine_fill(px + 5, py + 1, 2, 8, CP_C64_RED);
+      cine_fill(px + 2, py + 4, 8, 2, CP_C64_RED);
+    }
+  }
+  // Lamp posts on the pavements, popping in fully formed like the buildings.
   for (int k = 0; k < 8; k++) {
     double d = k * 60.0;
-    int feet = horizon + (int)(cam_y * -1 + d);
-    // cam_y is negative-scroll; recompute so posts stream toward viewer.
-    feet = horizon + (int)(d - (cam_y % 480));
-    if (feet < horizon + 2 || feet >= CINE_PLAY_H) continue;
+    int feet = horizon + (int)fmod(d + scroll, 480.0);
+    // retro:2 rule: the pole slides off the BOTTOM (cull only when its top
+    // has passed the play area), never pops out at the kerb line.
+    if (feet >= CINE_PLAY_H + 60) continue;
     int side = (k & 1) ? 1 : -1;
-    int lx = side < 0 ? cx - half - 8 : cx + half + 6;
-    int ph = 18 + (feet - horizon) / 6;   // taller as it nears
-    // retro:2 rule: a prop appears only when its whole silhouette fits below
-    // the sky top — a pole whose head hides behind the header reads as teeth
-    // on the top border (the old retro:3 glitch).
+    int lx = side < 0 ? cx - half - 6 : cx + half + 4;
+    int ph = 18 + (feet - horizon) / 6;
     if (feet - ph < horizon - 4) continue;
     cine_fill(lx, feet - ph, 2, ph, CP_C64_MGREY);
     cine_fill(lx + (side < 0 ? 0 : -4), feet - ph, 6, 2, CP_C64_MGREY);
@@ -4734,6 +4782,25 @@ static void tx_street_home(double time) {
   tx_cab(228, 94, time, 0);
 }
 
+// The bloke on the pavement: lying on his back, head to the right, cap off
+// beside him. He stays down for the rest of the scene — nobody flashes out
+// of existence. Birds circle HIS head (he's the dazed one).
+static void tx_bloke_down(int x, int y) {
+  int skin = CP_C64_LRED, coat = CP_C64_PURPLE;
+  // Body horizontal: coat torso, legs to the left, boots at the end.
+  cine_fill(x, y + 2, 12, 5, coat);
+  cine_fill(x + 2, y + 2, 8, 1, CP_C64_LGREY);      // collar
+  cine_fill(x - 7, y + 3, 7, 3, CP_C64_DGREY);      // legs
+  cine_fill(x - 9, y + 3, 2, 3, CP_C64_BLACK);      // boots
+  // Head to the right, on the pavement, eye closed (a line, not a dot).
+  cine_fill(x + 12, y + 1, 6, 5, skin);
+  cine_fill(x + 13, y + 3, 3, 1, CP_C64_BLACK);     // closed eye
+  // His hat, fallen off beside his head.
+  cine_fill(x + 19, y + 4, 5, 2, CP_C64_DGREY);
+  // One arm flopped out.
+  cine_fill(x + 4, y + 7, 5, 2, skin);
+}
+
 static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale, double fade,
                                  Uint32 seed) {
   (void)scale;
@@ -4762,7 +4829,7 @@ static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale,
     tx_reg_back(CINE_W / 2 - 4, 100, time);
     switch (beat) {
       case 0:
-        message = i18n("Reg folds into the back of a yellow cab. The driver asks where to. Reg says north, which is not a destination, and the driver, who has heard worse, starts the meter.");
+        message = i18n("Discharged at last. Reg folds into the back of a yellow cab outside the hospital. The driver asks where to. Reg says north, which is not a destination, and the driver, who has heard worse, starts the meter.");
         beat_start = 0.0; break;
       case 1:
         message = i18n("The cabbie says the elephant on the roof is extra. Reg says there is no elephant. The cabbie says there is now, and adds two pounds. Reg decides not to look up.");
@@ -4785,31 +4852,40 @@ static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale,
     fare = fare2[beat - 5];
     tx_street_home(time);
     if (beat == 5) {
-      // Reg steps out, steady. A bloke from the doorway, spoiling for it.
+      // Reg steps out, steady. The bloke approaches; at the end of the beat
+      // Reg puts him down — the fall plays across the last 2 s, no flash.
+      double fall = smooth_step(16.0, 18.0, st);
       bz_reg(150, 100, time, 1, 0);
-      bz_ped(210, 104, time, -1, CP_C64_PURPLE);
+      if (fall < 1.0) {
+        int px = (int)(210.0 - 8.0 * smooth_step(0.0, 14.0, st));
+        bz_ped(px, 104, time, -1, CP_C64_PURPLE);
+      }
+      if (fall > 0.0) tx_bloke_down(196, 112);
       message = i18n("A bloke from the doorway says something about Reg's cap. Reg, who has eaten chicken and kimchi and is at peace with the world, takes off the cap and hands it to him, politely, and then puts him on the pavement.");
       beat_start = 90.0;
     } else if (beat == 6) {
-      // Reg deals the damage: the bloke is down, BIRDS circle HIS head.
+      // Reg deals the damage: the bloke LIES on the pavement, birds circle
+      // HIS head. He stays down — he does not vanish.
       bz_reg(150, 100, time, 1, 0);
-      bz_ped(196, 112, time, -1, CP_C64_PURPLE);
+      tx_bloke_down(196, 112);
       for (int b = 0; b < 5; b++) {
         double a = time * 2.5 + b * 1.257;
-        int bx = 201 + (int)(cos(a) * 13.0), by = 106 + (int)(sin(a) * 4.0);
+        int bx = 211 + (int)(cos(a) * 13.0), by = 106 + (int)(sin(a) * 4.0);
         tx_bird(bx, by, cos(a) > 0 ? 1 : -1, ((int)(time * 5.0) + b) & 1);
       }
       message = i18n("The birds arrive the way they do in the pictures, circling the bloke's head, tweeting the national anthem of being knocked out. Reg did not know he could do that. Neither, frankly, did the bloke.");
       beat_start = 108.0;
     } else {
-      // Reg puts his cap back on, nods at the birds, goes inside.
-      bz_reg(120, 100, time, 1, 0);
+      // Reg walks to the door; the bloke is STILL down, birds still circling.
+      double walk = smooth_step(0.0, 12.0, st - 38.0);
+      bz_reg((int)(150.0 - walk * 96.0), 100, time, -1, 0);
+      tx_bloke_down(196, 112);
       for (int b = 0; b < 3; b++) {
         double a = time * 2.0 + b * 2.09;
-        int bx = 201 + (int)(cos(a) * 11.0), by = 106 + (int)(sin(a) * 4.0);
+        int bx = 211 + (int)(cos(a) * 11.0), by = 106 + (int)(sin(a) * 4.0);
         tx_bird(bx, by, cos(a) > 0 ? 1 : -1, ((int)(time * 5.0) + b) & 1);
       }
-      message = i18n("Reg puts the cap back on, nods at the birds like colleagues, and goes in. The light in the top window goes off. Someone who waited up has decided he is home, and is right.");
+      message = i18n("Reg puts the cap back on, nods at the birds like colleagues, and goes in. The bloke is still there; the birds will see to him. The light in the top window goes off. Someone who waited up has decided he is home, and is right.");
       beat_start = 128.0;
     }
   }

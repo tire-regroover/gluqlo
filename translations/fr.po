@@ -584,8 +584,8 @@ msgid "Reg wakes in a clean bed with a drip and a banner. Two pints left on the 
 msgstr "Reg se réveille dans un lit propre, avec une perfusion et une banderole. Deux pintes restantes au compteur. L'infirmière dit qu'il chantait. Il ne s'en souvient pas."
 
 # --- Retro: Bozo's Night Out — The Taxi Home (Reg, dry and fond) ---
-msgid "Reg folds into the back of a yellow cab. The driver asks where to. Reg says north, which is not a destination, and the driver, who has heard worse, starts the meter."
-msgstr "Reg se plie à l'arrière d'un taxi jaune. Le chauffeur demande où aller. Reg dit nord, ce qui n'est pas une destination, et le chauffeur, qui a entendu pire, met le compteur en marche."
+msgid "Discharged at last. Reg folds into the back of a yellow cab outside the hospital. The driver asks where to. Reg says north, which is not a destination, and the driver, who has heard worse, starts the meter."
+msgstr "Enfin sorti. Reg se plie à l'arrière d'un taxi jaune devant l'hôpital. Le chauffeur demande où aller. Reg dit nord, ce qui n'est pas une destination, et le chauffeur, qui a entendu pire, met le compteur en marche."
 
 msgid "The cabbie says the elephant on the roof is extra. Reg says there is no elephant. The cabbie says there is now, and adds two pounds. Reg decides not to look up."
 msgstr "Le chauffeur dit que l'éléphant sur le toit est en supplément. Reg dit qu'il n'y a pas d'éléphant. Le chauffeur dit qu'il y en a un maintenant, et ajoute deux livres. Reg décide de ne pas lever les yeux."
@@ -605,8 +605,8 @@ msgstr "Un type sur le pas de la porte dit quelque chose sur la casquette de Reg
 msgid "The birds arrive the way they do in the pictures, circling the bloke's head, tweeting the national anthem of being knocked out. Reg did not know he could do that. Neither, frankly, did the bloke."
 msgstr "Les oiseaux arrivent comme dans les images, tournant autour de la tête du type, gazouillant l'hymne national du K.-O. Reg ne savait pas qu'il pouvait faire ça. Le type non plus, franchement."
 
-msgid "Reg puts the cap back on, nods at the birds like colleagues, and goes in. The light in the top window goes off. Someone who waited up has decided he is home, and is right."
-msgstr "Reg remet sa casquette, fait un signe de tête aux oiseaux comme à des collègues, et rentre. La lumière de la fenêtre du haut s'éteint. Quelqu'un qui a veillé a décidé qu'il était rentré, et a raison."
+msgid "Reg puts the cap back on, nods at the birds like colleagues, and goes in. The bloke is still there; the birds will see to him. The light in the top window goes off. Someone who waited up has decided he is home, and is right."
+msgstr "Reg remet sa casquette, fait un signe de tête aux oiseaux comme à des collègues, et rentre. Le type est toujours là ; les oiseaux s'occuperont de lui. La lumière de la fenêtre du haut s'éteint. Quelqu'un qui a veillé a décidé qu'il était rentré, et a raison."
 
 # --- i18n runtime messages ---
 msgid "Language for the UI text (e.g. fr, en); default: the system locale\n"
