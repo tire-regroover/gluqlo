@@ -375,7 +375,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `life` | 97 |
 | `retro` | 9 |
 | `trees` | 10 |
-| `fish` | 25 |
+| `fish` | 26 |
 | `moon` | 12 |
 | `foreground` | 4 |
 | `screen_fade` | 1 |
@@ -793,7 +793,7 @@ into a buffer of at most 720 px on the long side that is uploaded as one texture
 
 ## 6c. Fish scenes
 
-_Fish: 25 kinds (0–24)._
+_Fish: 26 kinds (0–25)._
 
 [Back to contents](#contents)
 
@@ -846,11 +846,12 @@ abyssal dark, a whale fall. (Kind 22 is the one exception: it is deliberately wh
 | 17 | Eel garden: sixty eels rise from undulating sand; every ~22 s a ray's winged shadow sweeps the floor and the eels duck in a travelling wave, re-emerging slowly; wrasse patrol and eels flinch locally |
 | 18 | Ice dive: a jagged ice ceiling with three bright leads, a brinicle, ice keels; icefish hover and dart; a seal undulates across, hesitates under the middle lead to breathe, then cruises off |
 | 19 | The trench: hadal dark over noduled sediment; a snailfish patrols terrain-following, rippling, turning edge-on, dipping to peck a bait fall that boils with amphipods; a second snailfish hangs far above |
-| 20 | Megapina (180 s): the bigfin squid hunting — a prey fish drifts into the arm curtain, the arms part, two whips close on it, the mantle flushes, then stillness returns; a far animal hangs in the distance |
+| 20 | Megapina (180 s): the bigfin squid hunting in the bathyal dark — the water sinks toward black with depth and a vignette closes the edges in; all ten identical arms hold the elbow (outer ones wide and angular, inner ones drooping, as in the ROV footage), a prey fish drifts into the curtain, the arms part and two whips close on it tip-first over a slow multi-second coil, the prey is drawn up into the flushing mantle, then stillness returns; a far animal barely shows in the distance |
 | 21 | Megapina: ROV view (180 s): the same hunt through a rover's camera — lamp-lit animal, snow blowing past, navigation display overlaid: depth, heading, temperature, compass tape, crosshair, REC dot and timecode |
 | 22 | Bancho, David and Duff: a whimsical Blue Hole day trip — Dave, a big jolly diver, paddles the reef with his harpoon; Bancho, wiry and buff in his chef whites and red bandana, rises out of a giant sushi roll slicing as he drifts; Duff the gun mechanic — same heavy build, orange jumpsuit, wrench in hand — loops around them both; bubbles, sparkles, a paper boat, sushi rain |
 | 23 | California sea cucumber (180 s): Apostichopus californicus, camera-close on a cold sediment plain — a large warty red-orange holothurian creeping on a slow peristaltic wave, tube feet working the sole, a crown of peltate tentacles sweeping sand to the mouth; kelp fronds sway in the green-gold light, a rockfish holds station for scale, a hermit crab crosses the foreground |
 | 24 | Black sea cucumber (180 s): Holothuria atra on a bright tropical sand flat — a long smooth charcoal cylinder dusted with a fine film of sand, low sparse knobs, tentacles dabbing the sediment; coral rubble and a lit coral head, small damselfish flicking in the shallow water above. The still centre of a busy reef |
+| 25 | The anglerfish, painted: the original line-art lure scene kept as its own kind by request — a female Melanocetus rim-lit over the abyssal plain, illicium arcing forward with a glowing esca, a lanternfish approaching in stages over ~32 s and taken; the painted companion to the photographic kind 5 |
 
 ---
 
@@ -1913,6 +1914,20 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-28 — Megapina: darker water, a strike that plays across frames, elbows verified
+
+- **Kind 20 goes ominous**: the water column sinks toward black with depth and a soft vignette
+  closes the edges in; the downwelling pool, the far animal and the marine snow all dim. The
+  animal hangs in a pool of almost-nothing instead of a lit tank.
+- **The strike is no longer a one-frame jump**: the envelope ramps 37–40.5 s (was 38.5–40),
+  the reach is tip-first (`f³`, the bend travels down the arm behind the tip), and the prey
+  rides the same slow envelope — captured at the tips, then drawn up into the mantle 40.5–43 s
+  as it fades. The settle runs to 47 s. Proof frames at 1 s steps in `dev/captures/megapina-dark/`.
+- **Anatomy fact-checked against the sources** (Wikipedia *Bigfin squid*, anatomy + sightings):
+  all ten appendages are identical and all hold the elbow — not just two. The outer arms now
+  hold the joint wide and angular, the inner ones droop closer to vertical, matching the ROV
+  footage posture. The two hunting arms (4/5) still do the strike.
 
 ### 2026-12-27 — The font lives in the binary; the bitmap tables retire to test oracle
 
