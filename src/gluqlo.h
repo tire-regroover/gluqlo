@@ -23,6 +23,26 @@
 #define FISH_NEW_KINDS 23  // restored at the v1.2.4 release; the glide rework shipped
 #define RETRO_NEW_KINDS 9  // kinds 9-10 (Bozo's Night Out + The Taxi Home) new since v1.2.6
 #define MOON_NEW_KINDS 0   // the whole moon gallery is new since v1.2.5
+// Existing kinds CHANGED since the last release (not new additions). -new plays
+// these plus the -unreleased ranges. Append "effect:kind" items as work lands;
+// clear the string when a release ships. Currently: fish:20 Megapina dark grade
+// + multi-frame strike + elbow posture; fish:23 kelp holdfasts root into the bed.
+#define CHANGED_KINDS_SINCE_RELEASE "fish:20,23"
+// What the LAST release shipped, i.e. the first kind added since the release
+// BEFORE it. -new falls back to these right after a release, when nothing is
+// new/changed yet, so it shows the previous release's novelties instead of
+// erroring. Update these at release time: copy the *_NEW_KINDS values here
+// before moving *_NEW_KINDS up to the new counts. v1.2.6 shipped the whole moon
+// gallery (new since v1.2.5); sky/hill/fish/retro had no new kinds then, so their
+// prev markers equal their counts (retro shipped 0-8, so prev = 10, NOT 9 —
+// 9-10 are the current unreleased Bozo scenes).
+#define RARE_SKY_PREV_NEW_KINDS RARE_SKY_KINDS
+#define HILL_EVENT_PREV_NEW_KINDS HILL_EVENT_KINDS
+#define FISH_PREV_NEW_KINDS FISH_GALLERY_KIND_COUNT
+#define RETRO_PREV_NEW_KINDS 10
+#define MOON_PREV_NEW_KINDS 0
+// Changed kinds the last release shipped (same fallback). v1.2.6: none tracked.
+#define CHANGED_KINDS_PREV_RELEASE ""
 /* Intruder-alert retro kinds. Signal-only: never picked by the normal
    schedule. SIGUSR1 fires the red alert (which steps down to orange after
    three minutes); SIGUSR2 fires the orange alert directly. */

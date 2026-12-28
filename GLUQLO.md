@@ -180,10 +180,12 @@ Private development flags (deliberately absent from `-help`, but documented here
                                            (rare_sky / hill_event / fish / retro kind ranges past
                                            the shipped counts); on a released copy with nothing
                                            new it exits with an error (status 1), never playback
-    ./gluqlo -new                          play the effects touched in the last day of work —
-                                           a curated "recently touched" reel, updated by hand in
-                                           src/gluqlo.c as work lands (currently: fish:23-24
-                                           sea cucumbers)
+    ./gluqlo -new                          play the scenes new AND updated since the last release:
+                                           the -unreleased kind ranges plus CHANGED_KINDS_SINCE_RELEASE
+                                           (src/gluqlo.h), both maintained as work lands and cleared
+                                           when a release ships — derived from the release markers,
+                                           not a hand-curated reel (currently: retro:9-10, fish:23-25
+                                           new; fish:20,23 changed)
 
 Both accept the usual `-pause`, `-time`, `-shuffle` and `-seed` modifiers.
 

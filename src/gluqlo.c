@@ -690,48 +690,68 @@ int main(int argc, char **argv) {
       } else
         printf("%s\n%s\n", spec->name, effect_kind_description(spec, -1));
       return 0;
-    } else if (strcmp("-unreleased", argv[i]) == 0) {
-      // Private: play only the kinds added since the last release. Deliberately
-      // absent from -help and the docs; not part of the public interface.
-      // A family with nothing new since the release is left out of the list.
-      static char unreleased_list[160];
-      unreleased_list[0] = '\0';
-      if (RARE_SKY_NEW_KINDS < RARE_SKY_KINDS)
-        SDL_snprintf(unreleased_list, sizeof(unreleased_list), "rare_sky:%d-", RARE_SKY_NEW_KINDS);
-      if (HILL_EVENT_NEW_KINDS < HILL_EVENT_KINDS) {
-        if (unreleased_list[0]) SDL_strlcat(unreleased_list, ",", sizeof(unreleased_list));
+    } else if (strcmp("-unreleased", argv[i]) == 0 || strcmp("-new", argv[i]) == 0) {
+      // Private flags, absent from -help. -unreleased plays the kinds added
+      // since the last release (the *_NEW_KINDS markers). -new plays those PLUS
+      // the existing kinds changed since the release (CHANGED_KINDS_SINCE_RELEASE)
+      // — new AND updated scenes, derived from the release markers, not a
+      // hand-curated reel. Right after a release, when nothing is new/changed
+      // yet, -new falls back to what that release shipped (the *_PREV_NEW_KINDS
+      // markers, i.e. new since the previous release) so it still has a reel.
+      bool want_new = strcmp("-new", argv[i]) == 0;
+      static char list[256];
+      // Append "name:first-" for each family whose first-new kind is below its
+      // count; a family with nothing new is left out.
+      auto add_ranges = [&](int sky, int hill, int fish, int retro, int moon) {
+        list[0] = '\0';
         char piece[40];
-        SDL_snprintf(piece, sizeof(piece), "hill_event:%d-", HILL_EVENT_NEW_KINDS);
-        SDL_strlcat(unreleased_list, piece, sizeof(unreleased_list));
+        if (sky < RARE_SKY_KINDS) {
+          SDL_snprintf(piece, sizeof(piece), "rare_sky:%d-", sky);
+          SDL_strlcat(list, piece, sizeof(list));
+        }
+        if (hill < HILL_EVENT_KINDS) {
+          if (list[0]) SDL_strlcat(list, ",", sizeof(list));
+          SDL_snprintf(piece, sizeof(piece), "hill_event:%d-", hill);
+          SDL_strlcat(list, piece, sizeof(list));
+        }
+        if (fish < FISH_GALLERY_KIND_COUNT) {
+          if (list[0]) SDL_strlcat(list, ",", sizeof(list));
+          SDL_snprintf(piece, sizeof(piece), "fish:%d-", fish);
+          SDL_strlcat(list, piece, sizeof(list));
+        }
+        if (retro < RETRO_GALLERY_KIND_COUNT) {
+          if (list[0]) SDL_strlcat(list, ",", sizeof(list));
+          SDL_snprintf(piece, sizeof(piece), "retro:%d-", retro);
+          SDL_strlcat(list, piece, sizeof(list));
+        }
+        if (moon < MOON_GALLERY_KIND_COUNT) {
+          if (list[0]) SDL_strlcat(list, ",", sizeof(list));
+          SDL_snprintf(piece, sizeof(piece), "moon:%d-", moon);
+          SDL_strlcat(list, piece, sizeof(list));
+        }
+      };
+      add_ranges(RARE_SKY_NEW_KINDS, HILL_EVENT_NEW_KINDS, FISH_NEW_KINDS,
+                 RETRO_NEW_KINDS, MOON_NEW_KINDS);
+      if (want_new && CHANGED_KINDS_SINCE_RELEASE[0]) {
+        if (list[0]) SDL_strlcat(list, ",", sizeof(list));
+        SDL_strlcat(list, CHANGED_KINDS_SINCE_RELEASE, sizeof(list));
       }
-      if (FISH_NEW_KINDS < FISH_GALLERY_KIND_COUNT) {
-        if (unreleased_list[0]) SDL_strlcat(unreleased_list, ",", sizeof(unreleased_list));
-        char piece[40];
-        SDL_snprintf(piece, sizeof(piece), "fish:%d-", FISH_NEW_KINDS);
-        SDL_strlcat(unreleased_list, piece, sizeof(unreleased_list));
+      if (want_new && !list[0]) {
+        // Just released: nothing new/changed yet — show the previous release.
+        add_ranges(RARE_SKY_PREV_NEW_KINDS, HILL_EVENT_PREV_NEW_KINDS,
+                   FISH_PREV_NEW_KINDS, RETRO_PREV_NEW_KINDS, MOON_PREV_NEW_KINDS);
+        if (CHANGED_KINDS_PREV_RELEASE[0]) {
+          if (list[0]) SDL_strlcat(list, ",", sizeof(list));
+          SDL_strlcat(list, CHANGED_KINDS_PREV_RELEASE, sizeof(list));
+        }
       }
-      if (RETRO_NEW_KINDS < RETRO_GALLERY_KIND_COUNT) {
-        if (unreleased_list[0]) SDL_strlcat(unreleased_list, ",", sizeof(unreleased_list));
-        char piece[40];
-        SDL_snprintf(piece, sizeof(piece), "retro:%d-", RETRO_NEW_KINDS);
-        SDL_strlcat(unreleased_list, piece, sizeof(unreleased_list));
-      }
-      if (MOON_NEW_KINDS < MOON_GALLERY_KIND_COUNT) {
-        if (unreleased_list[0]) SDL_strlcat(unreleased_list, ",", sizeof(unreleased_list));
-        char piece[40];
-        SDL_snprintf(piece, sizeof(piece), "moon:%d-", MOON_NEW_KINDS);
-        SDL_strlcat(unreleased_list, piece, sizeof(unreleased_list));
-      }
-      if (!unreleased_list[0]) {
-        diagnostic_error("-unreleased: this is the released version; nothing new since the last release\n");
+      if (!list[0]) {
+        diagnostic_error(want_new
+          ? "-new: nothing new or changed since the last release, and the previous release added nothing\n"
+          : "-unreleased: this is the released version; nothing new since the last release\n");
         return 1;
       }
-      effect_list = unreleased_list;
-    } else if (strcmp("-new", argv[i]) == 0) {
-      // Private: play the effects touched in the last day of work. Absent
-      // from -help but documented in GLUQLO.md. Update this list by hand as
-      // work lands; a curated "recently touched" reel, not release-derived.
-      effect_list = "moon:0-11";
+      effect_list = list;
     } else {
       diagnostic_error(i18n("Invalid option -- %s\n"), argv[i]);
       diagnostic_error("%s", i18n("Try --help for more information.\n"));
