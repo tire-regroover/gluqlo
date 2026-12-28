@@ -19,9 +19,16 @@
   cluster (1.8u) + 2 grains, rides the RETRACTING shield (reach fades
   0.55-0.90 so the arm shortens with the tip), wiped into mouth at 0.88-0.97.
   Old load was a single blend() pixel at p->u=0.33 -> invisible.
-- RESOLUTION REVERTS: kinds 1 (sardine), 13 (sargasso), 14 (wreck) back on the
-  OLD 280k budget (owner: native 1.2M reads worse). budget = (kind==1||13||14)
-  ? 280000 : 1200000. Others keep 1.2M. GLUQLO_FISH_PIXELS still overrides.
+- RESOLUTION REVERTS: kinds 1 (sardine), 11 (reef squid), 13 (sargasso),
+  14 (wreck) back on the OLD 280k budget (owner: native 1.2M reads worse for
+  these). budget = (kind==1||11||13||14) ? 280000 : 1200000. Others keep 1.2M.
+  GLUQLO_FISH_PIXELS still overrides.
+- RESOLUTION REVIEW IN PROGRESS (owner 2026-12-28): "some looked better high
+  res and some lower, we'll go over them each". Per-kind A/B at 280k vs 1.2M,
+  owner picks. Photo kinds still on 1.2M (not yet reviewed): 0 kelp, 2
+  barracuda, 5 angler, 6 sharks, 8 salmon, 9 whale (now VECTOR), 15 plankton,
+  19 trench, 20 megapina, 23/24 cucumbers. To A/B a kind: capture with
+  GLUQLO_FISH_PIXELS=280000 vs =1200000 (env overrides the per-kind default).
 - NOISE PLUS-SIGNS: value-noise cubic fade left 2nd-derivative creases at
   lattice points = fuzzy plus shapes in nebula band + broad water noise.
   FIX: quintic fade 6t^5-15t^4+10t^3 in BOTH scene_core.c smooth_noise AND

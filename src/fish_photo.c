@@ -3238,12 +3238,12 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
   // material pass rasterizes at up to 1.2M pixels (native on 1080p-class
   // windows) so the photoreal materials read as footage, not chunks; the
   // cap keeps 4K windows bounded. GLUQLO_FISH_PIXELS overrides the budget.
-  // Sardine (1), sargasso (13) and wreck (14) keep the OLD 280k budget by
-  // request: at native resolution their fine detail reads worse, not
-  // better — the softer raster is the look the owner liked.
+  // Sardine (1), reef squid (11), sargasso (13) and wreck (14) keep the OLD
+  // 280k budget by request: at native resolution their fine detail reads
+  // worse, not better — the softer raster is the look the owner liked.
   double output_pixels = surface->w * (double)surface->h;
   double reference = fmin(0.75, sqrt(100000.0 / output_pixels));
-  double budget = (kind == 1 || kind == 13 || kind == 14) ? 280000.0 : 1200000.0;
+  double budget = (kind == 1 || kind == 11 || kind == 13 || kind == 14) ? 280000.0 : 1200000.0;
   const char *budget_env = getenv("GLUQLO_FISH_PIXELS");
   if (budget_env && *budget_env) {
     double v = atof(budget_env);
