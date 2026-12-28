@@ -685,28 +685,32 @@ static void moon_wolf(void) {
   }
 }
 
-// Kind 7: the lunar eclipse. A 90 s clock: the full moon slides into Earth's
-// shadow, the umbra's curved edge bites across the disc, totality turns it
-// copper-red, then the light returns. The stars come out as the moon dims.
+// Kind 7: the lunar eclipse — the real event. A lunar eclipse happens AT
+// FULL MOON (the moon passes through Earth's shadow opposite the sun), so
+// the disc is full throughout: penumbral dimming, the umbra's curved bite
+// creeping across, copper-red totality (Rayleigh-scattered light through
+// Earth's atmosphere), then the light returns. Nothing snaps: the shadow
+// moves continuously and is fully clear of the disc at both loop ends.
+// (The phase CYCLE is kind 1's job; an eclipse is not a phase change.)
 static void moon_eclipse(void) {
   night(3, 5, 14, 8, 12, 28, 0.97);
   double mx = M.s->w * 0.5, my = M.s->h * 0.32, r = 60.0 * M.u;
-  double t90 = fmod(M.t, 90.0);
-  // Earth's shadow crosses the FULL moon — the moon never changes phase.
-  // The umbra travels from fully off the left to fully off the right, so at
-  // both ends of the loop the disc is whole and the wrap never jumps.
-  double cross = smooth_step(12.0, 78.0, t90);
-  double sr = r * 2.6;                 // Earth's umbra ~2.6 moon radii: its
-                                       // edge is a gentle arc, not a phase curve
-  double travel = r + sr + 4.0 * M.u;  // fully clear of the disc at both ends
+  double t150 = fmod(M.t, 150.0);
+  // Earth's shadow crosses left to right over the middle 90 s, fully clear
+  // of the disc before and after — the wrap is full-moon to full-moon.
+  double cross = smooth_step(30.0, 120.0, t150);
+  double sr = r * 2.6;                 // Earth's umbra ~2.6 moon radii
+  double travel = r + sr + 4.0 * M.u;
   double sx = mx + (cross * 2.0 - 1.0) * travel;
   double dx = sx - mx;
   double overlap = 1.0 - smooth_step(sr - r, sr + r, fabs(dx));
   double totality = 1.0 - smooth_step((sr - r) * 0.70, sr - r, fabs(dx));
+  // Penumbral dimming precedes the umbra: a wider, subtler shadow.
+  double pen = 1.0 - smooth_step(sr * 1.5 - r, sr * 1.5 + r, fabs(dx));
   stars(170, 0.75, mx, my, r * 3.0, 0.35 + overlap * 0.55);
   ridge(M.s->h * 0.84, 16.0 * M.u, 6, 10, 18, 0.96, 6);
-  // The bright moon first.
-  moon(mx, my, r, 0.5, 0.0, 0.95 * (1.0 - totality * 0.85));
+  // The full moon, dimmed by the penumbra, copper at totality.
+  moon(mx, my, r, 0.5, totality * 0.6, 0.95 * (1.0 - pen * 0.25) * (1.0 - totality * 0.85));
   // The umbra: a dark disc with a soft penumbral rim, clipped to the moon.
   // Per-pixel coverage from the umbra's signed distance, so the curved edge
   // advances smoothly — no row-wide boxes popping in as one hard jump.
