@@ -4389,11 +4389,53 @@ static void fish_megapina_rov(void) {
   }
 }
 
+// A tiny 3x5 bitmap font for the Dave-scene name tags and title card, so the
+// ode to Dave the Diver reads on screen: DAVE, BANCHO, DUFF and the title.
+// Scaled SDL_FRects (not single pixels) so the text stays legible at any F.u.
+static void dave_text(double x, double y, const char *s, double cell,
+                      Uint8 r, Uint8 g, Uint8 b, double a) {
+  // 3x5 glyphs, MSB-left (bit 4 = left column). Only the letters needed.
+  static const struct { char ch; Uint8 row[5]; } G[] = {
+    {'A', {2,5,7,5,5}}, {'B', {6,5,6,5,6}}, {'C', {3,4,4,4,3}},
+    {'D', {6,5,5,5,6}}, {'E', {7,4,6,4,7}}, {'F', {7,4,6,4,4}},
+    {'H', {5,5,7,5,5}}, {'I', {7,2,2,2,7}}, {'L', {4,4,4,4,7}},
+    {'N', {5,7,7,5,5}}, {'O', {2,5,5,5,2}}, {'R', {6,5,6,5,5}},
+    {'T', {7,2,2,2,2}}, {'U', {5,5,5,5,7}}, {'V', {5,5,5,5,2}},
+    {'Y', {5,5,2,2,2}}, {'\'', {2,2,0,0,0}},
+  };
+  double cx = x;
+  for (const char *p = s; *p; p++) {
+    if (*p == ' ') { cx += cell * 2.0; continue; }
+    const Uint8 *rows = NULL;
+    for (size_t i = 0; i < sizeof(G) / sizeof(G[0]); i++)
+      if (G[i].ch == *p) { rows = G[i].row; break; }
+    if (rows) {
+      for (int ry = 0; ry < 5; ry++)
+        for (int col = 0; col < 3; col++)
+          if (rows[ry] & (4 >> col)) {
+            SDL_FRect rc = {(float)(cx + col * cell), (float)(y + ry * cell),
+                            (float)cell, (float)cell};
+            SDL_SetRenderDrawColor(F.s->renderer, r, g, b, fa(a));
+            SDL_RenderFillRect(F.s->renderer, &rc);
+          }
+    }
+    cx += cell * 4.0;
+  }
+}
+
+// Width of a dave_text string, for centring.
+static double dave_text_w(const char *s, double cell) {
+  double w = 0;
+  for (const char *p = s; *p; p++) w += (*p == ' ') ? cell * 2.0 : cell * 4.0;
+  return w > 0 ? w - cell : 0;
+}
+
 // Kind 22: Bancho, David and Duff. A whimsical Blue Hole day trip: Dave —
 // a big jolly diver — paddles down the reef with his harpoon while Bancho,
 // wiry and buff, rises out of a giant sushi roll slicing as he drifts, and
 // Duff the gun mechanic (same heavy build, orange jumpsuit, wrench) loops
 // around them both. Bubbles, sparkles, a paper boat, and a little sushi rain.
+// Name tags by each character and a title card make the ode legible.
 static void fish_dave(void) {
   water(20, 60, 90, 8, 26, 44, 0.93);
   surface_shimmer(230, 245, 235, 0.4);
@@ -4652,6 +4694,33 @@ static void fish_dave(void) {
   bubbles(F.s->w * 0.2, floor_y, 5, 10.0 * F.u, 0.4);
   bubbles(F.s->w * 0.8, floor_y, 4, 8.0 * F.u, 0.35);
   particulate(30, 220, 235, 220, 0.25);
+
+  // ---- Name tags + title card: the ode reads on screen ----
+  // Each tag sits just above its character, on a soft dark pill so it stays
+  // legible over the bright water. They follow the characters as they move.
+  double cell = 1.6 * F.u;
+  auto tag = [&](double cx, double cy, const char *name) {
+    double tw = dave_text_w(name, cell);
+    double px = cx - tw / 2.0, py = cy;
+    SDL_FRect pill = {(float)(px - 3.0 * F.u), (float)(py - 2.0 * F.u),
+                      (float)(tw + 6.0 * F.u), (float)(cell * 5.0 + 4.0 * F.u)};
+    SDL_SetRenderDrawColor(F.s->renderer, 10, 24, 40, fa(0.55));
+    SDL_RenderFillRect(F.s->renderer, &pill);
+    dave_text(px, py, name, cell, 255, 245, 200, 0.95);
+  };
+  tag(dvx + 10.0 * F.u, dvy - 34.0 * F.u, "DAVE");
+  tag(bx + 4.0 * F.u, by - 44.0 * F.u, "BANCHO");
+  tag(dx, dy - 30.0 * F.u, "DUFF");
+  // The title card, top centre: a nod to the game itself.
+  const char *title = "DAVE THE DIVER";
+  double tcell = 2.2 * F.u;
+  double tw = dave_text_w(title, tcell);
+  double tx = F.s->w / 2.0 - tw / 2.0, ty = F.s->h * 0.055;
+  SDL_FRect pill = {(float)(tx - 5.0 * F.u), (float)(ty - 3.0 * F.u),
+                    (float)(tw + 10.0 * F.u), (float)(tcell * 5.0 + 6.0 * F.u)};
+  SDL_SetRenderDrawColor(F.s->renderer, 10, 24, 40, fa(0.6));
+  SDL_RenderFillRect(F.s->renderer, &pill);
+  dave_text(tx, ty, title, tcell, 255, 220, 90, 0.95);
 }
 
 // --- Sea cucumbers (kinds 23-24) -------------------------------------------
