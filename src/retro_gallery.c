@@ -4149,16 +4149,18 @@ static void bz_ped(int x, int y, double time, int dir, int coat) {
   cine_fill(PP(2, 4), 6, 1, CP_C64_LGREY);          // collar
   cine_fill(PP(0, 5), 1, 6, coat);
   cine_fill(PP(9, 5), 1, 6, coat);
+  // Boots are EXACTLY the leg width at the leg x, so each foot sits flush
+  // under its leg (no outward splay, no floating slab) and moves with it.
   if (frame == 0) {
     cine_fill(PP(2, 13), 2, 5, CP_C64_DGREY);
     cine_fill(PP(6, 13), 2, 5, CP_C64_DGREY);
-    cine_fill(PP(1, 18), 3, 1, CP_C64_BLACK);
-    cine_fill(PP(6, 18), 3, 1, CP_C64_BLACK);
+    cine_fill(PP(2, 18), 2, 1, CP_C64_BLACK);
+    cine_fill(PP(6, 18), 2, 1, CP_C64_BLACK);
   } else {
     cine_fill(PP(3, 13), 2, 5, CP_C64_DGREY);
     cine_fill(PP(6, 13), 2, 5, CP_C64_DGREY);
-    cine_fill(PP(2, 18), 3, 1, CP_C64_BLACK);
-    cine_fill(PP(6, 18), 3, 1, CP_C64_BLACK);
+    cine_fill(PP(3, 18), 2, 1, CP_C64_BLACK);
+    cine_fill(PP(6, 18), 2, 1, CP_C64_BLACK);
   }
   #undef PP
 }
