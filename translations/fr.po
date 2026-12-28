@@ -605,8 +605,8 @@ msgstr "Un type sur le pas de la porte dit quelque chose sur la casquette de Reg
 msgid "The birds arrive the way they do in the pictures, circling the bloke's head, tweeting the national anthem of being knocked out. Reg did not know he could do that. Neither, frankly, did the bloke."
 msgstr "Les oiseaux arrivent comme dans les images, tournant autour de la tête du type, gazouillant l'hymne national du K.-O. Reg ne savait pas qu'il pouvait faire ça. Le type non plus, franchement."
 
-msgid "Reg puts the cap back on, nods at the birds like colleagues, and goes in. The bloke is still there; the birds will see to him. The light in the top window goes off. Someone who waited up has decided he is home, and is right."
-msgstr "Reg remet sa casquette, fait un signe de tête aux oiseaux comme à des collègues, et rentre. Le type est toujours là ; les oiseaux s'occuperont de lui. La lumière de la fenêtre du haut s'éteint. Quelqu'un qui a veillé a décidé qu'il était rentré, et a raison."
+msgid "Reg puts the cap back on, nods at the birds like colleagues, and goes in. The birds have stopped. They sit in the air, quiet, the way they do when it is over. The light in the top window goes off. Someone who waited up has decided he is home, and is right."
+msgstr "Reg remet sa casquette, fait un signe de tête aux oiseaux comme à des collègues, et rentre. Les oiseaux se sont arrêtés. Ils restent en l'air, silencieux, comme ils font quand c'est fini. La lumière de la fenêtre du haut s'éteint. Quelqu'un qui a veillé a décidé qu'il était rentré, et a raison."
 
 # --- i18n runtime messages ---
 msgid "Language for the UI text (e.g. fr, en); default: the system locale\n"

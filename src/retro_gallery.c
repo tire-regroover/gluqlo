@@ -4876,16 +4876,18 @@ static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale,
       message = i18n("The birds arrive the way they do in the pictures, circling the bloke's head, tweeting the national anthem of being knocked out. Reg did not know he could do that. Neither, frankly, did the bloke.");
       beat_start = 108.0;
     } else {
-      // Reg walks to the door; the bloke is STILL down, birds still circling.
+      // Reg walks to the door. The birds STOP — frozen mid-circle, perched
+      // in the air the way they go quiet when it is over. The bloke does not
+      // move. The stillness says it without saying it.
       double walk = smooth_step(0.0, 12.0, st - 38.0);
       bz_reg((int)(150.0 - walk * 96.0), 100, time, -1, 0);
       tx_bloke_down(196, 112);
       for (int b = 0; b < 3; b++) {
-        double a = time * 2.0 + b * 2.09;
+        double a = 128.0 * 2.0 + b * 2.09;   // frozen at the beat-7 start angle
         int bx = 211 + (int)(cos(a) * 11.0), by = 106 + (int)(sin(a) * 4.0);
-        tx_bird(bx, by, cos(a) > 0 ? 1 : -1, ((int)(time * 5.0) + b) & 1);
+        tx_bird(bx, by, cos(a) > 0 ? 1 : -1, 0);   // wings still
       }
-      message = i18n("Reg puts the cap back on, nods at the birds like colleagues, and goes in. The bloke is still there; the birds will see to him. The light in the top window goes off. Someone who waited up has decided he is home, and is right.");
+      message = i18n("Reg puts the cap back on, nods at the birds like colleagues, and goes in. The birds have stopped. They sit in the air, quiet, the way they do when it is over. The light in the top window goes off. Someone who waited up has decided he is home, and is right.");
       beat_start = 128.0;
     }
   }
