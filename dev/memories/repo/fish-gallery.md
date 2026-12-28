@@ -1,6 +1,7 @@
 # Fish gallery (src/fish_gallery.c) — art pass + documentary pass 2026-12-21 (v1.2.1)
 
 ## CPU FIX 2026-12-28: kelp forest lag (user: "like it's using the cpu")
+- USER CONFIRMED on real desktop: "it's much better now" (a613885 + 6088720).
 - water_and_bed() re-rasterized the FULL water+bed (Worley, grain, noise) every
   frame; kelp blades scanned all 20 segments per pixel. 347 ms/frame @1080p.
 - FIX: BedBase cache (2 slots, keyed w/h/reef/u/seed) stores the static base px
