@@ -588,34 +588,92 @@ static void moon_wolf(void) {
                                    0.30 * sin(px / (double)M.s->w * 11.3 + 4 * 4.2));
     pine(px, py + 4.0 * M.u, (26.0 + mrnd(i, 92) * 18.0) * M.u, 0.95);
   }
-  // The wolf on the near ridge: body, legs, tail; head lifts into the howl.
+  // The wolf on the near ridge: a lean howling silhouette traced from the
+  // reference — deep chest, tucked waist, long legs with hocks, brush tail
+  // hanging low, neck rising into the raised muzzle. Built from overlapping
+  // shapes in one near-black ink so it reads as a single silhouette.
   double t26 = fmod(M.t, 26.0);
   double howl = smooth_step(8, 10, t26) * (1.0 - smooth_step(14, 17, t26));
-  double wx = M.s->w * 0.30, wy = near - 2.0 * M.u;
-  double s = 14.0 * M.u;
-  filledEllipseRGBA(M.s, (int)wx, (int)(wy - s * 0.7), (int)(s * 1.1), (int)(s * 0.45),
-                    10, 12, 18, ma(0.97));
-  for (int leg = 0; leg < 4; leg++) {
-    double lx = wx - s * 0.7 + leg * s * 0.5;
-    boxRGBA(M.s, (int)lx, (int)(wy - s * 0.5), (int)(lx + s * 0.14), (int)wy,
-            10, 12, 18, ma(0.97));
-  }
-  // Tail, low and bushy.
-  filledTrigonRGBA(M.s, (int)(wx - s * 1.0), (int)(wy - s * 0.8),
-                   (int)(wx - s * 1.7), (int)(wy - s * 0.3),
-                   (int)(wx - s * 0.9), (int)(wy - s * 0.5), 10, 12, 18, ma(0.97));
-  // Head: level normally, muzzle up through the howl.
-  double hx = wx + s * 1.0, hy = wy - s * (0.9 + howl * 0.5);
-  filledEllipseRGBA(M.s, (int)hx, (int)hy, (int)(s * 0.38), (int)(s * 0.30),
-                    10, 12, 18, ma(0.97));
-  double muzzle = -0.2 - howl * 0.9;
-  filledTrigonRGBA(M.s, (int)(hx + s * 0.2), (int)(hy - s * 0.1),
-                   (int)(hx + s * 0.7), (int)(hy + muzzle * s * 0.5),
-                   (int)(hx + s * 0.25), (int)(hy + s * 0.2), 10, 12, 18, ma(0.97));
-  // Ears.
-  filledTrigonRGBA(M.s, (int)(hx - s * 0.1), (int)(hy - s * 0.25),
-                   (int)(hx + s * 0.05), (int)(hy - s * 0.55),
-                   (int)(hx + s * 0.2), (int)(hy - s * 0.2), 10, 12, 18, ma(0.97));
+  // Stand on the ridge crest at the wolf's x, not a fixed height: the ridge
+  // undulates, and a fixed wy buried the legs and clipped the head.
+  double wx = M.s->w * 0.30;
+  double fx = wx / (double)M.s->w;
+  double wy = near + 10.0 * M.u * (0.55 * sin(fx * 5.1 + 8 * 1.7) +
+                                   0.30 * sin(fx * 11.3 + 8 * 4.2) +
+                                   0.15 * sin(fx * 23.7 + 8 * 2.9)) + 2.0 * M.u;
+  double s = 16.0 * M.u;
+  Uint8 wr = 8, wg = 9, wb = 14;
+  Uint8 wa = ma(0.98);
+  #define WTRI(x1, y1, x2, y2, x3, y3) \
+    filledTrigonRGBA(M.s, (int)(x1), (int)(y1), (int)(x2), (int)(y2), (int)(x3), (int)(y3), wr, wg, wb, wa)
+  #define WBOX(x1, y1, x2, y2) \
+    boxRGBA(M.s, (int)(x1), (int)(y1), (int)(x2), (int)(y2), wr, wg, wb, wa)
+  #define WLINE(x1, y1, x2, y2, w) \
+    thickLineRGBA(M.s, (int)(x1), (int)(y1), (int)(x2), (int)(y2), (int)(w), wr, wg, wb, wa)
+  // Body: chest deep at the front, waist tucked at the back — two overlapping
+  // ellipses plus a connecting quad, not one fat blob.
+  double by = wy - s * 1.05;                     // back line
+  filledEllipseRGBA(M.s, (int)(wx + s * 0.45), (int)(by + s * 0.18),
+                    (int)(s * 0.55), (int)(s * 0.42), wr, wg, wb, wa);   // chest
+  filledEllipseRGBA(M.s, (int)(wx - s * 0.55), (int)(by + s * 0.10),
+                    (int)(s * 0.48), (int)(s * 0.30), wr, wg, wb, wa);   // hindquarter
+  WTRI(wx - s * 0.55, by - s * 0.10, wx + s * 0.50, by - s * 0.18,
+       wx + s * 0.40, by + s * 0.45);
+  WTRI(wx - s * 0.55, by - s * 0.10, wx + s * 0.40, by + s * 0.45,
+       wx - s * 0.50, by + s * 0.32);
+  // Legs: front pair straight and long; hind pair with the hock angle.
+  // Front legs (near + far, far slightly shorter and offset).
+  WLINE(wx + s * 0.52, by + s * 0.30, wx + s * 0.50, wy, s * 0.13);
+  WLINE(wx + s * 0.30, by + s * 0.35, wx + s * 0.26, wy, s * 0.12);
+  WBOX(wx + s * 0.44, wy - s * 0.06, wx + s * 0.62, wy);   // front paw
+  WBOX(wx + s * 0.20, wy - s * 0.06, wx + s * 0.38, wy);
+  // Hind legs: thigh down-back to the hock, then the metatarsus forward-down.
+  WLINE(wx - s * 0.55, by + s * 0.20, wx - s * 0.78, wy - s * 0.45, s * 0.16);
+  WLINE(wx - s * 0.78, wy - s * 0.45, wx - s * 0.62, wy, s * 0.11);
+  WBOX(wx - s * 0.70, wy - s * 0.06, wx - s * 0.52, wy);   // hind paw
+  WLINE(wx - s * 0.35, by + s * 0.25, wx - s * 0.52, wy - s * 0.42, s * 0.13);
+  WLINE(wx - s * 0.52, wy - s * 0.42, wx - s * 0.40, wy, s * 0.10);
+  WBOX(wx - s * 0.48, wy - s * 0.06, wx - s * 0.30, wy);
+  // Tail: a bushy brush hanging low and back, tip flicking out — thick at
+  // the root, tapering, with a fur notch so it reads as hair not a stick.
+  double tail_sw = sin(M.t * 0.7) * s * 0.06;
+  WLINE(wx - s * 0.90, by + s * 0.02, wx - s * 1.30, by + s * 0.42 + tail_sw, s * 0.30);
+  WLINE(wx - s * 1.30, by + s * 0.42 + tail_sw, wx - s * 1.55, by + s * 0.72 + tail_sw, s * 0.24);
+  WLINE(wx - s * 1.55, by + s * 0.72 + tail_sw, wx - s * 1.72, by + s * 0.92 + tail_sw * 1.5, s * 0.14);
+  WTRI(wx - s * 1.30, by + s * 0.30 + tail_sw, wx - s * 1.50, by + s * 0.55 + tail_sw,
+       wx - s * 1.22, by + s * 0.55 + tail_sw);
+  // Neck: a thick column rising from the chest, leaning forward; the howl
+  // lifts the head. Wide enough that skull and chest read as one animal.
+  double lift = howl * s * 0.30;
+  double nx = wx + s * 0.80, ny = by - s * 0.75 - lift;
+  WTRI(wx + s * 0.10, by - s * 0.20, wx + s * 0.85, by + s * 0.30,
+       nx + s * 0.20, ny + s * 0.30);
+  WTRI(wx + s * 0.10, by - s * 0.20, nx + s * 0.20, ny + s * 0.30,
+       nx - s * 0.25, ny + s * 0.10);
+  WLINE(wx + s * 0.55, by - s * 0.10, nx, ny, s * 0.42);
+  // Head: small skull, long muzzle pointing up through the howl. The muzzle
+  // angle rotates from level (-0.15) to skyward (-1.1) with the howl.
+  double hx = nx + s * 0.14, hy = ny - s * 0.14;
+  filledEllipseRGBA(M.s, (int)hx, (int)hy, (int)(s * 0.26), (int)(s * 0.22), wr, wg, wb, wa);
+  double ma2 = -0.15 - howl * 0.95;              // muzzle angle (radians-ish slope)
+  double ml = s * 0.50;                          // muzzle length
+  double mx2 = hx + ml * 0.9, my2 = hy + ma2 * ml;
+  WTRI(hx + s * 0.02, hy - s * 0.16, mx2, my2, hx + s * 0.18, hy + s * 0.16);
+  // Lower jaw, slightly open during the howl.
+  double jaw = howl * s * 0.08;
+  WTRI(hx + s * 0.08, hy + s * 0.10, mx2 - s * 0.08, my2 + s * 0.10 + jaw,
+       hx + s * 0.20, hy + s * 0.20);
+  // Ears: one pricked triangle back on the skull, swept back in the howl.
+  WTRI(hx - s * 0.18, hy - s * 0.08, hx - s * 0.10 - howl * s * 0.08, hy - s * 0.40,
+       hx + s * 0.06, hy - s * 0.12);
+  // Chest ruff: a few fur points breaking the smooth chest line.
+  WTRI(wx + s * 0.85, by + s * 0.05, wx + s * 1.02, by + s * 0.22,
+       wx + s * 0.78, by + s * 0.28);
+  WTRI(wx + s * 0.80, by + s * 0.30, wx + s * 0.95, by + s * 0.48,
+       wx + s * 0.70, by + s * 0.48);
+  #undef WTRI
+  #undef WBOX
+  #undef WLINE
   // Drifting snow.
   for (int i = 0; i < 60; i++) {
     double sx = fmod(mrnd(i, 93) * M.s->w + sin(M.t * 0.5 + i) * 8.0 * M.u +
