@@ -50,6 +50,8 @@ _gluqlo() {
     '-time[cut each event off]:seconds:(0 0.5 1 2 4 5 10 15 30 60 120 300)'
     '-shuffle[random order each pass]'
     '-noshuffle[keep list order]'
+    '-new[play scenes new and updated since the last release]'
+    '-unreleased[play only kinds added since the last release]'
     '-lang[UI language]:language:(en fr)'
   )
   _arguments -s $opts && return 0

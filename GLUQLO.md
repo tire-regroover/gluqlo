@@ -174,7 +174,7 @@ in `/etc/locale.gen` on Arch) — without it the date falls back to the numeric 
 Errors and warnings are colored on supported terminals, but not when stderr is redirected,
 `TERM=dumb`, or `NO_COLOR` is set to a nonempty value.
 
-Private development flags (deliberately absent from `-help`, but documented here):
+What's-new flags (in `-help`, the man page, and tab completion like every other flag):
 
     ./gluqlo -unreleased                   play only the kinds added since the last release
                                            (rare_sky / hill_event / fish / retro kind ranges past
@@ -1920,6 +1920,14 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-28 — -new and -unreleased are public; no hidden flags
+
+- **`-new` and `-unreleased` are now public flags** — in `-help`, the man page, and both shell
+  completions (34 public flags, all surfaces agree per `test_cli_docs.py`). No secrets: every
+  flag is discoverable and user-friendly. `-new` plays the scenes new AND updated since the last
+  release (derived from the release markers, with a just-released fallback to the previous
+  release's novelties); `-unreleased` plays only the kinds added since the release.
 
 ### 2026-12-28 — retro:10 Bozo's Night Out: The Taxi Home
 

@@ -520,6 +520,8 @@ int main(int argc, char **argv) {
       printf("  -pause SECONDS\t%s", i18n("With -effect, the rest between events (default 4)\n"));
       printf("  -time SECONDS\t%s", i18n("With -effect, cut each event off after SECONDS (0 = default length)\n"));
       printf("  -shuffle\t%s", i18n("With -effect, show the events in a new random order each pass\n"));
+      printf("  -new\t\t%s", i18n("Play the scenes new and updated since the last release (falls back to the previous release's novelties right after a release)\n"));
+      printf("  -unreleased\t%s", i18n("Play only the kinds added since the last release; errors if there are none\n"));
       printf("  -lang LANG\t%s", i18n("Language for the UI text (e.g. fr, en); default: the system locale\n"));
       return 0;
     } else if (strcmp("-lang", argv[i]) == 0) {
@@ -691,7 +693,8 @@ int main(int argc, char **argv) {
         printf("%s\n%s\n", spec->name, effect_kind_description(spec, -1));
       return 0;
     } else if (strcmp("-unreleased", argv[i]) == 0 || strcmp("-new", argv[i]) == 0) {
-      // Private flags, absent from -help. -unreleased plays the kinds added
+      // What's-new flags, public like every other flag (in -help, the man
+      // page, and tab completion). -unreleased plays the kinds added since
       // since the last release (the *_NEW_KINDS markers). -new plays those PLUS
       // the existing kinds changed since the release (CHANGED_KINDS_SINCE_RELEASE)
       // — new AND updated scenes, derived from the release markers, not a

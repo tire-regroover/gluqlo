@@ -139,6 +139,16 @@ show the events in a new random order each pass.
 .B \-noshuffle
 Keep the effect list in order (the default).
 .TP
+.B \-new
+Play the scenes new and updated since the last release: the kinds added since
+the release plus the existing kinds changed since it. Right after a release,
+when nothing is new or changed yet, it falls back to that release's own
+novelties (what was new since the previous release).
+.TP
+.B \-unreleased
+Play only the kinds added since the last release. On a released copy with
+nothing new it exits with an error (status 1), never playback.
+.TP
 .BI \-lang " LANG"
 Language for the UI text (e.g. fr, en); the default is the system locale.
 The date line follows the system's LC_TIME locale, which must be generated

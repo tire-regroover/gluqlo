@@ -21,7 +21,7 @@ _gluqlo() {
   local opts="-help --help -root -window -window-id -w -h -r -s -noflip -flip
     -anykeyclose -ampm -24h -leadingzero -noleadingzero -noclock -clock
     -nodate -date -show-info -hide-info -no-info-desc -info-next -no-info-next
-    -info -seed -effect -pause -time -shuffle -noshuffle -lang"
+    -info -seed -effect -pause -time -shuffle -noshuffle -new -unreleased -lang"
 
   case "$prev" in
     -effect)

@@ -2,8 +2,7 @@
 """The CLI's three surfaces must agree: -help, the man page, and the shell
 completions. Every public flag in -help must appear in the man page and in
 both completion scripts; the completions must not offer flags the binary
-rejects. Private flags (-new, -unreleased) are deliberately absent from
--help and the completions, so they are excluded here.
+rejects. All flags are public and user-friendly — there are no hidden flags.
 
 Usage: python3 dev/tools/test_cli_docs.py   (run from the repo root, after make)
 """
@@ -13,7 +12,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent.parent
-PRIVATE = {"-new", "-unreleased"}
+PRIVATE = set()
 
 
 def real_flags():
