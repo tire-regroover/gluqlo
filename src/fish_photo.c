@@ -2032,8 +2032,12 @@ static void abyss_scene(PhotoCtx *p) {
 }
 
 // The bigfin squid, Magnapinna: huge lateral fins with travelling membranes,
-// a flushing mantle, calm eyes, and ten elbow arms hanging straight down.
-// On the strike the curtain parts and arms 4/5 whip toward the prey.
+// a flushing mantle, calm eyes, and ten elbow arms. All ten appendages are
+// identical in the real animal (arms and tentacles indistinguishable) and
+// all hold the elbow: proximal segment out near-perpendicular to the body,
+// then the long distal filament straight down. On the strike the curtain
+// parts and arms 4/5 whip toward the prey, tip first, over several frames —
+// never a one-frame teleport.
 static void megapinna(PhotoCtx *p, double mx, double my, double body, double amul,
                       double strike, double prey_x, double prey_y, bool full) {
   double flap = sin(p->t * 0.55);
@@ -2093,8 +2097,9 @@ static void megapinna(PhotoCtx *p, double mx, double my, double body, double amu
     glow_pool(p, mx + side * body * 0.44, my + body * 0.62,
               body * 0.05, 205, 215, 225, amul * 0.8);
   }
-  // Ten elbow arms: proximal segment out to the elbow, then a long thin
-  // distal filament hanging down, swaying with depth.
+  // Ten elbow arms, all identical (as in the real animal): proximal segment
+  // out to the joint near-perpendicular, then a long thin distal filament
+  // hanging straight down, swaying with depth.
   int segs = full ? 16 : 8;
   for (int arm = 0; arm < 10; arm++) {
     double depth = arm / 9.0;
@@ -2102,9 +2107,13 @@ static void megapinna(PhotoCtx *p, double mx, double my, double body, double amu
     double dim = (0.4 + depth * 0.6) * amul;
     double root_x = mx + spread * body * 0.5;
     double root_y = my + body * 1.0;
-    double ang = spread * 0.85 + sin(p->t * 0.11 + arm * 1.7) * 0.06 +
+    // Outer arms hold the elbow wide and angular (near-perpendicular);
+    // inner arms droop closer to vertical, as in the ROV footage.
+    double outer = fabs(arm / 9.0 - 0.5) * 2.0;
+    double ang = spread * (0.45 + outer * 0.85) +
+                 sin(p->t * 0.11 + arm * 1.7) * 0.06 +
                  0.03 * sin(p->t * 0.09 + arm * 1.1);
-    double prox = body * (1.5 + rnd(arm, 0, 1420) * 0.8);
+    double prox = body * (1.2 + outer * 0.6 + rnd(arm, 0, 1420) * 0.6);
     double ex = root_x + sin(ang) * prox;
     double ey = root_y + cos(ang) * prox * 0.8;
     double ar = 138 * dim, ag = 112 * dim, ab = 116 * dim;
@@ -2122,7 +2131,10 @@ static void megapinna(PhotoCtx *p, double mx, double my, double body, double amu
       double nx = ex + sway + curl;
       double ny = ey + f * hang;
       if (hunter) {
-        double reach = strike * f * f;
+        // Tip first: the far end of the filament leads the reach, the bend
+        // travels down the arm behind it (f^3, not f^2). The strike envelope
+        // ramps over ~2.5 s, so the whip plays across many frames.
+        double reach = strike * f * f * f;
         nx += (prey_x - nx) * reach;
         ny += (prey_y - ny) * reach;
       }
@@ -2134,24 +2146,31 @@ static void megapinna(PhotoCtx *p, double mx, double my, double body, double amu
 }
 
 // The 60 s hunt clock shared by kinds 20 and 21: prey enters 8-24 s, drifts
-// into the curtain 24-38 s, is taken at 40 s, the animal settles 44-60 s.
+// into the curtain 24-38 s, the strike builds 37-40.5 s (a slow coil, then
+// the whip — many frames, never a one-frame jump), the prey is taken into
+// the mantle 40.5-43 s, and the animal settles 44-60 s.
 static void megapina_hunt(PhotoCtx *p, double mx, double my, double body,
                           double *prey_x, double *prey_y, double *prey_a,
                           double *strike) {
   double ht = fmod(p->t, 60.0);
-  *strike = smooth(38.5, 40.0, ht) * (1.0 - smooth(42, 46, ht));
+  *strike = smooth(37.0, 40.5, ht) * (1.0 - smooth(42.5, 47, ht));
   *prey_x = p->w * 0.9; *prey_y = p->h * 0.55; *prey_a = 0.0;
-  if (ht > 8.0 && ht < 40.5) {
+  if (ht > 8.0 && ht < 43.0) {
     double enter = smooth(8, 24, ht);
     double drift = smooth(24, 38, ht);
     *prey_x = p->w * (0.95 - 0.30 * enter - 0.13 * drift) +
               sin(p->t * 0.7 + 1.0) * 5 * p->u;
     *prey_y = p->h * (0.55 + 0.06 * sin(p->t * 0.3)) + sin(p->t * 0.9) * 4 * p->u;
     *prey_y += (my + body * 3.2 - *prey_y) * drift * 0.6;
-    double cap = smooth(38.5, 40.0, ht);
+    // The capture rides the same slow envelope as the arms: the tips close
+    // on the prey, then draw it up into the mantle as the strike peaks.
+    double cap = smooth(37.0, 40.5, ht);
+    double lift = smooth(40.5, 43.0, ht);
     *prey_x += (mx - *prey_x) * cap;
     *prey_y += (my + body * 3.2 - *prey_y) * cap;
-    *prey_a = 0.8 * (1.0 - smooth(39.8, 40.4, ht));
+    *prey_x += (mx - *prey_x) * lift;
+    *prey_y += (my + body * 0.9 - *prey_y) * lift;
+    *prey_a = 0.8 * (1.0 - smooth(41.5, 43.0, ht));
   }
 }
 
@@ -2703,37 +2722,53 @@ static void hud_text(PhotoCtx *p, double x, double y, const char *text,
 
 static void megapina_scene(PhotoCtx *p) {
   open_water(p, 2);
+  // Bathyal dark: the water column sinks toward black with depth, and a
+  // soft vignette closes the edges in — the animal hangs in a pool of
+  // almost-nothing, ominous, not lit like a tank.
+  for (int y = 0; y < p->h; y++) {
+    double d = y / (double)p->h;
+    double sink = 0.85 - d * 0.45;
+    Uint8 *q = p->px + y * p->pitch;
+    for (int x = 0; x < p->w; x++) {
+      double ex = (x / (double)p->w - 0.5) * 2.0;
+      double ey = (d - 0.42) * 1.6;
+      double vig = 1.0 - 0.38 * clamp01(ex * ex + ey * ey - 0.35);
+      double k = sink * vig;
+      q[0] = (Uint8)(q[0] * k); q[1] = (Uint8)(q[1] * k);
+      q[2] = (Uint8)(q[2] * k); q += 4;
+    }
+  }
   double mx = p->w * (0.5 + 0.06 * sin(p->t * 0.05) + 0.02 * sin(p->t * 0.017));
   double my = p->h * (0.24 + 0.03 * sin(p->t * 0.04 + 1.0));
   double body = 34.0 * p->u;
   double prey_x, prey_y, prey_a, strike;
   megapina_hunt(p, mx, my, body, &prey_x, &prey_y, &prey_a, &strike);
-  // The far animal first, behind the snow.
+  // The far animal first, behind the snow — barely there.
   megapinna(p, p->w * (0.82 + 0.02 * sin(p->t * 0.03)),
             p->h * (0.52 + 0.02 * sin(p->t * 0.025 + 1.0)),
-            12.0 * p->u, 0.22, 0.0, 0, 0, false);
-  glow_pool(p, mx, my, body * 3.0, 90, 80, 100, 0.12);
-  megapinna(p, mx, my, body, 1.0, strike, prey_x, prey_y, true);
+            12.0 * p->u, 0.15, 0.0, 0, 0, false);
+  glow_pool(p, mx, my, body * 3.0, 70, 62, 82, 0.07);
+  megapinna(p, mx, my, body, 0.88, strike, prey_x, prey_y, true);
   if (prey_a > 0.02) {
     Salmon prey = {prey_x, prey_y, 12 * p->u, -1, 0, p->t * 7.0, 0.78, prey_a, 1440, 1};
     draw_salmon(p, &prey);
-    glow_pool(p, prey_x, prey_y + 2 * p->u, 2 * p->u, 140, 200, 220, prey_a * 0.7);
+    glow_pool(p, prey_x, prey_y + 2 * p->u, 2 * p->u, 140, 200, 220, prey_a * 0.5);
   }
-  // Marine snow in three parallax layers.
+  // Marine snow in three parallax layers, dimmer in the dark.
   for (int i = 0; i < 40; i++) {
     double px = rnd(i, 0, 1441) * p->w + sin(p->t * 0.1 + i) * 4 * p->u;
     double py = fmod(rnd(i, 0, 1442) * p->h + p->t * 1.0 * p->u, (double)p->h);
-    blend(p, (int)px, (int)py, 150, 155, 165, 0.12);
+    blend(p, (int)px, (int)py, 150, 155, 165, 0.09);
   }
   for (int i = 0; i < 25; i++) {
     double px = rnd(i, 0, 1443) * p->w + sin(p->t * 0.12 + i) * 5 * p->u;
     double py = fmod(rnd(i, 0, 1444) * p->h + p->t * 2.5 * p->u, (double)p->h);
-    blend(p, (int)px, (int)py, 155, 160, 170, 0.25);
+    blend(p, (int)px, (int)py, 155, 160, 170, 0.18);
   }
   for (int i = 0; i < 8; i++) {
     double px = rnd(i, 0, 1445) * p->w + sin(p->t * 0.15 + i) * 6 * p->u;
     double py = fmod(rnd(i, 0, 1446) * p->h + p->t * 4.5 * p->u, (double)p->h);
-    glow_pool(p, px, py, 2.2 * p->u, 165, 170, 180, 0.4);
+    glow_pool(p, px, py, 2.2 * p->u, 165, 170, 180, 0.3);
   }
 }
 
