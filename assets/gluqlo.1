@@ -138,6 +138,11 @@ show the events in a new random order each pass.
 .TP
 .B \-noshuffle
 Keep the effect list in order (the default).
+.TP
+.BI \-lang " LANG"
+Language for the UI text (e.g. fr, en); the default is the system locale.
+The date line follows the system's LC_TIME locale, which must be generated
+on the host (e.g. fr_FR.UTF\-8 in /etc/locale.gen on Arch).
 .SH KEYBOARD
 .TP
 .B Space
