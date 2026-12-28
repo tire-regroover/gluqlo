@@ -66,11 +66,12 @@ jobs:
           for library in "dist/$package"/lib/libSDL3*.so*; do
             patchelf --set-rpath '$ORIGIN' "$library"
           done
-          tar -C dist -czf "$package.tar.gz" "$package"
+          # Versioned archive name; the folder inside stays unversioned.
+          tar -C dist -czf "$package-${RELEASE_NAME}.tar.gz" "$package"
       - uses: actions/upload-artifact@v4
         with:
           name: gluqlo-linux-x86_64
-          path: gluqlo-linux-x86_64.tar.gz
+          path: gluqlo-linux-x86_64-*.tar.gz
 
   windows:
     runs-on: windows-latest
@@ -123,11 +124,12 @@ jobs:
             cp "$dll" dist/gluqlo-windows-x86_64/
           done
           cd dist
-          zip -rq ../gluqlo-windows-x86_64.zip gluqlo-windows-x86_64
+          # Versioned archive name; the folder inside stays unversioned.
+          zip -rq "../gluqlo-windows-x86_64-${RELEASE_NAME}.zip" gluqlo-windows-x86_64
       - uses: actions/upload-artifact@v4
         with:
           name: gluqlo-windows-x86_64
-          path: gluqlo-windows-x86_64.zip
+          path: gluqlo-windows-x86_64-*.zip
 
   # macOS runs last and never blocks the release.
   # The Intel (macos-x86_64) job was removed: Homebrew no longer supports
@@ -166,11 +168,12 @@ jobs:
           cp assets/gluqlo.ttf assets/ChakraPetch-Bold.ttf assets/Audiowide-Regular.ttf \
              assets/ChakraPetch-OFL.txt assets/Audiowide-OFL.txt dist/gluqlo-macos-arm64/assets/
           cp README.md LICENSE dist/gluqlo-macos-arm64/
-          tar -C dist -czf gluqlo-macos-arm64.tar.gz gluqlo-macos-arm64
+          # Versioned archive name; the folder inside stays unversioned.
+          tar -C dist -czf "gluqlo-macos-arm64-${RELEASE_NAME}.tar.gz" gluqlo-macos-arm64
       - uses: actions/upload-artifact@v4
         with:
           name: gluqlo-macos-arm64
-          path: gluqlo-macos-arm64.tar.gz
+          path: gluqlo-macos-arm64-*.tar.gz
 
   release:
     needs: [linux, windows, macos-arm64]
@@ -193,12 +196,16 @@ jobs:
         shell: bash
         run: |
           mkdir -p "downloads/${RELEASE_NAME}"
-          cp artifacts/gluqlo-linux-x86_64.tar.gz "downloads/${RELEASE_NAME}/"
-          cp artifacts/gluqlo-windows-x86_64.zip "downloads/${RELEASE_NAME}/"
+          # Archives carry the version in the filename (inner folder stays
+          # unversioned); globs also accept the old unversioned names.
+          cp artifacts/gluqlo-linux-x86_64*.tar.gz "downloads/${RELEASE_NAME}/"
+          cp artifacts/gluqlo-windows-x86_64*.zip "downloads/${RELEASE_NAME}/"
           # The macOS archive is copied only if its job produced it.
-          for f in artifacts/gluqlo-macos-arm64.tar.gz; do
-            if [ -f "$f" ]; then cp "$f" "downloads/${RELEASE_NAME}/"; else echo "skipped missing $f"; fi
+          found_macos=0
+          for f in artifacts/gluqlo-macos-arm64*.tar.gz; do
+            if [ -f "$f" ]; then cp "$f" "downloads/${RELEASE_NAME}/"; found_macos=1; fi
           done
+          [ "$found_macos" = 1 ] || echo "skipped missing macOS archive"
       - name: Commit binaries to l-space
         shell: bash
         run: |
@@ -215,6 +222,6 @@ jobs:
           generate_release_notes: true
           fail_on_unmatched_files: false
           files: |
-            artifacts/**/gluqlo-linux-x86_64.tar.gz
-            artifacts/**/gluqlo-windows-x86_64.zip
-            artifacts/**/gluqlo-macos-arm64.tar.gz
+            artifacts/**/gluqlo-linux-x86_64*.tar.gz
+            artifacts/**/gluqlo-windows-x86_64*.zip
+            artifacts/**/gluqlo-macos-arm64*.tar.gz
