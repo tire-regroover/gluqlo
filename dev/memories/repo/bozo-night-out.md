@@ -7,8 +7,17 @@
 - Five beats over 90 s (loops): pub interior + winking fruit machine (0-18),
   stagger home past Gibbo's Joint (18-40), park + pink elephant only Reg sees
   (40-62), collision + circling stars (62-74), hospital GET WELL SOON + drip,
-  pint meter resets to 2 (74-90). Beer-mug meter header: PLAYER 1, pint count,
-  5 rows x 40 mugs draining with the night. Narration typed in bottom bar.
+  pint meter resets to 2 (74-90). Beer-mug meter header: PLAYER 1, pint count
+  FIXED per beat (5/17/45/40/2), 4 rows x 40 mugs, 4 per pint. Narration typed
+  in bottom bar.
+- SPACING PASS (63e834f, owner rules): NOTHING overlaps — the original game
+  overlapped sprites/text, ours must not. Boots move with the legs; mug grid
+  inside the 34-row band clear of PLAYER 1; elephant trunk segments overlap a
+  row; Reg/NPC lanes apart; stars circle ABOVE the fallen; hospital rails
+  behind Reg; pub sign panel 18 rows for two lines + gap.
+- Preview GIFs (user shows these off): dev/captures/bozo-beats/shot2-stagger.gif,
+  shot3-elephant.gif, shot4-collision.gif. Regenerate: loop draw_retro.sh over
+  phases, PIL quantize(64) + save_all duration=500.
 - Normally scheduled (retro_accept only excludes the alert family 5-8).
   Explicit 90000 entry in retro_kind_duration_ms(). RETRO_NEW_KINDS=9 until
   the next release ships, then move to 10.
