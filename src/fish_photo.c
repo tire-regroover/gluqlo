@@ -2797,12 +2797,15 @@ static void cucumber(PhotoCtx *p, double cx, double cy, double len, double dir,
   #define CU_R(f) (1.0 + 0.08 * sin(wave_t - (f) * 5.0) * (0.3 + 0.7 * (f)))
   #define CU_Y(f) (cy - hgt * (0.12 * sin((f) * SCENE_PI)))
   #define CU_X(f) (cx + dir * len * ((f) - 0.5))
-  #define CU_TAPER(f) (0.05 + 0.95 * pow(sin((f) * SCENE_PI), 0.6))
+  // Real silhouette: both ends rounded, the posterior (f=1) fuller and
+  // blunter than the mouth end — no thin tail. Asymmetric sine power.
+  #define CU_TAPER(f) (0.05 + 0.95 * pow(sin((f) * SCENE_PI), 0.75 - 0.45 * (f)))
   #define CU_RH(f) (hgt * 0.5 * CU_TAPER(f) * CU_R(f))
-  // Contact shadow hugging the sole.
-  for (int y = (int)(cy + hgt * 0.38); y <= (int)(cy + hgt * 0.66); y++) {
+  // Contact shadow hugging the sole — the body RESTS on the bed, so the
+  // shadow sits right under the widest part, tight, not a hover gap.
+  for (int y = (int)(cy + hgt * 0.42); y <= (int)(cy + hgt * 0.62); y++) {
     for (int x = (int)(cx - len * 0.52); x <= (int)(cx + len * 0.52); x++) {
-      double nx = (x - cx) / (len * 0.52), ny = (y - (cy + hgt * 0.52)) / (hgt * 0.14);
+      double nx = (x - cx) / (len * 0.52), ny = (y - (cy + hgt * 0.50)) / (hgt * 0.10);
       double d = nx * nx + ny * ny;
       double cover = 1.0 - smooth(0.6, 1.05, d);
       if (cover > 0) blend(p, x, y, 8, 10, 12, cover * a * 0.45);
@@ -2847,10 +2850,11 @@ static void cucumber(PhotoCtx *p, double cx, double cy, double len, double dir,
       blend(p, x, y, r, g, b, cover * a);
     }
   }
-  // Tube feet along the sole, each gently waving with a pale tip.
+  // Tube feet along the sole, each gently waving with a pale tip. Anchored
+  // to the TRUE tapered surface (CU_RH), so none float off the body ends.
   for (int i = 0; i < 22; i++) {
-    double f = 0.06 + (i / 21.0) * 0.88;
-    double x = CU_X(f), y = CU_Y(f) + hgt * 0.5 * CU_R(f);
+    double f = 0.10 + (i / 21.0) * 0.80;
+    double x = CU_X(f), y = CU_Y(f) + CU_RH(f) * 0.92;
     double wig = sin(p->t * 1.3 + i * 0.9) * 2 * p->u;
     double fl = (3 + rnd(i, 0, 1502) * 3) * p->u;
     stroke(p, x, y, x + wig, y + fl, 0.8 * p->u,
@@ -2862,22 +2866,24 @@ static void cucumber(PhotoCtx *p, double cx, double cy, double len, double dir,
   // each with a lit apex.
   int pap_n = warty ? 34 : 16;
   for (int i = 0; i < pap_n; i++) {
-    double f = 0.08 + rnd(i, 0, 1510) * 0.84;
+    double f = 0.10 + rnd(i, 0, 1510) * 0.80;
     double x = CU_X(f);
-    double top = CU_Y(f) - hgt * 0.5 * CU_R(f);
-    double ph = (warty ? 5 + rnd(i, 0, 1511) * 7 : 2 + rnd(i, 0, 1511) * 2.5) * p->u;
-    double pw = (warty ? 2.6 : 2.0) * p->u;
+    // Anchor to the TRUE tapered surface so papillae sit ON the body, never
+    // floating above it near the ends (the old detached-dots glitch).
+    double top = CU_Y(f) - CU_RH(f) * 0.92;
+    double ph = (warty ? 6 + rnd(i, 0, 1511) * 8 : 2 + rnd(i, 0, 1511) * 2.5) * p->u;
+    double pw = (warty ? 3.0 : 2.0) * p->u;
     double sway = sin(p->t * 0.8 + i) * 0.8 * p->u;
     tri_material(p, x - pw, top + 0.5 * p->u, x + pw, top + 0.5 * p->u,
                  x + sway, top - ph, br * 1.15 + 14, bg * 1.1 + 12, bb * 1.05 + 10, a * 0.9);
-    glow_pool(p, x + sway, top - ph, 1.1 * p->u,
-              br * 1.5 + 50, bg * 1.45 + 44, bb * 1.4 + 38, a * (warty ? 0.7 : 0.4));
+    // A matte lit apex, not a glow — papillae are flesh, not fairy lights.
+    blend(p, (int)(x + sway), (int)(top - ph), br * 1.3 + 30, bg * 1.25 + 26,
+          bb * 1.2 + 22, a * 0.6);
   }
-  // Mouth: no painted disc — in life it is just a small opening at the body
-  // end, defined by the tentacle crown that surrounds it. The tentacles
-  // radiate from the mouth point (mx,my); a tiny dark speck marks the opening.
-  double mx = CU_X(0.0), my = CU_Y(0.0);
-  blend(p, (int)mx, (int)my, br * 0.4, bg * 0.4, bb * 0.4, a * 0.8);
+  // Mouth: at the snout tip, ON the sand line — the crown fans forward from
+  // here along the bed, no vertical drop, no floating stub.
+  double mx = CU_X(0.0), my = cy + hgt * 0.50;
+  blend(p, (int)mx, (int)my, br * 0.35, bg * 0.35, bb * 0.35, a * 0.85);
   int tent_n = warty ? 12 : 10;
   for (int i = 0; i < tent_n; i++) {
     double spread = (i / (tent_n - 1.0) - 0.5) * 1.5;
@@ -2886,24 +2892,40 @@ static void cucumber(PhotoCtx *p, double cx, double cy, double len, double dir,
     // The crown drapes FORWARD and DOWN onto the sediment in front of the
     // mouth: tips land on the bed near the body's sole line, never sticking
     // straight out into the water. Each tentacle bows down along its length.
-    double tl = (8 + reach * 12) * p->u;
-    double sway = sin(p->t * 0.5 + i * 1.3) * 0.10;
-    double tx = mx - dir * (tl * (0.7 + 0.3 * fabs(spread))) ;
-    double ty = my + hgt * 0.45 + spread * hgt * 0.22 + sway * tl;
-    // Draw as two strokes with a downward bow, so it reads as a soft arm.
-    double midx = (mx + tx) / 2.0, midy = (my + ty) / 2.0 + 2.5 * p->u;
-    stroke(p, mx, my, midx, midy, 0.9 * p->u,
-           br * 1.2 + 24, bg * 1.15 + 20, bb * 1.1 + 16, a * 0.85);
-    stroke(p, midx, midy, tx, ty, 0.8 * p->u,
-           br * 1.2 + 24, bg * 1.15 + 20, bb * 1.1 + 16, a * 0.85);
+    // The crown fans out ON the sand in front of the snout: tips spread
+    // mostly FORWARD (different reaches) with only a small lateral fan, all
+    // at sediment level — a feeding crown, not a single plumb line.
+    double tl = (13 + reach * 14 + rnd(i, 0, 1523) * 8) * p->u;
+    double sway = sin(p->t * 0.5 + i * 1.3) * 0.6 * p->u;
+    double sand_y = cy + hgt * 0.50;
+    double tx = mx - dir * tl;
+    double ty = sand_y + spread * 1.2 * p->u + sway;
+    // Draw as two strokes with a slight downward bow, a soft arm on the sand.
+    double midx = (mx + tx) / 2.0, midy = (my + ty) / 2.0 + 1.2 * p->u;
+    stroke(p, mx, my, midx, midy, 1.1 * p->u,
+           br * 1.3 + 55, bg * 1.25 + 48, bb * 1.2 + 40, a * 0.9);
+    stroke(p, midx, midy, tx, ty, 1.0 * p->u,
+           br * 1.3 + 55, bg * 1.25 + 48, bb * 1.2 + 40, a * 0.9);
     // Peltate tip: a small flattened shield dabbing the sand, not a ball.
-    double sw = 2.2 * p->u;
-    stroke(p, tx - sw, ty, tx + sw, ty, 1.2 * p->u,
-           br * 1.35 + 36, bg * 1.3 + 30, bb * 1.25 + 24, a * 0.85);
+    double sw = 2.6 * p->u;
+    stroke(p, tx - sw, ty, tx + sw, ty, 1.5 * p->u,
+           br * 1.4 + 70, bg * 1.35 + 62, bb * 1.3 + 52, a * 0.9);
+    // FEEDING, visibly: on the reach the shield picks up a load of sand;
+    // on the return the whole tentacle curls to the mouth and the load is
+    // wiped off into it. Sand grains ride the shield back to the mouth.
+    if (cyc > 0.30 && cyc < 0.55) {
+      // A picked-up load sitting on the shield.
+      blend(p, (int)tx, (int)(ty - 1.2 * p->u), 168, 152, 112, a * 0.85);
+      blend(p, (int)(tx + p->u), (int)(ty - 1.0 * p->u), 150, 138, 100, a * 0.7);
+    }
     if (cyc > 0.55 && cyc < 0.95) {
       double back = (cyc - 0.55) / 0.4;
-      blend(p, (int)(tx + (mx - tx) * back), (int)(ty + (my - ty) * back),
-            150, 135, 100, a * 0.7);
+      // The load travels the whole way to the mouth and disappears into it.
+      double gx = tx + (mx - tx) * back, gy = ty + (my - ty) * back;
+      blend(p, (int)gx, (int)gy, 168, 152, 112, a * 0.85);
+      blend(p, (int)(gx + p->u), (int)gy, 150, 138, 100, a * 0.7);
+      if (back > 0.9)  // wiped into the mouth
+        blend(p, (int)mx, (int)my, 150, 138, 100, a * 0.5);
     }
   }
   // Anus: a tiny opening at the far end, not a raised ellipse — just a speck.
