@@ -642,10 +642,11 @@ static void moon_wolf(void) {
   WLINE(wx - s * 1.55, by + s * 0.72 + tail_sw, wx - s * 1.72, by + s * 0.92 + tail_sw * 1.5, s * 0.14);
   WTRI(wx - s * 1.30, by + s * 0.30 + tail_sw, wx - s * 1.50, by + s * 0.55 + tail_sw,
        wx - s * 1.22, by + s * 0.55 + tail_sw);
-  // Neck: a thick column rising from the chest, leaning forward; the howl
-  // lifts the head. Wide enough that skull and chest read as one animal.
-  double lift = howl * s * 0.30;
-  double nx = wx + s * 0.80, ny = by - s * 0.75 - lift;
+  // Neck: a short thick column from the chest — a wolf's head sits close
+  // above the shoulders, not on a long stalk. The howl lifts the head a
+  // little; wide enough that skull and chest read as one animal.
+  double lift = howl * s * 0.22;
+  double nx = wx + s * 0.72, ny = by - s * 0.38 - lift;
   WTRI(wx + s * 0.10, by - s * 0.20, wx + s * 0.85, by + s * 0.30,
        nx + s * 0.20, ny + s * 0.30);
   WTRI(wx + s * 0.10, by - s * 0.20, nx + s * 0.20, ny + s * 0.30,
