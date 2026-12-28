@@ -34,7 +34,7 @@ enum {
    later default to the retro type length until they get an entry here. */
 Uint32 retro_kind_duration_ms(int kind) {
   static const Uint32 durations[] = {40000, 40000, 90000, 90000, 90000, 180000,
-                                     180000, 180000, 180000, 90000, 90000};
+                                     180000, 180000, 180000, 90000, 150000};
   int count = (int)(sizeof(durations) / sizeof(durations[0]));
   if (kind < 0 || kind >= count) return 90000;
   return durations[kind];
@@ -4544,17 +4544,29 @@ static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, doub
 }
 
 // ---------------------------------------------------------------------------
-// Kind 10: Bozo's Night Out — The Taxi Home. The sequel: Reg folds himself
-// into the back of a black cab and the night runs backwards past the window.
-// Five beats over 90 s: the cab pulls away, the high street, the river bridge,
-// the elephant at the bus stop (it waves), and home. The header swaps the
-// beer meter for a FARE meter that climbs the whole way; the bottom bar keeps
-// the dry narration. Same VIC-II palette, same 320x200 framebuffer, and the
-// same house rule: nothing overlaps.
+// Kind 10: Bozo's Night Out — The Taxi Home. A 150 s cinematic in two movements.
+// Movement one (0-90): a YELLOW cab heads north up a straight road, shot like
+// the retro:2 cinematic — the camera tracks the road in depth, tarmac and
+// verge stream toward the viewer, lamp posts and signs pop over the horizon
+// and slide past. Reg is in the back; the cabbie talks; the pink elephant is
+// already on the roof rack (only Reg sees it). Movement two (90-150): the cab
+// pulls up outside home and the camera SWITCHES to the street — Reg, fed and
+// steady, deals the damage in a scrap, and the dazed BIRDS circle the OTHER
+// guy's head. FARE meter header, dry narration in the bottom bar, VIC-II
+// palette, 320x200 framebuffer, nothing overlaps.
 // ---------------------------------------------------------------------------
 
-// The taxi header: PLAYER 1, the fare in pounds, and a row of lit windows
-// (the cab's interior lights) instead of mugs. Fixed layout, nothing touches.
+// A little C64 bird for the dazed circle: 5x3, two flap frames, facing dir.
+static void tx_bird(int x, int y, int dir, int frame) {
+  int body = CP_C64_WHITE, wing = CP_C64_LGREY;
+  cine_fill(x - 2, y, 4, 2, body);
+  cine_put(x + (dir > 0 ? 2 : -3), y, CP_C64_YELLOW);   // beak
+  cine_put(x + (dir > 0 ? 1 : -2), y, CP_C64_BLACK);    // eye
+  if (frame == 0) { cine_put(x - 1, y - 1, wing); cine_put(x, y - 1, wing); }
+  else { cine_put(x - 1, y + 2, wing); cine_put(x, y + 2, wing); }
+}
+
+// The taxi header: PLAYER 1, the fare, and a row of meter lamps. Fixed layout.
 static void tx_header(int fare, double time) {
   cine_fill(0, 0, CINE_W, 34, CP_C64_MGREY);
   cine_fill(0, 34, CINE_W, 1, CP_C64_LGREY);
@@ -4564,7 +4576,6 @@ static void tx_header(int fare, double time) {
   char num[24];
   snprintf(num, sizeof num, "FARE %d", fare);
   cine_text_utf8(8, 12, num, CP_C64_WHITE);
-  // The meter's little lights: 20 lamps, one per pound-ish, x 120..300.
   int lit = fare / 2;
   if (lit > 20) lit = 20;
   for (int i = 0; i < 20; i++) {
@@ -4576,232 +4587,212 @@ static void tx_header(int fare, double time) {
   }
 }
 
-// Reg seated: cap, head, belly, knees up. 12x16, facing right. He sways with
-// the cab. Boots stay under the legs (house rule).
-static void tx_reg_seated(int x, int y, double time) {
-  int sway = (int)(sin(time * 1.7) * 1.5);
-  x += sway;
-  int skin = CP_C64_LRED, shirt = CP_C64_BLUE, pants = CP_C64_PURPLE;
-  cine_fill(x + 3, y, 6, 2, CP_C64_BLUE);          // cap
-  cine_fill(x + 2, y + 2, 8, 5, skin);
-  cine_put(x + 8, y + 4, CP_C64_BLACK);            // eye
-  cine_fill(x + 4, y + 6, 4, 1, CP_C64_RED);       // nose
-  cine_fill(x + 1, y + 7, 10, 6, shirt);
-  cine_fill(x + 2, y + 9, 8, 3, CP_C64_LBLUE);     // vest stripe
-  cine_fill(x + 1, y + 13, 10, 3, pants);          // knees up
-  cine_fill(x + 2, y + 16, 3, 2, CP_C64_BLACK);    // boots under legs
-  cine_fill(x + 7, y + 16, 3, 2, CP_C64_BLACK);
+// The yellow cab, seen from behind/above as it heads north up the road.
+// Chunky C64: yellow body, black windows, roof sign, red tail lights, wheels.
+// (x,y) is the top-left of the 30x22 body. The elephant rides the roof rack.
+static void tx_cab(int x, int y, double time, int elephant) {
+  int bounce = ((int)(time * 6.0)) & 1;
+  y += bounce;
+  // Wheels: dark, poking out each side.
+  cine_fill(x - 2, y + 4, 3, 7, CP_C64_BLACK);
+  cine_fill(x + 29, y + 4, 3, 7, CP_C64_BLACK);
+  cine_fill(x - 2, y + 14, 3, 7, CP_C64_BLACK);
+  cine_fill(x + 29, y + 14, 3, 7, CP_C64_BLACK);
+  // Body: yellow, with a darker yellow skirt.
+  cine_fill(x, y, 30, 22, CP_C64_YELLOW);
+  cine_fill(x, y + 18, 30, 4, CP_C64_ORANGE);
+  // Roof + rear window (the cab faces away, north).
+  cine_fill(x + 4, y + 2, 22, 6, CP_C64_BLACK);
+  cine_fill(x + 6, y + 3, 18, 4, CP_C64_LBLUE);
+  // The roof sign: TAXI, lit. Wide enough for the four letters.
+  cine_fill(x + 2, y - 4, 26, 5, CP_C64_WHITE);
+  cine_text_utf8(x + 4, y - 3, "TAXI", CP_C64_BLACK);
+  // Tail lights.
+  cine_fill(x + 1, y + 19, 4, 2, CP_C64_RED);
+  cine_fill(x + 25, y + 19, 4, 2, CP_C64_RED);
+  // Number plate.
+  cine_fill(x + 11, y + 19, 8, 3, CP_C64_WHITE);
+  // The elephant on the roof rack: only Reg sees it, so it rides along.
+  // It stands ABOVE the sign: feet on the rack at y-6, sign top at y-4.
+  if (elephant) {
+    int pink = CP_C64_LRED, dark = CP_C64_RED;
+    int ex = x + 6, ey = y - 18;
+    cine_fill(ex, ey + 2, 16, 7, pink);
+    cine_fill(ex + 12, ey, 6, 6, pink);
+    cine_fill(ex + 15, ey + 4, 2, 5, pink);     // trunk
+    cine_put(ex + 15, ey + 1, CP_C64_BLACK);    // eye
+    cine_fill(ex + 2, ey + 9, 2, 3, pink);
+    cine_fill(ex + 11, ey + 9, 2, 3, pink);
+    cine_fill(ex + 6, ey + 9, 2, 3, dark);
+    // The rack bars under its feet, clear of the sign.
+    cine_fill(x + 4, y - 6, 22, 1, CP_C64_DGREY);
+  }
 }
 
-// The cabbie: front seat, cap, hands on the wheel. 10x14, facing right.
-static void tx_driver(int x, int y, double time) {
-  int nod = ((int)(time * 1.2)) & 1;
-  cine_fill(x + 2, y + nod, 6, 2, CP_C64_DGREY);   // cap
-  cine_fill(x + 1, y + 2 + nod, 8, 4, CP_C64_LRED);
-  cine_put(x + 7, y + 3 + nod, CP_C64_BLACK);
-  cine_fill(x, y + 6, 10, 6, CP_C64_GREEN);        // coat
-  cine_fill(x + 8, y + 8, 3, 2, CP_C64_LRED);      // hand on wheel
-}
-
-// The cab interior: roof, window band, seats, floor. The window is where the
-// world scrolls past; everything else is the cab's own dark shell.
-static void tx_interior(void) {
-  cine_fill(0, 35, CINE_W, CINE_PLAY_H - 35, CP_C64_DGREY);   // cab shell
-  cine_fill(0, 35, CINE_W, 6, CP_C64_BLACK);                  // roof lining
-  // The window: x 20..300, y 44..96. Frame in grey, glass drawn by the scene.
-  cine_fill(18, 42, 284, 56, CP_C64_MGREY);
-  // Door line and handle, right of the window.
-  cine_fill(302, 44, 2, 100, CP_C64_BLACK);
-  cine_fill(306, 96, 8, 3, CP_C64_LGREY);
-  // The bench seat: back and cushion, left two-thirds.
-  cine_fill(20, 100, 200, 14, CP_C64_BLUE);
-  cine_fill(20, 114, 200, 10, CP_C64_LBLUE);
-  // The driver's seat, right.
-  cine_fill(250, 100, 50, 14, CP_C64_BLUE);
-  cine_fill(250, 114, 50, 10, CP_C64_LBLUE);
-  // Floor.
-  cine_fill(0, 124, CINE_W, CINE_PLAY_H - 124, CP_C64_BLACK);
-  cine_fill(0, 124, CINE_W, 2, CP_C64_DGREY);
-}
-
-// The world outside the window, clipped to the glass (x 20..300, y 44..96).
-// A night street scrolling right-to-left: sky, far buildings, near wall, road.
-static void tx_world(double scroll, Uint32 seed, int beat) {
-  int x0 = 20, y0 = 44, w = 280;
-  cine_clip_y0 = y0;
+// The north road, retro:2 style: tarmac band down the centre, streaming
+// toward the viewer with cam_y; dashed centre line, kerbs, grass verge with
+// world-fixed speckle. Night sky above the horizon with a moon and stars.
+static void tx_north_road(int cam_y, Uint32 seed, double time) {
+  int horizon = 40;
   // Night sky.
-  cine_fill(x0, y0, w, 20, CP_C64_BLACK);
-  for (int s = 0; s < 10; s++) {
-    Uint32 hh = jm_hash(seed, s, 11);
-    cine_put(x0 + (int)(hh % w), y0 + 1 + (int)((hh >> 8) % 16), CP_C64_LGREY);
+  cine_fill(0, 35, CINE_W, horizon - 35, CP_C64_BLACK);
+  for (int k = 0; k < 22; k++) {
+    Uint32 h = jm_hash(seed, k, 31);
+    int sx = (int)(h % CINE_W), sy = 36 + (int)((h >> 9) % (horizon - 37));
+    if (((int)(time * 2.0) + k) % 7 != 0) cine_put(sx, sy, CP_C64_LGREY);
   }
-  if (beat == 2) {
-    // The river: dark water with a moving light path, the moon high above,
-    // and the bridge they are crossing — deck rail and suspension cables.
-    cine_fill(x0, y0 + 24, w, 28, CP_C64_BLUE);
-    for (int r = 0; r < 14; r++) {
-      int rx = x0 + (int)fmod(r * 23.0 - scroll * 0.6, (double)w);
-      cine_fill(rx, y0 + 28 + (r % 5) * 4, 8, 1, CP_C64_LBLUE);
-    }
-    // The moon, high and small.
-    cine_fill(x0 + 220, y0 + 3, 8, 8, CP_C64_WHITE);
-    cine_fill(x0 + 222, y0 + 5, 4, 4, CP_C64_LGREY);
-    // The bridge deck rail across the window, with posts.
-    cine_fill(x0, y0 + 22, w, 2, CP_C64_MGREY);
-    for (int bp = -12; bp < w + 12; bp += 20) {
-      int xx = x0 + bp - (int)fmod(scroll, 20.0);
-      cine_fill(xx, y0 + 14, 2, 10, CP_C64_MGREY);
-    }
-    // Two suspension towers and the cable curve between them.
-    int t1 = x0 + 60 - (int)fmod(scroll * 0.5, 160.0);
-    int t2 = t1 + 160;
-    for (int t = 0; t < 2; t++) {
-      int tx = t ? t2 : t1;
-      cine_fill(tx, y0 + 2, 4, 22, CP_C64_LGREY);
-      cine_fill(tx - 2, y0 + 2, 8, 3, CP_C64_LGREY);
-    }
-    for (int c = 0; c < 40; c++) {
-      double f = c / 39.0;
-      int cx = t1 + 4 + (int)(f * 156);
-      int cy = y0 + 4 + (int)(sin(f * SCENE_PI) * 14.0);
-      cine_put(cx, cy, CP_C64_LGREY);
-    }
-  } else {
-    // Far buildings: silhouettes with a few lit windows.
-    for (int b = 0; b < 8; b++) {
-      int bx = x0 + (int)fmod(b * 44.0 - scroll * 0.4, (double)(w + 44)) - 22;
-      int bh = 12 + (int)(jm_hash(seed, b, 12) % 10);
-      cine_fill(bx, y0 + 20 - bh, 30, bh, CP_C64_DGREY);
-      for (int wy = 0; wy < 3; wy++)
-        for (int wx = 0; wx < 3; wx++)
-          if (jm_hash(seed + b, wx, wy) % 3 == 0)
-            cine_fill(bx + 4 + wx * 8, y0 + 22 - bh + wy * 4, 3, 2, CP_C64_YELLOW);
-    }
-    // Near wall / railings.
-    cine_fill(x0, y0 + 20, w, 12, CP_C64_RED);
-    for (int bx = -16; bx < w + 16; bx += 16) {
-      int xx = x0 + bx - (int)fmod(scroll, 16.0);
-      cine_fill(xx, y0 + 20, 1, 12, CP_C64_LGREY);
+  // The moon, high right.
+  cine_fill(262, 38, 9, 9, CP_C64_WHITE);
+  cine_fill(264, 40, 5, 5, CP_C64_LGREY);
+  // Grass verge: dark green with world-fixed speckle, scrolling with cam_y.
+  cine_fill(0, horizon, CINE_W, CINE_PLAY_H - horizon, CP_C64_GREEN);
+  for (int py = horizon; py < CINE_PLAY_H; py++) {
+    int wy = py + cam_y;
+    for (int px = 0; px < CINE_W; px++) {
+      unsigned int h = (unsigned int)(px * 7 + wy * 13) * 2654435761u;
+      if ((h >> 24) % 9 == 0) cine_put(px, py, CP_C64_LGREEN);
+      else if ((h >> 24) % 17 == 0) cine_put(px, py, CP_C64_BROWN);
     }
   }
-  cine_clip_y0 = 0;
-}
-
-// The road in front of the window scenery: drawn AFTER the elephant/house so
-// they sit on the far pavement and the centre line never crosses them.
-static void tx_road(double scroll) {
-  int x0 = 20, y0 = 44, w = 280;
-  cine_clip_y0 = y0;
-  cine_fill(x0, y0 + 32, w, 20, CP_C64_MGREY);
-  for (int d = -20; d < w + 20; d += 24) {
-    int xx = x0 + d - (int)fmod(scroll * 1.4, 24.0);
-    cine_fill(xx, y0 + 41, 10, 2, CP_C64_YELLOW);
+  // The tarmac: a straight band down the centre, kerbs each side.
+  int cx = CINE_W / 2, half = 34;
+  cine_fill(cx - half, horizon, half * 2, CINE_PLAY_H - horizon, CP_C64_DGREY);
+  for (int py = horizon; py < CINE_PLAY_H; py++) {
+    cine_put(cx - half - 1, py, CP_C64_LGREY);
+    cine_put(cx + half, py, CP_C64_LGREY);
   }
-  cine_clip_y0 = 0;
+  // Dashed centre line, streaming toward the viewer.
+  for (int py = horizon; py < CINE_PLAY_H; py++) {
+    int wy = py + cam_y;
+    if (((wy % 16) + 16) % 16 < 8) cine_fill(cx - 1, py, 2, 1, CP_C64_YELLOW);
+  }
+  // Lamp posts pop over the horizon and slide past, alternating sides.
+  for (int k = 0; k < 8; k++) {
+    double d = k * 60.0;
+    int feet = horizon + (int)(cam_y * -1 + d);
+    // cam_y is negative-scroll; recompute so posts stream toward viewer.
+    feet = horizon + (int)(d - (cam_y % 480));
+    if (feet < horizon + 2 || feet >= CINE_PLAY_H) continue;
+    int side = (k & 1) ? 1 : -1;
+    int lx = side < 0 ? cx - half - 8 : cx + half + 6;
+    int ph = 18 + (feet - horizon) / 6;   // taller as it nears
+    cine_fill(lx, feet - ph, 2, ph, CP_C64_MGREY);
+    cine_fill(lx + (side < 0 ? 0 : -4), feet - ph, 6, 2, CP_C64_MGREY);
+    cine_fill(lx + (side < 0 ? 1 : -3), feet - ph + 2, 3, 2, CP_C64_YELLOW);
+  }
 }
 
-// The elephant at the bus stop, seen through the window (beat 3). It slides
-// in from the right and settles mid-window so it reads for the whole beat.
-// Only Reg sees it; the cabbie doesn't.
-static void tx_elephant_stop(double scroll, double time) {
-  // Enter over the first 4 s of the beat, then hold at x=150.
-  double enter = smooth_step(0.0, 4.0, fmod(time, 90.0) - 62.0);
-  int ex = (int)(320.0 - enter * 170.0);
-  int ey = 54;
-  int pink = CP_C64_LRED, dark = CP_C64_RED;
-  // The bus stop pole and sign (panel sized to the text, fully inside the
-  // window: sign top at y46, window starts y44).
-  cine_fill(ex - 14, ey - 8, 2, 30, CP_C64_LGREY);
-  cine_fill(ex - 24, ey - 8, 22, 11, CP_C64_RED);
-  cine_text_utf8(ex - 22, ey - 6, "BUS", CP_C64_WHITE);
-  // The elephant, small (window scale): body, head, trunk, legs. It stands
-  // on the far pavement; the whole sprite sits above the road line (y76) so
-  // the road drawn in front never covers its legs.
-  cine_fill(ex, ey + 4, 18, 10, pink);
-  cine_fill(ex + 14, ey, 8, 8, pink);
-  cine_fill(ex + 18, ey + 6, 3, 6, pink);          // trunk
-  cine_put(ex + 19, ey + 2, CP_C64_BLACK);         // eye
-  int wave = ((int)(time * 2.0)) & 1;
-  cine_fill(ex + 2, ey + 14, 3, 6, pink);
-  cine_fill(ex + 12, ey + 14, 3, 6, pink);
-  cine_fill(ex + (wave ? 6 : 8), ey + 14, 3, 6, dark);
-  // The waving front leg, raised.
-  cine_fill(ex + 16, ey + (wave ? 8 : 10), 3, 5, dark);
+// Reg seated in the back, seen through the rear window: cap, head, shoulders.
+// The glass interior is rows y+3..y+6 of the cab; he fits entirely inside it.
+static void tx_reg_back(int x, int y, double time) {
+  int sway = (int)(sin(time * 1.7) * 1.0);
+  x += sway;
+  cine_fill(x + 1, y, 6, 1, CP_C64_BLUE);       // cap
+  cine_fill(x, y + 1, 8, 2, CP_C64_LRED);       // head
+  cine_put(x + 6, y + 1, CP_C64_BLACK);         // eye
+  cine_fill(x - 1, y + 3, 10, 1, CP_C64_BLUE);  // shoulders
 }
 
-// Home: the terrace house, the lit door, the gate. Beat 4, through the window.
-// The house slides in from the right and settles mid-window for the beat.
-static void tx_home(double scroll, double time) {
-  double enter = smooth_step(0.0, 4.0, fmod(time, 90.0) - 78.0);
-  int hx = (int)(320.0 - enter * 180.0);
-  int hy = 50;
-  cine_fill(hx, hy, 70, 46, CP_C64_RED);           // brick
-  cine_fill(hx + 4, hy + 4, 62, 8, CP_C64_BROWN);  // roof line
-  cine_fill(hx + 28, hy + 18, 16, 28, CP_C64_YELLOW);  // lit door
-  cine_fill(hx + 30, hy + 20, 12, 24, CP_C64_ORANGE);
-  cine_put(hx + 40, hy + 32, CP_C64_BLACK);        // knob
+// The street outside home for movement two: terrace, lit door, pavement.
+static void tx_street_home(double time) {
+  cine_fill(0, 35, CINE_W, CINE_PLAY_H - 35, CP_C64_BLACK);   // night
+  // The terrace house, left of centre.
+  int hx = 30, hy = 44;
+  cine_fill(hx, hy, 90, 70, CP_C64_RED);
+  cine_fill(hx + 4, hy + 4, 82, 8, CP_C64_BROWN);
+  cine_fill(hx + 36, hy + 26, 18, 44, CP_C64_YELLOW);   // lit door
+  cine_fill(hx + 38, hy + 28, 14, 40, CP_C64_ORANGE);
+  cine_put(hx + 49, hy + 48, CP_C64_BLACK);
   for (int wx = 0; wx < 2; wx++)
-    cine_fill(hx + 6 + wx * 44, hy + 16, 12, 12, CP_C64_YELLOW);
-  // The gate and path.
-  cine_fill(hx + 24, hy + 46, 24, 4, CP_C64_LGREY);
-  // A light in the top window: someone waited up.
-  cine_fill(hx + 28, hy + 6, 12, 6, ((int)(time * 1.5)) & 1 ? CP_C64_YELLOW : CP_C64_ORANGE);
+    cine_fill(hx + 8 + wx * 56, hy + 22, 14, 14, CP_C64_YELLOW);
+  // The top window: someone waited up, light flickering.
+  cine_fill(hx + 36, hy + 8, 16, 8, ((int)(time * 1.5)) & 1 ? CP_C64_YELLOW : CP_C64_ORANGE);
+  // Pavement across the bottom.
+  cine_fill(0, 118, CINE_W, CINE_PLAY_H - 118, CP_C64_MGREY);
+  for (int sx = 0; sx < CINE_W; sx += 24) cine_fill(sx, 118, 1, CINE_PLAY_H - 118, CP_C64_DGREY);
+  cine_fill(0, 118, CINE_W, 1, CP_C64_LGREY);
+  // The yellow cab parked at the kerb, right side, tail lights on.
+  tx_cab(230, 96, time, 0);
 }
 
 static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale, double fade,
                                  Uint32 seed) {
   (void)scale;
   double time = phase / 1000.0;
-  if (time > 90.0) time = fmod(time, 90.0);
+  if (time > 150.0) time = fmod(time, 150.0);
 
   cine_build_palette();
   cine_clip_y0 = 0;
 
-  // Beats: 0-18 pulling away, 18-40 the high street, 40-62 the river bridge,
-  // 62-78 the elephant at the bus stop, 78-90 home.
-  int beat = time < 18 ? 0 : time < 40 ? 1 : time < 62 ? 2 : time < 78 ? 3 : 4;
-  // The fare climbs the whole way: fixed within each beat (house rule).
-  static const int beat_fare[5] = {3, 9, 15, 21, 27};
-  int fare = beat_fare[beat];
-  double scroll = time * 30.0;
-
-  tx_interior();
-  tx_world(scroll, seed, beat);
-  if (beat == 3) tx_elephant_stop(scroll, time);
-  if (beat == 4) tx_home(scroll, time);
-  if (beat != 2) tx_road(scroll);   // road in front; the river has no road
-
-  // Reg in the back (left), the cabbie up front (right). They never overlap:
-  // Reg x 40..52, driver x 262..272, seats between.
-  tx_reg_seated(40, 96, time);
-  tx_driver(262, 98, time);
-  // The wheel in front of the cabbie.
-  cine_fill(274, 106, 8, 8, CP_C64_BLACK);
-  cine_fill(276, 108, 4, 4, CP_C64_DGREY);
-
+  // Two movements. North road 0-90 (five beats), street 90-150 (three beats).
+  // Fare fixed within each beat (house rule).
+  int beat;
+  int fare;
   const char *message;
   double beat_start;
-  switch (beat) {
-    case 0:
-      message = i18n("Reg folds himself into the back of a black cab. The driver asks where to. Reg says home, and means it this time.");
-      beat_start = 0.0;
-      break;
-    case 1:
-      message = i18n("The high street runs backwards past the window. Every lit chip shop is a small regret. The meter does not care.");
-      beat_start = 18.0;
-      break;
-    case 2:
-      message = i18n("Over the river the city goes quiet. The moon rides along in the water. Reg tells the driver it is following them.");
-      beat_start = 40.0;
-      break;
-    case 3:
-      message = i18n("At the bus stop the pink elephant is waiting for the number 38. It waves. Reg waves back. The driver sees nobody.");
-      beat_start = 62.0;
-      break;
-    default:
-      message = i18n("Home. The top window is lit; someone waited up. Reg pays the fare and a bit more, and the cab pulls away without him.");
-      beat_start = 78.0;
-      break;
+  if (time < 90.0) {
+    // Movement one: the cab heads north. Camera scrolls the road in depth.
+    double scroll = time * 12.0;
+    int cam_y = -(int)scroll;
+    beat = time < 18 ? 0 : time < 36 ? 1 : time < 54 ? 2 : time < 72 ? 3 : 4;
+    static const int fare1[5] = {3, 7, 12, 18, 24};
+    fare = fare1[beat];
+    tx_north_road(cam_y, seed, time);
+    // The cab sits centre-frame, heading north; Reg in the rear window.
+    tx_cab(CINE_W / 2 - 15, 96, time, 1);
+    tx_reg_back(CINE_W / 2 - 4, 100, time);
+    switch (beat) {
+      case 0:
+        message = i18n("Reg folds into the back of a yellow cab. The driver asks where to. Reg says north, which is not a destination, and the driver, who has heard worse, starts the meter.");
+        beat_start = 0.0; break;
+      case 1:
+        message = i18n("The cabbie says the elephant on the roof is extra. Reg says there is no elephant. The cabbie says there is now, and adds two pounds. Reg decides not to look up.");
+        beat_start = 18.0; break;
+      case 2:
+        message = i18n("They pass the same chip shop twice. Reg knows because the elephant waves at it both times. The cabbie takes the long way, which is the only way he knows.");
+        beat_start = 36.0; break;
+      case 3:
+        message = i18n("The radio plays a song about going home. Reg hums the wrong words with great feeling. The elephant, a captive audience, says nothing, which is the correct review.");
+        beat_start = 54.0; break;
+      default:
+        message = i18n("North turns out to be home, the way it always does when you stop arguing with the driver. The cab pulls up. The meter stops. The elephant, discreetly, is already gone.");
+        beat_start = 72.0; break;
+    }
+  } else {
+    // Movement two: the street outside home. The scrap, and the birds.
+    double st = time - 90.0;
+    beat = st < 18 ? 5 : st < 38 ? 6 : 7;
+    static const int fare2[3] = {24, 24, 24};
+    fare = fare2[beat - 5];
+    tx_street_home(time);
+    if (beat == 5) {
+      // Reg steps out, steady. A bloke from the doorway, spoiling for it.
+      bz_reg(150, 100, time, 1, 0);
+      bz_ped(210, 104, time, -1, CP_C64_PURPLE);
+      message = i18n("A bloke from the doorway says something about Reg's cap. Reg, who has eaten chicken and kimchi and is at peace with the world, takes off the cap and hands it to him, politely, and then puts him on the pavement.");
+      beat_start = 90.0;
+    } else if (beat == 6) {
+      // Reg deals the damage: the bloke is down, BIRDS circle HIS head.
+      bz_reg(150, 100, time, 1, 0);
+      bz_ped(196, 112, time, -1, CP_C64_PURPLE);
+      for (int b = 0; b < 5; b++) {
+        double a = time * 2.5 + b * 1.257;
+        int bx = 201 + (int)(cos(a) * 13.0), by = 106 + (int)(sin(a) * 4.0);
+        tx_bird(bx, by, cos(a) > 0 ? 1 : -1, ((int)(time * 5.0) + b) & 1);
+      }
+      message = i18n("The birds arrive the way they do in the pictures, circling the bloke's head, tweeting the national anthem of being knocked out. Reg did not know he could do that. Neither, frankly, did the bloke.");
+      beat_start = 108.0;
+    } else {
+      // Reg puts his cap back on, nods at the birds, goes inside.
+      bz_reg(120, 100, time, 1, 0);
+      for (int b = 0; b < 3; b++) {
+        double a = time * 2.0 + b * 2.09;
+        int bx = 201 + (int)(cos(a) * 11.0), by = 106 + (int)(sin(a) * 4.0);
+        tx_bird(bx, by, cos(a) > 0 ? 1 : -1, ((int)(time * 5.0) + b) & 1);
+      }
+      message = i18n("Reg puts the cap back on, nods at the birds like colleagues, and goes in. The light in the top window goes off. Someone who waited up has decided he is home, and is right.");
+      beat_start = 128.0;
+    }
   }
 
   tx_header(fare, time);
