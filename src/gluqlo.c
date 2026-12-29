@@ -29,6 +29,7 @@ bool animate = true;
 bool anykeyclose = false;
 bool show_clock = true;
 bool show_date = true;
+bool date_user_toggled = false;
 int past_h = -1, past_m = -1;
 int width = DEFAULT_WIDTH;
 int height = DEFAULT_HEIGHT;
@@ -1053,6 +1054,7 @@ int main(int argc, char **argv) {
             break;
           case SDLK_T:
             show_date = !show_date;
+            date_user_toggled = true;
             menu.date = show_date;
             render_clock(20, 19, true);
             break;
