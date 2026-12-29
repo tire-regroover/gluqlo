@@ -96,7 +96,7 @@ typedef struct MenuState {
     int padding, label_h, footer_h;
     bool stacked, split_kind;
     float scale;
-    int heights[33], offsets[34];  /* room for ROW_COUNT (33) rows */
+    int heights[34], offsets[35];  /* room for ROW_COUNT (34) rows */
   } layout_cache;
 } MenuState;
 

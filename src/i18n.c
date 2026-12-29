@@ -8,6 +8,10 @@
 #ifdef __linux__
 #include <unistd.h>
 #endif
+#ifdef __ANDROID__
+#include <SDL3/SDL.h>
+#include <jni.h>
+#endif
 
 /* .mo file format: binary gettext translation file
    See: https://www.gnu.org/software/gettext/manual/gettext.html#MO-Files
@@ -64,6 +68,29 @@ static void i18n_unload(void) {
 }
 
 static int i18n_load_mo(const char *path) {
+#ifdef __ANDROID__
+  /* fopen cannot see inside the APK; SDL's IO layer resolves relative paths
+     against internal storage and then the bundled asset tree. */
+  SDL_IOStream *io = SDL_IOFromFile(path, "rb");
+  if (!io) return 0;
+  Sint64 fsize64 = SDL_GetIOSize(io);
+  if (fsize64 < 28 || fsize64 > 16 * 1024 * 1024) {
+    SDL_CloseIO(io);
+    return 0;
+  }
+  size_t fsize = (size_t)fsize64;
+  uint8_t *data = (uint8_t *)malloc(fsize);
+  if (!data) {
+    SDL_CloseIO(io);
+    return 0;
+  }
+  if (SDL_ReadIO(io, data, fsize) != fsize) {
+    free(data);
+    SDL_CloseIO(io);
+    return 0;
+  }
+  SDL_CloseIO(io);
+#else
   FILE *f = fopen(path, "rb");
   if (!f) return 0;
 
@@ -88,6 +115,7 @@ static int i18n_load_mo(const char *path) {
     return 0;
   }
   fclose(f);
+#endif
 
   /* Detect endianness from magic number */
   uint32_t magic = *(uint32_t *)data;
@@ -155,6 +183,45 @@ static int i18n_load_mo(const char *path) {
 /* Language override set by -lang or i18n_set_locale(); empty = use the env. */
 static char lang_override[16] = "";
 
+#ifdef __ANDROID__
+/* The device locale from java.util.Locale (bionic's setlocale always yields
+   "C", so the env carries nothing). Queried once through the already-attached
+   SDL thread's JNI env; failures fall back to English. */
+static const char *i18n_android_locale(void) {
+  static char code[16] = "";
+  static int resolved = 0;
+  if (resolved) return code;
+  resolved = 1;
+  JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
+  if (!env) return code;
+  jclass locale_cls = env->FindClass("java/util/Locale");
+  if (!locale_cls) { env->ExceptionClear(); return code; }
+  jmethodID get_default = env->GetStaticMethodID(locale_cls, "getDefault", "()Ljava/util/Locale;");
+  jmethodID get_language = env->GetMethodID(locale_cls, "getLanguage", "()Ljava/lang/String;");
+  if (!get_default || !get_language) { env->ExceptionClear(); return code; }
+  jobject locale = env->CallStaticObjectMethod(locale_cls, get_default);
+  if (!locale) { env->ExceptionClear(); return code; }
+  jstring lang = (jstring)env->CallObjectMethod(locale, get_language);
+  if (lang) {
+    const char *utf = env->GetStringUTFChars(lang, NULL);
+    if (utf) {
+      size_t n = 0;
+      while (n < 3 && utf[n] >= 'a' && utf[n] <= 'z') n++;
+      if (n >= 2) {
+        memcpy(code, utf, n);
+        code[n] = '\0';
+      }
+      env->ReleaseStringUTFChars(lang, utf);
+    }
+    env->DeleteLocalRef(lang);
+  } else {
+    env->ExceptionClear();
+  }
+  env->DeleteLocalRef(locale);
+  return code;
+}
+#endif
+
 static const char *i18n_get_locale_code(void) {
   /* Extract language code from the locale (e.g., "fr_FR.UTF-8" -> "fr").
      Precedence: explicit override, then GLUQLO_LANG, then the same order as
@@ -162,6 +229,21 @@ static const char *i18n_get_locale_code(void) {
      like gettext). Not cached: i18n_set_locale() can change it at runtime. */
   if (lang_override[0]) return lang_override;
 
+#ifdef __ANDROID__
+  const char *env_lang = getenv("GLUQLO_LANG");
+  if (env_lang && *env_lang) {
+    static char env_code[16];
+    size_t n = 0;
+    while (n < 3 && env_lang[n] >= 'a' && env_lang[n] <= 'z') n++;
+    if (n >= 2) {
+      memcpy(env_code, env_lang, n);
+      env_code[n] = '\0';
+      return env_code;
+    }
+  }
+  const char *android_code = i18n_android_locale();
+  return android_code[0] ? android_code : "en";
+#else
   const char *locale = getenv("GLUQLO_LANG");
   if (!locale || !*locale) locale = getenv("LC_ALL");
   if (!locale || !*locale) locale = getenv("LC_MESSAGES");
@@ -178,6 +260,7 @@ static const char *i18n_get_locale_code(void) {
   memcpy(lang_code, locale, n);
   lang_code[n] = '\0';
   return lang_code;
+#endif
 }
 
 /* Directory of the running executable, so a build-tree binary finds its
@@ -214,6 +297,12 @@ void i18n_init(void) {
   /* Search order: explicit GLUQLO_LOCALEDIR, system installs, then the
      build tree — relative to the cwd AND relative to the executable. */
   char path_buffer[1024];
+#ifdef __ANDROID__
+  /* Catalogues ship at the root of the APK asset tree (syncGluqloAssets);
+     SDL resolves "./fr.mo" against internal storage, then the assets. */
+  snprintf(path_buffer, sizeof(path_buffer), "./%s.mo", lang);
+  if (i18n_load_mo(path_buffer)) return;
+#endif
   const char *env_dir = getenv("GLUQLO_LOCALEDIR");
   if (env_dir && *env_dir) {
     snprintf(path_buffer, sizeof(path_buffer), "%s/%s.mo", env_dir, lang);

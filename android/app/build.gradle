@@ -29,8 +29,8 @@ android {
         applicationId 'com.tireregroover.gluqlo'
         minSdk 21
         targetSdk 35
-        versionCode 8
-        versionName '1.2.4-android'
+        versionCode 9
+        versionName '1.2.5-android'
 
         externalNativeBuild {
             cmake {
@@ -76,6 +76,11 @@ def syncGluqloAssets = tasks.register('syncGluqloAssets', Copy) {
     from(rootProject.file('../assets')) {
         include '*.ttf'
         include '*OFL.txt'
+    }
+    // Compiled translation catalogues (i18n.c loads "./<lang>.mo" through SDL's
+    // asset IO). English is built in; only non-English .mo files ship.
+    from(rootProject.file('../translations')) {
+        include '*.mo'
     }
     into file('build/generated-assets')
 }

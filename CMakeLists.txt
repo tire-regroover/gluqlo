@@ -27,6 +27,9 @@ set(GLUQLO_SOURCES
   src/life_gallery.c
   src/retro_gallery.c
   src/fish_gallery.c
+  src/fish_photo.c
+  src/moon_gallery.c
+  src/i18n.c
   src/effect_info.c
   src/menu.c
   src/trees_2d.c

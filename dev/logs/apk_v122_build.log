@@ -1,0 +1,104 @@
+[build] SDK: /usr/local/android-sdk
+[build] NDK: 27.2.12479018
+[build] ABIs: arm64-v8a
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.12/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:mergeDebugShaders UP-TO-DATE
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:syncGluqloAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:compressDebugAssets UP-TO-DATE
+> Task :app:processDebugJavaRes NO-SOURCE
+> Task :app:mergeDebugJavaResource UP-TO-DATE
+> Task :app:checkDebugDuplicateClasses UP-TO-DATE
+> Task :app:desugarDebugFileDependencies UP-TO-DATE
+> Task :app:mergeExtDexDebug UP-TO-DATE
+> Task :app:mergeLibDexDebug UP-TO-DATE
+> Task :app:dexBuilderDebug UP-TO-DATE
+> Task :app:mergeProjectDexDebug UP-TO-DATE
+
+> Task :app:configureCMakeDebug[arm64-v8a]
+C/C++: WARNHarfBuzz has a Meson port and tries to migrate all the other build systems to it, please consider using it as we might remove our cmake port soon.
+C/C++: ninja: Entering directory `/workspaces/gluqlo/android/app/.cxx/Debug/15e6v4r2/arm64-v8a'
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [2/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/gluqlo.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [3/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/ships_battles.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [4/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/scene_core.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [5/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/clock_render.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [6/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/backdrop.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [7/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/hill_events_01.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [8/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/hill_events_02.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [9/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/sky_events_01.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [10/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/scene_gallery.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [11/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/life_gallery.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [12/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/effect_info.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [13/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/menu.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [14/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/retro_gallery.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [15/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/sky_events_02.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [16/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/trees_gallery.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [17/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/trees_2d.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [18/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/fish_gallery.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [19/20] Building CXX object gluqlo/CMakeFiles/main.dir/src/trees_3d.c.o
+C/C++: clang++: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+C/C++: [20/20] Linking CXX shared library /workspaces/gluqlo/android/app/build/intermediates/cxx/Debug/15e6v4r2/obj/arm64-v8a/libmain.so
+
+> Task :app:buildCMakeDebug[arm64-v8a]
+> Task :app:mergeDebugJniLibFolders UP-TO-DATE
+> Task :app:validateSigningDebug UP-TO-DATE
+> Task :app:writeDebugAppMetadata UP-TO-DATE
+> Task :app:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :app:mergeDebugNativeLibs
+> Task :app:stripDebugDebugSymbols
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect UP-TO-DATE
+> Task :app:assembleDebug
+
+[Incubating] Problems report is available at: file:///workspaces/gluqlo/android/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.12/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 32s
+36 actionable tasks: 5 executed, 31 up-to-date
+
+APK: /workspaces/gluqlo/android/app/build/outputs/apk/debug/app-debug.apk
+-rw-rw-rw- 1 vscode vscode 7.5M Dec 21 05:21 app/build/outputs/apk/debug/app-debug.apk
