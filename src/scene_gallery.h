@@ -21,11 +21,11 @@ enum {
   LIFE_GALLERY_KIND_COUNT = LIFE_TILED_FIRST + LIFE_TILED_KIND_COUNT,
   DEMOSCENE_GALLERY_KIND_COUNT = 26, /* line-art gallery, shown as demoscene kinds 32-57 */
   FRACTAL_KIND_COUNT = 56, /* fractal effect kinds 0-55 */
-  RETRO_GALLERY_KIND_COUNT = 9, /* retro effect kinds: classic game scenes, appended */
+  RETRO_GALLERY_KIND_COUNT = 12, /* retro effect kinds: classic game scenes, appended */
   TREES_2D_KIND_COUNT = 5,      /* trees kinds 0-4: 2D scenes */
   TREES_3D_KIND_COUNT = 5,      /* trees kinds 5-9: 3D scenes */
   TREES_GALLERY_KIND_COUNT = TREES_2D_KIND_COUNT + TREES_3D_KIND_COUNT,
-  FISH_GALLERY_KIND_COUNT = 25, /* fish kinds 0-24: whole-screen underwater scenes */
+  FISH_GALLERY_KIND_COUNT = 26, /* fish kinds 0-25: whole-screen underwater scenes */
   MOON_GALLERY_KIND_COUNT = 12  /* moon kinds 0-11: whole-screen night scenes */
 };
 

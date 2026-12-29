@@ -50,18 +50,37 @@ static void water(double tr, double tg, double tb, double br, double bg, double 
   SDL_RenderGeometry(F.s->renderer, NULL, v, 4, idx, 6);
 }
 
-// Slanted light shafts from the surface, slowly breathing.
+// Slanted light shafts from the surface, slowly breathing. `salt` is a
+// per-scene offset so each scene's fan differs (same run seed, different
+// geometry per scene); within a run it is stable. Every ray gets its own
+// width, lean, brightness, depth and sway — real shafts are irregular, not
+// an even comb of identical stripes.
 static void god_rays(int count, double base_x, double spread, double r, double g, double b,
-                     double strength) {
+                     double strength, int salt) {
+  // One shared slant direction for the whole fan (light comes from one side),
+  // magnitude varies per scene/run; each ray leans a lot differently.
+  double dir = frnd(0, salt + 16) > 0.5 ? 1.0 : -1.0;
+  double lean_base = (20.0 + frnd(1, salt + 17) * 60.0) * F.u;
   for (int ray = 0; ray < count; ray++) {
     double f = count > 1 ? (double)ray / (count - 1) : 0.5;
-    double sway = sin(F.t * 0.11 + ray * 1.7) * 14.0 * F.u;
-    double x0 = base_x + f * spread + sway;
-    double w0 = (6.0 + frnd(ray, 11) * 10.0) * F.u;
-    double w1 = w0 * (3.2 + frnd(ray, 12) * 2.0);
-    double lean = (40.0 + frnd(ray, 13) * 60.0) * F.u;
-    double breathe = 0.6 + 0.4 * sin(F.t * 0.23 + ray * 2.3);
-    double af = fa(strength * breathe) / 255.0;
+    // Strong spacing jitter: gaps vary from tight pairs to wide holes.
+    double jitter = (frnd(ray, salt + 14) - 0.5) * 0.42;
+    double sway = sin(F.t * (0.07 + frnd(ray, salt + 18) * 0.09) +
+                      ray * 1.7 + frnd(ray, salt + 15) * 6.0) *
+                  (8.0 + frnd(ray, salt + 19) * 14.0) * F.u;
+    double x0 = base_x + (f + jitter) * spread + sway;
+    // Widths span a wide range: thin needles beside broad floods.
+    double w0 = (3.0 + frnd(ray, salt + 11) * frnd(ray, salt + 20) * 22.0) * F.u;
+    double w1 = w0 * (2.2 + frnd(ray, salt + 12) * 3.5);
+    // Per-ray lean varies widely around the fan's direction.
+    double lean = dir * (lean_base * (0.4 + frnd(ray, salt + 13) * 1.3));
+    // Per-ray brightness: some shafts are faint wisps, some strong.
+    double bright = 0.35 + frnd(ray, salt + 21) * 0.9;
+    double breathe = 0.6 + 0.4 * sin(F.t * (0.15 + frnd(ray, salt + 22) * 0.18) +
+                                     ray * 2.3 + frnd(ray, salt + 23) * 5.0);
+    // Per-ray depth: shafts dissolve at different heights, not one line.
+    double depth = 0.55 + frnd(ray, salt + 24) * 0.42;
+    double af = fa(strength * bright * breathe) / 255.0;
     // Eight vertices, three strips: transparent left edge, bright core pair,
     // transparent right edge — soft sides AND a soft bottom, so the shaft
     // reads as scattered light, not a painted slanted stripe.
@@ -75,7 +94,7 @@ static void god_rays(int count, double base_x, double spread, double r, double g
       v[i].color = {(float)(r / 255.0), (float)(g / 255.0), (float)(b / 255.0),
                     (float)(af * al[i])};
       v[i].tex_coord = {0, 0};
-      v[4 + i].position = {(float)bot_x[i], (float)(F.s->h * 0.85)};
+      v[4 + i].position = {(float)bot_x[i], (float)(F.s->h * depth)};
       v[4 + i].color = {(float)(r / 255.0), (float)(g / 255.0), (float)(b / 255.0),
                         (float)(af * al[i] * 0.15)};
       v[4 + i].tex_coord = {0, 0};
@@ -1053,7 +1072,7 @@ static void surface_shimmer(double r, double g, double b, double strength) {
 static void fish_kelp_forest(void) {
   water(14, 42, 38, 4, 14, 12, 0.96);
   surface_shimmer(180, 210, 150, 0.25);
-  god_rays(5, F.s->w * 0.15, F.s->w * 0.6, 150, 190, 120, 0.10);
+  god_rays(5, F.s->w * 0.15, F.s->w * 0.6, 150, 190, 120, 0.10, 100);
   double t32 = fmod(F.t, 32.0);
   double threat = smooth_step(14, 16, t32) * (1.0 - smooth_step(19, 22, t32));
   double floor_y = F.s->h * 0.88;
@@ -1267,7 +1286,7 @@ static void tuna(double x, double y, double len, double dir, double beat, double
 static void fish_sardine_run(void) {
   water(10, 34, 62, 3, 10, 26, 0.96);
   surface_shimmer(150, 195, 230, 0.28);
-  god_rays(4, F.s->w * 0.3, F.s->w * 0.5, 120, 170, 210, 0.08);
+  god_rays(4, F.s->w * 0.3, F.s->w * 0.5, 120, 170, 210, 0.08, 200);
   double t30 = fmod(F.t, 30.0);
   double cx = F.s->w * (0.5 + 0.06 * sin(SCENE_TAU * F.t / 30.0));
   double cy = F.s->h * (0.42 + 0.04 * sin(SCENE_TAU * F.t / 15.0 + 1.0));
@@ -1341,7 +1360,7 @@ static void fish_sardine_run(void) {
 // and re-gather. Two far cuda drift the other way for depth.
 static void fish_barracuda_pack(void) {
   water(12, 32, 48, 3, 9, 18, 0.97);
-  god_rays(3, F.s->w * 0.5, F.s->w * 0.4, 120, 160, 190, 0.08);
+  god_rays(3, F.s->w * 0.5, F.s->w * 0.4, 120, 160, 190, 0.08, 300);
   double t28 = fmod(F.t, 28.0);
   double floor_y = F.s->h * 0.86;
   floor_undulate(floor_y, 10.0 * F.u, 44, 52, 58, 70, 82, 90, 0.95);
@@ -1443,7 +1462,7 @@ static void fish_barracuda_pack(void) {
 static void fish_reef_night(void) {
   water(8, 18, 32, 2, 5, 12, 0.97);
   // A faint moon shaft down onto the reef — the night diver's torch beam.
-  god_rays(2, F.s->w * 0.3, F.s->w * 0.3, 120, 160, 200, 0.07);
+  god_rays(2, F.s->w * 0.3, F.s->w * 0.3, 120, 160, 200, 0.07, 400);
   double floor_y = F.s->h * 0.8;
   // Coral heads: domes with a lit crown and maze grooves, plus staghorn branches.
   for (int i = 0; i < 6; i++) {
@@ -1977,7 +1996,7 @@ static void fish_abyss_lure(void) {
 static void fish_shark_pass(void) {
   water(16, 26, 38, 4, 8, 14, 0.96);
   surface_shimmer(160, 190, 210, 0.22);
-  god_rays(4, F.s->w * 0.2, F.s->w * 0.6, 130, 160, 180, 0.06);
+  god_rays(4, F.s->w * 0.2, F.s->w * 0.6, 130, 160, 180, 0.06, 500);
   double t36 = fmod(F.t, 36.0);
   // Far shark, crossing opposite, dim.
   {
@@ -2041,45 +2060,29 @@ static void fish_shark_pass(void) {
 // and dissolves — like real pool caustics, not a grid, not stripes, not dots.
 static void caustic_net(double y0, double y1, double cell, double strength,
                         double r, double g, double b) {
-  double t = F.t * 0.8;
+  // A connected light web, not dots or scribbles: two families of wavy
+  // bright ridges (phase-modulated sine crests) crossing each other. The
+  // crest of sin(u*a + phase(v)) is a continuous wavy line, so the bright
+  // set is a NET of filaments — the familiar sun-through-ripples pattern.
+  // Rendered as a continuous field of small soft boxes, no hard strokes.
+  double t = F.t * 0.5;
   double k = 1.0 / cell;
-  // March each field's crest lines: for a grid of seed points, find where
-  // the field is near its maximum and draw a short stroke along the crest
-  // (perpendicular to the gradient), so crests read as continuous curves.
-  int step = (int)(cell * 0.22);
-  if (step < 6) step = 6;
-  for (int fam = 0; fam < 2; fam++) {
-    double ph = fam * 2.1;
-    for (int y = (int)y0; y < (int)y1; y += step) {
-      for (int x = 0; x < F.s->w; x += step) {
-        double u = x * k, v = y * k;
-        double w, gx, gy;
-        if (fam == 0) {
-          w = sin(u * 2.1 + t) + sin(v * 2.7 - t * 0.8) + sin((u + v) * 1.6 + t * 0.6);
-          gx = 2.1 * cos(u * 2.1 + t) + 1.6 * cos((u + v) * 1.6 + t * 0.6);
-          gy = 2.7 * cos(v * 2.7 - t * 0.8) + 1.6 * cos((u + v) * 1.6 + t * 0.6);
-        } else {
-          w = sin(u * 1.7 - t * 0.7 + ph) + sin(v * 2.3 + t * 0.9 + 1.0) +
-              sin((u - v) * 1.9 - t * 0.5);
-          gx = 1.7 * cos(u * 1.7 - t * 0.7 + ph) + 1.9 * cos((u - v) * 1.9 - t * 0.5);
-          gy = 2.3 * cos(v * 2.3 + t * 0.9 + 1.0) - 1.9 * cos((u - v) * 1.9 - t * 0.5);
-        }
-        // Only near the crest (w close to its max of 3).
-        double crest = smooth_step(2.2, 2.95, w);
-        if (crest < 0.05) continue;
-        double gl = sqrt(gx * gx + gy * gy);
-        if (gl < 0.001) continue;
-        // Stroke along the crest: perpendicular to the gradient.
-        double tx = -gy / gl, ty = gx / gl;
-        double half = step * 0.75;
-        Uint8 aa = fa(strength * crest);
-        lineRGBA(F.s, (int)(x - tx * half), (int)(y - ty * half),
-                 (int)(x + tx * half), (int)(y + ty * half),
-                 (Uint8)r, (Uint8)g, (Uint8)b, aa);
-        // A hot core where the crest is sharpest.
-        if (crest > 0.75)
-          pixelRGBA(F.s, x, y, 255, 255, 245, fa(strength * (crest - 0.75) * 2.0));
-      }
+  int step = (int)(cell * 0.12);
+  if (step < 4) step = 4;
+  for (int y = (int)y0; y < (int)y1; y += step) {
+    double v = y * k;
+    for (int x = 0; x < F.s->w; x += step) {
+      double u = x * k;
+      double w1 = sin(u * 2.2 + sin(v * 1.7 + t * 0.6) * 1.3 + t * 0.4);
+      double w2 = sin(v * 2.0 + sin(u * 1.5 - t * 0.5) * 1.3 - t * 0.3);
+      double r1 = fmax(0.0, w1), r2 = fmax(0.0, w2);
+      double bright = r1 * r1 * r1 * 0.6 + r2 * r2 * r2 * 0.6;
+      if (bright < 0.05) continue;
+      Uint8 aa = fa(strength * bright);
+      boxRGBA(F.s, x, y, x + step - 1, y + step - 1, (Uint8)r, (Uint8)g, (Uint8)b, aa);
+      if (bright > 0.75)
+        boxRGBA(F.s, x + 1, y + 1, x + step - 2, y + step - 2, 255, 255, 245,
+                fa(strength * (bright - 0.75) * 1.4));
     }
   }
 }
@@ -2091,13 +2094,15 @@ static void caustic_net(double y0, double y1, double cell, double strength,
 static void fish_tide_pool(void) {
   water(36, 78, 82, 16, 40, 44, 0.92);
   double floor_y = F.s->h * 0.7;
-  // The surge: every 24 s a wave washes through the pool — grass leans,
-  // anemones stretch, silt lifts, shrimp dart harder.
+  // The surge: every 24 s a wave washes through the pool LEFT TO RIGHT.
+  // `surge` is the overall strength envelope; `front` is the wash position
+  // (0..1 across the width) so the wash is a visible event, not a mood.
   double sp = fmod(F.t / 24.0, 1.0);
-  double surge = smooth_step(0.0, 0.10, sp) * (1.0 - smooth_step(0.22, 0.45, sp));
+  double surge = smooth_step(0.0, 0.06, sp) * (1.0 - smooth_step(0.30, 0.46, sp));
+  double front = smooth_step(0.0, 0.34, sp);   // crosses the pool in ~8 s
   // Sun pooling through the surface.
   surface_shimmer(210, 240, 230, 0.4);
-  god_rays(4, F.s->w * 0.25, F.s->w * 0.5, 220, 240, 210, 0.09);
+  god_rays(4, F.s->w * 0.25, F.s->w * 0.5, 220, 240, 210, 0.09, 600);
   // The pool is a bowl: undulating sand, deeper in the centre.
   floor_undulate(floor_y, 5.0 * F.u, 104, 92, 66, 130, 116, 84, 0.92);
   for (int x = 0; x < F.s->w; x += (int)(6.0 * F.u)) {
@@ -2108,6 +2113,42 @@ static void fish_tide_pool(void) {
   // The caustic net plays over the sand AND faintly up the water column.
   caustic_net(floor_y + 4.0 * F.u, F.s->h - 4.0 * F.u, 46.0 * F.u, 0.30, 235, 245, 220);
   caustic_net(F.s->h * 0.1, floor_y * 0.9, 95.0 * F.u, 0.07, 200, 235, 225);
+  // THE WASH ITSELF: a soft band of stirred water sweeping left to right
+  // with the surge — feathered on BOTH sides (no hard glass edge), a
+  // brighter crest line, foam dashes riding it. This is what makes the
+  // tide legible: you SEE the wave cross the pool.
+  if (surge > 0.02) {
+    double fx = front * (F.s->w + 200.0 * F.u) - 100.0 * F.u;
+    double band_w = 110.0 * F.u;
+    // Three strips: fading tail, bright core, fading lead — all soft.
+    struct { double x0, x1, a0, a1; } strips[3] = {
+      {fx - band_w, fx - band_w * 0.3, 0.0, 0.10},
+      {fx - band_w * 0.3, fx + band_w * 0.2, 0.10, 0.14},
+      {fx + band_w * 0.2, fx + band_w * 0.7, 0.14, 0.0},
+    };
+    SDL_SetRenderDrawBlendMode(F.s->renderer, SDL_BLENDMODE_BLEND);
+    for (int s = 0; s < 3; s++) {
+      SDL_Vertex v[4];
+      double xs[4] = {strips[s].x0, strips[s].x1, strips[s].x1, strips[s].x0};
+      double ys[4] = {F.s->h * 0.06, F.s->h * 0.06, (double)F.s->h, (double)F.s->h};
+      double as[4] = {strips[s].a0, strips[s].a1, strips[s].a1, strips[s].a0};
+      for (int i = 0; i < 4; i++) {
+        v[i].position = {(float)xs[i], (float)ys[i]};
+        v[i].color = {225 / 255.0f, 240 / 255.0f, 235 / 255.0f,
+                      (float)(fa(surge * as[i]) / 255.0)};
+        v[i].tex_coord = {0, 0};
+      }
+      static const int widx[6] = {0, 1, 2, 0, 2, 3};
+      SDL_RenderGeometry(F.s->renderer, NULL, v, 4, widx, 6);
+    }
+    // Foam streaks riding the crest: short bright dashes at the front.
+    for (int st = 0; st < 7; st++) {
+      double sy2 = F.s->h * (0.12 + st * 0.12) + sin(F.t * 2.0 + st * 1.9) * 6.0 * F.u;
+      double sl = (14.0 + frnd(st, 130) * 20.0) * F.u;
+      lineRGBA(F.s, (int)(fx - sl), (int)sy2, (int)fx, (int)(sy2 - 2.0 * F.u),
+               235, 245, 240, fa(surge * 0.35));
+    }
+  }
   // Rock walls left and right: stacked lumpy boulders, lit tops, dark seams,
   // a mussel bed and barnacle crust on the near faces.
   for (int side = 0; side < 2; side++) {
@@ -2149,10 +2190,13 @@ static void fish_tide_pool(void) {
       double bh = (30.0 + frnd(clump * 7 + blade, 114) * 34.0) * F.u;
       double lean = (frnd(clump * 7 + blade, 115) - 0.5) * 14.0 * F.u;
       double px2 = gx + (blade - blades * 0.5) * 3.0 * F.u, py2 = gy;
+      // The wash bends each clump as the front passes it, then it springs back.
+      double fx = front * (F.s->w + 200.0 * F.u) - 100.0 * F.u;
+      double bend = surge * (1.0 - smooth_step(0.0, 140.0 * F.u, fabs(gx - fx)));
       for (int seg = 1; seg <= 5; seg++) {
         double f = seg / 5.0;
         double sway = sin(F.t * 0.9 + clump * 1.4 + blade * 0.8 + f * 2.0) * f * f *
-                      10.0 * F.u * (1.0 + 1.8 * surge) + surge * 12.0 * F.u * f;
+                      10.0 * F.u * (1.0 + 1.8 * surge) + bend * 26.0 * F.u * f;
         double nx = gx + (blade - blades * 0.5) * 3.0 * F.u + lean * f + sway;
         double ny = gy - f * bh;
         Uint8 gr = (Uint8)(40 + f * 40), gg = (Uint8)(96 + f * 60), gb = (Uint8)(48 + f * 30);
@@ -2224,12 +2268,19 @@ static void fish_tide_pool(void) {
                       120, 108, 80, fa(0.18 * surge));
   }
   // Shrimp: translucent, hovering over the weed, flicking backwards tail-first.
+  // When the wash front passes them they get CARRIED with it — pushed right
+  // and lifted — then settle back as it passes.
   for (int sh = 0; sh < 3; sh++) {
     double dart = swim_effort(F.t * 1.4, 600 + sh);
     double shx = F.s->w * (0.18 + sh * 0.29) - hover_dart(F.t * 1.4, 600 + sh, 16.0 * (1.0 + surge));
     double shy = floor_h(shx, floor_y, 5.0 * F.u) - (24.0 + sh * 10.0) * F.u +
                  hover_dart(F.t, 620 + sh, 6.0);
-    double curl = 0.3 + dart * 0.5;   // tail tucks for the flick
+    // The wash catches each shrimp as the front reaches its x.
+    double fx = front * (F.s->w + 200.0 * F.u) - 100.0 * F.u;
+    double caught = surge * (1.0 - smooth_step(0.0, 120.0 * F.u, fabs(shx - fx)));
+    shx += caught * 34.0 * F.u;
+    shy -= caught * 14.0 * F.u;
+    double curl = 0.3 + dart * 0.5 + caught * 0.4;   // tail tucks harder in the wash
     // Curved translucent body: a few segments along an arc.
     for (int seg = 0; seg < 5; seg++) {
       double f = seg / 4.0;
@@ -2252,12 +2303,17 @@ static void fish_tide_pool(void) {
   }
   // The sculpin: mottled, resting on the sand, big head, spread pectorals,
   // gill breathing, an eye that tracks — and now and then it darts a body
-  // length and settles again.
+  // length and settles again. When the wash hits it BRACES: pressed low,
+  // pectorals spread wide, nudged a little with the flow, then recovers.
   {
     double settle = hover_dart(F.t * 1.3, 640, 26.0);
     double sx = F.s->w * 0.55 + settle;
     double sy = floor_h(sx, floor_y, 5.0 * F.u) + 16.0 * F.u;
-    double breathe = 1.0 + 0.05 * sin(F.t * 1.8);
+    double fx = front * (F.s->w + 200.0 * F.u) - 100.0 * F.u;
+    double brace = surge * (1.0 - smooth_step(0.0, 150.0 * F.u, fabs(sx - fx)));
+    sx += brace * 16.0 * F.u;                    // nudged with the flow
+    sy += brace * 4.0 * F.u;                     // pressed down onto the sand
+    double breathe = 1.0 + 0.05 * sin(F.t * 1.8) - brace * 0.10;  // flattened
     double moving = swim_effort(F.t * 1.3, 640);
     // Shadow on the sand.
     filledEllipseRGBA(F.s, (int)sx, (int)(sy + 8.0 * F.u), (int)(28.0 * F.u),
@@ -2277,13 +2333,14 @@ static void fish_tide_pool(void) {
                         (int)(sy - 3.0 * F.u + (frnd(spot, 103) - 0.5) * 5.0 * F.u),
                         (int)(3.0 * F.u), (int)(2.0 * F.u), 56, 48, 36, fa(0.7));
     }
-    // Spread pectoral fin, ridged.
+    // Spread pectoral fin, ridged — spreads WIDER when bracing against the wash.
+    double pec = 1.0 + brace * 0.5;
     filledTrigonRGBA(F.s, (int)(sx + 6.0 * F.u), (int)(sy + 4.0 * F.u),
-                     (int)(sx - 10.0 * F.u), (int)(sy + 13.0 * F.u),
+                     (int)(sx - 10.0 * F.u * pec), (int)(sy + 13.0 * F.u * pec),
                      (int)(sx + 2.0 * F.u), (int)(sy + 7.0 * F.u), 80, 70, 52, fa(0.85));
     for (int ray = 0; ray < 4; ray++) {
       lineRGBA(F.s, (int)(sx + 4.0 * F.u), (int)(sy + 5.0 * F.u),
-               (int)(sx - 8.0 * F.u + ray * 3.0 * F.u), (int)(sy + 12.0 * F.u),
+               (int)(sx - 8.0 * F.u * pec + ray * 3.0 * F.u), (int)(sy + 12.0 * F.u * pec),
                60, 52, 38, fa(0.5));
     }
     // Dorsal spines.
@@ -2300,11 +2357,14 @@ static void fish_tide_pool(void) {
     pixelRGBA(F.s, (int)(sx + 25.0 * F.u), (int)(sy - 6.8 * F.u), 240, 240, 230, fa(0.9));
   }
   // A blenny watching from a hole in the left rock: head out, eyes up,
-  // ducking back in now and then.
+  // ducking back in now and then — and FULLY ducking when the wash arrives.
   {
     double peek = smooth_step(0.0, 0.15, fmod(F.t * 0.11, 1.0)) *
                   (1.0 - smooth_step(0.6, 0.8, fmod(F.t * 0.11, 1.0)));
     double bx = F.s->w * 0.09, by = floor_y - 30.0 * F.u;
+    double fx = front * (F.s->w + 200.0 * F.u) - 100.0 * F.u;
+    double wash_here = surge * (1.0 - smooth_step(0.0, 160.0 * F.u, fabs(bx - fx)));
+    peek *= 1.0 - wash_here;                     // the wash sends it down
     filledCircleRGBA(F.s, (int)bx, (int)by, (int)(5.0 * F.u), 20, 22, 20, fa(0.9));
     if (peek > 0.02) {
       double bh = 10.0 * F.u * peek;
@@ -2328,7 +2388,7 @@ static void fish_tide_pool(void) {
 static void fish_salmon_run(void) {
   water(18, 44, 40, 6, 18, 18, 0.95);
   surface_shimmer(170, 215, 195, 0.30);
-  god_rays(4, F.s->w * 0.2, F.s->w * 0.55, 150, 200, 170, 0.07);
+  god_rays(4, F.s->w * 0.2, F.s->w * 0.55, 150, 200, 170, 0.07, 700);
   double floor_y = F.s->h * 0.86;
   floor_undulate(floor_y, 7.0 * F.u, 30, 40, 34, 52, 64, 52, 0.92);
   // Boulders on the profile, plus three half-buried giants.
@@ -2457,11 +2517,26 @@ static void fish_salmon_run(void) {
 // vast skeleton half-buried in the silt — long rostrum skull, vertebrae with
 // neural spines, curved ribs, a bacterial mat glowing faintly over the
 // bones — hagfish knotting at the ribs, a slow snow of bone-white motes.
+// The skeleton is RE-ROLLED from the run seed every showing: spine length
+// and arc, vertebra count, which ribs survive, rib lengths, skull size and
+// tilt, fluke spread — a different fall each time, stable within one run.
 static void fish_whale_fall(void) {
   water(4, 6, 10, 1, 1, 3, 0.99);
   double floor_y = F.s->h * 0.78;
   floor_undulate(floor_y, 4.0 * F.u, 12, 13, 16, 26, 27, 30, 0.95);
   double cx = F.s->w * 0.5, cy = floor_h(cx, floor_y, 4.0 * F.u) + 6.0 * F.u;
+  // This fall's bones (salts 140-152, all folded through F.seed).
+  int nseg = 14 + (int)(frnd(0, 140) * 7.0);          // 14..20 vertebrae
+  double span = 0.46 + frnd(1, 141) * 0.18;           // spine reach, fraction of w
+  double arc_h = (7.0 + frnd(2, 142) * 11.0) * F.u;   // spine arc height
+  double skew = (frnd(3, 143) - 0.5) * 0.10;          // arc leans left or right
+  double rib_scale = 0.75 + frnd(4, 144) * 0.55;      // overall rib length
+  double skull_s = 0.82 + frnd(5, 145) * 0.40;        // skull size
+  double skull_tilt = (frnd(6, 146) - 0.5) * 8.0 * F.u;  // snout up or down
+  double fluke_spread = 0.22 + frnd(7, 147) * 0.22;   // tail fan angles
+  int rib_start = 2 + (int)(frnd(8, 148) * 2.0);      // first ribbed vertebra
+  int rib_end = nseg - 3 - (int)(frnd(9, 149) * 3.0); // last ribbed vertebra
+  double spine0 = cx - F.s->w * span * 0.46;          // spine start x
   // The submersible's light: a cold shaft from above, pooling on the floor.
   // (Vertex-gradient quad like god_rays — a big weapon_glow reads as hard discs.)
   {
@@ -2491,26 +2566,37 @@ static void fish_whale_fall(void) {
              (int)(fy2 + (frnd(frag, 128) - 0.5) * 3.0 * F.u), 110, 108, 100, fa(0.5));
   }
   // Spine: individual vertebrae along a shallow arc, each with a neural spine.
-  double px = cx - F.s->w * 0.26, py = cy;
-  for (int seg = 1; seg <= 18; seg++) {
-    double f = seg / 18.0;
-    double nx = cx - F.s->w * 0.26 + f * F.s->w * 0.56;
-    double ny = cy - sin(f * SCENE_PI) * 12.0 * F.u;
+  // Count, reach, arc and lean come from this run's seed; some ribs are lost
+  // to the scavengers (per-vertebra survival roll), the rest vary in length.
+  double px = spine0, py = cy;
+  for (int seg = 1; seg <= nseg; seg++) {
+    double f = seg / (double)nseg;
+    double nx = spine0 + f * F.s->w * span;
+    double ny = cy - sin(f * SCENE_PI) * arc_h + skew * F.s->w * f;
     thickLineRGBA(F.s, (int)px, (int)py, (int)nx, (int)ny, (int)(2.4 * F.u),
                   150, 148, 138, fa(0.8));
-    // The vertebra centrum: a small pale knob.
-    filledCircleRGBA(F.s, (int)nx, (int)ny, (int)(2.6 * F.u), 168, 166, 154, fa(0.85));
-    // Neural spine sticking up, shorter toward the tail.
-    double spine_h = (7.0 + sin(f * SCENE_PI) * 7.0) * F.u;
-    lineRGBA(F.s, (int)nx, (int)ny, (int)(nx + 1.5 * F.u), (int)(ny - spine_h),
-             140, 138, 128, fa(0.7));
-    // Ribs: curved arcs of three segments, sweeping down and inward.
-    if (seg % 2 == 0 && seg > 2 && seg < 15) {
-      double rib_len = (26.0 + sin(f * SCENE_PI) * 30.0) * F.u;
+    // The vertebra centrum: a small pale knob, size jittered per bone.
+    double knob = (2.2 + frnd(seg, 150) * 1.0) * F.u;
+    filledCircleRGBA(F.s, (int)nx, (int)ny, (int)knob, 168, 166, 154, fa(0.85));
+    // Neural spine sticking up, shorter toward the tail; some snapped off.
+    if (frnd(seg, 151) > 0.22) {
+      double spine_h = (6.0 + sin(f * SCENE_PI) * (6.0 + frnd(seg, 152) * 4.0)) * F.u;
+      double lean_x = (frnd(seg, 153) - 0.3) * 3.0 * F.u;
+      lineRGBA(F.s, (int)nx, (int)ny, (int)(nx + lean_x), (int)(ny - spine_h),
+               140, 138, 128, fa(0.7));
+    }
+    // Ribs: curved arcs of three segments, sweeping down and inward. Every
+    // other vertebra in the rib cage carries a pair — unless this run's
+    // roll says that rib is gone, or only one side survives.
+    if (seg % 2 == 0 && seg > rib_start && seg < rib_end) {
+      double rib_len = (24.0 + sin(f * SCENE_PI) * 30.0) * rib_scale * F.u;
       for (int side = -1; side <= 1; side += 2) {
-        double r1x = nx + side * rib_len * 0.3, r1y = ny + rib_len * 0.35;
-        double r2x = nx + side * rib_len * 0.42, r2y = ny + rib_len * 0.7;
-        double r3x = nx + side * rib_len * 0.3, r3y = ny + rib_len * 0.95;
+        double survive = frnd(seg * 2 + (side > 0 ? 1 : 0), 154);
+        if (survive < 0.20) continue;                 // this rib is lost
+        double rl = rib_len * (0.8 + survive * 0.35); // surviving length varies
+        double r1x = nx + side * rl * 0.3, r1y = ny + rl * 0.35;
+        double r2x = nx + side * rl * 0.42, r2y = ny + rl * 0.7;
+        double r3x = nx + side * rl * 0.3, r3y = ny + rl * 0.95;
         lineRGBA(F.s, (int)nx, (int)ny, (int)r1x, (int)r1y, 136, 134, 126, fa(0.7));
         lineRGBA(F.s, (int)r1x, (int)r1y, (int)r2x, (int)r2y, 136, 134, 126, fa(0.65));
         lineRGBA(F.s, (int)r2x, (int)r2y, (int)r3x, (int)r3y, 126, 124, 116, fa(0.55));
@@ -2518,24 +2604,27 @@ static void fish_whale_fall(void) {
     }
     px = nx; py = ny;
   }
-  // Tail fluke bones: two small fans at the far end.
+  // Tail fluke bones: two small fans at the far end, spread from the seed.
   for (int side = -1; side <= 1; side += 2) {
     for (int finger = 0; finger < 3; finger++) {
-      double ang = side * (0.3 + finger * 0.25);
+      double ang = side * (fluke_spread + finger * 0.25);
       lineRGBA(F.s, (int)px, (int)py,
                (int)(px + cos(ang) * 14.0 * F.u), (int)(py + sin(ang) * 14.0 * F.u * side),
                120, 118, 110, fa(0.5));
     }
   }
-  // Skull: the long whale rostrum — a tapered flat snout, jaw line, eye socket.
-  double skx = cx - F.s->w * 0.28;
-  filledTrigonRGBA(F.s, (int)(skx - 46.0 * F.u), (int)(cy + 2.0 * F.u),
+  // Skull: the long whale rostrum — a tapered flat snout, jaw line, eye
+  // socket. Size and tilt from the seed; it sits at the spine's head end.
+  double skx = spine0 - 2.0 * F.u;
+  double skt = skull_tilt;
+  filledTrigonRGBA(F.s, (int)(skx - 46.0 * skull_s * F.u), (int)(cy + 2.0 * F.u + skt),
                    (int)(skx + 16.0 * F.u), (int)(cy - 10.0 * F.u),
                    (int)(skx + 16.0 * F.u), (int)(cy + 8.0 * F.u), 150, 148, 138, fa(0.85));
   filledEllipseRGBA(F.s, (int)(skx + 12.0 * F.u), (int)(cy - 2.0 * F.u),
-                    (int)(16.0 * F.u), (int)(11.0 * F.u), 158, 156, 146, fa(0.85));
+                    (int)(16.0 * skull_s * F.u), (int)(11.0 * skull_s * F.u),
+                    158, 156, 146, fa(0.85));
   // Jaw line and the dark eye socket.
-  lineRGBA(F.s, (int)(skx - 44.0 * F.u), (int)(cy + 3.0 * F.u),
+  lineRGBA(F.s, (int)(skx - 44.0 * skull_s * F.u), (int)(cy + 3.0 * F.u + skt),
            (int)(skx + 20.0 * F.u), (int)(cy + 6.0 * F.u), 100, 98, 90, fa(0.7));
   filledCircleRGBA(F.s, (int)(skx + 10.0 * F.u), (int)(cy - 4.0 * F.u),
                    (int)(3.4 * F.u), 20, 20, 22, fa(0.9));
@@ -2570,10 +2659,11 @@ static void fish_whale_fall(void) {
     pixelRGBA(F.s, (int)ppx, (int)ppy, 40, 36, 44, fa(0.8));
   }
   // Osedax: bone-eating worms, red dots with palps on the ribs and skull.
+  // They sit on THIS fall's spine arc, not a fixed one.
   for (int i = 0; i < 12; i++) {
     double f = frnd(i, 131);
-    double ox2 = cx - F.s->w * 0.26 + f * F.s->w * 0.56;
-    double oy2 = cy - sin(f * SCENE_PI) * 12.0 * F.u + 2.0 * F.u;
+    double ox2 = spine0 + f * F.s->w * span;
+    double oy2 = cy - sin(f * SCENE_PI) * arc_h + skew * F.s->w * f + 2.0 * F.u;
     double sway = sin(F.t * 1.1 + i) * 0.5 * F.u;
     pixelRGBA(F.s, (int)ox2, (int)oy2, 180, 60, 60, fa(0.5));
     lineRGBA(F.s, (int)ox2, (int)oy2, (int)(ox2 + sway), (int)(oy2 - 2.0 * F.u),
@@ -2627,7 +2717,7 @@ static void fish_octopus_den(void) {
   // Dusk light from above: faint shafts and a shimmer so the den sits in
   // lit water, not a flat tank.
   surface_shimmer(90, 130, 160, 0.14);
-  god_rays(3, F.s->w * 0.25, F.s->w * 0.4, 70, 110, 140, 0.05);
+  god_rays(3, F.s->w * 0.25, F.s->w * 0.4, 70, 110, 140, 0.05, 800);
   double floor_y = F.s->h * 0.78;
   floor_undulate(floor_y, 6.0 * F.u, 14, 16, 22, 30, 34, 44, 0.95);
   // The den: two boulders and a lintel, dark cavity behind the animal.
@@ -2791,7 +2881,7 @@ static void fish_squid_hunt(void) {
   water(4, 8, 16, 1, 2, 5, 0.98);
   // Night hunt: the faintest moon shafts reach down — just enough to give
   // the water a direction without lifting the black.
-  god_rays(2, F.s->w * 0.35, F.s->w * 0.3, 60, 80, 110, 0.035);
+  god_rays(2, F.s->w * 0.35, F.s->w * 0.3, 60, 80, 110, 0.035, 900);
   // Squid positions first — the lanternfish react to them.
   double sqx[2], sqy[2], sqj[2];
   for (int sq = 0; sq < 2; sq++) {
@@ -3040,7 +3130,7 @@ static void fish_vent_field(void) {
 static void fish_sargasso(void) {
   water(24, 52, 48, 8, 22, 22, 0.93);
   surface_shimmer(200, 220, 150, 0.3);
-  god_rays(5, F.s->w * 0.1, F.s->w * 0.7, 190, 200, 130, 0.10);
+  god_rays(5, F.s->w * 0.1, F.s->w * 0.7, 190, 200, 130, 0.10, 1000);
   // The passing silhouette, behind the deep weed.
   {
     double shx = F.s->w * (-0.2 + fmod(swim_distance(F.t, 167, 0.018), 1.4));
@@ -3170,7 +3260,7 @@ static void fish_sargasso(void) {
 static void fish_wreck(void) {
   water(10, 26, 38, 3, 8, 14, 0.97);
   // Moonlight raking across her from the left.
-  god_rays(3, F.s->w * 0.30, F.s->w * 0.22, 140, 170, 200, 0.12);
+  god_rays(3, F.s->w * 0.30, F.s->w * 0.22, 140, 170, 200, 0.12, 1100);
   double floor_y = F.s->h * 0.84;
   floor_undulate(floor_y, 10.0 * F.u, 18, 20, 22, 34, 38, 42, 0.95);
   double wx = F.s->w * 0.5, wy = floor_h(wx, floor_y, 10.0 * F.u) - 6.0 * F.u;
@@ -3512,7 +3602,7 @@ static void fish_plankton_bloom(void) {
   water(2, 6, 14, 0, 1, 4, 0.99);
   // Moonlight barely reaches this deep — one wide faint shaft so the blue
   // fire has a cold ambient to play against.
-  god_rays(1, F.s->w * 0.45, F.s->w * 0.2, 50, 70, 100, 0.03);
+  god_rays(1, F.s->w * 0.45, F.s->w * 0.2, 50, 70, 100, 0.03, 1200);
   // The reef silhouette below, kelp at the edges.
   floor_undulate(F.s->h * 0.90, 8.0 * F.u, 4, 10, 18, 20, 60, 90, 0.95);
   kelp(F.s->w * 0.12, F.s->h * 0.92, F.s->h * 0.35, 3.0 * F.u, 1.2, 6, 14, 20, 0.8);
@@ -3574,7 +3664,7 @@ static void fish_plankton_bloom(void) {
 static void fish_turtle_crossing(void) {
   water(14, 40, 62, 4, 12, 28, 0.95);
   surface_shimmer(160, 200, 230, 0.25);
-  god_rays(5, F.s->w * 0.2, F.s->w * 0.6, 140, 180, 210, 0.09);
+  god_rays(5, F.s->w * 0.2, F.s->w * 0.6, 140, 180, 210, 0.09, 1300);
   // Jellyfish ahead: small violet bells it is heading toward.
   for (int j = 0; j < 3; j++) {
     double jx = F.s->w * (0.75 + j * 0.08), jy = F.s->h * (0.25 + j * 0.12);
@@ -3675,7 +3765,7 @@ static void fish_eel_garden(void) {
   // Bright shallow day: shimmer, shafts, and a living caustic net on the
   // sand — the garden sits in clear sunlit water.
   surface_shimmer(170, 210, 230, 0.25);
-  god_rays(4, F.s->w * 0.2, F.s->w * 0.5, 140, 180, 210, 0.07);
+  god_rays(4, F.s->w * 0.2, F.s->w * 0.5, 140, 180, 210, 0.07, 1400);
   double floor_y = F.s->h * 0.84;
   floor_undulate(floor_y, 12.0 * F.u, 88, 80, 62, 110, 100, 78, 0.9);
   // Ripples following the profile, shell fragments, a pebble.
@@ -3834,7 +3924,7 @@ static void fish_ice_dive(void) {
     double lx = F.s->w * (0.22 + 0.28 * lead) + (frnd(lead, 206) - 0.5) * 40.0 * F.u;
     boxRGBA(F.s, (int)(lx - 13.0 * F.u), 0, (int)(lx + 13.0 * F.u), (int)ICEY(lx),
             230, 245, 255, fa(0.9));
-    god_rays(1, lx, 10.0 * F.u, 170, 200, 220, 0.14);
+    god_rays(1, lx, 10.0 * F.u, 170, 200, 220, 0.14, 1500 + lead);
     soft_glow(lx, floor_h(lx, floor_y, 8.0 * F.u), 80.0 * F.u, 170, 200, 220, 0.10);
   }
   // The brinicle: an ice finger with a frost web at its tip.
@@ -4394,10 +4484,11 @@ static void fish_megapina_rov(void) {
 // wiry and buff, rises out of a giant sushi roll slicing as he drifts, and
 // Duff the gun mechanic (same heavy build, orange jumpsuit, wrench) loops
 // around them both. Bubbles, sparkles, a paper boat, and a little sushi rain.
+// Name tags by each character and a title card make the ode legible.
 static void fish_dave(void) {
   water(20, 60, 90, 8, 26, 44, 0.93);
   surface_shimmer(230, 245, 235, 0.4);
-  god_rays(5, F.s->w * 0.2, F.s->w * 0.6, 220, 240, 210, 0.10);
+  god_rays(5, F.s->w * 0.2, F.s->w * 0.6, 220, 240, 210, 0.10, 1600);
   double floor_y = F.s->h * 0.86;
   floor_undulate(floor_y, 10.0 * F.u, 96, 88, 64, 130, 120, 90, 0.92);
   // Cheerful coral: pink, orange, teal domes with polka dots.
@@ -4858,7 +4949,7 @@ static void sea_cucumber(double cx, double cy, double len, double dir, int warty
 static void fish_cucumber_california(void) {
   water(16, 46, 40, 6, 18, 16, 0.96);
   surface_shimmer(180, 210, 150, 0.22);
-  god_rays(5, F.s->w * 0.2, F.s->w * 0.55, 150, 190, 120, 0.09);
+  god_rays(5, F.s->w * 0.2, F.s->w * 0.55, 150, 190, 120, 0.09, 1700);
   double floor_y = F.s->h * 0.80;
   floor_undulate(floor_y, 12.0 * F.u, 40, 46, 34, 70, 76, 56, 0.95);
   // Sediment detail: scattered grains and a few small pebbles.
@@ -4908,7 +4999,7 @@ static void fish_cucumber_california(void) {
 static void fish_cucumber_tropical(void) {
   water(20, 70, 90, 10, 40, 52, 0.96);
   surface_shimmer(200, 235, 240, 0.3);
-  god_rays(6, F.s->w * 0.15, F.s->w * 0.7, 170, 215, 225, 0.11);
+  god_rays(6, F.s->w * 0.15, F.s->w * 0.7, 170, 215, 225, 0.11, 1800);
   double floor_y = F.s->h * 0.78;
   floor_undulate(floor_y, 8.0 * F.u, 150, 140, 110, 190, 180, 150, 0.95);
   // Bright tropical shallows: a strong caustic net on the white sand.
@@ -4953,11 +5044,11 @@ static void fish_cucumber_tropical(void) {
   depth_fog(8, 34, 44, 0.3);
 }
 
-// Length of one fish kind in milliseconds. The Megapina scenes run long
-// (180 s) so the whole hunt plays out; the cucumber scenes run long too so
-// the slow feeding reads; the rest keep the family default.
+// Length of one fish kind in milliseconds. Every kind runs the family
+// default (60 s) by owner decision — the Megapina hunt and the cucumber
+// feeding loop inside it like every other scene's narrative beat.
 Uint32 fish_kind_duration_ms(int kind) {
-  if (kind == 20 || kind == 21 || kind == 23 || kind == 24) return 180000;
+  (void)kind;
   return 60000;
 }
 
@@ -5033,9 +5124,7 @@ void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     case 8:
       if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_salmon_run();
       break;
-    case 9:
-      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_whale_fall();
-      break;
+    case 9: fish_whale_fall(); break;
     case 10: fish_octopus_den(); break;
     case 11:
       if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_squid_hunt();
@@ -5053,9 +5142,7 @@ void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     case 16: fish_turtle_crossing(); break;
     case 17: fish_eel_garden(); break;
     case 18: fish_ice_dive(); break;
-    case 19:
-      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_trench();
-      break;
+    case 19: fish_trench(); break;
     case 20:
       if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_megapina();
       break;
@@ -5069,6 +5156,9 @@ void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
       if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed))
         fish_cucumber_tropical();
       break;
+    // Kind 25: the original painted anglerfish, kept as its own scene by
+    // request — the line-art lure beside the photographic kind 5.
+    case 25: fish_abyss_lure(); break;
     default: break;
   }
   // The photographic grade goes over every scene — one camera, one water.

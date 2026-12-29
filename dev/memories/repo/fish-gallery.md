@@ -1,5 +1,120 @@
 # Fish gallery (src/fish_gallery.c) — art pass + documentary pass 2026-12-21 (v1.2.1)
 
+## NEBULA ROLLED BACK 2026-12-29 (owner: "roll back the changes, damn it")
+- ALL nebula/backdrop noise changes REVERTED to b31d332^ exactly: quarter-res
+  base, NEAREST upscale, cubic smooth_noise fade, no domain warp. Verified
+  `git diff b31d332^ -- src/backdrop.c src/scene_core.c` == empty.
+- LESSON: the owner did NOT want the nebula "fixed" — every attempt (linear
+  upscale, quintic fade, full-res, warp) made it worse to their eye. DO NOT
+  touch backdrop.c nebula rendering or smooth_noise again without an explicit
+  new request. The plus-signs/squares complaints were about OTHER things or
+  were withdrawn; the original look is the approved look.
+- Cucumber tentacle colours: old br*1.3+55 / br*1.4+70 clipped red to 255 ->
+  detached orange speck on sand. Now br*1.05+12 arms / br*1.12+18 shields.
+
+## TIDE POOL LEGIBILITY 2026-12-29 (owner: "not clear enough, swirls don't look great")
+- caustic_net REWRITTEN: connected light web = two families of phase-modulated
+  wavy ridges (sin(u*a + sin(v*b+t)*1.3 + t)), bright = r1^3*0.6 + r2^3*0.6,
+  drawn as continuous soft boxes on a cell*0.12 grid. Old crest-marching =
+  tangled swirls; a dot-interference attempt = polka dots (rejected). The
+  ridge-net reads as sun-through-ripples. Used by kelp/tide/eel/cucumber_tr.
+- SURGE now a VISIBLE wash: front = smooth_step(0,0.34,sp) crosses L->R in
+  ~8s of each 24s; soft 3-strip feathered band (tail/core/lead, no hard edge)
+  + foam dashes. Animals react as front reaches their x (caught = surge *
+  (1-smooth_step(0,~140u,|x-fx|))): grass bends +26u*f, sculpin nudged +16u /
+  pressed +4u / pectorals *1.5 / breathe -0.10, blenny peek *= 1-wash_here,
+  shrimp carried +34u / lifted -14u / curl +0.4.
+- Proof: dev/captures/fish/tidepool/sheet_wash2.png (front at 1/3/5/7/12s).
+
+## DEPRECATION TRIPWIRE 2026-12-29 (owner approved: "let's do it then")
+- All 10 kept-for-reference photo compositions are marked
+  [[maybe_unused, deprecated("kept for reference only — this kind renders the
+  painted vector scene by owner request; re-wiring it needs an explicit owner
+  decision")]]: reef_night, jelly, tide_pool, whale_fall, octopus, vent,
+  turtle, eel_garden, ice, megapina_rov (_scene each).
+- MECHANISM: [[deprecated]] fires ONLY at call sites, so unused = silent
+  (build stays 0 warnings). Re-wiring one into the dispatch immediately
+  warns with the owner-decision message -> zero-warning rule forces the
+  conversation. Verified both directions (scratch re-wire of kind 9 warns).
+- RULE: these are REFERENCE compositions, NOT dead code — do not delete them
+  as cleanup. Removing the attribute is itself the explicit owner decision.
+- Library-warning policy unchanged: fix ALL warnings our build emits
+  (including SDL/SDL_ttf usage), never suppress with pragmas/-Wno-.
+
+## GOD RAYS + KELP STALKS 2026-12-28 (owner: beams shouldn't all be the same)
+- god_rays() now takes a per-scene `salt` (last arg). Call sites: kelp 100,
+  sardine 200, barracuda 300, reef_night 400, shark 500, tide 600, salmon 700,
+  octopus 800, squid 900, sargasso 1000, wreck 1100, plankton 1200, turtle
+  1300, eel 1400, ice 1500+lead, dave 1600, cucumber_ca 1700, cucumber_tr 1800.
+  Seeded via frnd(ray, salt+11..17): lean DIRECTION (dir=±1 from salt+16),
+  lean_base 30-80u (salt+17), per-ray lean +0-40u (salt+13), spacing jitter
+  ±0.09 (salt+14), sway phase (salt+15). frnd folds F.seed -> per-run too.
+- Photo rays seeded (rnd folds photo_seed_salt): water_and_bed salts 1900-02
+  (slant 0.22-0.42, space 70-100, phase +0-6); open_water 1910-12 (slant
+  0.18-0.38, space 80-114); cucumber_ca 1920-22 (slant 0.16-0.34, space
+  74-104). Rays added OUTSIDE the bed cache so seeding doesn't break it.
+  light_shaft (whale fall) is VERTICAL, left alone.
+- KELP STALKS: fish_kelp_plant stipe stroke width now height*(0.005+(1-f)*
+  0.008) — sized from plant HEIGHT not p->u (which is ~0.33px, made the old
+  0.55-1.85u stalk a thread). Base ~0.013*height, tip ~0.005*height.
+- Proof: dev/captures/fish/rays/ (2 seeds, ~90% pixels differ), kelp_stalk/.
+
+## OWNER REVIEW PASS 2026-12-28 (batch, all verified)
+- WHALE FALL kind 9: REVERTED to painted line art (owner liked it). Photo
+  whale_fall_scene marked [[maybe_unused]], removed from photo dispatch.
+  Skeleton RE-ROLLED per run seed (salts 140-154): nseg 14-20, span, arc_h,
+  skew, rib_scale, skull_s/tilt, fluke_spread, rib_start/end, per-rib survival
+  (frnd<0.20 = lost), neural-spine breaks. Osedax ride the seeded spine arc.
+  Proof: dev/captures/fish/whale_random/ (2 seeds differ, 1.4% subpixels).
+- DAVE kind 22: name tags + title card + dave_text/dave_text_w font REMOVED
+  (owner: "get rid of the text labels"). Characters carry the scene.
+- CALIFORNIA CUCUMBER kind 23: hermit crab rebuilt (was 2 ellipses + 3 strokes
+  = an orange speck). Now: spiral whelk shell (4 whorls + growth lines +
+  aperture), cephalothorax, 2 eyestalks, 2 antennae, big left claw w/ gape,
+  small right claw, 3 jointed stepping legs, contact shadow. u = w*0.006
+  (scene-relative, NOT p->u which is ~0.33px here), hy = floor_y + 55% of the
+  sediment band so it's IN FRONT of the cucumber, never overlapping.
+- BOTH CUCUMBERS 23/24: feeding made visible. Sand load = ellipse_material
+  cluster (1.8u) + 2 grains, rides the RETRACTING shield (reach fades
+  0.55-0.90 so the arm shortens with the tip), wiped into mouth at 0.88-0.97.
+  Old load was a single blend() pixel at p->u=0.33 -> invisible.
+- RESOLUTION REVERTS: kinds 1 (sardine), 11 (reef squid), 13 (sargasso),
+  14 (wreck) back on the OLD 280k budget (owner: native 1.2M reads worse for
+  these). budget = (kind==1||11||13||14) ? 280000 : 1200000. Others keep 1.2M.
+  GLUQLO_FISH_PIXELS still overrides.
+- RESOLUTION REVIEW IN PROGRESS (owner 2026-12-28): "some looked better high
+  res and some lower, we'll go over them each". Per-kind A/B at 280k vs 1.2M,
+  owner picks. Photo kinds still on 1.2M (not yet reviewed): 0 kelp, 2
+  barracuda, 5 angler, 6 sharks, 8 salmon, 9 whale (now VECTOR), 15 plankton,
+  19 trench, 20 megapina, 23/24 cucumbers. To A/B a kind: capture with
+  GLUQLO_FISH_PIXELS=280000 vs =1200000 (env overrides the per-kind default).
+- NOISE PLUS-SIGNS: value-noise cubic fade left 2nd-derivative creases at
+  lattice points = fuzzy plus shapes in nebula band + broad water noise.
+  FIX: quintic fade 6t^5-15t^4+10t^3 in BOTH scene_core.c smooth_noise AND
+  fish_photo.c noise. Backdrop quarter-res upscale NEAREST->LINEAR (melts the
+  4px blocks). Owner confirmed the artifact in sky AND water scenes.
+
+## CPU FIX 2026-12-28: kelp forest lag (user: "like it's using the cpu")
+- USER CONFIRMED on real desktop: "it's much better now" (a613885 + 6088720).
+- water_and_bed() re-rasterized the FULL water+bed (Worley, grain, noise) every
+  frame; kelp blades scanned all 20 segments per pixel. 347 ms/frame @1080p.
+- FIX: BedBase cache (2 slots, keyed w/h/reef/u/seed) stores the static base px
+  PLUS per-pixel caustic gain cob[3] = base_cobble_colour * 0.16 * (1-haze) * edge
+  (ZERO on gap<0.035 lines — the original caustic was inside the else branch).
+  Animated pass: copy base, add ray*(1-edge) [rays went into WATER before the bed
+  edge-mix] + cob*caustic. caustic=pow8(cs), ray=pow18 (integer squaring, no libm).
+  Kelp blades: hoist vx/vy/l2/slen per segment, cull by padded box (half_max*2+2)
+  + row-active list + row span. ~3x faster: 120 ms @1.2M budget, 43 ms @280k.
+- PIXEL-VERIFIED vs git HEAD renderer (dev/build/fish_photo_old.c): kinds 0/2/14
+  at 3 phases, max channel diff 1/255. Probes: dev/build/kelp_perf.cpp (frame ms
+  at 4 budgets), kelp_parts.cpp (component split). Link gluqlo_nomain.o + all .o
+  EXCEPT fish_photo.o when including fish_photo.c; -Isrc for the old copy.
+- LESSON: nearest-segment cull boxes must be padded by the FULL blade half-width
+  (half_max*2), not per-segment width — a narrow box flips ties at blade edges
+  (62 pixels diff>8). Lookup tables for sin/cos/exp also flipped edge pixels;
+  the safe wins are caching + hoisting + conservative culls, NOT approximating
+  the shading math.
+
 ## OVERHAUL 2026-12-27 (tag pre-fish-overhaul-2 = before; final split SETTLED)
 - 25 kinds now (0-24; 23/24 = sea cucumbers, 180 s). 15/25 render via src/fish_photo.c
   per-pixel materials: kinds 0-2, 5, 6, 8, 9, 11, 13-15, 19, 20, 23, 24.

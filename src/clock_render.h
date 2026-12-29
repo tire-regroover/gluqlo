@@ -7,6 +7,7 @@ extern bool twentyfourh;
 extern bool leadingzero;
 extern bool show_clock;
 extern bool show_date;
+extern bool date_user_toggled;
 extern bool animate;
 extern bool profile_rendering;
 extern bool show_effect_info;

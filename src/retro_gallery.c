@@ -24,16 +24,18 @@
 enum {
   RETRO_FAERY_TALE = 0, RETRO_TAMBRY = 1, RETRO_CINEMATIC = 2, RETRO_CROSSROADS = 3,
   RETRO_JOKER_MONEY = 4, RETRO_INTRUDERS = 5,
-  RETRO_INTRUDERS_AMBER = 6, RETRO_INTRUDERS_CAUTION = 7, RETRO_INTRUDERS_CRITICAL = 8
+  RETRO_INTRUDERS_AMBER = 6, RETRO_INTRUDERS_CAUTION = 7, RETRO_INTRUDERS_CRITICAL = 8,
+  RETRO_BOZO = 9, RETRO_BOZO_TAXI = 10, RETRO_PELHAM = 11
 };
-#define RETRO_KIND_COUNT 9
+#define RETRO_KIND_COUNT 12
 
 /* Length of one retro kind in milliseconds. The two reference scenes run for
    40 s, the scripted cinematic plays its scripted 90 s length, and kinds added
    later default to the retro type length until they get an entry here. */
 Uint32 retro_kind_duration_ms(int kind) {
   static const Uint32 durations[] = {40000, 40000, 90000, 90000, 90000, 180000,
-                                     180000, 180000, 180000};
+                                     180000, 180000, 180000, 90000, 150000,
+                                     90000};
   int count = (int)(sizeof(durations) / sizeof(durations[0]));
   if (kind < 0 || kind >= count) return 90000;
   return durations[kind];
@@ -688,21 +690,20 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
 // screens. CINE_POP_Y is the line buildings pop in at and clip against, and
 // CINE_POP_Y_T the line trees use. Buildings reach the very top of the sky band
 // so they straddle the horizon; trees pop a little lower so their crowns clear
-// the top of the sky. One enum so the derived play-area height can
-// subtract from these.
-enum {
-  CINE_W = 320, CINE_H = 200, CINE_BAR_H = 44, CINE_SKY_H = 20, CINE_POP_Y = 2,
-  CINE_POP_Y_T = 12
-};
+// the top of the sky. constexpr int, not an anonymous enum: newer g++ warns on
+// enum<->float arithmetic (-Wdeprecated-enum-float-conversion), and the scroll
+// math mixes these with doubles.
+constexpr int CINE_W = 320, CINE_H = 200, CINE_BAR_H = 44, CINE_SKY_H = 20,
+              CINE_POP_Y = 2, CINE_POP_Y_T = 12;
 // The play area between them.
-enum { CINE_PLAY_H = CINE_H - CINE_BAR_H };
+constexpr int CINE_PLAY_H = CINE_H - CINE_BAR_H;
 
 // The 64-colour palette, matched to the reference screenshots: vivid grass
 // green with light speckle, straw roofs, grey stone, parchment UI. Every
 // pixel on screen indexes into this table. Kind 3 appends a block of
 // wet-evening roles (rain, mud, puddles, the cloak, the pocket
 // watch) after CP_CAT, so none of kind 2's rows ever move.
-static Uint32 cine_palette[160];
+static Uint32 cine_palette[224];
 enum {
   CP_BLACK, CP_WHITE, CP_OUTLINE, CP_OUTLINE_SOFT,
   CP_SKY_DAY, CP_SKY_DAY_LOW, CP_SKY_AMBER, CP_SKY_AMBER_LOW,
@@ -744,6 +745,27 @@ enum {
      they also get their own room tint so the scene never reads orange. */
   CP_ALERT_ORANGE, CP_ALERT_ORANGE_HI, CP_ALERT_ORANGE_DIM, CP_ALERT_ORANGE_BEAM,
   CP_ALERT_YBG, CP_ALERT_YBG_LOW, CP_ALERT_YGRID, CP_ALERT_YPANEL, CP_ALERT_YSTEEL,
+  /* Kind 9 (bozo) appends the true C64 palette after kind 8's block, so no
+     earlier kind's rows ever move. Values are the canonical VIC-II colours. */
+  CP_C64_BLACK, CP_C64_WHITE, CP_C64_RED, CP_C64_CYAN,
+  CP_C64_PURPLE, CP_C64_GREEN, CP_C64_BLUE, CP_C64_YELLOW,
+  CP_C64_ORANGE, CP_C64_BROWN, CP_C64_LRED, CP_C64_DGREY,
+  CP_C64_MGREY, CP_C64_LGREEN, CP_C64_LBLUE, CP_C64_LGREY,
+  /* Kind 11 (pelham) appends its Factorio-rail + monochrome-film roles after
+     kind 9's C64 block, so no earlier kind's rows ever move. Sampled from
+     dev/captures/pelham/ (trailer still, desert close-up, loop shot, and the
+     1974 press photo's grey ladder). */
+  CP_RAIL_GRASS, CP_RAIL_GRASS_LIT, CP_RAIL_GRASS_DARK, CP_RAIL_DIRT, CP_RAIL_DIRT_DARK,
+  CP_RAIL_BALLAST, CP_RAIL_BALLAST_LIT, CP_RAIL_SLEEPER, CP_RAIL_STEEL, CP_RAIL_STEEL_LIT,
+  CP_RAIL_SAND, CP_RAIL_SAND_LIT, CP_RAIL_SAND_DARK, CP_RAIL_WATER, CP_RAIL_WATER_LIT,
+  CP_RAIL_TREE_GRN, CP_RAIL_TREE_GRN_LIT, CP_RAIL_TREE_AUT, CP_RAIL_TREE_AUT_LIT, CP_RAIL_TREE_DARK,
+  CP_RAIL_LOCO, CP_RAIL_LOCO_LIT, CP_RAIL_LOCO_DARK, CP_RAIL_CAB_RED, CP_RAIL_CAB_RED_LIT,
+  CP_RAIL_WAGON, CP_RAIL_WAGON_LIT, CP_RAIL_WAGON_DARK, CP_RAIL_ROOF,
+  CP_RAIL_POLE, CP_RAIL_POLE_DARK, CP_RAIL_WIRE, CP_RAIL_SIGNAL_G, CP_RAIL_SIGNAL_R,
+  CP_RAIL_INS_PINK, CP_RAIL_INS_PURPLE, CP_RAIL_PLATE,
+  CP_RAIL_ROAD, CP_RAIL_ROAD_DARK, CP_RAIL_ROAD_LIT,
+  CP_PEL_BW0, CP_PEL_BW1, CP_PEL_BW2, CP_PEL_BW3, CP_PEL_BW4, CP_PEL_BW5,
+  CP_PEL_NOSE, CP_PEL_BOARD, CP_PEL_BOARD_INK,
   CP_COUNT
 };
 
@@ -783,6 +805,27 @@ static void cine_build_palette(void) {
       {136, 4, 16},    {255, 56, 72},  {255, 190, 80},  {16, 2, 6},     {92, 20, 30},
       {232, 184, 20},  {255, 224, 64}, {136, 104, 12},  {255, 236, 120},
       {22, 18, 4},     {44, 36, 8},    {60, 50, 14},    {14, 12, 4},     {104, 92, 36},
+      /* Kind 9: the canonical C64 (VIC-II) palette. */
+      {0, 0, 0},       {255, 255, 255}, {104, 55, 43},   {112, 164, 178},
+      {111, 61, 134},  {88, 172, 77},   {64, 49, 141},   {191, 206, 114},
+      {111, 78, 40},   {87, 66, 0},     {154, 103, 89},  {68, 68, 68},
+      {108, 108, 108}, {154, 210, 132}, {108, 94, 181},  {149, 149, 149},
+      /* Kind 11: rail-world roles sampled from dev/captures/pelham/ (muted
+         olive grass, grey ballast, teal water, maroon loco with red cab,
+         grey-brown wagons, tan catenary wire) plus the 1974 press photo's
+         six-step monochrome ladder and its flesh tone. */
+      {56, 48, 16},    {80, 64, 24},    {36, 32, 8},     {72, 48, 24},   {48, 32, 16},
+      {72, 72, 72},    {96, 96, 96},    {48, 48, 48},    {120, 120, 120}, {168, 168, 168},
+      {144, 96, 48},   {168, 120, 60},  {120, 80, 40},   {0, 96, 120},   {48, 148, 168},
+      {48, 64, 16},    {80, 96, 32},    {96, 72, 24},    {128, 96, 40},  {24, 24, 0},
+      {64, 24, 24},    {96, 40, 36},    {32, 12, 12},    {176, 40, 48},  {216, 72, 64},
+      {72, 56, 44},    {104, 84, 68},   {40, 32, 24},    {88, 76, 64},
+      {120, 72, 40},   {72, 44, 24},    {176, 128, 64},  {64, 208, 96},  {224, 48, 48},
+      {216, 96, 160},  {128, 48, 160},  {176, 176, 184},
+      {96, 96, 96},    {40, 40, 40},    {140, 140, 140},
+      {26, 24, 22},    {64, 62, 58},    {104, 102, 98},  {148, 146, 140},
+      {196, 194, 188}, {238, 236, 230},
+      {214, 176, 152}, {232, 214, 178}, {40, 28, 22},
   };
   for (int i = 0; i < CP_COUNT; i++) {
     /* SDL_PIXELFORMAT_RGBA8888 reads the uint32 as (R<<24)|(G<<16)|(B<<8)|A. */
@@ -4048,6 +4091,971 @@ static void draw_retro_joker_money(RenderTarget *surface, Uint32 phase, int scal
 }
 
 // ---------------------------------------------------------------------------
+// Kind 9: Bozo's Night Out — an original C64-style night out in the spirit of
+// the 1984 Taskset game. Our hero is REG, not Bozo: five beats over 90 s —
+// the pub, the stagger home past Gibbo's Joint, the park with the pink
+// elephant, the collision, and the hospital punchline. True VIC-II palette,
+// the beer-mug meter up top (it drains as the night goes on), chunky sprites
+// on the shared 320x200 framebuffer, narration typed in the bottom bar.
+// ---------------------------------------------------------------------------
+
+// One beer mug for the meter: 4x5 including the handle, foam on top.
+static void bz_mug(int x, int y, int full) {
+  int body = full ? CP_C64_YELLOW : CP_C64_DGREY;
+  int foam = full ? CP_C64_WHITE : CP_C64_MGREY;
+  cine_fill(x, y, 3, 1, foam);
+  cine_fill(x, y + 1, 3, 4, body);
+  cine_fill(x + 1, y + 2, 1, 2, full ? CP_C64_ORANGE : CP_C64_BLACK);
+  cine_put(x + 3, y + 2, body);
+}
+
+// The top status band: PLAYER 1, the pint count, and the mug meter.
+// Fixed layout, nothing overlaps: PLAYER 1 centred in rows 2-8, the pint
+// number in its own left block (x 8-20), the mug grid right of it —
+// 40 columns x 4 rows of 4x4 mugs on a 7x6 pitch, x 30..304, y 11..34,
+// inside the 34-row band and clear of the PLAYER 1 text. 4 mugs per pint.
+static void bz_header(int pints, double time) {
+  cine_fill(0, 0, CINE_W, 34, CP_C64_MGREY);
+  cine_fill(0, 34, CINE_W, 1, CP_C64_LGREY);
+  const char *p1 = "PLAYER 1";
+  int pw = cine_text_w_utf8(p1, -1);
+  cine_text_utf8((CINE_W - pw) / 2, 2, p1, CP_C64_YELLOW);
+  char num[16];
+  snprintf(num, sizeof num, "%d", pints);
+  cine_text_utf8(8, 12, num, CP_C64_WHITE);
+  // Four rows of mugs; the count drains with the night. 40 pints max.
+  int mugs = pints * 4;
+  for (int i = 0; i < 160; i++) {
+    int mx = 30 + (i % 40) * 7, my = 11 + (i / 40) * 6;
+    bz_mug(mx, my, i < mugs);
+  }
+  (void)time;
+}
+
+// Reg: a chunky C64 bloke, 12x22, two walk frames, cap and belly. dir flips.
+static void bz_reg(int x, int y, double time, int dir, int wobble) {
+  int frame = ((int)(time * 5.0)) & 1;
+  int sway = wobble ? (int)(sin(time * 2.2) * 3.0) : 0;
+  x += sway;
+  int skin = CP_C64_LRED, shirt = CP_C64_BLUE, pants = CP_C64_PURPLE;
+  int cap = CP_C64_BLUE, boot = CP_C64_BLACK;
+  #define RP(ox, oy) (x + (dir > 0 ? (ox) : 11 - (ox))), (y + (oy))
+  // Cap + head.
+  cine_fill(RP(3, 0), 6, 2, cap);
+  cine_fill(RP(2, 2), 8, 5, skin);
+  cine_put(RP(dir > 0 ? 8 : 3, 4), CP_C64_BLACK);   // eye
+  cine_fill(RP(4, 6), 4, 1, CP_C64_RED);            // the nose, honking
+  // Belly + arms.
+  cine_fill(RP(1, 7), 10, 8, shirt);
+  cine_fill(RP(2, 9), 8, 4, CP_C64_LBLUE);          // the vest stripe
+  cine_fill(RP(0, 8), 2, 5, skin);
+  cine_fill(RP(10, 8), 2, 5, skin);
+  // Legs, two frames. Boots sit EXACTLY under their legs — same width,
+  // same x — so the foot reads as attached, never a floating slab. Both
+  // frames keep a gap between the legs so they never merge into a skirt.
+  if (frame == 0) {
+    cine_fill(RP(2, 15), 3, 5, pants);
+    cine_fill(RP(7, 15), 3, 5, pants);
+    cine_fill(RP(2, 20), 3, 2, boot);
+    cine_fill(RP(7, 20), 3, 2, boot);
+  } else {
+    cine_fill(RP(3, 15), 3, 5, pants);
+    cine_fill(RP(7, 15), 3, 5, pants);
+    cine_fill(RP(3, 20), 3, 2, boot);
+    cine_fill(RP(7, 20), 3, 2, boot);
+  }
+  #undef RP
+}
+
+// A pedestrian: simpler bloke in a coat, walks the other way. The boots
+// move WITH the legs each frame (never planted while the legs shift), and
+// a light collar keeps the head readable against the night sky.
+static void bz_ped(int x, int y, double time, int dir, int coat) {
+  int frame = ((int)(time * 4.0)) & 1;
+  int skin = CP_C64_LRED;
+  // Width-aware mirror: a rect [ox, ox+w) facing left maps to
+  // [10-ox-w, 10-ox), so every part stays aligned under the coat. The old
+  // anchor-only mirror (9-ox) shifted each part by its width and detached
+  // the legs from the body when facing left.
+  #define PF(ox, oy, w, h, col) \
+    cine_fill(x + (dir > 0 ? (ox) : 10 - (ox) - (w)), y + (oy), w, h, col)
+  PF(2, 0, 6, 4, skin);
+  PF(1, 0, 8, 2, CP_C64_DGREY);                   // hat, grey not black
+  cine_put(x + (dir > 0 ? 6 : 3), y + 2, CP_C64_BLACK);  // eye, facing side
+  PF(1, 4, 8, 9, coat);
+  PF(2, 4, 6, 1, CP_C64_LGREY);                   // collar
+  PF(0, 5, 1, 6, coat);
+  PF(9, 5, 1, 6, coat);
+  // Boots are EXACTLY the leg width at the leg x, so each foot sits flush
+  // under its leg (no outward splay, no floating slab) and moves with it.
+  if (frame == 0) {
+    PF(2, 13, 2, 5, CP_C64_DGREY);
+    PF(6, 13, 2, 5, CP_C64_DGREY);
+    PF(2, 18, 2, 1, CP_C64_BLACK);
+    PF(6, 18, 2, 1, CP_C64_BLACK);
+  } else {
+    PF(3, 13, 2, 5, CP_C64_DGREY);
+    PF(6, 13, 2, 5, CP_C64_DGREY);
+    PF(3, 18, 2, 1, CP_C64_BLACK);
+    PF(6, 18, 2, 1, CP_C64_BLACK);
+  }
+  #undef PF
+}
+
+// The pink elephant: 40x28, trunk swinging, ears flapping. Only Reg sees it.
+// Big enough to read as an elephant at a glance, C64-chunky.
+static void bz_elephant(int x, int y, double time) {
+  int pink = CP_C64_LRED, dark = CP_C64_RED;
+  int flap = ((int)(time * 3.0)) & 1;
+  cine_fill(x + 6, y + 4, 26, 14, pink);            // body
+  cine_fill(x + 8, y + 2, 20, 4, pink);             // back dome
+  cine_fill(x + 28, y + 0, 10, 12, pink);           // head
+  cine_fill(x + (flap ? 26 : 27), y + 2, 6, 9, dark);  // ear
+  cine_put(x + 35, y + 4, CP_C64_BLACK);            // eye
+  cine_fill(x + 36, y + 3, 2, 2, CP_C64_WHITE);     // tusk
+  // Trunk: four segments, swinging. Each segment overlaps the one above
+  // by a row so the swing never opens a gap between them.
+  int sw = (int)(sin(time * 2.6) * 3.0);
+  cine_fill(x + 36, y + 8, 3, 7, pink);
+  cine_fill(x + 36 + sw / 2, y + 14, 3, 6, pink);
+  cine_fill(x + 35 + sw, y + 19, 3, 5, pink);
+  cine_fill(x + 34 + sw, y + 23, 4, 3, pink);
+  // Legs, alternating. They start inside the body (y+16) so no gap shows
+  // between belly and leg on any frame.
+  int step = ((int)(time * 4.0)) & 1;
+  cine_fill(x + 8, y + 16, 4, 12, pink);
+  cine_fill(x + 24, y + 16, 4, 12, pink);
+  cine_fill(x + (step ? 14 : 17), y + 16, 4, 12, dark);
+  cine_fill(x + (step ? 20 : 18), y + 16, 4, 12, dark);
+  cine_fill(x + 2, y + 6, 3, 8, pink);              // tail
+  cine_fill(x + 1, y + 13, 2, 3, dark);             // tail tuft
+}
+
+// A bare winter tree against the night, C64-style forked branches.
+static void bz_tree(int x, int y, Uint32 seed) {
+  cine_fill(x + 4, y + 8, 3, 12, CP_C64_LGREY);
+  cine_fill(x + 3, y + 18, 5, 2, CP_C64_MGREY);
+  for (int b = 0; b < 4; b++) {
+    Uint32 h = jm_hash(seed, x, b);
+    int bx = x + 5, by = y + 8;
+    int dx = (b < 2 ? -1 : 1) * (2 + (int)(h % 3));
+    for (int s = 0; s < 4; s++) {
+      cine_fill(bx, by - s * 2, 2, 2, CP_C64_YELLOW);
+      bx += dx; by -= 1;
+    }
+  }
+}
+
+// The street: brick wall, paving slabs in perspective, night sky above.
+static void bz_street(double scroll, Uint32 seed) {
+  cine_fill(0, 35, CINE_W, 30, CP_C64_BLACK);       // night sky
+  for (int s = 0; s < 14; s++) {                    // a few stars
+    Uint32 h = jm_hash(seed, s, 7);
+    cine_put((int)(h % CINE_W), 36 + (int)((h >> 8) % 26), CP_C64_LGREY);
+  }
+  // Bare trees behind the wall, scrolling slowly.
+  for (int t = 0; t < 4; t++) {
+    int tx = (int)fmod(t * 90.0 - scroll * 0.4, CINE_W + 60.0) - 30;
+    bz_tree(tx, 40, seed + t);
+  }
+  // Brick wall.
+  cine_fill(0, 65, CINE_W, 30, CP_C64_RED);
+  for (int row = 0; row < 5; row++) {
+    int yy = 65 + row * 6;
+    cine_fill(0, yy + 5, CINE_W, 1, CP_C64_LGREY);
+    int off = (row & 1) ? 8 : 0;
+    for (int bx = -16; bx < CINE_W + 16; bx += 16) {
+      int xx = bx + off - (int)fmod(scroll, 16.0);
+      cine_fill(xx, yy, 1, 5, CP_C64_LGREY);
+    }
+  }
+  // Paving: perspective slabs, scrolling.
+  cine_fill(0, 95, CINE_W, CINE_PLAY_H - 95, CP_C64_MGREY);
+  for (int row = 0; row < 5; row++) {
+    int yy = 95 + row * 12;
+    cine_fill(0, yy, CINE_W, 1, CP_C64_DGREY);
+    int off = (row & 1) ? 20 : 0;
+    for (int sx = -40; sx < CINE_W + 40; sx += 40) {
+      int xx = sx + off - (int)fmod(scroll * (1.0 + row * 0.15), 40.0);
+      // Slanted slab edges for the perspective look.
+      for (int k = 0; k < 12; k++)
+        cine_put(xx + k / 3, yy + k, CP_C64_DGREY);
+    }
+  }
+}
+
+// Gibbo's Joint: the pub facade with lit windows and the sign. The sign
+// panel is 18 rows so both 7-row lines fit with a 2-row gap between them.
+static void bz_pub(int x, int y) {
+  cine_fill(x, y, 90, 60, CP_C64_LGREY);
+  cine_fill(x + 2, y + 2, 86, 18, CP_C64_MGREY);
+  const char *sign = "GIBBO'S";
+  const char *sign2 = "JOINT";
+  cine_text_utf8(x + 45 - cine_text_w_utf8(sign, -1) / 2, y + 3, sign, CP_C64_YELLOW);
+  cine_text_utf8(x + 45 - cine_text_w_utf8(sign2, -1) / 2, y + 12, sign2, CP_C64_YELLOW);
+  // Door.
+  cine_fill(x + 38, y + 20, 16, 40, CP_C64_RED);
+  cine_fill(x + 40, y + 22, 5, 12, CP_C64_YELLOW);
+  cine_fill(x + 47, y + 22, 5, 12, CP_C64_YELLOW);
+  cine_put(x + 52, y + 40, CP_C64_BLACK);
+  // Windows: 3x3 lit panes each side.
+  for (int side = 0; side < 2; side++) {
+    int wx = x + (side ? 62 : 6);
+    for (int r = 0; r < 3; r++)
+      for (int c = 0; c < 3; c++)
+        cine_fill(wx + c * 7, y + 22 + r * 10, 5, 7, CP_C64_YELLOW);
+  }
+}
+
+// The park: grass, bushes, the brick wall behind, a gate.
+static void bz_park(double scroll, Uint32 seed) {
+  cine_fill(0, 35, CINE_W, 25, CP_C64_BLACK);
+  cine_fill(0, 60, CINE_W, 18, CP_C64_BROWN);       // far wall
+  for (int bx = -16; bx < CINE_W + 16; bx += 16) {
+    int xx = bx - (int)fmod(scroll * 0.5, 16.0);
+    cine_fill(xx, 60, 1, 18, CP_C64_ORANGE);
+  }
+  cine_fill(0, 78, CINE_W, CINE_PLAY_H - 78, CP_C64_GREEN);
+  // Grass speckle.
+  for (int g = 0; g < 90; g++) {
+    Uint32 h = jm_hash(seed, g, 3);
+    int gx = (int)((h % (CINE_W + 40)) - fmod(scroll, 40.0));
+    int gy = 80 + (int)((h >> 8) % (CINE_PLAY_H - 82));
+    cine_put(gx, gy, CP_C64_LGREEN);
+  }
+  // Bushes: lumpy domes.
+  for (int b = 0; b < 5; b++) {
+    int bx = (int)fmod(b * 70.0 - scroll, CINE_W + 50.0) - 25;
+    int by = 100 + (b % 3) * 16;
+    cine_fill(bx + 2, by, 14, 6, CP_C64_GREEN);
+    cine_fill(bx, by + 3, 18, 6, CP_C64_LGREEN);
+    cine_fill(bx + 3, by + 1, 10, 2, CP_C64_LGREEN);
+  }
+  // The gate Reg came through.
+  int gx = (int)fmod(160.0 - scroll, CINE_W + 60.0) - 30;
+  cine_fill(gx, 60, 3, 26, CP_C64_LGREEN);
+  cine_fill(gx + 14, 60, 3, 26, CP_C64_LGREEN);
+  for (int v = 0; v < 4; v++) cine_fill(gx + 4 + v * 3, 62, 1, 22, CP_C64_LGREEN);
+}
+
+// The pub interior: bar, stools, tables, the door home.
+static void bz_interior(double time) {
+  cine_fill(0, 35, CINE_W, CINE_PLAY_H - 35, CP_C64_BROWN);
+  cine_fill(0, 35, CINE_W, 8, CP_C64_ORANGE);       // ceiling band
+  // The bar counter, left.
+  cine_fill(0, 70, 120, 12, CP_C64_YELLOW);
+  cine_fill(0, 82, 120, 30, CP_C64_ORANGE);
+  cine_fill(0, 68, 120, 2, CP_C64_LGREEN);
+  // Bottles on the back bar.
+  for (int b = 0; b < 3; b++)
+    cine_fill(20 + b * 8, 56, 3, 12, b == 1 ? CP_C64_RED : CP_C64_LRED);
+  // The door, right of centre.
+  cine_fill(180, 60, 30, 52, CP_C64_BLACK);
+  cine_fill(178, 58, 34, 2, CP_C64_LGREEN);
+  // Tables.
+  for (int t = 0; t < 2; t++) {
+    int tx = 150 + t * 70;
+    cine_fill(tx, 128, 34, 5, CP_C64_BLUE);
+    cine_fill(tx + 2, 133, 3, 14, CP_C64_BLACK);
+    cine_fill(tx + 29, 133, 3, 14, CP_C64_BLACK);
+  }
+  // The fruit machine by the door, blinking.
+  cine_fill(240, 78, 18, 34, CP_C64_RED);
+  cine_fill(242, 80, 14, 8, ((int)(time * 2.0)) & 1 ? CP_C64_YELLOW : CP_C64_LGREEN);
+  cine_fill(244, 92, 10, 6, CP_C64_BLACK);
+}
+
+// The hospital: bed, cross banner, GET WELL SOON. Draw order keeps every
+// element clear: rails first, then mattress, then Reg, then the blanket —
+// nothing paints over his face. The banner text sits above the panel with
+// a 2-row gap; the drip stand reaches the floor.
+static void bz_hospital(double time) {
+  cine_fill(0, 35, CINE_W, CINE_PLAY_H - 35, CP_C64_LGREY);
+  cine_fill(0, 110, CINE_W, CINE_PLAY_H - 110, CP_C64_RED);  // floor
+  // The banner: text row 36-42, panel starts 46 — never touching.
+  const char *gws = "GET WELL SOON";
+  cine_text_utf8((CINE_W - cine_text_w_utf8(gws, -1)) / 2, 36, gws, CP_C64_YELLOW);
+  cine_fill(110, 46, 100, 36, CP_C64_BLUE);
+  cine_fill(140, 50, 40, 28, CP_C64_WHITE);
+  cine_fill(154, 53, 12, 22, CP_C64_RED);
+  cine_fill(146, 60, 28, 8, CP_C64_RED);
+  // The bed: posts and rails FIRST (behind everything on the bed).
+  cine_fill(98, 108, 6, 30, CP_C64_MGREY);
+  cine_fill(216, 108, 6, 30, CP_C64_MGREY);
+  for (int r = 0; r < 5; r++) cine_fill(104 + r * 24, 100, 2, 12, CP_C64_MGREY);
+  cine_fill(104, 100, 112, 2, CP_C64_MGREY);
+  // Mattress, then Reg, then the blanket up to his chin.
+  cine_fill(100, 118, 120, 16, CP_C64_LGREEN);
+  cine_fill(100, 112, 120, 6, CP_C64_WHITE);
+  cine_fill(112, 104, 14, 10, CP_C64_LRED);
+  cine_fill(110, 102, 18, 4, CP_C64_BLUE);          // the cap, still on
+  cine_put(118, 108, CP_C64_BLACK);
+  cine_fill(120, 110, 3, 2, CP_C64_RED);            // the nose
+  cine_fill(126, 112, 90, 8, CP_C64_LGREEN);        // blanket
+  // The drip stand, beeping — pole runs to the floor, bag hangs beside it.
+  cine_fill(240, 80, 2, 58, CP_C64_MGREY);
+  cine_fill(236, 136, 10, 2, CP_C64_MGREY);         // the base
+  cine_fill(236, 78, 10, 12, CP_C64_CYAN);
+  if (((int)(time * 2.0)) & 1) cine_put(241, 92, CP_C64_WHITE);
+}
+
+// The bottom bar: black, the narration typed out, the DATE at bottom right
+// like the other retro scenes (the pint/fare count lives in the header).
+// The narration wraps across the full bar width; the LAST row of each page
+// wraps short of the date so they never overlap. The bar shows four rows at
+// a time (8 px pitch: y0+12, +20, +28, +36 — 7-row glyphs plus the g tail
+// end at y0+43, the bar's last row). Longer narration is SPLIT INTO PAGES:
+// a page types out, holds 2 s, then the next page types. Same font, same
+// words — nothing is clipped, nothing is dropped.
+static void bz_bar_date(double beat_time, const char *message) {
+  int y0 = CINE_H - CINE_BAR_H;
+  cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_C64_BLACK);
+  cine_fill(0, y0, CINE_W, 1, CP_C64_MGREY);
+  // The date, bottom right, dim grey — same format ladder as the Batman
+  // panel: full weekday first, drop the month before abbreviating the day.
+  static char dline[48];
+  static int cached_yday = -1;
+  time_t raw = time(NULL);
+  struct tm tmn;
+  if (localtime_safe(&raw, &tmn) && tmn.tm_yday != cached_yday) {
+    cached_yday = tmn.tm_yday;
+    strftime(dline, sizeof dline, "%A %d %b", &tmn);
+    if (cine_text_w_utf8(dline, -1) > CINE_W / 2) {
+      strftime(dline, sizeof dline, "%A %d", &tmn);
+      if (cine_text_w_utf8(dline, -1) > CINE_W / 2)
+        strftime(dline, sizeof dline, "%a %d", &tmn);
+    }
+  }
+  int dw = cine_text_w_utf8(dline, -1);
+  int dx = CINE_W - dw - 6;
+  cine_text_utf8(dx, y0 + 36, dline, CP_C64_LGREY);
+  int tx0 = 6, max_w = CINE_W - 12;
+  int last_w = dx - 4 - tx0;   // room left of the date on a page's last row
+  int cps[512];
+  int len = cine_decode(message, cps, 512);
+  if (len == 0) return;
+  // Wrap the WHOLE message — no line cap. Every fourth row (the one that
+  // shares the date's row) wraps short of the date.
+  int wrap_at[16];
+  int lines = 0, at = 0;
+  while (at < len && lines < 16) {
+    int lim = (lines % 4 == 3) ? last_w : max_w;
+    int end = at, w = 0;
+    while (end < len && w + cine_adv_cp(cps[end]) - 1 <= lim) w += cine_adv_cp(cps[end++]);
+    if (end < len) {
+      int sp = end;
+      while (sp > at && cps[sp - 1] != ' ') sp--;
+      if (sp > at + 1) end = sp;
+    }
+    wrap_at[lines++] = end;
+    at = end;
+    while (at < len && cps[at] == ' ') at++;
+  }
+  // Find the current page on the beat's timeline: each page takes its
+  // typing time plus a 2 s hold; the last page stays up for the rest.
+  int pages = (lines + 3) / 4;
+  int page = 0;
+  double t = beat_time;
+  while (page < pages - 1) {
+    int ps = page ? wrap_at[page * 4 - 1] : 0;
+    int pe = wrap_at[page * 4 + 3];
+    double dur = (pe - ps) / 24.0 + 2.0;
+    if (t < dur) break;
+    t -= dur;
+    page++;
+  }
+  int first = page * 4;
+  int last = first + 4;
+  if (last > lines) last = lines;
+  int page_start = first ? wrap_at[first - 1] : 0;
+  while (page_start < len && cps[page_start] == ' ') page_start++;
+  int page_end = wrap_at[last - 1];
+  int page_chars = page_end - page_start;
+  int shown = (int)(t * 24.0);
+  if (shown > page_chars) shown = page_chars;
+  int ty = y0 + 12;
+  for (int ln = first; ln < last; ln++) {
+    int start = ln ? wrap_at[ln - 1] : 0;
+    while (start < len && cps[start] == ' ') start++;
+    int end = wrap_at[ln];
+    int n = shown - (start - page_start);
+    if (n <= 0) break;
+    if (n > end - start) n = end - start;
+    int tx = tx0;
+    for (int i = 0; i < n; i++) {
+      int c = cps[start + i];
+      cine_glyph_cp(tx, ty, c, CP_C64_WHITE);
+      if (c == 'g') {
+        int lo, hi;
+        cine_glyph_span('g', &lo, &hi);
+        Uint8 tail = 0x0E;
+        for (int col = 0; col < 5; col++)
+          if (tail & (0x10 >> col)) cine_put(tx + col - lo, ty + 7, CP_C64_WHITE);
+      }
+      tx += cine_adv_cp(c);
+    }
+    if (shown < page_chars && shown <= end - page_start && ((int)(beat_time * 3.0) & 1))
+      cine_fill(tx, ty, 5, 7, CP_C64_WHITE);
+    ty += 8;
+  }
+}
+
+// The night-out bar: narration + date (the pint count is in the header).
+static void bz_bar(double beat_time, const char *message) {
+  bz_bar_date(beat_time, message);
+}
+
+static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, double fade,
+                            Uint32 seed) {
+  (void)scale;
+  double time = phase / 1000.0;
+  if (time > 90.0) time = fmod(time, 90.0);
+
+  cine_build_palette();
+  cine_clip_y0 = 0;
+
+  // Beats: 0-18 the pub, 18-40 the stagger home, 40-62 the park and the
+  // elephant, 62-74 the collision, 74-90 the hospital.
+  int beat = time < 18 ? 0 : time < 40 ? 1 : time < 62 ? 2 : time < 74 ? 3 : 4;
+  // The pint tally is FIXED within each beat (owner rule) and only ever
+  // goes UP as the night goes on — he's getting drunker and drunker: 5 at
+  // the pub, 17 on the street, 28 in the park, 40 at the collision. Only
+  // the hospital resets it: 2 left on the meter.
+  static const int beat_pints[5] = {5, 17, 28, 40, 2};
+  int pints = beat_pints[beat];
+  double scroll = time * 26.0;
+
+  const char *message;
+  double beat_start;
+  switch (beat) {
+    case 0: {
+      bz_interior(time);
+      // Reg at the bar, then weaving toward the door.
+      double walk = time < 10 ? 0.0 : (time - 10) / 8.0;
+      int rx = (int)(40.0 + walk * 140.0);
+      bz_reg(rx, 100, time, 1, time > 10);
+      message = i18n("Reg said one pint. That was four pints ago. The fruit machine keeps winking at him. Time for home.");
+      beat_start = 0.0;
+      break;
+    }
+    case 1: {
+      bz_street(scroll, seed);
+      // Gibbo's Joint slides past behind him, on the wall line so the sign
+      // and lit windows read against the night sky.
+      int px = (int)fmod(560.0 - scroll * 0.8, CINE_W + 240.0) - 120;
+      bz_pub(px, 35);
+      // Reg staggers centre-frame; pedestrians pass the other way on the
+      // near paving row (y 132), clear of Reg's row (y 118-140): the two
+      // walking lanes never share pixels.
+      bz_reg(150, 118, time, 1, 1);
+      for (int p = 0; p < 3; p++) {
+        int pxx = (int)fmod(p * 130.0 + scroll * 1.3, CINE_W + 40.0) - 20;
+        bz_ped(CINE_W - pxx, 132, time + p, -1,
+               p == 0 ? CP_C64_PURPLE : p == 1 ? CP_C64_ORANGE : CP_C64_BLUE);
+      }
+      message = i18n("The street is a ship's deck. Reg tacks port to starboard past Gibbo's Joint. Every pedestrian is a buoy he nearly hits.");
+      beat_start = 18.0;
+      break;
+    }
+    case 2: {
+      bz_park(scroll, seed);
+      bz_reg(96, 116, time, 1, 1);
+      // The pink elephant keeps pace just ahead. Reg sways +/-3 px (max
+      // right edge 96+3+12=111); the elephant starts at 124 — always clear.
+      // At the end of the beat it LEAVES by walking off the right edge
+      // (58-62 s) — it does not flash out when the camera cuts.
+      int ex = 124 + (int)(smooth_step(58.0, 62.0, time) * 220.0);
+      if (ex < CINE_W + 4) bz_elephant(ex, 100, time);
+      message = i18n("In the park a pink elephant falls into step beside him. Reg is not surprised. He has seen worse on a number 38 bus.");
+      beat_start = 40.0;
+      break;
+    }
+    case 3: {
+      bz_street(scroll * 0.3, seed);
+      // The collision: Reg and a pedestrian meet, stars burst. They stop
+      // 14 px apart at impact (Reg ends x+12, ped starts x+2) — no overlap.
+      double hit = time - 62.0;
+      int rx = (int)(120.0 + fmin(hit, 4.0) * 6.0);
+      int pxx = (int)(200.0 - fmin(hit, 4.0) * 6.0);
+      // The fall plays across 1 s after impact: both tip and drop into
+      // their down positions — one sprite each, no ghost, no pose-snap.
+      double down = smooth_step(4.0, 5.0, hit);
+      if (down < 0.5) {
+        bz_reg(rx + (int)((138 - rx) * down * 2.0), 118 + (int)(16.0 * down),
+               time, 1, 1);
+        bz_ped(pxx + (int)((182 - pxx) * down * 2.0), 122 + (int)(16.0 * down),
+               time, -1, CP_C64_PURPLE);
+      } else {
+        // Both down, apart. Reg is the dazed one — he's the drunk who ends
+        // up in hospital — so the stars circle HIS head, not the midpoint.
+        bz_reg(138, 126, time, 1, 0);
+        bz_ped(182, 130, time, -1, CP_C64_PURPLE);
+        for (int s = 0; s < 6; s++) {
+          double a = time * 3.0 + s * 1.047;
+          int sx = 144 + (int)(cos(a) * 14.0), sy = 120 + (int)(sin(a) * 5.0);
+          cine_fill(sx, sy, 2, 2, CP_C64_YELLOW);
+          cine_put(sx + 2, sy, CP_C64_WHITE);
+          cine_put(sx - 1, sy + 1, CP_C64_WHITE);
+        }
+      }
+      message = i18n("A pedestrian steps out of nowhere. Reg cannot stop; neither can he. The stars that burst are the only ones he sees all night.");
+      beat_start = 62.0;
+      break;
+    }
+    default: {
+      bz_hospital(time);
+      message = i18n("Reg wakes in a clean bed with a drip and a banner. Two pints left on the meter. The nurse says he was singing. He does not remember.");
+      beat_start = 74.0;
+      break;
+    }
+  }
+
+  bz_header(pints, time);
+  bz_bar(time - beat_start, message);
+
+  SDL_Texture *tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA8888,
+                                       SDL_TEXTUREACCESS_STREAMING, CINE_W, CINE_H);
+  if (!tex) return;
+  SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_NEAREST);
+  SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+  SDL_UpdateTexture(tex, NULL, cine_framebuffer, CINE_W * 4);
+  SDL_SetTextureAlphaMod(tex, (Uint8)(255.0 * fade));
+  SDL_FRect src_f = {0, 0, (float)CINE_W, (float)CINE_H};
+  SDL_FRect dst_f = {0, 0, (float)surface->w, (float)surface->h};
+  SDL_RenderTexture(surface->renderer, tex, &src_f, &dst_f);
+  SDL_DestroyTexture(tex);
+}
+
+// ---------------------------------------------------------------------------
+// Kind 10: Bozo's Night Out — The Taxi Home. A 150 s cinematic in two movements.
+// Movement one (0-90): a YELLOW cab heads north up a straight road, shot like
+// the retro:2 cinematic — the camera tracks the road in depth, tarmac and
+// verge stream toward the viewer, lamp posts and signs pop over the horizon
+// and slide past. Reg is in the back; the cabbie talks; the pink elephant is
+// already on the roof rack (only Reg sees it). Movement two (90-150): the cab
+// pulls up outside home and the camera SWITCHES to the street — Reg, fed and
+// steady, deals the damage in a scrap, and the dazed BIRDS circle the OTHER
+// guy's head. FARE meter header, dry narration in the bottom bar, VIC-II
+// palette, 320x200 framebuffer, nothing overlaps.
+// ---------------------------------------------------------------------------
+
+// A little C64 bird for the dazed circle: 7x5, V-wings that flap up/down,
+// body + head + beak facing dir. Reads as a bird even at 320x200.
+static void tx_bird(int x, int y, int dir, int frame) {
+  int body = CP_C64_WHITE, wing = CP_C64_LGREY;
+  // Wings: a V above the body (frame 0) or below it (frame 1).
+  int wy = frame == 0 ? -1 : 3;
+  int s = frame == 0 ? -1 : 1;
+  cine_put(x - 3, y + wy + s, wing);
+  cine_put(x - 2, y + wy, wing);
+  cine_put(x + 2, y + wy + s, wing);
+  cine_put(x + 1, y + wy, wing);
+  // Body: 5x2, with the head end facing dir.
+  cine_fill(x - 2, y, 5, 2, body);
+  int hx = x + (dir > 0 ? 2 : -2);
+  cine_put(hx, y - 1, body);                          // head
+  cine_put(hx + (dir > 0 ? 1 : -1), y - 1, CP_C64_YELLOW);  // beak
+  cine_put(hx, y, CP_C64_BLACK);                      // eye
+  cine_put(x + (dir > 0 ? -3 : 3), y, wing);          // tail
+}
+
+// The taxi header: PLAYER 1, the fare, and a row of meter lamps. Fixed layout.
+static void tx_header(int fare, double time) {
+  cine_fill(0, 0, CINE_W, 34, CP_C64_MGREY);
+  cine_fill(0, 34, CINE_W, 1, CP_C64_LGREY);
+  const char *p1 = "PLAYER 1";
+  int pw = cine_text_w_utf8(p1, -1);
+  cine_text_utf8((CINE_W - pw) / 2, 2, p1, CP_C64_YELLOW);
+  char num[24];
+  snprintf(num, sizeof num, "FARE %d", fare);
+  cine_text_utf8(8, 12, num, CP_C64_WHITE);
+  int lit = fare / 2;
+  if (lit > 20) lit = 20;
+  for (int i = 0; i < 20; i++) {
+    int lx = 120 + i * 9;
+    int on = i < lit;
+    cine_fill(lx, 12, 6, 6, on ? CP_C64_YELLOW : CP_C64_DGREY);
+    cine_fill(lx + 1, 13, 4, 4, on ? CP_C64_ORANGE : CP_C64_BLACK);
+    if (on && ((int)(time * 2.0) + i) % 7 == 0) cine_put(lx + 2, 14, CP_C64_WHITE);
+  }
+}
+
+// The pink elephant that rides the roof rack, drawn on its own so it can
+// LEAVE by moving: it hops off the roof and walks out of frame, never
+// flashes out of existence. (x,y) is the same anchor tx_cab used: feet on
+// the rack at y+12, body above. 20 px wide, 15 tall.
+static void tx_roof_elephant(int x, int y, double time) {
+  int pink = CP_C64_LRED, dark = CP_C64_RED;
+  int ex = x, ey = y;
+  cine_fill(ex, ey + 2, 16, 7, pink);
+  cine_fill(ex + 12, ey, 6, 6, pink);
+  cine_fill(ex + 15, ey + 4, 2, 5, pink);     // trunk
+  cine_put(ex + 15, ey + 1, CP_C64_BLACK);    // eye
+  int step = ((int)(time * 4.0)) & 1;
+  cine_fill(ex + 2, ey + 9, 2, 3, pink);
+  cine_fill(ex + 11, ey + 9, 2, 3, pink);
+  cine_fill(ex + (step ? 6 : 7), ey + 9, 2, 3, dark);
+}
+
+// The yellow cab, seen from behind as it heads north. A car silhouette, not a
+// box: a narrower cabin on a wider body, rear window, bumper, wheel arches,
+// tail lights. (x,y) is the top-left of the 34-wide body; the cabin is inset.
+// The roof sign is a full 7 rows tall so TAXI's letters are never clipped.
+// rack: draw the empty roof rack (the elephant has its own helper now).
+static void tx_cab(int x, int y, double time, int rack) {
+  int bounce = ((int)(time * 6.0)) & 1;
+  y += bounce;
+  // Wheels: dark arches poking out below the body, each side.
+  cine_fill(x - 2, y + 16, 4, 8, CP_C64_BLACK);
+  cine_fill(x + 32, y + 16, 4, 8, CP_C64_BLACK);
+  cine_fill(x - 1, y + 17, 2, 6, CP_C64_DGREY);
+  cine_fill(x + 33, y + 17, 2, 6, CP_C64_DGREY);
+  // Body: wide yellow lower half with a darker skirt and a bumper.
+  cine_fill(x, y + 10, 34, 12, CP_C64_YELLOW);
+  cine_fill(x, y + 19, 34, 3, CP_C64_ORANGE);
+  cine_fill(x + 2, y + 22, 30, 2, CP_C64_MGREY);      // bumper
+  // Cabin: narrower, inset 4 each side, with the rear window.
+  cine_fill(x + 4, y + 2, 26, 9, CP_C64_YELLOW);
+  cine_fill(x + 6, y + 3, 22, 6, CP_C64_BLACK);       // window frame
+  cine_fill(x + 8, y + 4, 18, 4, CP_C64_LBLUE);       // glass
+  // The roof sign: TAXI, lit. A full 7 rows so no letter is clipped.
+  cine_fill(x + 6, y - 8, 22, 8, CP_C64_WHITE);
+  cine_fill(x + 6, y - 8, 22, 1, CP_C64_LGREY);
+  cine_text_utf8(x + 8, y - 7, "TAXI", CP_C64_BLACK);
+  // Tail lights on the body corners.
+  cine_fill(x + 1, y + 16, 5, 3, CP_C64_RED);
+  cine_fill(x + 28, y + 16, 5, 3, CP_C64_RED);
+  // Number plate centred on the bumper line.
+  cine_fill(x + 13, y + 16, 8, 4, CP_C64_WHITE);
+  // The rack bars above the sign, clear of it (sign top at y-8). The
+  // elephant has its own helper (tx_roof_elephant) so it can leave by moving.
+  if (rack) cine_fill(x + 7, y - 9, 20, 1, CP_C64_DGREY);
+}
+
+// The north road through the CITY at night (they just left the hospital):
+// tarmac down the centre, pavements each side, buildings with lit windows
+// streaming toward the viewer retro:2-style — a building appears only when
+// its whole silhouette fits below the header, then slides past. One building
+// in six is the hospital, red cross lit, sliding away behind them.
+static void tx_north_road(int cam_y, Uint32 seed, double time) {
+  int horizon = 40;
+  double scroll = -cam_y;
+  // Night sky.
+  cine_fill(0, 35, CINE_W, horizon - 35, CP_C64_BLACK);
+  for (int k = 0; k < 22; k++) {
+    Uint32 h = jm_hash(seed, k, 31);
+    int sx = (int)(h % CINE_W), sy = 36 + (int)((h >> 9) % (horizon - 37));
+    if (((int)(time * 2.0) + k) % 7 != 0) cine_put(sx, sy, CP_C64_LGREY);
+  }
+  // The moon, high right — fits entirely inside the sky band (35..39).
+  cine_fill(262, 35, 5, 5, CP_C64_WHITE);
+  cine_fill(263, 36, 3, 3, CP_C64_LGREY);
+  // City ground: dark, not grass.
+  cine_fill(0, horizon, CINE_W, CINE_PLAY_H - horizon, CP_C64_DGREY);
+  // The tarmac: a straight band down the centre, kerbs each side.
+  int cx = CINE_W / 2, half = 34;
+  cine_fill(cx - half, horizon, half * 2, CINE_PLAY_H - horizon, CP_C64_BLACK);
+  // Pavements: grey strips beside the kerbs, slab joints scrolling.
+  for (int py = horizon; py < CINE_PLAY_H; py++) {
+    int wy = py + cam_y;
+    cine_fill(cx - half - 10, py, 10, 1, CP_C64_MGREY);
+    cine_fill(cx + half, py, 10, 1, CP_C64_MGREY);
+    cine_put(cx - half - 1, py, CP_C64_LGREY);
+    cine_put(cx + half, py, CP_C64_LGREY);
+    if (((wy % 12) + 12) % 12 == 0) {
+      cine_fill(cx - half - 10, py, 10, 1, CP_C64_DGREY);
+      cine_fill(cx + half, py, 10, 1, CP_C64_DGREY);
+    }
+  }
+  // Dashed centre line, streaming toward the viewer.
+  for (int py = horizon; py < CINE_PLAY_H; py++) {
+    int wy = py + cam_y;
+    if (((wy % 16) + 16) % 16 < 8) cine_fill(cx - 1, py, 2, 1, CP_C64_YELLOW);
+  }
+  // Buildings stream past both sides, back to front. Depth wraps over 480
+  // world px; nearer buildings are taller and wider. A building pops in only
+  // when its whole silhouette fits below the sky top (no header teeth).
+  struct B { int feet, x, w, h, side, hosp; };
+  struct B bs[16];
+  int nb = 0;
+  for (int side = -1; side <= 1; side += 2) {
+    for (int k = 0; k < 8; k++) {
+      double d = k * 60.0 + (side > 0 ? 30.0 : 0.0);
+      double z = fmod(d + scroll, 480.0);
+      int feet = horizon + (int)z;
+      // retro:2 rule: never cull until the WHOLE prop has slid off the
+      // bottom — popping out mid-screen is the old glitch.
+      if (feet - (24 + (int)(z / 6.0)) >= CINE_PLAY_H) continue;
+      int w = 26 + (int)(z / 12.0);
+      int h = 24 + (int)(z / 6.0);
+      int x = side < 0 ? cx - half - 12 - w : cx + half + 12;
+      if (feet - h < horizon - 4) continue;   // not fully in yet
+      Uint32 hh = jm_hash(seed, k + (side > 0 ? 40 : 0), 33);
+      // One in six carries the cross — but the first left building is ALWAYS
+      // the hospital: they just left it, so the red cross must be on screen
+      // at departure whatever the seed.
+      int hosp = (side < 0 && k == 0) ? 1 : (k % 6 == (int)(hh % 2));
+      if (nb < 16) bs[nb++] = (struct B){feet, x, w, h, side, hosp};
+    }
+  }
+  // Sort by feet ascending (far first) so near buildings occlude far ones.
+  for (int i = 1; i < nb; i++)
+    for (int j = i; j > 0 && bs[j].feet < bs[j - 1].feet; j--) {
+      struct B t = bs[j]; bs[j] = bs[j - 1]; bs[j - 1] = t;
+    }
+  for (int i = 0; i < nb; i++) {
+    int x = bs[i].x, w = bs[i].w, feet = bs[i].feet, h = bs[i].h;
+    int top = feet - h;
+    // Facade: brown brick, darker roof line, lit windows on a grid.
+    cine_fill(x, top, w, h, CP_C64_BROWN);
+    cine_fill(x, top, w, 2, CP_C64_RED);
+    for (int wy = top + 5; wy < feet - 6; wy += 8)
+      for (int wx = x + 3; wx < x + w - 4; wx += 7) {
+        Uint32 lh = jm_hash(seed, wx * 3 + wy, 34);
+        cine_fill(wx, wy, 4, 5, (lh % 3) ? CP_C64_YELLOW : CP_C64_BLACK);
+      }
+    // Door at street level.
+    cine_fill(x + w / 2 - 3, feet - 8, 6, 8, CP_C64_BLACK);
+    if (bs[i].hosp) {
+      // The hospital: a lit white panel with the red cross.
+      int px = x + w / 2 - 6, py = top + 3;
+      cine_fill(px, py, 12, 10, CP_C64_WHITE);
+      cine_fill(px + 5, py + 1, 2, 8, CP_C64_RED);
+      cine_fill(px + 2, py + 4, 8, 2, CP_C64_RED);
+    }
+  }
+  // Lamp posts on the pavements, popping in fully formed like the buildings.
+  for (int k = 0; k < 8; k++) {
+    double d = k * 60.0;
+    int feet = horizon + (int)fmod(d + scroll, 480.0);
+    // retro:2 rule: the pole slides off the BOTTOM (cull only when its top
+    // has passed the play area), never pops out at the kerb line.
+    if (feet >= CINE_PLAY_H + 60) continue;
+    int side = (k & 1) ? 1 : -1;
+    int lx = side < 0 ? cx - half - 6 : cx + half + 4;
+    int ph = 18 + (feet - horizon) / 6;
+    if (feet - ph < horizon - 4) continue;
+    cine_fill(lx, feet - ph, 2, ph, CP_C64_MGREY);
+    cine_fill(lx + (side < 0 ? 0 : -4), feet - ph, 6, 2, CP_C64_MGREY);
+    cine_fill(lx + (side < 0 ? 1 : -3), feet - ph + 2, 3, 2, CP_C64_YELLOW);
+  }
+}
+
+// Reg seated in the back, seen through the rear window: cap, head, shoulders.
+// The glass interior is rows y+4..y+7 of the cab; he fits entirely inside it.
+static void tx_reg_back(int x, int y, double time) {
+  int sway = (int)(sin(time * 1.7) * 1.0);
+  x += sway;
+  cine_fill(x + 1, y, 6, 1, CP_C64_BLUE);       // cap
+  cine_fill(x, y + 1, 8, 2, CP_C64_LRED);       // head
+  cine_put(x + 6, y + 1, CP_C64_BLACK);         // eye
+  cine_fill(x - 1, y + 3, 10, 1, CP_C64_BLUE);  // shoulders
+}
+
+// The street outside home for movement two: terrace, lit door, pavement.
+// reg_in: Reg has gone inside — the door light dies with him. top_off: the
+// top window goes dark, someone who waited up has decided he is home.
+static void tx_street_home(double time, int reg_in, int top_off) {
+  cine_fill(0, 35, CINE_W, CINE_PLAY_H - 35, CP_C64_BLACK);   // night
+  // The terrace house, left of centre.
+  int hx = 30, hy = 44;
+  cine_fill(hx, hy, 90, 70, CP_C64_RED);
+  cine_fill(hx + 4, hy + 4, 82, 8, CP_C64_BROWN);
+  cine_fill(hx + 36, hy + 26, 18, 44, reg_in ? CP_C64_DGREY : CP_C64_YELLOW);   // door
+  cine_fill(hx + 38, hy + 28, 14, 40, reg_in ? CP_C64_BLACK : CP_C64_ORANGE);
+  cine_put(hx + 49, hy + 48, CP_C64_BLACK);
+  for (int wx = 0; wx < 2; wx++)
+    cine_fill(hx + 8 + wx * 56, hy + 22, 14, 14, CP_C64_YELLOW);
+  // The top window: someone waited up, light flickering — until it goes off.
+  cine_fill(hx + 36, hy + 8, 16, 8,
+            top_off ? CP_C64_BLACK
+                    : (((int)(time * 1.5)) & 1 ? CP_C64_YELLOW : CP_C64_ORANGE));
+  // Pavement across the bottom.
+  cine_fill(0, 118, CINE_W, CINE_PLAY_H - 118, CP_C64_MGREY);
+  for (int sx = 0; sx < CINE_W; sx += 24) cine_fill(sx, 118, 1, CINE_PLAY_H - 118, CP_C64_DGREY);
+  cine_fill(0, 118, CINE_W, 1, CP_C64_LGREY);
+  // The yellow cab parked at the kerb, right side, tail lights on.
+  tx_cab(228, 94, time, 0);
+}
+
+// The bloke on the pavement: lying on his back, head to the right, cap off
+// beside him. He stays down for the rest of the scene — nobody flashes out
+// of existence. Birds circle HIS head (he's the dazed one).
+// (x,y) anchors the torso; the whole body spans rows y..y+6 and columns
+// x-9..x+23, so y=118 puts him flat ON the pavement (top row 118), not
+// floating against the night. dy lifts him during the fall animation.
+static void tx_bloke_down(int x, int y, int dy) {
+  y += dy;
+  int skin = CP_C64_LRED, coat = CP_C64_PURPLE;
+  // Body horizontal: coat torso, legs to the left, boots at the end.
+  cine_fill(x, y + 1, 12, 5, coat);
+  cine_fill(x + 2, y + 1, 8, 1, CP_C64_LGREY);      // collar
+  cine_fill(x - 7, y + 2, 7, 3, CP_C64_DGREY);      // legs
+  cine_fill(x - 9, y + 2, 2, 3, CP_C64_BLACK);      // boots
+  // Head to the right, on the pavement, eye closed (a line, not a dot).
+  cine_fill(x + 12, y, 6, 5, skin);
+  cine_fill(x + 13, y + 2, 3, 1, CP_C64_BLACK);     // closed eye
+  // His hat, fallen off beside his head.
+  cine_fill(x + 19, y + 3, 5, 2, CP_C64_DGREY);
+  // One arm flopped out.
+  cine_fill(x + 4, y + 5, 5, 2, skin);
+}
+
+// The five birds, one formula for the whole scene so nothing ever teleports:
+// they FLY IN from the right edge (staggered, off-screen at the beat start),
+// settle into the circle over the bloke's head, and at t=128 FREEZE at their
+// exact positions — same angles, same radius, wings still. Nothing vanishes.
+static void tx_birds(double time) {
+  double st = time - 108.0;
+  double spin = time < 128.0 ? time : 128.0;
+  for (int b = 0; b < 5; b++) {
+    double a = spin * 2.5 + b * 1.257;
+    int cx = 211 + (int)(cos(a) * 13.0), cy = 106 + (int)(sin(a) * 4.0);
+    double fly = smooth_step(0.0, 3.0, st - b * 0.6);
+    int sx = 330 + b * 12, sy = 44 + b * 7;   // off the right edge, in the sky
+    int bx = sx + (int)((cx - sx) * fly);
+    int by = sy + (int)((cy - sy) * fly);
+    // Face the way they fly: along the path while arriving, tangent to the
+    // circle once settled (and at the freeze, the tangent they held).
+    int dir;
+    if (fly < 1.0) {
+      dir = cx < sx ? -1 : 1;
+    } else {
+      dir = -sin(a) > 0 ? 1 : -1;
+    }
+    int frame = time < 128.0 ? (((int)(time * 5.0) + b) & 1) : 0;
+    tx_bird(bx, by, dir, frame);
+  }
+}
+
+static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale, double fade,
+                                 Uint32 seed) {
+  (void)scale;
+  double time = phase / 1000.0;
+  if (time > 150.0) time = fmod(time, 150.0);
+
+  cine_build_palette();
+  cine_clip_y0 = 0;
+
+  // Two movements. North road 0-90 (five beats), street 90-150 (three beats).
+  // Fare fixed within each beat (house rule).
+  int beat;
+  int fare;
+  const char *message;
+  double beat_start;
+  if (time < 90.0) {
+    // Movement one: the cab heads north. Camera scrolls the road in depth.
+    double scroll = time * 12.0;
+    int cam_y = -(int)scroll;
+    beat = time < 18 ? 0 : time < 36 ? 1 : time < 54 ? 2 : time < 72 ? 3 : 4;
+    static const int fare1[5] = {3, 7, 12, 18, 24};
+    fare = fare1[beat];
+    tx_north_road(cam_y, seed, time);
+    // The cab sits centre-frame, heading north; Reg in the rear window.
+    int cx0 = CINE_W / 2 - 17;
+    tx_cab(cx0, 96, time, 1);
+    tx_reg_back(CINE_W / 2 - 4, 100, time);
+    // The elephant rides the roof until the last beat, then LEAVES by
+    // moving: a hop off the roof BESIDE the cab (74-76 s), a walk to the
+    // right edge (76-84 s), gone before the camera switches. No flash-out.
+    {
+      int bounce = ((int)(time * 6.0)) & 1;
+      double hop = smooth_step(74.0, 76.0, time);
+      double walk = smooth_step(76.0, 84.0, time);
+      int ex = cx0 + 9 + (int)(hop * 32.0) + (int)(walk * 200.0);
+      int ey = 75 + (int)(bounce * (1.0 - hop)) + (int)(hop * 42.0);
+      if (ex < CINE_W + 4) tx_roof_elephant(ex, ey, time);
+    }
+    switch (beat) {
+      case 0:
+        message = i18n("Discharged at last. Reg folds into the back of a yellow cab outside the hospital. The driver asks where to. Reg says north, which is not a destination, and the driver, who has heard worse, starts the meter.");
+        beat_start = 0.0; break;
+      case 1:
+        message = i18n("The cabbie says the elephant on the roof is extra. Reg says there is no elephant. The cabbie says there is now, and adds two pounds. Reg decides not to look up.");
+        beat_start = 18.0; break;
+      case 2:
+        message = i18n("They pass the same chip shop twice. Reg knows because the elephant waves at it both times. The cabbie takes the long way, which is the only way he knows.");
+        beat_start = 36.0; break;
+      case 3:
+        message = i18n("The radio plays a song about going home. Reg hums the wrong words with great feeling. The elephant, a captive audience, says nothing, which is the correct review.");
+        beat_start = 54.0; break;
+      default:
+        message = i18n("North turns out to be home, the way it always does when you stop arguing with the driver. The cab pulls up. The meter stops. The elephant hops down off the roof and ambles off without a word, discreet to the last.");
+        beat_start = 72.0; break;
+    }
+  } else {
+    // Movement two: the street outside home. The scrap, and the birds.
+    double st = time - 90.0;
+    beat = st < 18 ? 5 : st < 38 ? 6 : 7;
+    static const int fare2[3] = {24, 24, 24};
+    fare = fare2[beat - 5];
+    // Reg goes IN at the end of the last beat: he steps into the doorway
+    // (140-142 s), the door light dies with him, and two seconds later the
+    // top window goes off — someone who waited up has decided he is home.
+    int reg_in = st >= 52;
+    int top_off = st >= 54;
+    tx_street_home(time, reg_in, top_off);
+    if (beat == 5) {
+      // Reg steps out, steady. The bloke walks in from the right; at the
+      // end of the beat Reg puts him down — a real fall: he tips and drops
+      // across 2 s (16-18), the standing sprite gone the moment he lands.
+      double fall = smooth_step(16.0, 18.0, st);
+      bz_reg(150, 100, time, 1, 0);
+      // He WALKS IN from off the right edge (never present at the cut),
+      // passing in front of the parked cab on the near pavement lane.
+      int px = (int)(330.0 - 128.0 * smooth_step(0.0, 14.0, st));
+      if (fall < 0.5) {
+        // Still on his feet, tipping as he goes down.
+        bz_ped(px, 104 + (int)(fall * 14.0), time, -1, CP_C64_PURPLE);
+      } else {
+        // Down: the lying body settles the last few px into place as the
+        // fall completes — one continuous motion, no ghost double-image.
+        tx_bloke_down(196, 118, -(int)((1.0 - fall) * 16.0));
+      }
+      message = i18n("A bloke from the doorway says something about Reg's cap. Reg, who has eaten chicken and kimchi and is at peace with the world, takes off the cap and hands it to him, politely, and then puts him on the pavement.");
+      beat_start = 90.0;
+    } else if (beat == 6) {
+      // Reg deals the damage: the bloke LIES on the pavement, birds circle
+      // HIS head. He stays down — he does not vanish. The birds FLY IN from
+      // the right edge, staggered, and settle into the circle.
+      bz_reg(150, 100, time, 1, 0);
+      tx_bloke_down(196, 118, 0);
+      tx_birds(time);
+      message = i18n("The birds arrive the way they do in the pictures, circling the bloke's head, tweeting the national anthem of being knocked out. Reg did not know he could do that. Neither, frankly, did the bloke.");
+      beat_start = 108.0;
+    } else {
+      // Reg walks to the door and GOES IN: the walk ends with him standing
+      // INSIDE the lit doorway (x 72, door spans 66-84); he pauses two
+      // seconds, then the door light dies with him — he is inside. The
+      // birds STOP, frozen at their exact circling positions, wings still.
+      // The bloke does not move.
+      double walk = smooth_step(0.0, 12.0, st - 38.0);
+      if (!reg_in)
+        bz_reg((int)(150.0 - walk * 78.0), 100, time, -1, 0);
+      tx_bloke_down(196, 118, 0);
+      tx_birds(time);
+      message = i18n("Reg puts the cap back on, nods at the birds like colleagues, and goes in. The birds have stopped. They sit in the air, quiet, the way they do when it is over. The light in the top window goes off. Someone who waited up has decided he is home, and is right.");
+      beat_start = 128.0;
+    }
+  }
+
+  tx_header(fare, time);
+  bz_bar_date(time - beat_start, message);
+
+  SDL_Texture *tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA8888,
+                                       SDL_TEXTUREACCESS_STREAMING, CINE_W, CINE_H);
+  if (!tex) return;
+  SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_NEAREST);
+  SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+  SDL_UpdateTexture(tex, NULL, cine_framebuffer, CINE_W * 4);
+  SDL_SetTextureAlphaMod(tex, (Uint8)(255.0 * fade));
+  SDL_FRect src_f = {0, 0, (float)CINE_W, (float)CINE_H};
+  SDL_FRect dst_f = {0, 0, (float)surface->w, (float)surface->h};
+  SDL_RenderTexture(surface->renderer, tex, &src_f, &dst_f);
+  SDL_DestroyTexture(tex);
+}
+
+// ---------------------------------------------------------------------------
 // Kind 5: intruders — the red alert. A starbase security console screams
 // INTRUDERS DETECTED for 50 s: rotating klaxon domes throw sweeping dithered
 // beams, the whole screen pulses red, hazard stripes scroll, a radar sweep
@@ -4422,6 +5430,470 @@ static void draw_retro_intruders_critical(RenderTarget *surface, Uint32 phase, i
   draw_retro_intruders_level(surface, phase, scale, fade, seed, 3);
 }
 
+// ---------------------------------------------------------------------------
+// Kind 11: PELHAM — a mashup of Factorio rail logistics and The Taking of
+// Pelham 1 2 3 (1974). A closed Factorio loop with one dead-end spur carries a
+// maroon-locomotive consist; the film intrudes as monochrome cab cuts (Mr Blue
+// and the motorman, the "73" board) and as the MTA dispatch half of the bar.
+// Reference art: dev/captures/pelham/ (palette sampled from those pixels).
+//
+// NO-GLITCH RULE (owner, 2026-12-29): trains and characters never render as
+// scattered parts. The consist is ONE rigid body: every car's origin is
+// sampled from the same arc-length parameterisation at a fixed spacing behind
+// the head, and every car/character is drawn from a single origin with fixed
+// offsets. The only permitted disassembly is the deliberate run-over gag.
+
+typedef struct { double x, y; } pel_pt;
+
+// The network in world coords: a rounded loop plus a dead-end spur off the
+// east straight. Screen = world - camera, and the camera is fixed per beat.
+static const pel_pt pel_loop[] = {{40, 40},  {280, 40}, {320, 80}, {320, 160},
+                                  {280, 200}, {80, 200}, {40, 160}, {40, 40}};
+#define PEL_LOOP_N ((int)(sizeof(pel_loop) / sizeof(pel_loop[0])))
+static const pel_pt pel_spur[] = {{320, 120}, {380, 120}, {380, 162}};
+#define PEL_SPUR_N ((int)(sizeof(pel_spur) / sizeof(pel_spur[0])))
+
+static double pel_seg[PEL_LOOP_N - 1], pel_total = 0.0;
+static void pel_init(void) {
+  if (pel_total > 0.0) return;
+  for (int i = 0; i + 1 < PEL_LOOP_N; i++) {
+    double dx = pel_loop[i + 1].x - pel_loop[i].x;
+    double dy = pel_loop[i + 1].y - pel_loop[i].y;
+    pel_seg[i] = sqrt(dx * dx + dy * dy);
+    pel_total += pel_seg[i];
+  }
+}
+
+// Point + unit direction at arc length s along the loop (wraps).
+static void pel_point(double s, double *x, double *y, double *dx, double *dy) {
+  pel_init();
+  s = fmod(s, pel_total);
+  if (s < 0.0) s += pel_total;
+  for (int i = 0; i + 1 < PEL_LOOP_N; i++) {
+    if (s <= pel_seg[i] || i + 2 == PEL_LOOP_N) {
+      double t = pel_seg[i] > 0.0 ? s / pel_seg[i] : 0.0;
+      *x = pel_loop[i].x + (pel_loop[i + 1].x - pel_loop[i].x) * t;
+      *y = pel_loop[i].y + (pel_loop[i + 1].y - pel_loop[i].y) * t;
+      double len = pel_seg[i] > 0.0 ? pel_seg[i] : 1.0;
+      *dx = (pel_loop[i + 1].x - pel_loop[i].x) / len;
+      *dy = (pel_loop[i + 1].y - pel_loop[i].y) / len;
+      return;
+    }
+    s -= pel_seg[i];
+  }
+}
+
+// One rigid vehicle box: length L along (dx,dy), width W across, drawn from a
+// single origin so a car can never come apart. `kind`: 0 loco, 1 wagon.
+static void pel_car(double ox, double oy, double dx, double dy, int L, int W,
+                    int kind, double camx, double camy) {
+  double px = -dy, py = dx;  // perpendicular
+  for (int u = 0; u < L; u++) {
+    for (int v = 0; v < W; v++) {
+      double lu = u - (L - 1) * 0.5, lv = v - (W - 1) * 0.5;
+      int sx = (int)(ox + lu * dx + lv * px - camx + 0.5);
+      int sy = (int)(oy + lu * dy + lv * py - camy + 0.5);
+      int edge = (u == 0 || u == L - 1 || v == 0 || v == W - 1);
+      int c;
+      if (kind == 0) {  // maroon loco, red cab at the front, lit roof stripe
+        if (edge) c = CP_RAIL_LOCO_DARK;
+        else if (u >= L - 5) c = (v == W / 2) ? CP_RAIL_CAB_RED_LIT : CP_RAIL_CAB_RED;
+        else c = (v == W / 2) ? CP_RAIL_LOCO_LIT : CP_RAIL_LOCO;
+      } else {  // grey-brown wagon with a lit roof line
+        if (edge) c = CP_RAIL_WAGON_DARK;
+        else c = (v == W / 2) ? CP_RAIL_WAGON_LIT : CP_RAIL_WAGON;
+      }
+      cine_put(sx, sy, c);
+    }
+  }
+}
+
+// Ballast bed, sleepers and both rails for one polyline, streamed along arc
+// length so curves stay continuous.
+static void pel_track(const pel_pt *pts, int n, double camx, double camy) {
+  double acc = 0.0;
+  for (int i = 0; i + 1 < n; i++) {
+    double dx = pts[i + 1].x - pts[i].x, dy = pts[i + 1].y - pts[i].y;
+    double len = sqrt(dx * dx + dy * dy);
+    dx /= len; dy /= len;
+    double px = -dy, py = dx;
+    for (double s = 0.0; s < len; s += 1.0) {
+      double x = pts[i].x + dx * s, y = pts[i].y + dy * s;
+      int sleeper = ((int)(acc + s) % 6) < 2;
+      for (int o = -2; o <= 2; o++) {
+        int sx = (int)(x + px * o - camx + 0.5), sy = (int)(y + py * o - camy + 0.5);
+        int c = (o == -1 || o == 1) ? CP_RAIL_STEEL
+              : sleeper            ? CP_RAIL_SLEEPER
+                                   : CP_RAIL_BALLAST;
+        cine_put(sx, sy, c);
+      }
+      cine_put((int)(x + px * -1 - camx + 0.5), (int)(y + py * -1 - camy + 0.5),
+               CP_RAIL_STEEL_LIT);
+    }
+    acc += len;
+  }
+}
+
+static void pel_text(int x, int y, const char *s, int colour) {
+  while (*s) {
+    cine_glyph(x, y, *s, colour);
+    x += cine_adv(*s);
+    s++;
+  }
+}
+
+// The monochrome cab cut: Mr Blue (bowler, round glasses, bow tie, houndstooth
+// coat, levelled gun) and the motorman (peaked cap, ribbed jacket), both drawn
+// from ONE origin each with pose-fixed offsets. `pose` 1 = the sneeze.
+static void pel_bust_blue(int ox, int oy, int pose, Uint32 seed, int frame) {
+  (void)seed; (void)frame;
+  int tilt = pose ? 1 : 0;
+  for (int r = 0; r < 6; r++) {  // bowler dome
+    int w = 8 + r * 2;
+    cine_fill(ox + 24 - w / 2 + tilt, oy + r + tilt, w, 1, CP_PEL_BW0);
+  }
+  cine_fill(ox + 11 + tilt, oy + 6 + tilt, 26, 2, CP_PEL_BW0);  // brim
+  cine_fill(ox + 13 + tilt, oy + 6 + tilt, 22, 1, CP_PEL_BW1);
+  cine_fill(ox + 15, oy + 8, 18, 19, CP_PEL_BW3);  // head
+  cine_fill(ox + 15, oy + 8, 3, 19, CP_PEL_BW2);
+  if (!pose) {  // round glasses: rims + glint
+    for (int a = 0; a < 8; a++) {
+      double an = a * 0.7853981634;
+      cine_put(ox + 20 + (int)(2.4 * cos(an)), oy + 14 + (int)(2.4 * sin(an)), CP_PEL_BW0);
+      cine_put(ox + 29 + (int)(2.4 * cos(an)), oy + 14 + (int)(2.4 * sin(an)), CP_PEL_BW0);
+    }
+    cine_put(ox + 19, oy + 13, CP_PEL_BW5);
+    cine_put(ox + 28, oy + 13, CP_PEL_BW5);
+    cine_fill(ox + 23, oy + 14, 4, 1, CP_PEL_BW0);  // bridge
+  } else {  // squeezed shut behind the sneeze
+    cine_fill(ox + 18, oy + 14, 5, 1, CP_PEL_BW0);
+    cine_fill(ox + 27, oy + 14, 5, 1, CP_PEL_BW0);
+  }
+  cine_fill(ox + 19, oy + 20, 10, 2, CP_PEL_BW1);  // moustache
+  cine_fill(ox + 18, oy + 28, 4, 4, CP_PEL_BW0);   // bow tie
+  cine_fill(ox + 26, oy + 28, 4, 4, CP_PEL_BW0);
+  cine_fill(ox + 22, oy + 29, 4, 2, CP_PEL_BW1);
+  for (int r = 0; r < 38; r++) {  // houndstooth coat: mid-grey check, lit flecks
+    for (int c = 0; c < 44; c++) {
+      int chk = (((c / 2) + (r / 2)) & 1);
+      int cc = chk ? CP_PEL_BW3 : CP_PEL_BW2;
+      if (chk && ((c + r) % 8 == 0)) cc = CP_PEL_BW4;
+      cine_put(ox + 2 + c, oy + 32 + r, cc);
+    }
+  }
+  cine_fill(ox + 2, oy + 32, 44, 4, CP_PEL_BW3);       // collar
+  cine_fill(ox + 18, oy + 32, 4, 38, CP_PEL_BW4);      // lapel
+  cine_fill(ox + 26, oy + 32, 4, 38, CP_PEL_BW4);
+  cine_fill(ox + 40, oy + 40, 18, 5, CP_PEL_BW3);      // gun arm sleeve
+  cine_fill(ox + 56, oy + 38, 5, 6, CP_PEL_BW0);       // gloved hand
+  cine_fill(ox + 60, oy + 39, 26, 2, CP_PEL_BW1);      // barrel
+  cine_fill(ox + 60, oy + 39, 26, 1, CP_PEL_BW4);
+  cine_fill(ox + 62, oy + 41, 3, 4, CP_PEL_BW0);       // grip
+}
+
+static void pel_bust_motorman(int ox, int oy, int pose) {
+  int back = pose ? 2 : 0;  // leans away from the sneeze
+  ox += back;
+  for (int r = 0; r < 5; r++) {  // peaked cap dome
+    int w = 10 + r * 2;
+    cine_fill(ox + 14 - w / 2, oy + r, w, 1, CP_PEL_BW1);
+  }
+  cine_fill(ox + 2, oy + 5, 16, 2, CP_PEL_BW3);  // brim, facing left
+  cine_fill(ox + 6, oy + 7, 17, 18, CP_PEL_BW3); // head
+  cine_fill(ox + 20, oy + 7, 3, 18, CP_PEL_BW2);
+  cine_put(ox + 6, oy + 15, CP_PEL_BW2);         // nose
+  cine_put(ox + 10, oy + 13, CP_PEL_BW1);        // eye
+  cine_fill(ox + 8, oy + 20, 8, 1, CP_PEL_BW2);  // set mouth
+  for (int r = 0; r < 40; r++)                   // ribbed jacket
+    for (int c = 0; c < 34; c++)
+      cine_put(ox + 2 + c, oy + 26 + r, (c % 3 == 0) ? CP_PEL_BW0 : CP_PEL_BW1);
+  cine_fill(ox + 2, oy + 26, 34, 3, CP_PEL_BW2);  // collar
+}
+
+// Film grain + the occasional vertical scratch, over the monochrome cuts.
+static void pel_grain(Uint32 seed, int frame) {
+  for (int i = 0; i < 120; i++) {
+    unsigned int h = fx_hash(seed, 9000u + (unsigned)i + (unsigned)frame / 3u);
+    int x = (int)(h % 320u), y = (int)((h >> 9) % 152u) + 2;
+    cine_put(x, y, (h & 8u) ? CP_PEL_BW5 : CP_PEL_BW0);
+  }
+  if ((frame / 8) % 7 == 3) {
+    int x = 40 + (int)((frame / 8) % 240);
+    for (int y = 2; y < 154; y += 3) cine_put(x, y, CP_PEL_BW5);
+  }
+}
+
+// Split bar: Factorio stop panel left, MTA dispatch board right.
+static void pel_bar(double t, double head_s, const char *caption) {
+  int y0 = CINE_PLAY_H;
+  cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_BLACK);
+  // --- left: the stop panel -------------------------------------------------
+  cine_fill(4, y0 + 2, 152, 40, CP_RAIL_BALLAST);
+  cine_fill(4, y0 + 2, 152, 1, CP_RAIL_STEEL_LIT);
+  cine_fill(4, y0 + 41, 152, 1, CP_RAIL_STEEL);
+  pel_text(8, y0 + 5, "STOP PELHAM 1-2-3", CP_C64_WHITE);
+  cine_fill(8, y0 + 15, 5, 5, CP_RAIL_SIGNAL_G);  // signal lamp
+  int wait_s = (int)(59.0 - fmod(t, 60.0));
+  char wl[24];
+  snprintf(wl, sizeof(wl), "WAIT %02d:%02d", wait_s / 60, wait_s % 60);
+  pel_text(17, y0 + 15, wl, CP_C64_LGREEN);
+  cine_fill(8, y0 + 24, 5, 5, CP_RAIL_LOCO);  // cargo chips + counts
+  cine_fill(16, y0 + 24, 5, 5, CP_RAIL_WAGON);
+  cine_fill(24, y0 + 24, 5, 5, CP_RAIL_SAND);
+  pel_text(33, y0 + 24, "1 4 2", CP_C64_LGREY);
+  pel_text(8, y0 + 33, "SIGNAL", CP_C64_MGREY);
+  cine_fill(44, y0 + 33, 4, 5, CP_RAIL_SIGNAL_G);
+  cine_fill(50, y0 + 33, 4, 5, CP_RAIL_SIGNAL_R);
+  // --- right: the dispatch board -------------------------------------------
+  cine_fill(164, y0 + 2, 152, 40, CP_PEL_BW1);
+  cine_fill(164, y0 + 2, 152, 1, CP_PEL_BW4);
+  cine_fill(164, y0 + 41, 152, 1, CP_PEL_BW0);
+  pel_text(168, y0 + 5, "MTA DISPATCH", CP_PEL_BW5);
+  pel_text(168, y0 + 14, "TRN PELHAM 123", CP_PEL_BW4);
+  pel_init();
+  int blk = (int)(fmod(head_s, pel_total) / (pel_total / 8.0));  // occupied block
+  for (int i = 0; i < 8; i++)
+    cine_fill(248 + i * 8, y0 + 14, 6, 6, i == blk ? CP_PEL_BW5 : CP_PEL_BW0);
+  int rem = 3600 - (int)(t * 40.0);
+  if (rem < 0) rem = 0;
+  char cl[24];
+  snprintf(cl, sizeof(cl), "$1M  T-%02d:%02d", (rem / 60) % 100, rem % 60);
+  pel_text(168, y0 + 24, cl, CP_PEL_BW5);
+  char dl[24];
+  time_t now = time(NULL);
+  struct tm tmv;
+  if (localtime_safe(&now, &tmv)) {
+    strftime(dl, sizeof(dl), "%a %d %b", &tmv);
+  } else {
+    snprintf(dl, sizeof(dl), "-- -- ---");
+  }
+  pel_text(168, y0 + 33, dl, CP_PEL_BW3);
+  (void)caption;
+}
+
+static void draw_retro_pelham(RenderTarget *surface, Uint32 phase, int scale,
+                              double fade, Uint32 seed) {
+  (void)scale;
+  cine_build_palette();
+  double time = phase / 1000.0;
+  int frame = (int)(phase / 40.0);
+  int beat = time < 14.0 ? 0 : time < 28.0 ? 1 : time < 44.0 ? 2
+           : time < 58.0 ? 3 : time < 74.0 ? 4 : 5;
+  pel_init();
+
+  // Head arc length: held at the stop, cruise, then ease home and halt.
+  double s_stop = 110.0, v = 20.4, s;
+  if (time < 1.5) s = s_stop;
+  else if (time < 78.0) s = s_stop + v * (time - 1.5);
+  else if (time < 84.0) {
+    double s78 = s_stop + v * 76.5;
+    s = s78 + (s_stop + 2.0 * pel_total - s78) * smooth_step(78.0, 84.0, time);
+  } else s = s_stop + 2.0 * pel_total;
+
+  const char *caption = NULL;
+  if (beat == 1 || beat == 4) {
+    // ---- monochrome cab cut ------------------------------------------------
+    cine_fill(0, 0, CINE_W, CINE_PLAY_H, CP_PEL_BW2);
+    for (int x = 0; x < CINE_W; x += 24)  // cab panelling
+      cine_fill(x, 2, 1, CINE_PLAY_H - 4, CP_PEL_BW1);
+    cine_fill(0, 60, CINE_W, 2, CP_PEL_BW1);
+    // the "73" board, top left, at 3x
+    cine_fill(8, 6, 34, 26, CP_PEL_BW4);
+    cine_fill(8, 6, 34, 1, CP_PEL_BW5);
+    ia_big_text(12, 10, "73", -1, 3, CP_PEL_BW0);
+    int pose = beat == 4 ? 1 : 0;
+    pel_bust_blue(36, 26, pose, seed, frame);
+    pel_bust_motorman(196, 30, pose);
+    if (beat == 4) {  // the sneeze: three quick frames of hand-to-face
+      int ph = (frame / 3) % 3;
+      cine_fill(58 + ph, 44 + ph, 6, 5, CP_PEL_BW5);
+    }
+    pel_grain(seed, frame);
+    cine_fill(0, 0, CINE_W, 2, CP_PEL_BW0);
+    cine_fill(0, CINE_PLAY_H - 2, CINE_W, 2, CP_PEL_BW0);
+    caption = beat == 1
+        ? i18n("Four men board a car that is not in service. Mr Blue has a gun, a bowler hat and a very reasonable manner.")
+        : i18n("Mr Blue sneezes. The dead man's handle does exactly what it was built to do.");
+    cine_fill(0, 132, CINE_W, 24, CP_PEL_BW0);
+    int cx = 6, cy = 136, n = 0;
+    for (const char *p = caption; *p; p++) {  // two-line wrap
+      if (n == 61) { cx = 6; cy = 145; n = 0; }
+      cine_glyph(cx, cy, *p, CP_PEL_BW4);
+      cx += cine_adv(*p);
+      n++;
+    }
+    pel_bar(time, s, caption);
+  } else {
+    // ---- network view -------------------------------------------------------
+    int desert = (beat == 2 || beat == 3);
+    double hx0, hy0, hdx0, hdy0;
+    pel_point(s, &hx0, &hy0, &hdx0, &hdy0);
+    // The camera tracks the head so the consist is always in frame; the desert
+    // beats sit on the east straight, the grass beats on the top one.
+    double camx = (beat == 2 || beat == 3) ? hx0 - 160.0 : 20.0;
+    double camy = (beat == 2 || beat == 3) ? hy0 - 78.0 : 10.0;
+    if (camx < 0.0) camx = 0.0;
+    if (camy < 0.0) camy = 0.0;
+    int g_base = desert ? CP_RAIL_SAND : beat == 5 ? CP_RAIL_GRASS_DARK : CP_RAIL_GRASS;
+    int g_lit = desert ? CP_RAIL_SAND_LIT : CP_RAIL_GRASS_LIT;
+    int g_dark = desert ? CP_RAIL_SAND_DARK : CP_RAIL_GRASS_DARK;
+    for (int y = 0; y < CINE_PLAY_H; y++)
+      for (int x = 0; x < CINE_W; x++) {
+        unsigned h = fx_hash(seed, 500u + (unsigned)(x / 4) * 131u + (unsigned)(y / 4) * 17u);
+        unsigned h2 = fx_hash(seed, 61u + (unsigned)x * 7u + (unsigned)y * 13u);
+        int c = g_base;
+        if (desert) {  // sand: single-pixel flecks, no blocky patches
+          if (h2 % 41u == 0u) c = g_lit;
+          else if (h2 % 53u == 0u) c = g_dark;
+        } else {
+          if (h % 13u == 0u) c = g_lit;
+          else if (h % 17u == 5u) c = g_dark;
+          if (h2 % 61u == 0u) c = g_lit;  // fine speckle like the ref
+        }
+        cine_put(x, y, c);
+      }
+    if (!desert) {  // pond + trees
+      for (int dy = -7; dy <= 7; dy++)
+        for (int dx = -10; dx <= 10; dx++)
+          if (dx * dx / 2 + dy * dy < 40)
+            cine_put(70 + dx - (int)camx, 180 + dy - (int)camy,
+                     (dy == -6) ? CP_RAIL_WATER_LIT : CP_RAIL_WATER);
+      for (int i = 0; i < 14; i++) {
+        unsigned h = fx_hash(seed, 700u + (unsigned)i);
+        int tx = (int)(h % 340u), ty = (int)((h >> 10) % 190u) + 20;
+        int aut = (i % 3 == 0);
+        cine_fill(tx - 2 - (int)camx, ty - 5 - (int)camy, 5, 4,
+                  aut ? CP_RAIL_TREE_AUT : CP_RAIL_TREE_GRN);
+        cine_fill(tx - 1 - (int)camx, ty - 6 - (int)camy, 3, 1,
+                  aut ? CP_RAIL_TREE_AUT_LIT : CP_RAIL_TREE_GRN_LIT);
+        cine_put(tx - (int)camx, ty - 1 - (int)camy, CP_RAIL_TREE_DARK);
+      }
+    } else {  // scrub + rocks
+      for (int i = 0; i < 22; i++) {
+        unsigned h = fx_hash(seed, 800u + (unsigned)i);
+        int tx = (int)(h % 380u), ty = (int)((h >> 10) % 200u) + 10;
+        cine_fill(tx - (int)camx, ty - (int)camy, 3, 1, CP_RAIL_TREE_DARK);
+        cine_put(tx + 1 - (int)camx, ty - 1 - (int)camy, CP_RAIL_SAND_DARK);
+      }
+    }
+    pel_track(pel_loop, PEL_LOOP_N, camx, camy);
+    pel_track(pel_spur, PEL_SPUR_N, camx, camy);
+    // the stop platform beside the top straight: concrete, not bright plate
+    cine_fill(138 - (int)camx, 46 - (int)camy, 40, 6, CP_RAIL_STEEL);
+    cine_fill(138 - (int)camx, 46 - (int)camy, 40, 1, CP_RAIL_STEEL_LIT);
+    // catenary poles + sagging wire along the whole loop, offset to one side
+    for (double ps = 0.0; ps < pel_total; ps += 40.0) {
+      double wx, wy, wdx, wdy;
+      pel_point(ps, &wx, &wy, &wdx, &wdy);
+      int sx = (int)(wx - wdy * 4.0 - camx), sy = (int)(wy + wdx * 4.0 - camy);
+      cine_fill(sx, sy - 7, 1, 8, CP_RAIL_POLE);
+      cine_fill(sx - 2, sy - 7, 5, 1, CP_RAIL_POLE_DARK);
+      double nx, ny, ndx, ndy;
+      pel_point(ps + 40.0, &nx, &ny, &ndx, &ndy);
+      for (int k = 1; k < 12; k++) {  // sag between this pole and the next
+        double t = k / 12.0;
+        double mx = wx + (nx - wx) * t, my = wy + (ny - wy) * t;
+        double sag = 3.0 * sin(3.14159265 * t);
+        cine_put((int)(mx - wdy * 4.0 - camx), (int)(my + wdx * 4.0 - camy + sag),
+                 CP_RAIL_WIRE);
+      }
+    }
+    // the inserter junction: one rigid rotating arm on a fixed base
+    {
+      int ix = 240 - (int)camx, iy = 46 - (int)camy;
+      cine_fill(ix - 2, iy - 2, 5, 5, CP_RAIL_INS_PURPLE);
+      double an = time * 1.2;
+      for (int r = 1; r <= 4; r++)
+        cine_put(ix + (int)(r * cos(an)), iy + (int)(r * sin(an)), CP_RAIL_INS_PINK);
+    }
+    // signals: red while the head occupies their block
+    for (int si = 0; si < 2; si++) {
+      double ss = si == 0 ? 200.0 : 520.0;
+      double hs = fmod(s, pel_total);
+      int occ = hs >= ss && hs < ss + 260.0;
+      double wx, wy, wdx, wdy;
+      pel_point(ss, &wx, &wy, &wdx, &wdy);
+      (void)wdx; (void)wdy;
+      int sx = (int)(wx + 4 - camx), sy = (int)(wy + 3 - camy);
+      cine_fill(sx, sy, 1, 5, CP_RAIL_POLE_DARK);
+      cine_put(sx, sy, occ ? CP_RAIL_SIGNAL_R : CP_RAIL_SIGNAL_G);
+    }
+    // beat 3: the hostage wagon on the dead-end spur, NO PATH over it
+    if (beat == 3) {
+      pel_car(380, 150, 0, 1, 12, 6, 1, camx, camy);
+      pel_text(352 - (int)camx, 124 - (int)camy, "NO PATH", CP_RAIL_SIGNAL_R);
+    }
+    // the consist: ONE rigid body, cars at fixed spacing behind the head
+    {
+      double hx, hy, hdx, hdy;
+      pel_point(s, &hx, &hy, &hdx, &hdy);
+      pel_car(hx, hy, hdx, hdy, 18, 7, 0, camx, camy);
+      for (int i = 1; i <= 4; i++) {
+        double cx, cy, cdx, cdy;
+        pel_point(s - 3.0 - i * 14.0, &cx, &cy, &cdx, &cdy);  // 2 px couplings
+        pel_car(cx, cy, cdx, cdy, 12, 6, 1, camx, camy);
+      }
+    }
+    // beat 5: the runner. Crosses, is hit, comes apart, reassembles, tips his
+    // cap. The ONLY permitted disassembly in the scene.
+    if (beat == 5) {
+      double st = time - 74.0;
+      int rx = 120 - (int)camx;
+      double hit = 7.0;  // st at impact (t=81)
+      if (st < hit) {
+        int ry = 26 + (int)(smooth_step(4.0, 7.0, st) * 22.0);
+        cine_fill(rx - 2, ry - (int)camy + 8, 4, 7, CP_PEL_BW4);   // light shirt
+        cine_fill(rx - 1, ry - (int)camy + 5, 3, 3, CP_PEL_BW3);   // head
+        cine_fill(rx - 1, ry - (int)camy + 4, 3, 1, CP_PEL_BW1);   // cap
+        cine_fill(rx - 2, ry - (int)camy + 15, 2, 4, CP_PEL_BW0);  // legs
+        cine_fill(rx + 1, ry - (int)camy + 15, 2, 4, CP_PEL_BW0);
+      } else if (st < hit + 3.0) {
+        double q = st - hit;
+        double back = q > 1.5 ? smooth_step(1.5, 3.0, q) : 0.0;  // reassemble
+        static const int pxo[6] = {0, -1, 1, -2, 2, 0};
+        static const int pyo[6] = {-8, 0, 2, 6, 6, 12};
+        static const int pvx[6] = {-6, -9, 8, -12, 11, 4};
+        static const int pvy[6] = {-14, -6, -8, 2, 3, -4};
+        for (int p = 0; p < 6; p++) {
+          double fx = pxo[p] + pvx[p] * q * (1.0 - back);
+          double fy = pyo[p] + pvy[p] * q * (1.0 - back) + 6.0 * q * q * (1.0 - back);
+          int ddx = (int)(fx * (1.0 - back)), ddy = (int)(fy * (1.0 - back));
+          int c = p == 0 ? CP_PEL_BW3 : p < 3 ? CP_PEL_BW4 : CP_PEL_BW0;
+          int sz = p == 0 ? 2 : 3;  // readable fragments, not lone dark pixels
+          cine_fill(rx + ddx, 36 - (int)camy + ddy + (p == 0 ? 0 : 2), sz, sz, c);
+        }
+      } else {
+        int ry = 48 - (int)camy;  // standing, dusted off, cap tipped
+        cine_fill(rx - 2, ry, 4, 7, CP_PEL_BW4);
+        cine_fill(rx - 1, ry - 3, 3, 3, CP_PEL_BW3);
+        cine_fill(rx - 1, ry - 4, 3, 1, CP_PEL_BW1);
+        cine_fill(rx - 2, ry + 7, 2, 4, CP_PEL_BW0);
+        cine_fill(rx + 1, ry + 7, 2, 4, CP_PEL_BW0);
+      }
+    }
+    caption = beat == 0
+        ? i18n("PELHAM 1-2-3 clears the stop on time. The network is quiet. It will not stay that way.")
+        : beat == 2
+        ? i18n("The demand is one million dollars in one hour. The desert line runs on, indifferent.")
+        : beat == 3
+        ? i18n("Somewhere a wagon sits on a spur with no path home. Even the network has hostages.")
+        : i18n("The train comes home. A runner learns why the timetable is written in bold.");
+    pel_bar(time, s, caption);
+  }
+
+  SDL_Texture *tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA8888,
+                                       SDL_TEXTUREACCESS_STREAMING, CINE_W, CINE_H);
+  if (!tex) return;
+  SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_NEAREST);
+  SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+  SDL_UpdateTexture(tex, NULL, cine_framebuffer, CINE_W * 4);
+  SDL_SetTextureAlphaMod(tex, (Uint8)(255.0 * fade));
+  SDL_FRect src_f = {0, 0, (float)CINE_W, (float)CINE_H};
+  SDL_FRect dst_f = {0, 0, (float)surface->w, (float)surface->h};
+  SDL_RenderTexture(surface->renderer, tex, &src_f, &dst_f);
+  SDL_DestroyTexture(tex);
+}
+
 void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                           Uint32 seed) {
   if (kind < 0 || kind >= RETRO_KIND_COUNT || surface->w <= 0 || surface->h <= 0) return;
@@ -4444,5 +5916,11 @@ void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int sca
     draw_retro_intruders_caution(surface, phase, scale, fade, seed);
   } else if (kind == RETRO_INTRUDERS_CRITICAL) {
     draw_retro_intruders_critical(surface, phase, scale, fade, seed);
+  } else if (kind == RETRO_BOZO) {
+    draw_retro_bozo(surface, phase, scale, fade, seed);
+  } else if (kind == RETRO_BOZO_TAXI) {
+    draw_retro_bozo_taxi(surface, phase, scale, fade, seed);
+  } else if (kind == RETRO_PELHAM) {
+    draw_retro_pelham(surface, phase, scale, fade, seed);
   }
 }

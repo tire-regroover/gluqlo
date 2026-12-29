@@ -1,0 +1,12 @@
+/workspaces/gluqlo/dev/build/sdl3/build/CMakeFiles/SDL3-shared.dir
+/workspaces/gluqlo/dev/build/sdl3/build/CMakeFiles/SDL3_test.dir
+/workspaces/gluqlo/dev/build/sdl3/build/CMakeFiles/SDL_uclibc.dir
+/workspaces/gluqlo/dev/build/sdl3/build/CMakeFiles/uninstall.dir
+/workspaces/gluqlo/dev/build/sdl3/build/CMakeFiles/package.dir
+/workspaces/gluqlo/dev/build/sdl3/build/CMakeFiles/package_source.dir
+/workspaces/gluqlo/dev/build/sdl3/build/CMakeFiles/edit_cache.dir
+/workspaces/gluqlo/dev/build/sdl3/build/CMakeFiles/rebuild_cache.dir
+/workspaces/gluqlo/dev/build/sdl3/build/CMakeFiles/list_install_components.dir
+/workspaces/gluqlo/dev/build/sdl3/build/CMakeFiles/install.dir
+/workspaces/gluqlo/dev/build/sdl3/build/CMakeFiles/install/local.dir
+/workspaces/gluqlo/dev/build/sdl3/build/CMakeFiles/install/strip.dir

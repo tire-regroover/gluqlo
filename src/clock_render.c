@@ -1437,9 +1437,9 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
   // The clock cards stay through a retro scene, but the date line hides during a
   // framed cinematic (kinds 2 and 3): it is a game screen and its own parchment
   // bar already carries the text the eye wants below the horizon. The open-world
-  // reference kinds keep the date.
+  // reference kinds keep the date. However, 't' (toggle date) overrides this.
   bool retro_showing = retro_event_kind(now) >= 2;
-  if (show_date && date_texture_cache && date_surface_yday == _time->tm_yday && !retro_showing) {
+  if (show_date && date_texture_cache && date_surface_yday == _time->tm_yday && (!retro_showing || date_user_toggled)) {
     SDL_FRect date_coords = {(float)((screen->w - date_texture_w) / 2 + burnin_x),
                              (float)(date_y + burnin_y - date_outline_pad), (float)date_texture_w,
                              (float)date_texture_h};

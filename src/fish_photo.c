@@ -43,10 +43,25 @@ static double smooth(double a, double b, double x) {
   return q * q * (3 - 2 * q);
 }
 
+// Integer-exponent powers: the hot loops raise sin/cos results to fixed
+// small powers; pow(x, 18.0) costs a libm call per pixel, repeated squaring
+// is a handful of multiplies and bit-identical for these magnitudes.
+static inline double pow8(double x) {
+  double x2 = x * x, x4 = x2 * x2;
+  return x4 * x4;
+}
+static inline double pow18(double x) {
+  double x2 = x * x, x4 = x2 * x2, x8 = x4 * x4, x16 = x8 * x8;
+  return x16 * x2;
+}
+
 static double noise(double x, double y, int salt) {
   int ix = (int)floor(x), iy = (int)floor(y);
   double fx = x - ix, fy = y - iy;
-  fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+  // Quintic fade: zero 2nd derivative at the lattice points kills the
+  // plus-sign creases the cubic fade left in the broad water noise.
+  fx = fx * fx * fx * (fx * (fx * 6 - 15) + 10);
+  fy = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
   double a = rnd(ix, iy, salt), b = rnd(ix + 1, iy, salt);
   double c = rnd(ix, iy + 1, salt), d = rnd(ix + 1, iy + 1, salt);
   return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
@@ -63,70 +78,143 @@ static void blend(PhotoCtx *p, int x, int y, double r, double g, double b, doubl
   d[3] = 255;
 }
 
-static void water_and_bed(PhotoCtx *p, bool reef) {
+// The water column and the cobble bed, split into a STATIC base and cheap
+// animated light. The base (broad water noise, Worley cobbles, grain) does
+// not depend on time, so it is rasterized once per (size, seed, unit, reef)
+// and cached; each frame only copies it and adds the moving god rays and
+// caustics. Same pixels, a fraction of the per-frame cost.
+typedef struct {
+  int w, h, reef;
+  double u;
+  Uint32 seed;
+  Uint8 *px;   // w*h*4, tightly packed: the static water+bed colour
+  // Per-pixel caustic gain: base cobble colour * 0.16 * (1-haze) * edge,
+  // zero on the dark gap lines. The animated pass multiplies it by the
+  // caustic value to reproduce the original single-pass lighting exactly.
+  float *cob;  // w*h*3
+} BedBase;
+static BedBase bed_cache[2];
+static int bed_cache_next = 0;
+
+static void bed_base_free(BedBase *b) {
+  free(b->px);
+  free(b->cob);
+  b->px = NULL;
+  b->cob = NULL;
+}
+
+static void water_and_bed_base(PhotoCtx *p, bool reef, Uint8 *out,
+                               float *cob) {
   double horizon = p->h * (reef ? 0.56 : 0.61);
+  // Coarse grid for the broad water noise (cell ~24 raster px).
+  enum { GRID = 24 };
+  int gw = p->w / GRID + 3, gh = p->h / GRID + 3;
+  static double grid[256 * 256];
+  if (gw > 256) gw = 256;
+  if (gh > 256) gh = 256;
+  for (int gy = 0; gy < gh; gy++)
+    for (int gx = 0; gx < gw; gx++)
+      grid[gy * 256 + gx] = noise(gx * GRID / (170.0 * p->u),
+                                  gy * GRID / (130.0 * p->u), 41) - 0.5;
   for (int y = 0; y < p->h; y++) {
     double depth = y / (double)p->h;
-    for (int x = 0; x < p->w; x++) {
-      double broad = noise(x / (170.0 * p->u), y / (130.0 * p->u), 41) - 0.5;
-      double ray = pow(fmax(0.0, sin((x + y * 0.31) / (83.0 * p->u) + p->t * 0.06)), 18.0);
-      double r, g, b;
-      if (reef) {
-        r = 24 + depth * 7 + broad * 9 + ray * 5;
-        g = 91 - depth * 27 + broad * 13 + ray * 10;
-        b = 126 - depth * 34 + broad * 15 + ray * 13;
-      } else {
-        r = 43 - depth * 17 + broad * 10 + ray * 8;
-        g = 76 - depth * 31 + broad * 14 + ray * 12;
-        b = 57 - depth * 24 + broad * 11 + ray * 10;
+    double fy = y / (double)GRID;
+    int gy = (int)fy;
+    double ty = fy - gy;
+    const double *g0 = grid + gy * 256, *g1 = g0 + 256;
+    double base_r = reef ? 24 + depth * 7 : 43 - depth * 17;
+    double base_g = reef ? 91 - depth * 27 : 76 - depth * 31;
+    double base_b = reef ? 126 - depth * 34 : 57 - depth * 24;
+    double amp_r = reef ? 9 : 10, amp_g = reef ? 13 : 14, amp_b = reef ? 15 : 11;
+    bool bed_row = y > horizon - 12.0 * p->u;
+    double z = bed_row ? clamp01((y - horizon) / (p->h - horizon)) : 0;
+    double haze = (1.0 - z) * 0.25;
+    double edge = bed_row ? smooth(horizon - 12.0 * p->u, horizon + 24.0 * p->u, y) : 0;
+    double cell = reef ? 10.0 : 14.0;
+    double inv_cx = 1.0 / (cell * p->u), inv_cy = 1.0 / (cell * p->u * 0.72);
+    double vy = (y - horizon) * inv_cy;
+    int iy = (int)floor(vy);
+    // Pre-hash the three cell rows' feature points and ids for this row.
+    double px_row[3][512], py_row[3][512], id_row[3][512];
+    int cx0 = 0, cxn = 0;
+    if (bed_row) {
+      cx0 = (int)floor(-inv_cx) - 1;
+      cxn = (int)floor(p->w * inv_cx) + 2;
+      if (cxn - cx0 > 510) cxn = cx0 + 510;
+      for (int yy = 0; yy < 3; yy++) {
+        int cy = iy + yy - 1;
+        for (int cx = cx0; cx <= cxn; cx++) {
+          int k = cx - cx0;
+          px_row[yy][k] = cx + 0.16 + rnd(cx, cy, 51) * 0.68;
+          py_row[yy][k] = cy + 0.16 + rnd(cx, cy, 52) * 0.68;
+          id_row[yy][k] = rnd(cx, cy, 53);
+        }
       }
-      double water_r = r, water_g = g, water_b = b;
-      if (y > horizon - 12.0 * p->u) {
-        double z = clamp01((y - horizon) / (p->h - horizon));
-        // Screen-space cobble cells stay irregular and rounded. Making the
-        // cells deeper every row produced artificial floorboard-like strips.
-        double cell = reef ? 10.0 : 14.0;
-        double vx = x / (cell * p->u), vy = (y - horizon) / (cell * p->u * 0.72);
-        int ix = (int)floor(vx), iy = (int)floor(vy);
+    }
+    double inv_grain = 1.0 / (2.3 * p->u);
+    Uint8 *d = out + (size_t)y * p->w * 4;
+    for (int x = 0; x < p->w; x++, d += 4) {
+      double fx = x / (double)GRID;
+      int gx = (int)fx;
+      double tx = fx - gx;
+      double b00 = g0[gx], b10 = g0[gx + 1], b01 = g1[gx], b11 = g1[gx + 1];
+      double broad = (b00 + (b10 - b00) * tx) +
+                     ((b01 + (b11 - b01) * tx) - (b00 + (b10 - b00) * tx)) * ty;
+      double r = base_r + broad * amp_r;
+      double g = base_g + broad * amp_g;
+      double b = base_b + broad * amp_b;
+      if (bed_row) {
+        double water_r = r, water_g = g, water_b = b;
+        double vx = x * inv_cx;
+        int ix = (int)floor(vx);
         double best = 1e9, second = 1e9, by = 0, id = 0;
-        for (int yy = -1; yy <= 1; yy++) {
+        int kx = ix - cx0;
+        for (int yy = 0; yy < 3; yy++) {
           for (int xx = -1; xx <= 1; xx++) {
-            int cx = ix + xx, cy = iy + yy;
-            double px = cx + 0.16 + rnd(cx, cy, 51) * 0.68;
-            double py = cy + 0.16 + rnd(cx, cy, 52) * 0.68;
-            double dx = vx - px, dy = (vy - py) * 1.18;
-            double d = sqrt(dx * dx + dy * dy);
-            if (d < best) {
-              second = best; best = d; by = dy;
-              id = rnd(cx, cy, 53);
-            } else if (d < second) second = d;
+            int k = kx + xx;
+            if (k < 0 || k > cxn - cx0) continue;
+            double dx = vx - px_row[yy][k], dy = (vy - py_row[yy][k]) * 1.18;
+            double dd = dx * dx + dy * dy;
+            if (dd < best) {
+              second = best; best = dd; by = dy;
+              id = id_row[yy][k];
+            } else if (dd < second) second = dd;
           }
         }
+        best = sqrt(best); second = sqrt(second);
         double gap = second - best;
-        double grain = noise(x / (2.3 * p->u), y / (2.3 * p->u), 57) - 0.5;
-        double caustic = pow(fmax(0.0, sin(x / (27.0 * p->u) + sin(y / (19.0 * p->u) + p->t * 0.4)) *
-                                      sin(y / (31.0 * p->u) - p->t * 0.23)), 8.0);
+        double grain = noise(x * inv_grain, y * inv_grain, 57) - 0.5;
+        // The caustic sat inside `lit`, multiplying the BASE cobble colour
+        // (at lit=1) channel by channel, then haze and edge applied. Store
+        // that gain per pixel so the animated pass just scales it by the
+        // caustic value. On the dark gap lines the original added NO
+        // caustic (it was inside the else branch), so the gain is zero.
+        size_t idx = (size_t)y * p->w + x;
+        double gain = gap < 0.035 ? 0.0 : 0.16 * (1.0 - haze) * edge;
         if (gap < 0.035) {
           r = reef ? 19 : 27; g = reef ? 49 : 43; b = reef ? 48 : 29;
+          cob[idx * 3] = 0; cob[idx * 3 + 1] = 0; cob[idx * 3 + 2] = 0;
         } else {
           double nz = sqrt(fmax(0.0, 1.0 - best * best * 1.35));
-          double lit = 0.60 + nz * 0.31 - by * 0.14 + grain * 0.15 + caustic * 0.16;
+          double lit = 0.60 + nz * 0.31 - by * 0.14 + grain * 0.15;
+          double br, bg, bb;
           if (reef) {
-            r = (55 + id * 65) * lit; g = (91 + id * 59) * lit; b = (91 + id * 51) * lit;
+            br = 55 + id * 65; bg = 91 + id * 59; bb = 91 + id * 51;
           } else {
-            r = (68 + id * 61) * lit; g = (65 + id * 55) * lit; b = (40 + id * 39) * lit;
+            br = 68 + id * 61; bg = 65 + id * 55; bb = 40 + id * 39;
           }
+          cob[idx * 3] = (float)(br * gain);
+          cob[idx * 3 + 1] = (float)(bg * gain);
+          cob[idx * 3 + 2] = (float)(bb * gain);
+          r = br * lit; g = bg * lit; b = bb * lit;
         }
-        double haze = (1.0 - z) * 0.25;
         r = r * (1.0 - haze) + (reef ? 28 : 40) * haze;
         g = g * (1.0 - haze) + (reef ? 79 : 63) * haze;
         b = b * (1.0 - haze) + (reef ? 91 : 43) * haze;
-        double edge = smooth(horizon - 12.0 * p->u, horizon + 24.0 * p->u, y);
         r = water_r + (r - water_r) * edge;
         g = water_g + (g - water_g) * edge;
         b = water_b + (b - water_b) * edge;
       }
-      Uint8 *d = p->px + y * p->pitch + x * 4;
       d[0] = (Uint8)fmax(0.0, fmin(255.0, r));
       d[1] = (Uint8)fmax(0.0, fmin(255.0, g));
       d[2] = (Uint8)fmax(0.0, fmin(255.0, b));
@@ -135,43 +223,129 @@ static void water_and_bed(PhotoCtx *p, bool reef) {
   }
 }
 
+static void water_and_bed(PhotoCtx *p, bool reef) {
+  // Find or build the static base for this exact raster.
+  BedBase *b = NULL;
+  for (int i = 0; i < 2; i++) {
+    BedBase *c = &bed_cache[i];
+    if (c->px && c->w == p->w && c->h == p->h && c->reef == (int)reef &&
+        c->u == p->u && c->seed == p->seed) { b = c; break; }
+  }
+  if (!b) {
+    b = &bed_cache[bed_cache_next];
+    bed_cache_next = (bed_cache_next + 1) % 2;
+    bed_base_free(b);
+    size_t n = (size_t)p->w * p->h;
+    b->px = (Uint8 *)malloc(n * 4);
+    b->cob = (float *)malloc(n * 3 * sizeof(float));
+    if (!b->px || !b->cob) { bed_base_free(b); return; }
+    b->w = p->w; b->h = p->h; b->reef = reef; b->u = p->u; b->seed = p->seed;
+    water_and_bed_base(p, reef, b->px, b->cob);
+  }
+  double horizon = p->h * (reef ? 0.56 : 0.61);
+  // The diagonal god rays vary per run seed: slant, spacing and drift phase
+  // are seeded (salts 1900-1902), so the beams are not the same fixed fan in
+  // every scene/run. A slow amplitude modulation along the beam direction
+  // (salt 1903) makes shafts brighten and fade irregularly instead of an
+  // endless identical comb. Added per-frame OUTSIDE the cached bed base,
+  // so seeding them does not invalidate the cache.
+  double ray_slant = 0.22 + rnd(0, 0, 1900) * 0.20;      // 0.22..0.42
+  double ray_space = 70.0 + rnd(1, 0, 1901) * 30.0;      // 70..100 px
+  double ray_phase = p->t * 0.06 + rnd(2, 0, 1902) * 6.0;
+  double inv_ray = 1.0 / (ray_space * p->u);
+  double mod_k = 1.0 / (ray_space * p->u * (2.3 + rnd(3, 0, 1903) * 2.4));
+  double mod_ph = rnd(4, 0, 1904) * 6.0;
+  double ray_r = reef ? 5 : 8, ray_g = reef ? 10 : 12, ray_b = reef ? 13 : 10;
+  double inv_caustic_x = 1.0 / (27.0 * p->u);
+  // The original added the god rays to the WATER colour first, then mixed
+  // the bed over it by `edge` — so on bed rows the ray contribution is
+  // (1-edge) of the full ray, and the caustic (inside the bed's `lit`)
+  // carries edge*(1-haze). Reproduce that ordering exactly.
+  for (int y = 0; y < p->h; y++) {
+    double ray_y = y * ray_slant * inv_ray + ray_phase;
+    double mod_y = y * ray_slant * mod_k + p->t * 0.05 + mod_ph;
+    bool bed_row = y > horizon - 12.0 * p->u;
+    double edge = bed_row ? smooth(horizon - 12.0 * p->u, horizon + 24.0 * p->u, y) : 0;
+    double ray_scale = 1.0 - edge;
+    double caustic_y = sin(y / (31.0 * p->u) - p->t * 0.23);
+    double caustic_inner = sin(y / (19.0 * p->u) + p->t * 0.4);
+    const Uint8 *s = b->px + (size_t)y * p->w * 4;
+    const float *cob = b->cob + (size_t)y * p->w * 3;
+    Uint8 *d = p->px + y * p->pitch;
+    for (int x = 0; x < p->w; x++, s += 4, d += 4, cob += 3) {
+      double ray_s = sin(x * inv_ray + ray_y);
+      double ray = ray_s > 0 ? pow18(ray_s) : 0;
+      // Irregular shaft strength: a slow second wave gates the comb, so
+      // some beams are strong, some faint, and the pattern drifts.
+      double mod = 0.35 + 0.65 * fmax(0.0, sin(x * mod_k + mod_y));
+      ray *= mod;
+      double rr = ray * ray_r * ray_scale;
+      double gg = ray * ray_g * ray_scale;
+      double bb = ray * ray_b * ray_scale;
+      if (bed_row) {
+        double cs = sin(x * inv_caustic_x + caustic_inner) * caustic_y;
+        double caustic = cs > 0 ? pow8(cs) : 0;
+        // cob holds the base cobble colour * 0.16 * (1-haze) * edge — the
+        // exact caustic gain the single-pass original applied inside lit.
+        rr += cob[0] * caustic; gg += cob[1] * caustic; bb += cob[2] * caustic;
+      }
+      d[0] = (Uint8)fmin(255.0, s[0] + rr);
+      d[1] = (Uint8)fmin(255.0, s[1] + gg);
+      d[2] = (Uint8)fmin(255.0, s[2] + bb);
+      d[3] = 255;
+    }
+  }
+}
+
 static double species_profile(int species, double f) {
-  static const double shapes[6][13] = {
+  static const double shapes[8][13] = {
     {0.12, 0.38, 0.61, 0.78, 0.90, 0.97, 1.00, 0.98, 0.89, 0.75, 0.57, 0.38, 0.20},
     {0.08, 0.32, 0.55, 0.72, 0.85, 0.93, 0.98, 1.00, 0.90, 0.72, 0.48, 0.28, 0.16},
     {0.04, 0.17, 0.34, 0.50, 0.62, 0.71, 0.76, 0.77, 0.72, 0.60, 0.43, 0.26, 0.13},
     {0.15, 0.48, 0.75, 0.93, 1.04, 1.08, 1.02, 0.88, 0.66, 0.42, 0.25, 0.16, 0.10},
-    {0.03, 0.20, 0.43, 0.67, 0.85, 0.96, 1.00, 0.96, 0.82, 0.62, 0.43, 0.26, 0.12},
-    {0.20, 0.55, 0.85, 1.05, 1.10, 1.02, 0.88, 0.70, 0.52, 0.34, 0.22, 0.15, 0.10}
+    // 4: the blue shark — slender, long-snouted, built for open water.
+    {0.03, 0.16, 0.36, 0.58, 0.76, 0.88, 0.94, 0.92, 0.80, 0.62, 0.44, 0.28, 0.14},
+    {0.20, 0.55, 0.85, 1.05, 1.10, 1.02, 0.88, 0.70, 0.52, 0.34, 0.22, 0.15, 0.10},
+    // 6: the great white — conical snout, heavy chest, torpedo taper.
+    {0.09, 0.34, 0.62, 0.85, 0.98, 1.02, 0.98, 0.88, 0.74, 0.58, 0.42, 0.28, 0.16},
+    // 7: the tiger shark — blunt head, long body, low tapering tail.
+    {0.12, 0.36, 0.60, 0.80, 0.92, 0.98, 0.98, 0.94, 0.86, 0.74, 0.60, 0.44, 0.28}
   };
   double q = fmax(0.0, fmin(12.0, f * 12.0));
   int i = (int)q;
   if (i > 11) i = 11;
-  const double *v = shapes[species >= 0 && species < 6 ? species : 0];
+  const double *v = shapes[species >= 0 && species < 8 ? species : 0];
   return v[i] + (v[i + 1] - v[i]) * (q - i);
 }
+
+static int is_shark(int species) { return species == 4 || species == 6 || species == 7; }
 
 static void species_colour(int species, double shade, double *r, double *g, double *b) {
   double rr = 132, gg = 142, bb = 139;
   if (species == 1) { rr = 112; gg = 145; bb = 164; }
   else if (species == 2) { rr = 117; gg = 135; bb = 137; }
   else if (species == 3) { rr = 68; gg = 99; bb = 139; }
-  else if (species == 4) { rr = 70; gg = 108; bb = 137; }
+  else if (species == 4) { rr = 58; gg = 92; bb = 148; }   // blue shark: indigo blue
   else if (species == 5) { rr = 142; gg = 116; bb = 87; }
+  else if (species == 6) { rr = 96; gg = 104; bb = 110; }  // great white: steel grey
+  else if (species == 7) { rr = 104; gg = 100; bb = 88; }  // tiger: grey-brown
   *r = rr * shade; *g = gg * shade; *b = bb * shade;
 }
 
 typedef struct Salmon {
   double x, y, len, dir, pitch, beat, shade, alpha;
   int id;
-  int species = 0; // 0 salmonid, 1 silver shoaler, 2 barracuda, 3 tuna, 4 shark, 5 reef fish
+  // 0 salmonid, 1 silver shoaler, 2 barracuda, 3 tuna, 4 blue shark,
+  // 5 reef fish, 6 great white, 7 tiger shark
+  int species = 0;
 } Salmon;
 
 static void draw_salmon(PhotoCtx *p, const Salmon *s) {
   double cp = cos(s->pitch), sp = sin(s->pitch);
   double body_ratio = s->species == 1 ? 0.075 : s->species == 2 ? 0.067 :
-                      s->species == 3 ? 0.108 : s->species == 4 ? 0.098 :
-                      s->species == 5 ? 0.138 : 0.095;
+                      s->species == 3 ? 0.108 : s->species == 4 ? 0.088 :
+                      s->species == 5 ? 0.138 : s->species == 6 ? 0.118 :
+                      s->species == 7 ? 0.104 : 0.095;
   int x0 = (int)(s->x - s->len * 0.68), x1 = (int)(s->x + s->len * 0.68);
   int y0 = (int)(s->y - s->len * 0.27), y1 = (int)(s->y + s->len * 0.27);
   for (int y = y0; y <= y1; y++) {
@@ -184,7 +358,7 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
       // The caudal root begins inside the rear body, not at a zero-width
       // endpoint behind it. Follow the body wave through that overlap, then
       // hand off continuously to the lagged foil angle beyond the peduncle.
-      double tail_length = s->species == 4 ? 0.30 : 0.25;
+      double tail_length = is_shark(s->species) ? (s->species == 4 ? 0.32 : s->species == 7 ? 0.34 : 0.30) : 0.25;
       double u = -ox - s->len * 0.29;
       if (u > 0 && u < s->len * tail_length) {
         double q = u / (s->len * tail_length);
@@ -194,21 +368,38 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
         double centre = f <= 1.0 ? spine : end_spine - tan(ta) * extension;
         double root_span = s->len * body_ratio * species_profile(s->species, 0.9125) * 1.04;
         double peduncle = root_span * (1.0 - smooth(0.18, 0.58, q));
-        double fan_size = s->species == 3 ? 0.067 : s->species == 5 ? 0.043 : 0.055;
+        double fan_size = s->species == 3 ? 0.067 : s->species == 5 ? 0.043 :
+                          s->species == 6 ? 0.125 : is_shark(s->species) ? 0.070 : 0.055;
         double fan = s->len * fan_size * pow(smooth(0.16, 0.92, q), 0.72);
-        if (s->species == 4) centre -= fan * 0.20;
-        double upper = peduncle + fan * (s->species == 4 ? 1.55 : 1.0);
-        double lower = peduncle + fan * (s->species == 4 ? 0.68 : 1.0);
-        if (s->species == 4) {
-          upper = peduncle + (upper - peduncle) * (1.0 - smooth(0.82, 1.0, q));
-          lower = peduncle + (lower - peduncle) * (1.0 - smooth(0.62, 0.91, q));
+        if (is_shark(s->species)) centre -= fan * (s->species == 7 ? 0.10 : 0.20);
+        double upper = peduncle + fan * (is_shark(s->species) ? (s->species == 6 ? 1.45 : s->species == 7 ? 1.25 : 1.55) : 1.0);
+        double lower = peduncle + fan * (is_shark(s->species) ? (s->species == 7 ? 0.85 : 0.68) : 1.0);
+        if (is_shark(s->species)) {
+          // The great white's tail is a crescent: the upper lobe sweeps up
+          // and back to a pointed tip, the lower lobe is a strong triangle.
+          // A subterminal notch bites the upper trailing edge near the tip.
+          if (s->species == 6) {
+            upper = peduncle + (upper - peduncle) * (0.30 + 0.70 * smooth(0.08, 0.80, q));
+            upper *= 1.0 - smooth(0.95, 1.0, q) * 0.90;
+            lower = peduncle + (lower - peduncle) * (1.0 - smooth(0.55, 0.85, q));
+          } else {
+            upper = peduncle + (upper - peduncle) * (1.0 - smooth(0.94, 1.0, q));
+            lower = peduncle + (lower - peduncle) * (1.0 - smooth(0.55, 0.80, q));
+          }
         }
         double signed_y = oy - centre;
         double ay = fabs(signed_y);
         double span = signed_y < 0 ? upper : lower;
-        double notch_size = s->species == 3 ? 0.034 : s->species == 5 || s->species == 4 ? 0.0 : 0.023;
+        double notch_size = s->species == 3 ? 0.034 : s->species == 5 || is_shark(s->species) ? 0.0 : 0.023;
         double notch = q > 0.72 ? s->len * notch_size * smooth(0.72, 1.0, q) : 0;
-        if (ay < span + 1.0 && (ay > notch || q < 0.80)) {
+        // The white's subterminal notch: a bite out of the upper lobe's
+        // trailing edge just before the tip.
+        bool in_notch = false;
+        if (s->species == 6 && signed_y < 0 && q > 0.80 && q < 0.94) {
+          double bite = s->len * 0.024 * sin((q - 0.80) / 0.14 * SCENE_PI);
+          in_notch = ay > span - bite;
+        }
+        if (ay < span + 1.0 && !in_notch && (ay > notch || q < 0.80)) {
           double root = 1.0 - smooth(0.20, 0.43, q);
           cover = (1.0 - smooth(span - 0.65, span + 0.8, ay)) * (0.58 + root * 0.39);
           double nz = sqrt(fmax(0.0, 1.0 - pow(ay / (span + 0.8), 2.0)));
@@ -225,28 +416,33 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
         double d = s->len * body_ratio * species_profile(s->species, f);
         double base = spine - d;
         double belly = spine + d;
-        double start = s->species == 4 ? 0.31 : s->species == 3 ? 0.30 :
+        double start = s->species == 6 ? 0.30 : s->species == 7 ? 0.34 : s->species == 4 ? 0.34 : s->species == 3 ? 0.30 :
                        s->species == 2 ? 0.40 : s->species == 5 ? 0.24 : 0.36;
-        double end = s->species == 4 ? 0.55 : s->species == 3 ? 0.52 :
+        double end = s->species == 6 ? 0.52 : s->species == 7 ? 0.56 : s->species == 4 ? 0.54 : s->species == 3 ? 0.52 :
                      s->species == 2 ? 0.52 : s->species == 5 ? 0.82 : 0.62;
         if (f > start && f < end) {
           double q = (f - start) / (end - start);
           double triangle = q < 0.43 ? q / 0.43 : (1.0 - q) / 0.57;
-          double shape = s->species == 4 || s->species == 3 || s->species == 2 ?
+          // The great white's dorsal: near-vertical leading edge, apex at
+          // ~40%, then a long concave sweep back to a free rear tip.
+          double white_dorsal = q < 0.38 ? pow(q / 0.38, 0.62) :
+                                pow(fmax(0.0, (1.0 - q) / 0.62), 1.35);
+          double shape = s->species == 6 ? white_dorsal :
+                         is_shark(s->species) || s->species == 3 || s->species == 2 ?
                          fmax(0.0, triangle) : pow(sin(q * SCENE_PI), 0.70);
-          double height_ratio = s->species == 4 ? 0.135 : s->species == 3 ? 0.080 :
+          double height_ratio = s->species == 6 ? 0.150 : s->species == 7 ? 0.090 : s->species == 4 ? 0.110 : s->species == 3 ? 0.080 :
                                 s->species == 2 ? 0.052 : s->species == 5 ? 0.048 : 0.034;
           double height = s->len * height_ratio * shape * (1.05 - q * 0.28);
           if (oy < base && oy > base - height) {
-            cover = s->species == 4 ? 0.88 : 0.58;
+            cover = is_shark(s->species) ? 0.88 : 0.58;
             species_colour(s->species, s->shade * 0.79, &fr, &fg, &fb);
           }
         }
-        double second_start = s->species == 4 ? 0.69 : s->species == 3 || s->species == 2 ? 0.70 : 0.76;
+        double second_start = is_shark(s->species) ? 0.69 : s->species == 3 || s->species == 2 ? 0.70 : 0.76;
         double second_end = second_start + (s->species == 5 ? 0.0 : 0.12);
         if (f > second_start && f < second_end) {
           double q = (f - second_start) / (second_end - second_start);
-          double height = s->len * (s->species == 4 ? 0.047 : 0.034) *
+          double height = s->len * (is_shark(s->species) ? 0.047 : 0.034) *
                           (q < 0.45 ? q / 0.45 : (1.0 - q) / 0.55);
           if (oy < base && oy > base - height) {
             cover = 0.66;
@@ -261,7 +457,7 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
             cover = 0.82; fr = 166 * s->shade; fg = 151 * s->shade; fb = 69 * s->shade;
           }
         }
-        if (s->species != 4 && s->species != 3 && f > 0.69 && f < 0.84) {
+        if (!is_shark(s->species) && s->species != 3 && f > 0.69 && f < 0.84) {
           double q = (f - 0.69) / 0.15;
           double height = s->len * 0.030 * sin(q * SCENE_PI);
           if (oy > belly && oy < belly + height) {
@@ -281,12 +477,24 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
       double r, g, b;
       species_colour(s->species, s->shade, &r, &g, &b);
       if (ny < -0.35) {
-        double dorsal = s->species == 3 || s->species == 4 ? 0.56 : 0.70;
-        r *= dorsal; g *= s->species == 3 || s->species == 4 ? 0.68 : 0.77; b *= 0.79;
+        double dorsal = s->species == 3 || is_shark(s->species) ? 0.56 : 0.70;
+        r *= dorsal; g *= s->species == 3 || is_shark(s->species) ? 0.68 : 0.77; b *= 0.79;
       }
       if (ny > 0.40) {
-        double belly = s->species == 4 ? 48 : s->species == 3 ? 28 : 18;
+        double belly = s->species == 6 ? 62 : is_shark(s->species) ? 48 : s->species == 3 ? 28 : 18;
         r += belly; g += belly; b += belly * 0.72;
+      }
+      // The great white's countershading: a clean wavy boundary between the
+      // steel-grey back and the white belly, running just below the midline.
+      if (s->species == 6) {
+        double boundary = 0.18 + 0.05 * sin(f * 19.0 + s->id);
+        double white_side = smooth(boundary - 0.06, boundary + 0.06, ny);
+        double grey_r = r, grey_g = g, grey_b = b;
+        double wr2 = 208 * s->shade * (0.82 + nz * 0.18), wg2 = 212 * s->shade * (0.82 + nz * 0.18),
+               wb2 = 210 * s->shade * (0.82 + nz * 0.18);
+        r = grey_r + (wr2 - grey_r) * white_side;
+        g = grey_g + (wg2 - grey_g) * white_side;
+        b = grey_b + (wb2 - grey_b) * white_side;
       }
       double spec = pow(fmax(0.0, nz * 0.94 - ny * 0.30), 22.0) *
                     exp(-pow((f - 0.34) / 0.26, 2.0)) * 48.0;
@@ -307,18 +515,27 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
       if (s->species == 2) {
         double bars = pow(0.5 + 0.5 * sin(f * 92.0 + ny * 0.8), 12.0) * smooth(0.28, 0.42, f);
         r *= 1.0 - bars * 0.25; g *= 1.0 - bars * 0.23; b *= 1.0 - bars * 0.22;
+      } else if (s->species == 7) {
+        // Tiger shark: dark vertical bars and saddle blotches, strongest on
+        // the upper flank, fading toward the belly (they fade with age too).
+        double bars = pow(0.5 + 0.5 * sin(f * 46.0 + ny * 1.6), 6.0) *
+                      (1.0 - smooth(0.1, 0.75, ny)) * smooth(0.10, 0.22, f);
+        double saddle = pow(0.5 + 0.5 * sin(f * 23.0 + 1.7), 8.0) *
+                        (1.0 - smooth(-0.6, 0.1, ny)) * 0.5;
+        double mark = fmin(0.55, bars * 0.34 + saddle * 0.22);
+        r *= 1.0 - mark; g *= 1.0 - mark * 0.97; b *= 1.0 - mark * 0.92;
       } else if (s->species == 5) {
         double markings = pow(0.5 + 0.5 * sin(f * (31.0 + s->id % 5 * 4.0) + ny * 2.0), 10.0);
         r += markings * 13; g += markings * 9; b += markings * 5;
       }
       // Fine cycloid scale edges, subordinate to the volume lighting.
-      double scales = s->species == 4 ? 0 :
+      double scales = is_shark(s->species) ? 0 :
                       sin(f * 420.0 + floor(ny * 14.0) * 0.7) * sin(ny * 88.0);
       r += scales * 2.2; g += scales * 2.4; b += scales * 2.3;
       // Operculum and closed mouth.
       double gill = exp(-pow((f - (0.205 + ny * ny * 0.012)) / 0.0045, 2.0)) *
                     (1.0 - smooth(0.68, 0.85, fabs(ny))) * 0.34;
-      if (s->species == 4) {
+      if (is_shark(s->species)) {
         gill = 0;
         for (int slit = 0; slit < 5; slit++)
           gill += exp(-pow((f - (0.19 + slit * 0.018 + ny * ny * 0.006)) / 0.0035, 2.0)) *
@@ -329,7 +546,7 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
         double jaw_line = 0.08 + (0.19 - f) * 0.60;
         double mouth = exp(-pow((ny - jaw_line) / 0.030, 2.0)) * smooth(0.19, 0.025, f) * 0.66;
         r *= 1.0 - mouth; g *= 1.0 - mouth; b *= 1.0 - mouth;
-      } else if (s->species == 4 && f > 0.055 && f < 0.17 && ny > 0.20) {
+      } else if (is_shark(s->species) && f > 0.055 && f < 0.17 && ny > 0.20) {
         double mouth = exp(-pow((ny - (0.43 + sin((f - 0.055) / 0.115 * SCENE_PI) * 0.16)) / 0.035, 2.0)) * 0.54;
         r *= 1.0 - mouth; g *= 1.0 - mouth; b *= 1.0 - mouth;
       } else if (s->species != 2 && s->species != 4 && f < 0.085) {
@@ -338,11 +555,11 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
       }
       blend(p, x, y, r, g, b, body * s->alpha);
       // Species-specific eye placement follows the snout and cranium.
-      double eye_f = s->species == 2 ? 0.072 : s->species == 4 ? 0.115 : 0.105;
+      double eye_f = s->species == 2 ? 0.072 : s->species == 6 ? 0.100 : is_shark(s->species) ? 0.115 : 0.105;
       double eye_depth = s->len * body_ratio * species_profile(s->species, eye_f);
       double ex = s->len * (0.44 - 0.80 * eye_f);
       double ey = sin(s->beat - eye_f * 3.4) * s->len * 0.020 * pow(eye_f, 2.4) - eye_depth * 0.43;
-      double eye_radius = s->species == 4 || s->species == 2 ? 0.014 : 0.017;
+      double eye_radius = s->species == 6 ? 0.011 : is_shark(s->species) || s->species == 2 ? 0.014 : 0.017;
       double ed = sqrt((ox - ex) * (ox - ex) + (oy - ey) * (oy - ey)) / s->len;
       if (ed < eye_radius) {
         double pupil = 1.0 - smooth(eye_radius * 0.47, eye_radius * 0.60, ed);
@@ -355,16 +572,16 @@ static void draw_salmon(PhotoCtx *p, const Salmon *s) {
         blend(p, x, y, 218, 230, 215, glint * body * s->alpha * 0.78);
       }
       // Broad swept shark pectorals; smaller flexible fins on bony fish.
-      double pox = s->len * (s->species == 4 ? 0.19 : 0.208), poy = spine + depth * 0.25;
-      double fin_length = s->species == 4 ? 0.22 : s->species == 2 ? 0.10 : 0.13;
+      double pox = s->len * (is_shark(s->species) ? 0.19 : 0.208), poy = spine + depth * 0.25;
+      double fin_length = s->species == 6 ? 0.24 : s->species == 4 ? 0.26 : s->species == 7 ? 0.22 : s->species == 2 ? 0.10 : 0.13;
       double q = (pox - ox) / (s->len * fin_length);
       if (q > 0 && q < 1) {
-        double centre = poy + q * s->len * (s->species == 4 ? 0.115 : 0.055) +
+        double centre = poy + q * s->len * (is_shark(s->species) ? 0.115 : 0.055) +
                         sin(s->beat * 0.48 + s->id) * s->len * 0.005;
-        double width = s->len * (s->species == 4 ? 0.039 * (1.0 - q) * sqrt(sin(q * SCENE_PI)) :
+        double width = s->len * (s->species == 6 ? 0.046 * (1.0 - q) * sqrt(sin(q * SCENE_PI)) : s->species == 4 ? 0.030 * (1.0 - q) * sqrt(sin(q * SCENE_PI)) : s->species == 7 ? 0.042 * (1.0 - q) * sqrt(sin(q * SCENE_PI)) :
                                    0.015 * sin(q * SCENE_PI));
         double fin = (1.0 - smooth(width * 0.8, width + 0.8, fabs(oy - centre))) *
-                     (s->species == 4 ? 0.76 : 0.44);
+                     (is_shark(s->species) ? 0.76 : 0.44);
         double fr, fg, fb;
         species_colour(s->species, s->shade * 0.84, &fr, &fg, &fb);
         blend(p, x, y, fr, fg, fb, fin * s->alpha);
@@ -526,11 +743,23 @@ static void draw_squid(PhotoCtx *p, double x, double y, double size, double dir,
 static void particles(PhotoCtx *p, bool reef);
 
 static void open_water(PhotoCtx *p, int palette) {
+  // Seeded diagonal rays (salts 1910-1914): slant, spacing and phase vary
+  // per run so the open-water scenes don't all share one fixed beam fan.
+  // A slow amplitude wave gates the comb so shafts are irregular, not even.
+  double slant = 0.18 + rnd(0, 0, 1910) * 0.20;       // 0.18..0.38
+  double space = 80.0 + rnd(1, 0, 1911) * 34.0;       // 80..114 px
+  double phase = p->t * 0.04 + rnd(2, 0, 1912) * 6.0;
+  double inv_space = 1.0 / (space * p->u);
+  double mod_k = 1.0 / (space * p->u * (2.3 + rnd(3, 0, 1913) * 2.4));
+  double mod_ph = rnd(4, 0, 1914) * 6.0;
   for (int y = 0; y < p->h; y++) {
     double d = y / (double)p->h;
+    double ray_y = y * slant * inv_space + phase;
+    double mod_y = y * slant * mod_k + p->t * 0.05 + mod_ph;
     for (int x = 0; x < p->w; x++) {
       double n = noise(x / (150.0 * p->u), y / (120.0 * p->u), 700 + palette) - 0.5;
-      double ray = pow(fmax(0.0, sin((x + y * 0.27) / (96.0 * p->u) + p->t * 0.04)), 20.0);
+      double ray = pow(fmax(0.0, sin(x * inv_space + ray_y)), 20.0);
+      ray *= 0.35 + 0.65 * fmax(0.0, sin(x * mod_k + mod_y));
       double r, g, b;
       if (palette == 1) { r = 17 + n * 8; g = 55 - d * 20 + n * 12; b = 83 - d * 24 + n * 16; }
       else if (palette == 2) { r = 4 + n * 4; g = 10 - d * 5 + n * 6; b = 18 - d * 7 + n * 8; }
@@ -616,25 +845,58 @@ static void fish_kelp_blade(PhotoCtx *p, double ax, double ay, double len, doubl
   int y0 = (int)fmax(0.0, floor(miny - pad - 2.0));
   int y1 = (int)fmin(p->h - 1.0, ceil(maxy + pad + 2.0));
   double variant = rnd(blade, id, 728);
+  // Per-segment constants hoisted out of the pixel loop (the original
+  // recomputed vx/vy/l2 and sqrt(l2) for every segment at every pixel).
+  // Each segment's padded box lets a pixel skip segments that cannot be
+  // its nearest; the box is padded by the FULL blade half-width plus the
+  // soft edge, so a skipped segment could never have won anyway.
+  double vx[N], vy[N], l2[N], slen[N];
+  double bx0[N], bx1[N], by0[N], by1[N];
+  double m = half_max * 2.0 + 2.0;
+  for (int i = 0; i < N; i++) {
+    vx[i] = xs[i + 1] - xs[i]; vy[i] = ys[i + 1] - ys[i];
+    l2[i] = vx[i] * vx[i] + vy[i] * vy[i] + 1e-9;
+    slen[i] = sqrt(l2[i]);
+    bx0[i] = fmin(xs[i], xs[i + 1]) - m; bx1[i] = fmax(xs[i], xs[i + 1]) + m;
+    by0[i] = fmin(ys[i], ys[i + 1]) - m; by1[i] = fmax(ys[i], ys[i + 1]) + m;
+  }
   for (int y = y0; y <= y1; y++) {
-    for (int x = x0; x <= x1; x++) {
+    // Segments whose padded box spans this row.
+    int act[N], nact = 0;
+    for (int i = 0; i < N; i++)
+      if (y >= by0[i] && y <= by1[i]) act[nact++] = i;
+    if (!nact) continue;
+    // Row span: only the columns some active segment can reach.
+    int rxa = x1 + 1, rxb = x0 - 1;
+    for (int a = 0; a < nact; a++) {
+      int i = act[a];
+      int ia = (int)fmax((double)x0, floor(bx0[i]));
+      int ib = (int)fmin((double)x1, ceil(bx1[i]));
+      if (ia < rxa) rxa = ia;
+      if (ib > rxb) rxb = ib;
+    }
+    for (int x = rxa; x <= rxb; x++) {
       double best = 1e9, along = 0, signed_side = 0;
       int seg = 0;
-      for (int i = 0; i < N; i++) {
-        double vx = xs[i + 1] - xs[i], vy = ys[i + 1] - ys[i];
-        double l2 = vx * vx + vy * vy + 1e-9;
-        double q = clamp01(((x - xs[i]) * vx + (y - ys[i]) * vy) / l2);
-        double dx = x - (xs[i] + vx * q), dy = y - (ys[i] + vy * q);
+      for (int a = 0; a < nact; a++) {
+        int i = act[a];
+        if (x < bx0[i] || x > bx1[i]) continue;
+        double q = clamp01(((x - xs[i]) * vx[i] + (y - ys[i]) * vy[i]) / l2[i]);
+        double dx = x - (xs[i] + vx[i] * q), dy = y - (ys[i] + vy[i] * q);
         double d2 = dx * dx + dy * dy;
         if (d2 < best) {
           best = d2; seg = i; along = q;
-          signed_side = (dx * -vy + dy * vx) / sqrt(l2);
+          signed_side = (dx * -vy[i] + dy * vx[i]) / slen[i];
         }
       }
+      if (best >= 1e9) continue;
       double s = (seg + along) / N;
       double wl = left[seg] + (left[seg + 1] - left[seg]) * along;
       double wr = right[seg] + (right[seg + 1] - right[seg]) * along;
       double width = signed_side > 0 ? wl : wr;
+      // Cheap reject before any transcendental: beyond the soft edge the
+      // coverage is exactly zero.
+      if (best > (width + 0.75) * (width + 0.75)) continue;
       double dist = sqrt(best);
       double cover = 1.0 - smooth(width - 0.65, width + 0.75, dist);
       if (cover <= 0) continue;
@@ -667,9 +929,27 @@ static void fish_kelp_plant(PhotoCtx *p, double x, double base, double height,
     sx[i] = x + lean * f + sway + secondary;
     sy[i] = base - height * f + sin(f * SCENE_PI) * height * 0.018;
   }
+  // The holdfast: kelp anchors to the bed, it doesn't float. A dark contact
+  // shadow, a gnarled root knob straddling the sediment line, and short
+  // haptera fingers gripping down into it.
+  ellipse_material(p, x, base + 2.5 * p->u, 7.0 * p->u, 2.2 * p->u,
+                   10, 12, 10, alpha * 0.5, 741 + id);
+  for (int h = 0; h < 5; h++) {
+    double ha = (h / 4.0 - 0.5) * 2.0;
+    double hx = x + ha * 5.5 * p->u;
+    double hy = base + (1.0 + rnd(h, id, 742) * 2.5) * p->u;
+    stroke(p, x + ha * 1.5 * p->u, base - 1.0 * p->u, hx, hy,
+           (0.9 + rnd(h, id, 743) * 0.5) * p->u, 52, 58, 30, alpha * 0.9);
+  }
+  ellipse_material(p, x, base - 0.5 * p->u, 3.4 * p->u, 2.4 * p->u,
+                   58, 64, 32, alpha * 0.95, 744 + id);
   for (int i = 1; i <= N; i++) {
     double f = i / (double)N;
-    stroke(p, sx[i - 1], sy[i - 1], sx[i], sy[i], (0.55 + (1.0 - f) * 1.3) * p->u,
+    // The stipe: a sturdy stalk sized from the plant HEIGHT (not the tiny
+    // geometry unit), so it reads as a kelp stem ~half a blade wide at the
+    // base, tapering toward the tip. Owner: "thicken the stalks".
+    stroke(p, sx[i - 1], sy[i - 1], sx[i], sy[i],
+           height * (0.005 + (1.0 - f) * 0.008),
            67 + id % 3 * 4, 77 + id % 3 * 5, 35, alpha * 0.92);
   }
   for (int j = 0; j < 9; j++) {
@@ -833,7 +1113,8 @@ static void barracuda_scene(PhotoCtx *p) {
 }
 
 // Kept for reference: kind 3 renders the painted vector scene by request.
-[[maybe_unused]] static void reef_night_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void reef_night_scene(PhotoCtx *p) {
   water_and_bed(p, true);
   shade_water(p, 0.48);
   for (int i = 0; i < 7; i++)
@@ -948,7 +1229,8 @@ static void jellyfish(PhotoCtx *p, double x, double y, double size, double squee
 }
 
 // Kept for reference: kind 4 renders the painted vector scene by request.
-[[maybe_unused]] static void jelly_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void jelly_scene(PhotoCtx *p) {
   open_water(p, 2);
   for (int i = 0; i < 9; i++) {
     double cycle = fmod(p->t * (0.025 + rnd(i, 0, 850) * 0.015) + rnd(i, 0, 851), 1.0);
@@ -974,17 +1256,26 @@ static void shark_scene(PhotoCtx *p) {
   open_water(p, 1);
   double phase = fmod(p->t / 38.0, 1.0);
   double x = p->w * (-0.20 + phase * 1.40), y = p->h * 0.38 + sin(p->t * 0.24) * 25 * p->u;
+  // A blue shark crosses far below — slender, indigo, long-snouted.
   Salmon far = {p->w * (1.20 - fmod(p->t / 55.0, 1.0) * 1.40), p->h * 0.73,
                 128 * p->u, -1, 0.025, p->t * 1.8, 0.46, 0.42, 880, 4};
   draw_salmon(p, &far);
+  // A tiger shark patrols the middle distance on a long slow beat, its
+  // barred flank catching what light reaches this depth.
+  double tiger_phase = fmod(p->t / 71.0 + 0.35, 1.0);
+  Salmon tiger = {p->w * (1.25 - tiger_phase * 1.50), p->h * 0.58 + sin(p->t * 0.17) * 14 * p->u,
+                  156 * p->u, -1, 0.02, p->t * 1.5 + 2.0, 0.55, 0.55, 885, 7};
+  draw_salmon(p, &tiger);
   for (int i = 0; i < 5; i++) {
     Salmon pilot = {x - (40 + i * 18) * p->u + sin(p->t * 0.5 + i) * 8 * p->u,
                     y + (i % 2 ? -36 : 35) * p->u, (13 + i * 2) * p->u, 1, 0,
                     p->t * 3.3 + i, 0.74, 0.62, 881 + i, 1};
     draw_salmon(p, &pilot);
   }
-  Salmon shark = {x, y, 222 * p->u, 1, sin(p->t * 0.24) * 0.035,
-                  p->t * 2.0 + sin(p->t * 0.4) * 0.4, 0.98, 0.96, 890, 4};
+  // The star: a great white. Heavy chest, blunt conical snout, tall
+  // triangular dorsal, broad swept pectorals, steel back to white belly.
+  Salmon shark = {x, y, 280 * p->u, 1, sin(p->t * 0.24) * 0.035,
+                  p->t * 1.7 + sin(p->t * 0.4) * 0.4, 0.98, 0.97, 890, 6};
   draw_salmon(p, &shark);
   double detach = smooth(0.36, 0.42, fmod(p->t / 24.0, 1.0)) *
                   (1.0 - smooth(0.60, 0.70, fmod(p->t / 24.0, 1.0)));
@@ -1007,7 +1298,8 @@ static void anemone(PhotoCtx *p, double x, double y, double size, int id) {
 }
 
 // Kept for reference: this kind renders the painted vector scene by request.
-[[maybe_unused]] static void tide_pool_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void tide_pool_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.58, true);
   for (int i = 0; i < 7; i++) {
     ellipse_material(p, p->w * (i < 3 ? 0.02 + i * 0.035 : 0.91 + (i - 3) * 0.035),
@@ -1061,6 +1353,9 @@ static void simple_eel(PhotoCtx *p, double x, double y, double len, double phase
   ellipse_material(p, px, py, len * 0.042, len * 0.028, r, g, b, alpha, 930);
 }
 
+// Kept for reference: kind 9 renders the painted vector scene by request —
+// the owner liked the old line art, and the skeleton is re-rolled per run.
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
 static void whale_fall_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.68, false);
   shade_water(p, 0.29);
@@ -1151,7 +1446,8 @@ static void octopus(PhotoCtx *p, double x, double y, double size, double reach,
 }
 
 // Kept for reference: this kind renders the painted vector scene by request.
-[[maybe_unused]] static void octopus_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void octopus_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.66, false);
   for (int i = 0; i < 7; i++)
     ellipse_material(p, p->w * (0.04 + i * 0.15), p->h * (0.75 + (i % 2) * 0.08),
@@ -1175,7 +1471,8 @@ static void tube_worm(PhotoCtx *p, double x, double y, double size, double retra
 }
 
 // Kept for reference: this kind renders the painted vector scene by request.
-[[maybe_unused]] static void vent_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void vent_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.68, false);
   shade_water(p, 0.34);
   double gust = pow(fmax(0.0, sin(p->t / 18.0 * SCENE_TAU)), 5.0);
@@ -1208,6 +1505,9 @@ static void tube_worm(PhotoCtx *p, double x, double y, double size, double retra
   particles(p, false);
 }
 
+// Kept for reference: the sargasso rafts use the simple leaf strokes by
+// request; this frond cluster is the heavier look the owner reverted.
+[[maybe_unused, deprecated("kept for reference only — the sargasso uses simple leaf rafts by owner request; re-wiring needs an explicit owner decision")]]
 static void sargasso_frond(PhotoCtx *p, double x, double y, double size, int id) {
   for (int branch = 0; branch < 5; branch++) {
     double angle = -SCENE_PI * 0.5 + (branch - 2) * 0.54 +
@@ -1247,11 +1547,14 @@ static void sargasso_scene(PhotoCtx *p) {
   for (int raft = 0; raft < 9; raft++) {
     double x = p->w * (0.05 + rnd(raft, 0, 1000) * 0.90);
     double y = p->h * (0.18 + rnd(raft, 0, 1001) * 0.38) + sin(p->t * 0.35 + raft) * 7 * p->u;
-    for (int frond = 0; frond < 4; frond++) {
-      double ox = (rnd(frond, raft, 1003) - 0.5) * 34 * p->u;
-      double oy = (rnd(frond, raft, 1004) - 0.5) * 18 * p->u;
-      sargasso_frond(p, x + ox, y + oy, (34 + rnd(frond, raft, 1002) * 18) * p->u,
-                     raft * 4 + frond);
+    // Simple weed rafts: a row of small leaf strokes with berry bladders —
+    // the owner preferred this light look over the big frond clusters.
+    for (int j = 0; j < 8; j++) {
+      double nx = x + (j - 4) * 10 * p->u + sin(p->t * 0.5 + j) * 4 * p->u;
+      double ny = y + sin(j * 1.3 + p->t * 0.4) * 8 * p->u;
+      stroke(p, nx - 8 * p->u, ny, nx + 8 * p->u, ny + 3 * p->u,
+             1.4 * p->u, 103, 105, 51, 0.72);
+      ellipse_material(p, nx, ny, 2.2 * p->u, 2.2 * p->u, 133, 119, 62, 0.74, 1002 + j);
     }
   }
   Salmon shark = {p->w * (1.20 - fmod(p->t / 44.0, 1.0) * 1.40), p->h * 0.70,
@@ -1370,7 +1673,8 @@ static void turtle(PhotoCtx *p, double x, double y, double size, double dir, dou
 }
 
 // Kept for reference: this kind renders the painted vector scene by request.
-[[maybe_unused]] static void turtle_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void turtle_scene(PhotoCtx *p) {
   open_water(p, 1);
   double phase = fmod(p->t / 48.0, 1.0);
   double beat = p->t * 1.05;
@@ -1405,7 +1709,8 @@ static void garden_eel(PhotoCtx *p, double x, double base, double height, double
 }
 
 // Kept for reference: this kind renders the painted vector scene by request.
-[[maybe_unused]] static void eel_garden_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void eel_garden_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.55, true);
   double shadow_x = p->w * (-0.20 + fmod(p->t / 22.0, 1.0) * 1.40);
   for (int i = 0; i < 60; i++) {
@@ -1517,7 +1822,8 @@ static void seal(PhotoCtx *p, double x, double y, double size, double dir, doubl
 }
 
 // Kept for reference: this kind renders the painted vector scene by request.
-[[maybe_unused]] static void ice_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void ice_scene(PhotoCtx *p) {
   open_water(p, 1);
   ice_ceiling(p);
   for (int i = 0; i < 12; i++) {
@@ -1540,6 +1846,8 @@ static void seal(PhotoCtx *p, double x, double y, double size, double dir, doubl
   particles(p, true);
 }
 
+// Kept for reference: kind 19 renders the painted vector scene by request.
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
 static void trench_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.63, false);
   shade_water(p, 0.22);
@@ -1849,7 +2157,9 @@ static void abyss_scene(PhotoCtx *p) {
     glow_pool(p, p->w * 0.87, p->h * 0.68, 3.5 * p->u, 150, 190, 210, 0.4 * b2);
   }
   // ---- The female ----
-  double L = 150.0 * p->u;
+  // Camera-close like the painted original: she fills a good part of the
+  // frame so the teeth, skin and lure light read on a big screen.
+  double L = 230.0 * p->u;
   double snap = smooth(18.95, 19.08, t32) * (1.0 - smooth(19.15, 19.45, t32));
   double lunge = smooth(19.0, 19.10, t32) * (1.0 - smooth(19.3, 19.9, t32));
   double hover_x = sin(p->t * 0.31) * 3 * p->u + sin(p->t * 0.83 + 1.0) * 2 * p->u;
@@ -1917,8 +2227,12 @@ static void abyss_scene(PhotoCtx *p) {
 }
 
 // The bigfin squid, Magnapinna: huge lateral fins with travelling membranes,
-// a flushing mantle, calm eyes, and ten elbow arms hanging straight down.
-// On the strike the curtain parts and arms 4/5 whip toward the prey.
+// a flushing mantle, calm eyes, and ten elbow arms. All ten appendages are
+// identical in the real animal (arms and tentacles indistinguishable) and
+// all hold the elbow: proximal segment out near-perpendicular to the body,
+// then the long distal filament straight down. On the strike the curtain
+// parts and arms 4/5 whip toward the prey, tip first, over several frames —
+// never a one-frame teleport.
 static void megapinna(PhotoCtx *p, double mx, double my, double body, double amul,
                       double strike, double prey_x, double prey_y, bool full) {
   double flap = sin(p->t * 0.55);
@@ -1978,8 +2292,9 @@ static void megapinna(PhotoCtx *p, double mx, double my, double body, double amu
     glow_pool(p, mx + side * body * 0.44, my + body * 0.62,
               body * 0.05, 205, 215, 225, amul * 0.8);
   }
-  // Ten elbow arms: proximal segment out to the elbow, then a long thin
-  // distal filament hanging down, swaying with depth.
+  // Ten elbow arms, all identical (as in the real animal): proximal segment
+  // out to the joint near-perpendicular, then a long thin distal filament
+  // hanging straight down, swaying with depth.
   int segs = full ? 16 : 8;
   for (int arm = 0; arm < 10; arm++) {
     double depth = arm / 9.0;
@@ -1987,9 +2302,13 @@ static void megapinna(PhotoCtx *p, double mx, double my, double body, double amu
     double dim = (0.4 + depth * 0.6) * amul;
     double root_x = mx + spread * body * 0.5;
     double root_y = my + body * 1.0;
-    double ang = spread * 0.85 + sin(p->t * 0.11 + arm * 1.7) * 0.06 +
+    // Outer arms hold the elbow wide and angular (near-perpendicular);
+    // inner arms droop closer to vertical, as in the ROV footage.
+    double outer = fabs(arm / 9.0 - 0.5) * 2.0;
+    double ang = spread * (0.45 + outer * 0.85) +
+                 sin(p->t * 0.11 + arm * 1.7) * 0.06 +
                  0.03 * sin(p->t * 0.09 + arm * 1.1);
-    double prox = body * (1.5 + rnd(arm, 0, 1420) * 0.8);
+    double prox = body * (1.2 + outer * 0.6 + rnd(arm, 0, 1420) * 0.6);
     double ex = root_x + sin(ang) * prox;
     double ey = root_y + cos(ang) * prox * 0.8;
     double ar = 138 * dim, ag = 112 * dim, ab = 116 * dim;
@@ -2007,7 +2326,10 @@ static void megapinna(PhotoCtx *p, double mx, double my, double body, double amu
       double nx = ex + sway + curl;
       double ny = ey + f * hang;
       if (hunter) {
-        double reach = strike * f * f;
+        // Tip first: the far end of the filament leads the reach, the bend
+        // travels down the arm behind it (f^3, not f^2). The strike envelope
+        // ramps over ~2.5 s, so the whip plays across many frames.
+        double reach = strike * f * f * f;
         nx += (prey_x - nx) * reach;
         ny += (prey_y - ny) * reach;
       }
@@ -2019,24 +2341,31 @@ static void megapinna(PhotoCtx *p, double mx, double my, double body, double amu
 }
 
 // The 60 s hunt clock shared by kinds 20 and 21: prey enters 8-24 s, drifts
-// into the curtain 24-38 s, is taken at 40 s, the animal settles 44-60 s.
+// into the curtain 24-38 s, the strike builds 37-40.5 s (a slow coil, then
+// the whip — many frames, never a one-frame jump), the prey is taken into
+// the mantle 40.5-43 s, and the animal settles 44-60 s.
 static void megapina_hunt(PhotoCtx *p, double mx, double my, double body,
                           double *prey_x, double *prey_y, double *prey_a,
                           double *strike) {
   double ht = fmod(p->t, 60.0);
-  *strike = smooth(38.5, 40.0, ht) * (1.0 - smooth(42, 46, ht));
+  *strike = smooth(37.0, 40.5, ht) * (1.0 - smooth(42.5, 47, ht));
   *prey_x = p->w * 0.9; *prey_y = p->h * 0.55; *prey_a = 0.0;
-  if (ht > 8.0 && ht < 40.5) {
+  if (ht > 8.0 && ht < 43.0) {
     double enter = smooth(8, 24, ht);
     double drift = smooth(24, 38, ht);
     *prey_x = p->w * (0.95 - 0.30 * enter - 0.13 * drift) +
               sin(p->t * 0.7 + 1.0) * 5 * p->u;
     *prey_y = p->h * (0.55 + 0.06 * sin(p->t * 0.3)) + sin(p->t * 0.9) * 4 * p->u;
     *prey_y += (my + body * 3.2 - *prey_y) * drift * 0.6;
-    double cap = smooth(38.5, 40.0, ht);
+    // The capture rides the same slow envelope as the arms: the tips close
+    // on the prey, then draw it up into the mantle as the strike peaks.
+    double cap = smooth(37.0, 40.5, ht);
+    double lift = smooth(40.5, 43.0, ht);
     *prey_x += (mx - *prey_x) * cap;
     *prey_y += (my + body * 3.2 - *prey_y) * cap;
-    *prey_a = 0.8 * (1.0 - smooth(39.8, 40.4, ht));
+    *prey_x += (mx - *prey_x) * lift;
+    *prey_y += (my + body * 0.9 - *prey_y) * lift;
+    *prey_a = 0.8 * (1.0 - smooth(41.5, 43.0, ht));
   }
 }
 
@@ -2501,7 +2830,8 @@ static void hud_text(PhotoCtx *p, double x, double y, const char *text,
 // Kind 21: the same Megapina hunt through a rover's camera — lamp-lit
 // animal, snow blowing past, and the navigation display overlaid.
 // Kept for reference: this kind renders the painted vector scene by request.
-[[maybe_unused]] static void megapina_rov_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void megapina_rov_scene(PhotoCtx *p) {
   open_water(p, 2);
   shade_water(p, 0.8);
   double drift_x = sin(p->t * 0.11) * 8 * p->u;
@@ -2588,37 +2918,53 @@ static void hud_text(PhotoCtx *p, double x, double y, const char *text,
 
 static void megapina_scene(PhotoCtx *p) {
   open_water(p, 2);
+  // Bathyal dark: the water column sinks toward black with depth, and a
+  // soft vignette closes the edges in — the animal hangs in a pool of
+  // almost-nothing, ominous, not lit like a tank.
+  for (int y = 0; y < p->h; y++) {
+    double d = y / (double)p->h;
+    double sink = 0.85 - d * 0.45;
+    Uint8 *q = p->px + y * p->pitch;
+    for (int x = 0; x < p->w; x++) {
+      double ex = (x / (double)p->w - 0.5) * 2.0;
+      double ey = (d - 0.42) * 1.6;
+      double vig = 1.0 - 0.38 * clamp01(ex * ex + ey * ey - 0.35);
+      double k = sink * vig;
+      q[0] = (Uint8)(q[0] * k); q[1] = (Uint8)(q[1] * k);
+      q[2] = (Uint8)(q[2] * k); q += 4;
+    }
+  }
   double mx = p->w * (0.5 + 0.06 * sin(p->t * 0.05) + 0.02 * sin(p->t * 0.017));
   double my = p->h * (0.24 + 0.03 * sin(p->t * 0.04 + 1.0));
   double body = 34.0 * p->u;
   double prey_x, prey_y, prey_a, strike;
   megapina_hunt(p, mx, my, body, &prey_x, &prey_y, &prey_a, &strike);
-  // The far animal first, behind the snow.
+  // The far animal first, behind the snow — barely there.
   megapinna(p, p->w * (0.82 + 0.02 * sin(p->t * 0.03)),
             p->h * (0.52 + 0.02 * sin(p->t * 0.025 + 1.0)),
-            12.0 * p->u, 0.22, 0.0, 0, 0, false);
-  glow_pool(p, mx, my, body * 3.0, 90, 80, 100, 0.12);
-  megapinna(p, mx, my, body, 1.0, strike, prey_x, prey_y, true);
+            12.0 * p->u, 0.15, 0.0, 0, 0, false);
+  glow_pool(p, mx, my, body * 3.0, 70, 62, 82, 0.07);
+  megapinna(p, mx, my, body, 0.88, strike, prey_x, prey_y, true);
   if (prey_a > 0.02) {
     Salmon prey = {prey_x, prey_y, 12 * p->u, -1, 0, p->t * 7.0, 0.78, prey_a, 1440, 1};
     draw_salmon(p, &prey);
-    glow_pool(p, prey_x, prey_y + 2 * p->u, 2 * p->u, 140, 200, 220, prey_a * 0.7);
+    glow_pool(p, prey_x, prey_y + 2 * p->u, 2 * p->u, 140, 200, 220, prey_a * 0.5);
   }
-  // Marine snow in three parallax layers.
+  // Marine snow in three parallax layers, dimmer in the dark.
   for (int i = 0; i < 40; i++) {
     double px = rnd(i, 0, 1441) * p->w + sin(p->t * 0.1 + i) * 4 * p->u;
     double py = fmod(rnd(i, 0, 1442) * p->h + p->t * 1.0 * p->u, (double)p->h);
-    blend(p, (int)px, (int)py, 150, 155, 165, 0.12);
+    blend(p, (int)px, (int)py, 150, 155, 165, 0.09);
   }
   for (int i = 0; i < 25; i++) {
     double px = rnd(i, 0, 1443) * p->w + sin(p->t * 0.12 + i) * 5 * p->u;
     double py = fmod(rnd(i, 0, 1444) * p->h + p->t * 2.5 * p->u, (double)p->h);
-    blend(p, (int)px, (int)py, 155, 160, 170, 0.25);
+    blend(p, (int)px, (int)py, 155, 160, 170, 0.18);
   }
   for (int i = 0; i < 8; i++) {
     double px = rnd(i, 0, 1445) * p->w + sin(p->t * 0.15 + i) * 6 * p->u;
     double py = fmod(rnd(i, 0, 1446) * p->h + p->t * 4.5 * p->u, (double)p->h);
-    glow_pool(p, px, py, 2.2 * p->u, 165, 170, 180, 0.4);
+    glow_pool(p, px, py, 2.2 * p->u, 165, 170, 180, 0.3);
   }
 }
 
@@ -2633,12 +2979,15 @@ static void cucumber(PhotoCtx *p, double cx, double cy, double len, double dir,
   #define CU_R(f) (1.0 + 0.08 * sin(wave_t - (f) * 5.0) * (0.3 + 0.7 * (f)))
   #define CU_Y(f) (cy - hgt * (0.12 * sin((f) * SCENE_PI)))
   #define CU_X(f) (cx + dir * len * ((f) - 0.5))
-  #define CU_TAPER(f) (0.18 + 0.82 * pow(sin((f) * SCENE_PI), 0.6))
+  // Real silhouette: both ends rounded, the posterior (f=1) fuller and
+  // blunter than the mouth end — no thin tail. Asymmetric sine power.
+  #define CU_TAPER(f) (0.05 + 0.95 * pow(sin((f) * SCENE_PI), 0.75 - 0.45 * (f)))
   #define CU_RH(f) (hgt * 0.5 * CU_TAPER(f) * CU_R(f))
-  // Contact shadow hugging the sole.
-  for (int y = (int)(cy + hgt * 0.38); y <= (int)(cy + hgt * 0.66); y++) {
+  // Contact shadow hugging the sole — the body RESTS on the bed, so the
+  // shadow sits right under the widest part, tight, not a hover gap.
+  for (int y = (int)(cy + hgt * 0.42); y <= (int)(cy + hgt * 0.62); y++) {
     for (int x = (int)(cx - len * 0.52); x <= (int)(cx + len * 0.52); x++) {
-      double nx = (x - cx) / (len * 0.52), ny = (y - (cy + hgt * 0.52)) / (hgt * 0.14);
+      double nx = (x - cx) / (len * 0.52), ny = (y - (cy + hgt * 0.50)) / (hgt * 0.10);
       double d = nx * nx + ny * ny;
       double cover = 1.0 - smooth(0.6, 1.05, d);
       if (cover > 0) blend(p, x, y, 8, 10, 12, cover * a * 0.45);
@@ -2648,7 +2997,10 @@ static void cucumber(PhotoCtx *p, double cx, double cy, double len, double dir,
   // then shade by normalized height — dorsal light, flank, paler sole.
   int x0 = (int)(cx - len * 0.52), x1 = (int)(cx + len * 0.52);
   for (int x = x0; x <= x1; x++) {
-    double f = clamp01((x - cx) / (dir * len) + 0.5);
+    // No clamping: past the body ends there is no body, so the silhouette
+    // closes to a rounded tip instead of a constant-height stub.
+    double f = (x - cx) / (dir * len) + 0.5;
+    if (f < 0.0 || f > 1.0) continue;
     double sy = CU_Y(f), rh = CU_RH(f);
     if (rh < 0.5) continue;
     for (int y = (int)(sy - rh - 1); y <= (int)(sy + rh + 1); y++) {
@@ -2680,10 +3032,11 @@ static void cucumber(PhotoCtx *p, double cx, double cy, double len, double dir,
       blend(p, x, y, r, g, b, cover * a);
     }
   }
-  // Tube feet along the sole, each gently waving with a pale tip.
+  // Tube feet along the sole, each gently waving with a pale tip. Anchored
+  // to the TRUE tapered surface (CU_RH), so none float off the body ends.
   for (int i = 0; i < 22; i++) {
-    double f = 0.06 + (i / 21.0) * 0.88;
-    double x = CU_X(f), y = CU_Y(f) + hgt * 0.5 * CU_R(f);
+    double f = 0.10 + (i / 21.0) * 0.80;
+    double x = CU_X(f), y = CU_Y(f) + CU_RH(f) * 0.92;
     double wig = sin(p->t * 1.3 + i * 0.9) * 2 * p->u;
     double fl = (3 + rnd(i, 0, 1502) * 3) * p->u;
     stroke(p, x, y, x + wig, y + fl, 0.8 * p->u,
@@ -2695,47 +3048,73 @@ static void cucumber(PhotoCtx *p, double cx, double cy, double len, double dir,
   // each with a lit apex.
   int pap_n = warty ? 34 : 16;
   for (int i = 0; i < pap_n; i++) {
-    double f = 0.08 + rnd(i, 0, 1510) * 0.84;
+    double f = 0.10 + rnd(i, 0, 1510) * 0.80;
     double x = CU_X(f);
-    double top = CU_Y(f) - hgt * 0.5 * CU_R(f);
-    double ph = (warty ? 5 + rnd(i, 0, 1511) * 7 : 2 + rnd(i, 0, 1511) * 2.5) * p->u;
-    double pw = (warty ? 2.6 : 2.0) * p->u;
+    // Anchor to the TRUE tapered surface so papillae sit ON the body, never
+    // floating above it near the ends (the old detached-dots glitch).
+    double top = CU_Y(f) - CU_RH(f) * 0.92;
+    double ph = (warty ? 6 + rnd(i, 0, 1511) * 8 : 2 + rnd(i, 0, 1511) * 2.5) * p->u;
+    double pw = (warty ? 3.0 : 2.0) * p->u;
     double sway = sin(p->t * 0.8 + i) * 0.8 * p->u;
     tri_material(p, x - pw, top + 0.5 * p->u, x + pw, top + 0.5 * p->u,
                  x + sway, top - ph, br * 1.15 + 14, bg * 1.1 + 12, bb * 1.05 + 10, a * 0.9);
-    glow_pool(p, x + sway, top - ph, 1.1 * p->u,
-              br * 1.5 + 50, bg * 1.45 + 44, bb * 1.4 + 38, a * (warty ? 0.7 : 0.4));
+    // A matte lit apex, not a glow — papillae are flesh, not fairy lights.
+    blend(p, (int)(x + sway), (int)(top - ph), br * 1.3 + 30, bg * 1.25 + 26,
+          bb * 1.2 + 22, a * 0.6);
   }
-  // Mouth: recessed oral disc, then the feeding tentacle crown.
-  double mx = CU_X(0.0), my = CU_Y(0.0);
-  ellipse_material(p, mx, my, hgt * 0.30, hgt * 0.34,
-                   br * 0.6, bg * 0.6, bb * 0.6, a * 0.9, 1520);
+  // Mouth: at the snout tip, ON the sand line — the crown fans forward from
+  // here along the bed, no vertical drop, no floating stub.
+  double mx = CU_X(0.0), my = cy + hgt * 0.50;
+  blend(p, (int)mx, (int)my, br * 0.35, bg * 0.35, bb * 0.35, a * 0.85);
   int tent_n = warty ? 12 : 10;
   for (int i = 0; i < tent_n; i++) {
     double spread = (i / (tent_n - 1.0) - 0.5) * 1.5;
     double cyc = fmod(p->t * 0.22 + rnd(i, 0, 1521), 1.0);
-    double reach = smooth(0.0, 0.35, cyc) * (1.0 - smooth(0.55, 0.95, cyc));
-    double tl = (10 + reach * 16) * p->u;
-    double ang = spread + sin(p->t * 0.5 + i * 1.3) * 0.12;
-    double tx = mx + dir * cos(ang) * tl * 0.4 - dir * tl * 0.6;
-    double ty = my + sin(ang) * tl * 0.5 + tl * 0.55;
-    stroke(p, mx, my, tx, ty, 0.9 * p->u,
-           br * 1.2 + 24, bg * 1.15 + 20, bb * 1.1 + 16, a * 0.85);
-    for (int d = 0; d < 3; d++) {
-      double da = ang + (d - 1) * 0.5;
-      double dx = tx + cos(da) * 3.5 * p->u, dy = ty + sin(da) * 3.5 * p->u + 2 * p->u;
-      ellipse_material(p, dx, dy, 1.6 * p->u, 1.4 * p->u,
-                       br * 1.35 + 36, bg * 1.3 + 30, bb * 1.25 + 24, a * 0.85, 1522 + i);
+    // The feeding cycle, made VISIBLE: reach out (0-0.35), dab and load up
+    // (0.35-0.55), then the whole tentacle RETRACTS — tip and shield come
+    // back to the mouth (0.55-0.9), the load rides the shield in and is
+    // wiped off. The arm shortens with the tip, so the curl reads.
+    double reach = smooth(0.0, 0.35, cyc) * (1.0 - smooth(0.55, 0.90, cyc));
+    double tl = (13 + reach * 14 + rnd(i, 0, 1523) * 8) * p->u;
+    double sway = sin(p->t * 0.5 + i * 1.3) * 0.6 * p->u;
+    double sand_y = cy + hgt * 0.50;
+    double tx = mx - dir * tl;
+    double ty = sand_y + spread * 1.2 * p->u + sway;
+    // Draw as two strokes with a slight downward bow, a soft arm on the sand.
+    // Flesh tones close to the body (the old +55/+70 offsets clipped red to
+    // 255 and read as a detached orange speck on the dark sand).
+    double midx = (mx + tx) / 2.0, midy = (my + ty) / 2.0 + 1.2 * p->u;
+    stroke(p, mx, my, midx, midy, 1.1 * p->u,
+           br * 1.05 + 12, bg * 1.05 + 10, bb * 1.05 + 8, a * 0.9);
+    stroke(p, midx, midy, tx, ty, 1.0 * p->u,
+           br * 1.05 + 12, bg * 1.05 + 10, bb * 1.05 + 8, a * 0.9);
+    // Peltate tip: a small flattened shield dabbing the sand, not a ball.
+    double sw = 2.6 * p->u;
+    stroke(p, tx - sw, ty, tx + sw, ty, 1.5 * p->u,
+           br * 1.12 + 18, bg * 1.1 + 14, bb * 1.08 + 10, a * 0.9);
+    // The sand load: a small cluster of grains on the shield (a filled disc
+    // plus two offset grains — big enough to read at the scene's unit, not a
+    // sub-pixel speck). It rides the shield back to the mouth on the return.
+    double load_r = 1.8 * p->u;
+    if (cyc > 0.35 && cyc < 0.55) {
+      ellipse_material(p, tx, ty - 1.6 * p->u, load_r, load_r * 0.8,
+                       172, 156, 116, a * 0.9, 1524 + i);
+      blend(p, (int)(tx + 1.6 * p->u), (int)(ty - 1.2 * p->u), 150, 138, 100, a * 0.8);
+      blend(p, (int)(tx - 1.4 * p->u), (int)(ty - 0.8 * p->u), 158, 144, 106, a * 0.7);
     }
-    if (cyc > 0.55 && cyc < 0.95) {
-      double back = (cyc - 0.55) / 0.4;
-      blend(p, (int)(tx + (mx - tx) * back), (int)(ty + (my - ty) * back),
-            150, 135, 100, a * 0.7);
+    if (cyc > 0.55 && cyc < 0.90) {
+      // The load stays ON the retracting shield all the way to the mouth.
+      ellipse_material(p, tx, ty - 1.6 * p->u, load_r, load_r * 0.8,
+                       172, 156, 116, a * 0.9, 1524 + i);
+      blend(p, (int)(tx + 1.6 * p->u), (int)(ty - 1.2 * p->u), 150, 138, 100, a * 0.8);
+    }
+    if (cyc > 0.88 && cyc < 0.97) {
+      // Wiped into the mouth: a brief bright dab at the mouth itself.
+      ellipse_material(p, mx, my, 2.0 * p->u, 1.6 * p->u, 168, 152, 112, a * 0.7, 1526 + i);
     }
   }
-  // Anus: a small raised opening.
-  ellipse_material(p, CU_X(1.0), CU_Y(1.0), hgt * 0.16, hgt * 0.18,
-                   br * 0.55, bg * 0.55, bb * 0.55, a * 0.9, 1530);
+  // Anus: a tiny opening at the far end, not a raised ellipse — just a speck.
+  blend(p, (int)CU_X(1.0), (int)CU_Y(1.0), br * 0.4, bg * 0.4, bb * 0.4, a * 0.8);
   #undef CU_RH
   #undef CU_TAPER
   #undef CU_X
@@ -2765,12 +3144,23 @@ static void sediment_plain(PhotoCtx *p, double floor_y, double amp,
 }
 
 static void cucumber_california_scene(PhotoCtx *p) {
-  // Cold green-gold kelp light over a sediment plain.
+  // Cold green-gold kelp light over a sediment plain. Seeded diagonal rays
+  // (salts 1920-1924) so the slant/spacing/phase vary per run, with a slow
+  // amplitude wave so the shafts are irregular, not an even comb.
+  double slant = 0.16 + rnd(0, 0, 1920) * 0.18;       // 0.16..0.34
+  double space = 74.0 + rnd(1, 0, 1921) * 30.0;       // 74..104 px
+  double phase = p->t * 0.05 + rnd(2, 0, 1922) * 6.0;
+  double inv_space = 1.0 / (space * p->u);
+  double mod_k = 1.0 / (space * p->u * (2.3 + rnd(3, 0, 1923) * 2.4));
+  double mod_ph = rnd(4, 0, 1924) * 6.0;
   for (int y = 0; y < p->h; y++) {
     double d = y / (double)p->h;
+    double ray_y = y * slant * inv_space + phase;
+    double mod_y = y * slant * mod_k + p->t * 0.05 + mod_ph;
     for (int x = 0; x < p->w; x++) {
       double n = noise(x / (140.0 * p->u), y / (110.0 * p->u), 1550) - 0.5;
-      double ray = pow(fmax(0.0, sin((x + y * 0.24) / (88.0 * p->u) + p->t * 0.05)), 16.0);
+      double ray = pow(fmax(0.0, sin(x * inv_space + ray_y)), 16.0);
+      ray *= 0.35 + 0.65 * fmax(0.0, sin(x * mod_k + mod_y));
       double r = 16 - d * 10 + n * 7 + ray * 6;
       double g = 46 - d * 28 + n * 11 + ray * 10;
       double b = 40 - d * 24 + n * 9 + ray * 6;
@@ -2790,8 +3180,10 @@ static void cucumber_california_scene(PhotoCtx *p) {
                    50, 56, 48, 0.9, 1554);
   ellipse_material(p, p->w * 0.90, floor_y - 4 * p->u, 20 * p->u, 13 * p->u,
                    46, 52, 44, 0.9, 1555);
-  fish_kelp_plant(p, p->w * 0.06, floor_y, p->h * 0.7, 30, 0.5);
-  fish_kelp_plant(p, p->w * 0.95, floor_y, p->h * 0.65, 31, 0.45);
+  // Bases sit below the local sediment crest so the holdfasts read as
+  // buried in the bed, not standing on top of it.
+  fish_kelp_plant(p, p->w * 0.06, floor_y + 8 * p->u, p->h * 0.7, 30, 0.5);
+  fish_kelp_plant(p, p->w * 0.95, floor_y + 8 * p->u, p->h * 0.65, 31, 0.45);
   // A rockfish holding station above the cucumber, for scale.
   Salmon rockfish = {p->w * 0.72 + sin(p->t * 0.6) * 4 * p->u,
                      p->h * 0.42 + sin(p->t * 0.35 + 1.0) * 6 * p->u,
@@ -2800,18 +3192,65 @@ static void cucumber_california_scene(PhotoCtx *p) {
   double len = p->w * 0.62;
   double cx = p->w * 0.46, cy = floor_y - 6 * p->u;
   cucumber(p, cx, cy, len, 1, true, 150, 62, 34, 0.95);
-  // A hermit crab crossing the foreground, tiny against the cucumber.
+  // A hermit crab crossing the foreground sediment IN FRONT of the cucumber
+  // (below its body line, so it never overlaps the animal): a spiral whelk
+  // shell it carries, cephalothorax out the aperture, two eyestalks, antennae,
+  // a big left claw and walking legs that step. Sized to the scene — a few cm
+  // beside a 30 cm cucumber — so it reads as a crab, not a speck.
   {
     double hx = p->w * (-0.1 + fmod(p->t * 0.02, 1.3));
-    double hy = floor_y + 10 * p->u;
-    ellipse_material(p, hx, hy, 7 * p->u, 5 * p->u, 122, 92, 62, 0.85, 1570);
-    ellipse_material(p, hx - 5 * p->u, hy + 1 * p->u, 2.4 * p->u, 2.2 * p->u,
-                     152, 82, 52, 0.85, 1571);
+    double hy = floor_y + (p->h - floor_y) * 0.55;
+    double u = p->w * 0.0035;   // ~4.5 px per unit at 1280 wide: shell ~12 px
+    double step = p->t * 6.0;
+    // Contact shadow on the sediment.
+    ellipse_material(p, hx, hy + 6.5 * u, 9 * u, 2.0 * u, 18, 20, 16, 0.35, 1572);
+    // Walking legs: three per side, jointed, alternating step. Drawn first
+    // so the body and shell sit over their roots.
     for (int l = 0; l < 3; l++) {
-      double lx = hx - 2 * p->u + l * 3 * p->u;
-      stroke(p, lx, hy + 3 * p->u, lx + sin(p->t * 6.0 + l) * 2 * p->u, hy + 6 * p->u,
-             0.6 * p->u, 132, 72, 47, 0.8);
+      double ph = step + l * 2.1;
+      double lift = fmax(0.0, sin(ph)) * 1.6 * u;
+      double lx = hx - 3 * u + l * 2.6 * u;
+      double kx = lx + 1.8 * u, ky = hy + 3.2 * u - lift * 0.4;
+      double fx = lx + 3.2 * u + cos(ph) * 1.4 * u, fy = hy + 6.2 * u - lift;
+      stroke(p, lx, hy + 1.5 * u, kx, ky, 0.7 * u, 132, 72, 47, 0.85);
+      stroke(p, kx, ky, fx, fy, 0.55 * u, 142, 80, 52, 0.85);
     }
+    // The borrowed shell: a spiral whelk, spire up-right, aperture down-left
+    // where the crab emerges. Whorls grow toward the aperture.
+    double sx = hx + 3.2 * u, sy = hy - 2.2 * u;
+    ellipse_material(p, sx, sy, 6.4 * u, 5.0 * u, 148, 128, 96, 0.95, 1570);
+    ellipse_material(p, sx + 1.6 * u, sy - 1.4 * u, 4.2 * u, 3.2 * u, 162, 142, 108, 0.9, 1573);
+    ellipse_material(p, sx + 2.8 * u, sy - 2.6 * u, 2.4 * u, 1.8 * u, 176, 156, 120, 0.9, 1574);
+    ellipse_material(p, sx + 3.6 * u, sy - 3.4 * u, 1.2 * u, 1.0 * u, 190, 170, 132, 0.9, 1575);
+    // Growth lines across the body whorl, and the dark aperture lip.
+    stroke(p, sx - 4.5 * u, sy - 1.0 * u, sx + 3.0 * u, sy - 3.4 * u, 0.4 * u, 110, 94, 66, 0.5);
+    stroke(p, sx - 5.0 * u, sy + 1.2 * u, sx + 2.0 * u, sy - 1.0 * u, 0.4 * u, 110, 94, 66, 0.45);
+    ellipse_material(p, sx - 4.6 * u, sy + 2.2 * u, 2.2 * u, 2.6 * u, 60, 48, 36, 0.8, 1576);
+    // Cephalothorax out the aperture, facing left (the way it walks).
+    double bx = hx - 4.6 * u, by = hy + 0.8 * u;
+    ellipse_material(p, bx, by, 3.0 * u, 2.2 * u, 152, 82, 52, 0.95, 1571);
+    // Eyestalks: two short stalks with dark tips, looking ahead.
+    stroke(p, bx - 1.6 * u, by - 1.4 * u, bx - 2.6 * u, by - 3.4 * u, 0.5 * u, 152, 82, 52, 0.9);
+    stroke(p, bx - 0.4 * u, by - 1.6 * u, bx - 0.9 * u, by - 3.8 * u, 0.5 * u, 152, 82, 52, 0.9);
+    ellipse_material(p, bx - 2.6 * u, by - 3.6 * u, 0.7 * u, 0.7 * u, 20, 16, 14, 0.95, 1577);
+    ellipse_material(p, bx - 0.9 * u, by - 4.0 * u, 0.7 * u, 0.7 * u, 20, 16, 14, 0.95, 1578);
+    // Antennae: two long thin feelers sweeping ahead.
+    double ant = sin(p->t * 2.2) * 1.2 * u;
+    stroke(p, bx - 2.2 * u, by - 0.6 * u, bx - 7.0 * u, by - 2.0 * u + ant, 0.3 * u, 160, 92, 60, 0.7);
+    stroke(p, bx - 2.2 * u, by + 0.2 * u, bx - 6.6 * u, by + 0.8 * u - ant, 0.3 * u, 160, 92, 60, 0.7);
+    // The big left claw (hermits keep one oversized cheliped): arm out front,
+    // then the pincer — a fixed finger and a movable one that slowly opens.
+    double cx2 = bx - 3.4 * u, cy2 = by + 2.0 * u;
+    stroke(p, bx - 1.0 * u, by + 1.4 * u, cx2, cy2, 0.9 * u, 142, 76, 48, 0.9);
+    ellipse_material(p, cx2 - 1.2 * u, cy2, 1.9 * u, 1.4 * u, 168, 96, 60, 0.95, 1579);
+    double gape = 0.5 + 0.5 * sin(p->t * 1.3);
+    stroke(p, cx2 - 2.6 * u, cy2 - 0.2 * u, cx2 - 4.4 * u, cy2 - 0.8 * u - gape * 0.8 * u,
+           0.6 * u, 176, 104, 66, 0.95);
+    stroke(p, cx2 - 2.6 * u, cy2 + 0.4 * u, cx2 - 4.2 * u, cy2 + 0.6 * u,
+           0.6 * u, 168, 96, 60, 0.95);
+    // A smaller right claw tucked under the body.
+    stroke(p, bx + 0.5 * u, by + 1.8 * u, bx - 0.8 * u, by + 3.4 * u, 0.6 * u, 142, 76, 48, 0.8);
+    ellipse_material(p, bx - 1.2 * u, by + 3.8 * u, 1.0 * u, 0.8 * u, 160, 90, 56, 0.9, 1580);
   }
   particles(p, false);
 }
@@ -2857,11 +3296,22 @@ static void cucumber_tropical_scene(PhotoCtx *p) {
 
 bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int scale,
                              double fade, Uint32 seed) {
-  // Geometry is calibrated to the original 100k-pixel composition, while the
-  // material pass rasterizes at 280k pixels for finer fins and body contours.
+  // Geometry is calibrated to the original 100k-pixel composition. The
+  // material pass rasterizes at up to 1.2M pixels (native on 1080p-class
+  // windows) so the photoreal materials read as footage, not chunks; the
+  // cap keeps 4K windows bounded. GLUQLO_FISH_PIXELS overrides the budget.
+  // Sardine (1), reef squid (11), sargasso (13) and wreck (14) keep the OLD
+  // 280k budget by request: at native resolution their fine detail reads
+  // worse, not better — the softer raster is the look the owner liked.
   double output_pixels = surface->w * (double)surface->h;
   double reference = fmin(0.75, sqrt(100000.0 / output_pixels));
-  double resolution = fmin(1.0, sqrt(280000.0 / output_pixels));
+  double budget = (kind == 1 || kind == 11 || kind == 13 || kind == 14) ? 280000.0 : 1200000.0;
+  const char *budget_env = getenv("GLUQLO_FISH_PIXELS");
+  if (budget_env && *budget_env) {
+    double v = atof(budget_env);
+    if (v >= 100000.0 && v <= 8000000.0) budget = v;
+  }
+  double resolution = fmin(1.0, sqrt(budget / output_pixels));
   int rw = (int)(surface->w * resolution), rh = (int)(surface->h * resolution);
   if (rw < 1) rw = 1;
   if (rh < 1) rh = 1;
@@ -2909,20 +3359,18 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
   PhotoCtx p = {(Uint8 *)pixels, pitch, rw, rh, geometry_unit, phase / 1000.0, seed};
   double geometry_floor = 0.4 * (reference / resolution);
   if (p.u < geometry_floor) p.u = geometry_floor;
-  // Kinds 3, 4, 7, 10, 12, 16, 17, 18 and 21 stay vector by request: their
-  // painted look is the one the owner wants, not the material pass.
+  // Kinds 3, 4, 7, 9, 10, 12, 16, 17, 18 and 21 stay vector by request:
+  // their painted look is the one the owner wants, not the material pass.
   if (kind == 0) kelp_scene(&p);
   else if (kind == 1) sardine_scene(&p);
   else if (kind == 2) barracuda_scene(&p);
   else if (kind == 5) abyss_scene(&p);
   else if (kind == 6) shark_scene(&p);
   else if (kind == 8) salmon_scene(&p);
-  else if (kind == 9) whale_fall_scene(&p);
   else if (kind == 11) reef_scene(&p);
   else if (kind == 13) sargasso_scene(&p);
   else if (kind == 14) wreck_scene(&p);
   else if (kind == 15) plankton_scene(&p);
-  else if (kind == 19) trench_scene(&p);
   else if (kind == 20) megapina_scene(&p);
   else if (kind == 23) cucumber_california_scene(&p);
   else if (kind == 24) cucumber_tropical_scene(&p);

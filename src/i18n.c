@@ -8,10 +8,6 @@
 #ifdef __linux__
 #include <unistd.h>
 #endif
-#ifdef __ANDROID__
-#include <SDL3/SDL.h>
-#include <jni.h>
-#endif
 
 /* .mo file format: binary gettext translation file
    See: https://www.gnu.org/software/gettext/manual/gettext.html#MO-Files
@@ -68,29 +64,6 @@ static void i18n_unload(void) {
 }
 
 static int i18n_load_mo(const char *path) {
-#ifdef __ANDROID__
-  /* fopen cannot see inside the APK; SDL's IO layer resolves relative paths
-     against internal storage and then the bundled asset tree. */
-  SDL_IOStream *io = SDL_IOFromFile(path, "rb");
-  if (!io) return 0;
-  Sint64 fsize64 = SDL_GetIOSize(io);
-  if (fsize64 < 28 || fsize64 > 16 * 1024 * 1024) {
-    SDL_CloseIO(io);
-    return 0;
-  }
-  size_t fsize = (size_t)fsize64;
-  uint8_t *data = (uint8_t *)malloc(fsize);
-  if (!data) {
-    SDL_CloseIO(io);
-    return 0;
-  }
-  if (SDL_ReadIO(io, data, fsize) != fsize) {
-    free(data);
-    SDL_CloseIO(io);
-    return 0;
-  }
-  SDL_CloseIO(io);
-#else
   FILE *f = fopen(path, "rb");
   if (!f) return 0;
 
@@ -115,7 +88,6 @@ static int i18n_load_mo(const char *path) {
     return 0;
   }
   fclose(f);
-#endif
 
   /* Detect endianness from magic number */
   uint32_t magic = *(uint32_t *)data;
@@ -183,84 +155,72 @@ static int i18n_load_mo(const char *path) {
 /* Language override set by -lang or i18n_set_locale(); empty = use the env. */
 static char lang_override[16] = "";
 
-#ifdef __ANDROID__
-/* The device locale from java.util.Locale (bionic's setlocale always yields
-   "C", so the env carries nothing). Queried once through the already-attached
-   SDL thread's JNI env; failures fall back to English. */
-static const char *i18n_android_locale(void) {
-  static char code[16] = "";
-  static int resolved = 0;
-  if (resolved) return code;
-  resolved = 1;
-  JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
-  if (!env) return code;
-  jclass locale_cls = env->FindClass("java/util/Locale");
-  if (!locale_cls) { env->ExceptionClear(); return code; }
-  jmethodID get_default = env->GetStaticMethodID(locale_cls, "getDefault", "()Ljava/util/Locale;");
-  jmethodID get_language = env->GetMethodID(locale_cls, "getLanguage", "()Ljava/lang/String;");
-  if (!get_default || !get_language) { env->ExceptionClear(); return code; }
-  jobject locale = env->CallStaticObjectMethod(locale_cls, get_default);
-  if (!locale) { env->ExceptionClear(); return code; }
-  jstring lang = (jstring)env->CallObjectMethod(locale, get_language);
-  if (lang) {
-    const char *utf = env->GetStringUTFChars(lang, NULL);
-    if (utf) {
-      size_t n = 0;
-      while (n < 3 && utf[n] >= 'a' && utf[n] <= 'z') n++;
-      if (n >= 2) {
-        memcpy(code, utf, n);
-        code[n] = '\0';
-      }
-      env->ReleaseStringUTFChars(lang, utf);
-    }
-    env->DeleteLocalRef(lang);
-  } else {
-    env->ExceptionClear();
-  }
-  env->DeleteLocalRef(locale);
-  return code;
-}
-#endif
-
-static const char *i18n_get_locale_code(void) {
-  /* Extract language code from the locale (e.g., "fr_FR.UTF-8" -> "fr").
-     Precedence: explicit override, then GLUQLO_LANG, then the same order as
-     setlocale(LC_ALL, ""): LC_ALL, LC_MESSAGES, LANG (LANGUAGE first if set,
-     like gettext). Not cached: i18n_set_locale() can change it at runtime. */
+/* Resolve the requested locale to a language code, and optionally a regional
+   variant. "fr_CA.UTF-8" -> variant "fr_CA", base "fr"; "fr" -> base "fr",
+   no variant. The loader tries the variant catalogue first, then the base,
+   so fr_CA falls back to fr until a dedicated Québécois catalogue exists.
+   Precedence: explicit override, then GLUQLO_LANG, then the same order as
+   setlocale(LC_ALL, ""): LC_ALL, LC_MESSAGES, LANG (LANGUAGE first if set,
+   like gettext). Not cached: i18n_set_locale() can change it at runtime. */
+static const char *i18n_locale_string(void) {
   if (lang_override[0]) return lang_override;
-
-#ifdef __ANDROID__
-  const char *env_lang = getenv("GLUQLO_LANG");
-  if (env_lang && *env_lang) {
-    static char env_code[16];
-    size_t n = 0;
-    while (n < 3 && env_lang[n] >= 'a' && env_lang[n] <= 'z') n++;
-    if (n >= 2) {
-      memcpy(env_code, env_lang, n);
-      env_code[n] = '\0';
-      return env_code;
-    }
-  }
-  const char *android_code = i18n_android_locale();
-  return android_code[0] ? android_code : "en";
-#else
   const char *locale = getenv("GLUQLO_LANG");
   if (!locale || !*locale) locale = getenv("LC_ALL");
   if (!locale || !*locale) locale = getenv("LC_MESSAGES");
   if (!locale || !*locale) locale = getenv("LANGUAGE");
   if (!locale || !*locale) locale = getenv("LANG");
   if (!locale || !*locale) return "en";
+  return locale;
+}
 
-  /* LANGUAGE may be a colon-separated priority list ("fr:en"); take the first.
-     Copy the leading language letters (2-3, e.g. "fr", "pt", "fil"). */
-  static char lang_code[16];
+/* Copy the leading language letters (2-3, e.g. "fr", "pt", "fil") into out.
+   Returns the count, or 0 if there is no valid language code. */
+static size_t i18n_lang_letters(const char *locale, char *out, size_t cap) {
   size_t n = 0;
-  while (n < 3 && locale[n] >= 'a' && locale[n] <= 'z') n++;
-  if (n < 2) return "en";
-  memcpy(lang_code, locale, n);
-  lang_code[n] = '\0';
+  while (n < 3 && n + 1 < cap && locale[n] >= 'a' && locale[n] <= 'z') n++;
+  if (n < 2) return 0;
+  memcpy(out, locale, n);
+  out[n] = '\0';
+  return n;
+}
+
+static const char *i18n_get_locale_code(void) {
+  /* LANGUAGE may be a colon-separated priority list ("fr:en"); take the
+     first entry. The base language code is what the catalogue lookup uses
+     when there is no regional variant. */
+  static char lang_code[16];
+  const char *locale = i18n_locale_string();
+  if (i18n_lang_letters(locale, lang_code, sizeof(lang_code)) == 0) return "en";
   return lang_code;
-#endif
+}
+
+/* Build the regional variant code ("fr_CA") from a locale string if it
+   carries a region ("fr_CA.UTF-8", "fr-CA", "fr_CA"). Returns 1 and fills
+   out when present. */
+static int i18n_get_variant_from(const char *locale, char *out, size_t cap) {
+  char base[4];
+  size_t n = i18n_lang_letters(locale, base, sizeof(base));
+  if (n == 0) return 0;
+  const char *p = locale + n;
+  if (*p != '_' && *p != '-') return 0;
+  p++;
+  char region[4];
+  size_t r = 0;
+  while (r < 3 && r + 1 < sizeof(region) &&
+         ((p[r] >= 'A' && p[r] <= 'Z') || (p[r] >= 'a' && p[r] <= 'z'))) r++;
+  if (r < 2) return 0;
+  memcpy(region, p, r);
+  region[r] = '\0';
+  /* Normalise the region to upper case, as catalogue names use fr_CA. */
+  for (size_t i = 0; region[i]; i++)
+    if (region[i] >= 'a' && region[i] <= 'z') region[i] -= 'a' - 'A';
+  /* base <= 3 chars, region <= 3 chars: "xx_YY" fits in 8 bytes. */
+  snprintf(out, cap, "%s_%s", base, region);
+  return 1;
+}
+
+static int i18n_get_variant(char *out, size_t cap) {
+  return i18n_get_variant_from(i18n_locale_string(), out, cap);
 }
 
 /* Directory of the running executable, so a build-tree binary finds its
@@ -294,33 +254,43 @@ void i18n_init(void) {
   /* Only load non-English locales */
   if (strcmp(lang, "en") == 0 || strcmp(lang, "C") == 0) return;
 
+  /* A regional variant (fr_CA, fr_FR, fr_BE, …) tries its own catalogue
+     first, then falls back to the base language (fr). For now every French
+     variant shares the one fr catalogue — the humour carries — but a
+     dedicated fr_CA can be dropped in later without touching this code. */
+  char variant[16];
+  int have_variant = i18n_get_variant(variant, sizeof(variant));
+
   /* Search order: explicit GLUQLO_LOCALEDIR, system installs, then the
      build tree — relative to the cwd AND relative to the executable. */
   char path_buffer[1024];
-#ifdef __ANDROID__
-  /* Catalogues ship at the root of the APK asset tree (syncGluqloAssets);
-     SDL resolves "./fr.mo" against internal storage, then the assets. */
-  snprintf(path_buffer, sizeof(path_buffer), "./%s.mo", lang);
-  if (i18n_load_mo(path_buffer)) return;
-#endif
   const char *env_dir = getenv("GLUQLO_LOCALEDIR");
-  if (env_dir && *env_dir) {
-    snprintf(path_buffer, sizeof(path_buffer), "%s/%s.mo", env_dir, lang);
-    if (i18n_load_mo(path_buffer)) return;
-  }
   const char *paths[] = {
       "/usr/share/gluqlo/locale/%s.mo",       /* System install */
       "/usr/local/share/gluqlo/locale/%s.mo", /* Local install */
       "translations/%s.mo",                   /* Development, from repo root */
   };
-  for (size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); i++) {
-    snprintf(path_buffer, sizeof(path_buffer), paths[i], lang);
-    if (i18n_load_mo(path_buffer)) return;
-  }
   const char *exe_dir = i18n_exe_dir();
-  if (exe_dir[0]) {
-    snprintf(path_buffer, sizeof(path_buffer), "%s/translations/%s.mo", exe_dir, lang);
-    if (i18n_load_mo(path_buffer)) return;
+  /* Candidate catalogue names, most specific first: the regional variant
+     (if any), then the base language. */
+  const char *names[2];
+  int name_count = 0;
+  if (have_variant) names[name_count++] = variant;
+  names[name_count++] = lang;
+  for (int n = 0; n < name_count; n++) {
+    const char *name = names[n];
+    if (env_dir && *env_dir) {
+      snprintf(path_buffer, sizeof(path_buffer), "%s/%s.mo", env_dir, name);
+      if (i18n_load_mo(path_buffer)) return;
+    }
+    for (size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); i++) {
+      snprintf(path_buffer, sizeof(path_buffer), paths[i], name);
+      if (i18n_load_mo(path_buffer)) return;
+    }
+    if (exe_dir[0]) {
+      snprintf(path_buffer, sizeof(path_buffer), "%s/translations/%s.mo", exe_dir, name);
+      if (i18n_load_mo(path_buffer)) return;
+    }
   }
   /* A non-English locale was requested but no catalogue was found: say so
      once on stderr instead of silently falling back to English. */
@@ -331,15 +301,20 @@ void i18n_init(void) {
 void i18n_cleanup(void) { i18n_unload(); }
 
 void i18n_set_locale(const char *locale) {
-  /* Accept a full locale ("fr_FR.UTF-8") or a bare language ("fr"); store the
-     language code as the override so it wins over the environment. NULL or
-     "en"/"C" clears the override and unloads any catalogue. */
+  /* Accept a full locale ("fr_CA.UTF-8"), a regional code ("fr_CA" / "fr-CA")
+     or a bare language ("fr"); store the language plus region (if present) as
+     the override so it wins over the environment. The loader tries the
+     regional catalogue first, then the base language. NULL or "en"/"C" clears
+     the override and unloads any catalogue. */
   if (locale && *locale) {
-    size_t n = 0;
-    while (n < 3 && locale[n] >= 'a' && locale[n] <= 'z') n++;
+    char base[16];
+    size_t n = i18n_lang_letters(locale, base, sizeof(base));
     if (n >= 2) {
-      memcpy(lang_override, locale, n);
-      lang_override[n] = '\0';
+      char variant[16];
+      if (i18n_get_variant_from(locale, variant, sizeof(variant)))
+        snprintf(lang_override, sizeof(lang_override), "%s", variant);
+      else
+        snprintf(lang_override, sizeof(lang_override), "%s", base);
     } else {
       lang_override[0] = '\0';
     }

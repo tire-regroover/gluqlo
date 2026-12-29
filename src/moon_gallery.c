@@ -588,34 +588,93 @@ static void moon_wolf(void) {
                                    0.30 * sin(px / (double)M.s->w * 11.3 + 4 * 4.2));
     pine(px, py + 4.0 * M.u, (26.0 + mrnd(i, 92) * 18.0) * M.u, 0.95);
   }
-  // The wolf on the near ridge: body, legs, tail; head lifts into the howl.
+  // The wolf on the near ridge: a lean howling silhouette traced from the
+  // reference — deep chest, tucked waist, long legs with hocks, brush tail
+  // hanging low, neck rising into the raised muzzle. Built from overlapping
+  // shapes in one near-black ink so it reads as a single silhouette.
   double t26 = fmod(M.t, 26.0);
   double howl = smooth_step(8, 10, t26) * (1.0 - smooth_step(14, 17, t26));
-  double wx = M.s->w * 0.30, wy = near - 2.0 * M.u;
-  double s = 14.0 * M.u;
-  filledEllipseRGBA(M.s, (int)wx, (int)(wy - s * 0.7), (int)(s * 1.1), (int)(s * 0.45),
-                    10, 12, 18, ma(0.97));
-  for (int leg = 0; leg < 4; leg++) {
-    double lx = wx - s * 0.7 + leg * s * 0.5;
-    boxRGBA(M.s, (int)lx, (int)(wy - s * 0.5), (int)(lx + s * 0.14), (int)wy,
-            10, 12, 18, ma(0.97));
-  }
-  // Tail, low and bushy.
-  filledTrigonRGBA(M.s, (int)(wx - s * 1.0), (int)(wy - s * 0.8),
-                   (int)(wx - s * 1.7), (int)(wy - s * 0.3),
-                   (int)(wx - s * 0.9), (int)(wy - s * 0.5), 10, 12, 18, ma(0.97));
-  // Head: level normally, muzzle up through the howl.
-  double hx = wx + s * 1.0, hy = wy - s * (0.9 + howl * 0.5);
-  filledEllipseRGBA(M.s, (int)hx, (int)hy, (int)(s * 0.38), (int)(s * 0.30),
-                    10, 12, 18, ma(0.97));
-  double muzzle = -0.2 - howl * 0.9;
-  filledTrigonRGBA(M.s, (int)(hx + s * 0.2), (int)(hy - s * 0.1),
-                   (int)(hx + s * 0.7), (int)(hy + muzzle * s * 0.5),
-                   (int)(hx + s * 0.25), (int)(hy + s * 0.2), 10, 12, 18, ma(0.97));
-  // Ears.
-  filledTrigonRGBA(M.s, (int)(hx - s * 0.1), (int)(hy - s * 0.25),
-                   (int)(hx + s * 0.05), (int)(hy - s * 0.55),
-                   (int)(hx + s * 0.2), (int)(hy - s * 0.2), 10, 12, 18, ma(0.97));
+  // Stand on the ridge crest at the wolf's x, not a fixed height: the ridge
+  // undulates, and a fixed wy buried the legs and clipped the head.
+  double wx = M.s->w * 0.30;
+  double fx = wx / (double)M.s->w;
+  double wy = near + 10.0 * M.u * (0.55 * sin(fx * 5.1 + 8 * 1.7) +
+                                   0.30 * sin(fx * 11.3 + 8 * 4.2) +
+                                   0.15 * sin(fx * 23.7 + 8 * 2.9)) + 2.0 * M.u;
+  double s = 16.0 * M.u;
+  Uint8 wr = 8, wg = 9, wb = 14;
+  Uint8 wa = ma(0.98);
+  #define WTRI(x1, y1, x2, y2, x3, y3) \
+    filledTrigonRGBA(M.s, (int)(x1), (int)(y1), (int)(x2), (int)(y2), (int)(x3), (int)(y3), wr, wg, wb, wa)
+  #define WBOX(x1, y1, x2, y2) \
+    boxRGBA(M.s, (int)(x1), (int)(y1), (int)(x2), (int)(y2), wr, wg, wb, wa)
+  #define WLINE(x1, y1, x2, y2, w) \
+    thickLineRGBA(M.s, (int)(x1), (int)(y1), (int)(x2), (int)(y2), (int)(w), wr, wg, wb, wa)
+  // Body: chest deep at the front, waist tucked at the back — two overlapping
+  // ellipses plus a connecting quad, not one fat blob.
+  double by = wy - s * 1.05;                     // back line
+  filledEllipseRGBA(M.s, (int)(wx + s * 0.45), (int)(by + s * 0.18),
+                    (int)(s * 0.55), (int)(s * 0.42), wr, wg, wb, wa);   // chest
+  filledEllipseRGBA(M.s, (int)(wx - s * 0.55), (int)(by + s * 0.10),
+                    (int)(s * 0.48), (int)(s * 0.30), wr, wg, wb, wa);   // hindquarter
+  WTRI(wx - s * 0.55, by - s * 0.10, wx + s * 0.50, by - s * 0.18,
+       wx + s * 0.40, by + s * 0.45);
+  WTRI(wx - s * 0.55, by - s * 0.10, wx + s * 0.40, by + s * 0.45,
+       wx - s * 0.50, by + s * 0.32);
+  // Legs: front pair straight and long; hind pair with the hock angle.
+  // Front legs (near + far, far slightly shorter and offset).
+  WLINE(wx + s * 0.52, by + s * 0.30, wx + s * 0.50, wy, s * 0.13);
+  WLINE(wx + s * 0.30, by + s * 0.35, wx + s * 0.26, wy, s * 0.12);
+  WBOX(wx + s * 0.44, wy - s * 0.06, wx + s * 0.62, wy);   // front paw
+  WBOX(wx + s * 0.20, wy - s * 0.06, wx + s * 0.38, wy);
+  // Hind legs: thigh down-back to the hock, then the metatarsus forward-down.
+  WLINE(wx - s * 0.55, by + s * 0.20, wx - s * 0.78, wy - s * 0.45, s * 0.16);
+  WLINE(wx - s * 0.78, wy - s * 0.45, wx - s * 0.62, wy, s * 0.11);
+  WBOX(wx - s * 0.70, wy - s * 0.06, wx - s * 0.52, wy);   // hind paw
+  WLINE(wx - s * 0.35, by + s * 0.25, wx - s * 0.52, wy - s * 0.42, s * 0.13);
+  WLINE(wx - s * 0.52, wy - s * 0.42, wx - s * 0.40, wy, s * 0.10);
+  WBOX(wx - s * 0.48, wy - s * 0.06, wx - s * 0.30, wy);
+  // Tail: a bushy brush hanging low and back, tip flicking out — thick at
+  // the root, tapering, with a fur notch so it reads as hair not a stick.
+  double tail_sw = sin(M.t * 0.7) * s * 0.06;
+  WLINE(wx - s * 0.90, by + s * 0.02, wx - s * 1.30, by + s * 0.42 + tail_sw, s * 0.30);
+  WLINE(wx - s * 1.30, by + s * 0.42 + tail_sw, wx - s * 1.55, by + s * 0.72 + tail_sw, s * 0.24);
+  WLINE(wx - s * 1.55, by + s * 0.72 + tail_sw, wx - s * 1.72, by + s * 0.92 + tail_sw * 1.5, s * 0.14);
+  WTRI(wx - s * 1.30, by + s * 0.30 + tail_sw, wx - s * 1.50, by + s * 0.55 + tail_sw,
+       wx - s * 1.22, by + s * 0.55 + tail_sw);
+  // Neck: a short thick column from the chest — a wolf's head sits close
+  // above the shoulders, not on a long stalk. The howl lifts the head a
+  // little; wide enough that skull and chest read as one animal.
+  double lift = howl * s * 0.22;
+  double nx = wx + s * 0.72, ny = by - s * 0.38 - lift;
+  WTRI(wx + s * 0.10, by - s * 0.20, wx + s * 0.85, by + s * 0.30,
+       nx + s * 0.20, ny + s * 0.30);
+  WTRI(wx + s * 0.10, by - s * 0.20, nx + s * 0.20, ny + s * 0.30,
+       nx - s * 0.25, ny + s * 0.10);
+  WLINE(wx + s * 0.55, by - s * 0.10, nx, ny, s * 0.42);
+  // Head: small skull, long muzzle pointing up through the howl. The muzzle
+  // angle rotates from level (-0.15) to skyward (-1.1) with the howl.
+  double hx = nx + s * 0.14, hy = ny - s * 0.14;
+  filledEllipseRGBA(M.s, (int)hx, (int)hy, (int)(s * 0.26), (int)(s * 0.22), wr, wg, wb, wa);
+  double ma2 = -0.15 - howl * 0.95;              // muzzle angle (radians-ish slope)
+  double ml = s * 0.50;                          // muzzle length
+  double mx2 = hx + ml * 0.9, my2 = hy + ma2 * ml;
+  WTRI(hx + s * 0.02, hy - s * 0.16, mx2, my2, hx + s * 0.18, hy + s * 0.16);
+  // Lower jaw, slightly open during the howl.
+  double jaw = howl * s * 0.08;
+  WTRI(hx + s * 0.08, hy + s * 0.10, mx2 - s * 0.08, my2 + s * 0.10 + jaw,
+       hx + s * 0.20, hy + s * 0.20);
+  // Ears: one pricked triangle back on the skull, swept back in the howl.
+  WTRI(hx - s * 0.18, hy - s * 0.08, hx - s * 0.10 - howl * s * 0.08, hy - s * 0.40,
+       hx + s * 0.06, hy - s * 0.12);
+  // Chest ruff: a few fur points breaking the smooth chest line.
+  WTRI(wx + s * 0.85, by + s * 0.05, wx + s * 1.02, by + s * 0.22,
+       wx + s * 0.78, by + s * 0.28);
+  WTRI(wx + s * 0.80, by + s * 0.30, wx + s * 0.95, by + s * 0.48,
+       wx + s * 0.70, by + s * 0.48);
+  #undef WTRI
+  #undef WBOX
+  #undef WLINE
   // Drifting snow.
   for (int i = 0; i < 60; i++) {
     double sx = fmod(mrnd(i, 93) * M.s->w + sin(M.t * 0.5 + i) * 8.0 * M.u +
@@ -626,39 +685,50 @@ static void moon_wolf(void) {
   }
 }
 
-// Kind 7: the lunar eclipse. A 90 s clock: the full moon slides into Earth's
-// shadow, the umbra's curved edge bites across the disc, totality turns it
-// copper-red, then the light returns. The stars come out as the moon dims.
+// Kind 7: the lunar eclipse — the real event. A lunar eclipse happens AT
+// FULL MOON (the moon passes through Earth's shadow opposite the sun), so
+// the disc is full throughout: penumbral dimming, the umbra's curved bite
+// creeping across, copper-red totality (Rayleigh-scattered light through
+// Earth's atmosphere), then the light returns. Nothing snaps: the shadow
+// moves continuously and is fully clear of the disc at both loop ends.
+// (The phase CYCLE is kind 1's job; an eclipse is not a phase change.)
 static void moon_eclipse(void) {
   night(3, 5, 14, 8, 12, 28, 0.97);
   double mx = M.s->w * 0.5, my = M.s->h * 0.32, r = 60.0 * M.u;
-  double t90 = fmod(M.t, 90.0);
-  // Shadow centre crosses the disc left to right over the middle 60 s.
-  double cross = smooth_step(15.0, 75.0, t90);
-  double sx = mx + (cross * 2.6 - 1.3) * r * 1.15;
-  double sr = r * 1.35;                              // umbra bigger than the moon
+  double t150 = fmod(M.t, 150.0);
+  // Earth's shadow crosses left to right over the middle 90 s, fully clear
+  // of the disc before and after — the wrap is full-moon to full-moon.
+  double cross = smooth_step(30.0, 120.0, t150);
+  double sr = r * 2.6;                 // Earth's umbra ~2.6 moon radii
+  double travel = r + sr + 4.0 * M.u;
+  double sx = mx + (cross * 2.0 - 1.0) * travel;
   double dx = sx - mx;
-  double overlap = 1.0 - smooth_step(r + sr * 0.55, r + sr, fabs(dx));
-  double totality = 1.0 - smooth_step(0.0, r * 0.5, fabs(dx));
+  double overlap = 1.0 - smooth_step(sr - r, sr + r, fabs(dx));
+  double totality = 1.0 - smooth_step((sr - r) * 0.70, sr - r, fabs(dx));
+  // Penumbral dimming precedes the umbra: a wider, subtler shadow.
+  double pen = 1.0 - smooth_step(sr * 1.5 - r, sr * 1.5 + r, fabs(dx));
   stars(170, 0.75, mx, my, r * 3.0, 0.35 + overlap * 0.55);
   ridge(M.s->h * 0.84, 16.0 * M.u, 6, 10, 18, 0.96, 6);
-  // The bright moon first.
-  moon(mx, my, r, 0.5, 0.0, 0.95 * (1.0 - totality * 0.85));
+  // The full moon, dimmed by the penumbra, copper at totality.
+  moon(mx, my, r, 0.5, totality * 0.6, 0.95 * (1.0 - pen * 0.25) * (1.0 - totality * 0.85));
   // The umbra: a dark disc with a soft penumbral rim, clipped to the moon.
+  // Per-pixel coverage from the umbra's signed distance, so the curved edge
+  // advances smoothly — no row-wide boxes popping in as one hard jump.
   if (overlap > 0.01) {
     for (int dy = -(int)r; dy <= (int)r; dy++) {
       double sy = my + dy;
       double mhalf = sqrt(fmax(0.0, r * r - (double)dy * dy));
-      double ddy = sy - my;
-      double shalf = sqrt(fmax(0.0, sr * sr - ddy * ddy));
-      if (shalf <= 0) continue;
-      double a0 = fmax(mx - mhalf, sx - shalf), a1 = fmin(mx + mhalf, sx + shalf);
-      if (a1 <= a0) continue;
-      // Copper at totality, near-black at the bite's edge.
-      Uint8 ur = (Uint8)(14 + totality * 96), ug = (Uint8)(10 + totality * 34),
-            ub = (Uint8)(12 + totality * 18);
-      boxRGBA(M.s, (int)a0, (int)sy, (int)a1, (int)sy, ur, ug, ub,
-              ma(0.88 * overlap));
+      for (int ddx = -(int)mhalf; ddx <= (int)mhalf; ddx++) {
+        double px2 = mx + ddx;
+        double dist = sqrt((px2 - sx) * (px2 - sx) + (sy - my) * (sy - my));
+        // 1 inside the umbra core, feathered over ~3 px at the edge.
+        double cover = 1.0 - smooth_step(sr - 3.0 * M.u, sr, dist);
+        if (cover <= 0.01) continue;
+        // Copper at totality, near-black at the bite's edge.
+        Uint8 ur = (Uint8)(14 + totality * 96), ug = (Uint8)(10 + totality * 34),
+              ub = (Uint8)(12 + totality * 18);
+        pixelRGBA(M.s, (int)px2, (int)sy, ur, ug, ub, ma(0.88 * cover));
+      }
     }
     // A faint turquoise fringe at the umbra edge (ozone absorption).
     if (totality < 0.9 && overlap > 0.1) {
