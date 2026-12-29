@@ -1099,7 +1099,8 @@ static void barracuda_scene(PhotoCtx *p) {
 }
 
 // Kept for reference: kind 3 renders the painted vector scene by request.
-[[maybe_unused]] static void reef_night_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void reef_night_scene(PhotoCtx *p) {
   water_and_bed(p, true);
   shade_water(p, 0.48);
   for (int i = 0; i < 7; i++)
@@ -1214,7 +1215,8 @@ static void jellyfish(PhotoCtx *p, double x, double y, double size, double squee
 }
 
 // Kept for reference: kind 4 renders the painted vector scene by request.
-[[maybe_unused]] static void jelly_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void jelly_scene(PhotoCtx *p) {
   open_water(p, 2);
   for (int i = 0; i < 9; i++) {
     double cycle = fmod(p->t * (0.025 + rnd(i, 0, 850) * 0.015) + rnd(i, 0, 851), 1.0);
@@ -1282,7 +1284,8 @@ static void anemone(PhotoCtx *p, double x, double y, double size, int id) {
 }
 
 // Kept for reference: this kind renders the painted vector scene by request.
-[[maybe_unused]] static void tide_pool_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void tide_pool_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.58, true);
   for (int i = 0; i < 7; i++) {
     ellipse_material(p, p->w * (i < 3 ? 0.02 + i * 0.035 : 0.91 + (i - 3) * 0.035),
@@ -1338,7 +1341,8 @@ static void simple_eel(PhotoCtx *p, double x, double y, double len, double phase
 
 // Kept for reference: kind 9 renders the painted vector scene by request —
 // the owner liked the old line art, and the skeleton is re-rolled per run.
-[[maybe_unused]] static void whale_fall_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void whale_fall_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.68, false);
   shade_water(p, 0.29);
   light_shaft(p, p->w * 0.51, p->w * 0.18, 0.12);
@@ -1428,7 +1432,8 @@ static void octopus(PhotoCtx *p, double x, double y, double size, double reach,
 }
 
 // Kept for reference: this kind renders the painted vector scene by request.
-[[maybe_unused]] static void octopus_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void octopus_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.66, false);
   for (int i = 0; i < 7; i++)
     ellipse_material(p, p->w * (0.04 + i * 0.15), p->h * (0.75 + (i % 2) * 0.08),
@@ -1452,7 +1457,8 @@ static void tube_worm(PhotoCtx *p, double x, double y, double size, double retra
 }
 
 // Kept for reference: this kind renders the painted vector scene by request.
-[[maybe_unused]] static void vent_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void vent_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.68, false);
   shade_water(p, 0.34);
   double gust = pow(fmax(0.0, sin(p->t / 18.0 * SCENE_TAU)), 5.0);
@@ -1647,7 +1653,8 @@ static void turtle(PhotoCtx *p, double x, double y, double size, double dir, dou
 }
 
 // Kept for reference: this kind renders the painted vector scene by request.
-[[maybe_unused]] static void turtle_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void turtle_scene(PhotoCtx *p) {
   open_water(p, 1);
   double phase = fmod(p->t / 48.0, 1.0);
   double beat = p->t * 1.05;
@@ -1682,7 +1689,8 @@ static void garden_eel(PhotoCtx *p, double x, double base, double height, double
 }
 
 // Kept for reference: this kind renders the painted vector scene by request.
-[[maybe_unused]] static void eel_garden_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void eel_garden_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.55, true);
   double shadow_x = p->w * (-0.20 + fmod(p->t / 22.0, 1.0) * 1.40);
   for (int i = 0; i < 60; i++) {
@@ -1794,7 +1802,8 @@ static void seal(PhotoCtx *p, double x, double y, double size, double dir, doubl
 }
 
 // Kept for reference: this kind renders the painted vector scene by request.
-[[maybe_unused]] static void ice_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void ice_scene(PhotoCtx *p) {
   open_water(p, 1);
   ice_ceiling(p);
   for (int i = 0; i < 12; i++) {
@@ -2799,7 +2808,8 @@ static void hud_text(PhotoCtx *p, double x, double y, const char *text,
 // Kind 21: the same Megapina hunt through a rover's camera — lamp-lit
 // animal, snow blowing past, and the navigation display overlaid.
 // Kept for reference: this kind renders the painted vector scene by request.
-[[maybe_unused]] static void megapina_rov_scene(PhotoCtx *p) {
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
+static void megapina_rov_scene(PhotoCtx *p) {
   open_water(p, 2);
   shade_water(p, 0.8);
   double drift_x = sin(p->t * 0.11) * 8 * p->u;

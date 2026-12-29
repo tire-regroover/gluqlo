@@ -1921,6 +1921,17 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-29 — Reverted photo compositions marked deprecated (tripwire)
+
+- The ten kept-for-reference per-pixel compositions (reef night, jelly, tide pool, whale
+  fall, octopus, vents, turtle, eel garden, ice, Megapina ROV) now carry
+  `[[deprecated("…re-wiring needs an explicit owner decision")]]`. The attribute only
+  fires at call sites, so the build stays at zero warnings while they sit unused — but
+  re-wiring any of them into the dispatch immediately produces a compiler warning naming
+  the owner-decision rule. They are reference material, not dead code: do not delete them
+  as cleanup. Library-warning policy unchanged — every warning our build emits gets
+  fixed, never suppressed.
+
 ### 2026-12-28 — Fish light: per-scene/per-run god rays, thicker kelp stalks
 
 - **The diagonal light beams now differ per scene and per run** instead of every scene

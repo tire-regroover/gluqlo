@@ -1,5 +1,20 @@
 # Fish gallery (src/fish_gallery.c) — art pass + documentary pass 2026-12-21 (v1.2.1)
 
+## DEPRECATION TRIPWIRE 2026-12-29 (owner approved: "let's do it then")
+- All 10 kept-for-reference photo compositions are marked
+  [[maybe_unused, deprecated("kept for reference only — this kind renders the
+  painted vector scene by owner request; re-wiring it needs an explicit owner
+  decision")]]: reef_night, jelly, tide_pool, whale_fall, octopus, vent,
+  turtle, eel_garden, ice, megapina_rov (_scene each).
+- MECHANISM: [[deprecated]] fires ONLY at call sites, so unused = silent
+  (build stays 0 warnings). Re-wiring one into the dispatch immediately
+  warns with the owner-decision message -> zero-warning rule forces the
+  conversation. Verified both directions (scratch re-wire of kind 9 warns).
+- RULE: these are REFERENCE compositions, NOT dead code — do not delete them
+  as cleanup. Removing the attribute is itself the explicit owner decision.
+- Library-warning policy unchanged: fix ALL warnings our build emits
+  (including SDL/SDL_ttf usage), never suppress with pragmas/-Wno-.
+
 ## GOD RAYS + KELP STALKS 2026-12-28 (owner: beams shouldn't all be the same)
 - god_rays() now takes a per-scene `salt` (last arg). Call sites: kelp 100,
   sardine 200, barracuda 300, reef_night 400, shark 500, tide 600, salmon 700,
