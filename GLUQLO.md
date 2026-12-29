@@ -1,6 +1,5 @@
-# Gluqlo L-Space: the complete guide
+## Gluqlo L-Space: the complete guide
 
----
 This is the single reference for L-Space. It covers what the program is, how to build and run it, how it is
 organised, every effect and every kind, how releases are made, and the change history.
 ---
