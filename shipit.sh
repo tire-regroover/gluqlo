@@ -38,13 +38,12 @@ PREV_ANDROID_VER="${PREV_ANDROID_VER%-android}"
 if [ $# -ge 1 ]; then
   VERSION="$1"
 else
-  # Use l-space version, but bump patch if already shipped as android
+  # Use l-space version, bumping patch until we find one not yet shipped as android
   VERSION="$LATEST_LS_VER"
-  if [ "$VERSION" = "$PREV_ANDROID_VER" ]; then
-    # Already shipped — bump patch
+  while git tag -l "$VERSION-android" | grep -q .; do
     PATCH=$(echo "$VERSION" | cut -d. -f3)
     VERSION="$(echo "$VERSION" | cut -d. -f1-2).$((PATCH + 1))"
-  fi
+  done
 fi
 
 if [ $# -ge 2 ]; then
