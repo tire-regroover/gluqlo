@@ -85,10 +85,12 @@ typedef struct {
 void observe_effects_begin(bool enabled);
 const RunningEffect *observed_effects(size_t *count);
 
-// The next event the schedule has already decided on: every slot's outcome is
-// a pure function of its slot number, so the next run is known ahead of time.
-// `in_ms` is how long until it starts. In a forced -effect list it is the next
-// item of the list. Returns false when nothing is queued.
+// The next main scene the schedule has already decided on: every slot's
+// outcome is a pure function of its slot number, so the next run is known
+// ahead of time. Only GROUP_TAKEOVER scenes count — sky events and battles
+// layer over a scene and never hide the next one. `in_ms` is how long until
+// it starts. In a forced -effect list it is the next item of the list.
+// Returns false when nothing is queued.
 typedef struct {
   const EffectSpec *spec;
   int kind;
@@ -96,9 +98,11 @@ typedef struct {
 } NextEvent;
 bool next_scheduled_event(NextEvent *next);
 
-// Scene tour: jump scene time to the start of the next (+1) or previous (-1)
-// scheduled scene and report it in `scene` (may be NULL). Returns false when
-// there is nothing to step to, or a signal alert owns the screen.
+// Scene tour: jump scene time to the next (+1) or previous (-1) scene and
+// report it in `scene` (may be NULL). A forced -effect list steps through its
+// own order, including shuffle and loop boundaries; otherwise the schedule is
+// used. Returns false when there is nothing to step to, or a signal alert owns
+// the screen.
 bool scene_step(int direction, NextEvent *scene);
 
 extern const EffectSpec EFFECT_FLEET_BATTLE;
@@ -114,11 +118,14 @@ extern const EffectSpec EFFECT_LONG_SCENE;
 extern const EffectSpec EFFECT_RETRO;
 extern const EffectSpec EFFECT_TREES;
 extern const EffectSpec EFFECT_FISH;
+extern const EffectSpec EFFECT_MOON;
 
 int retro_event_kind(Uint32 ticks);
 int trees_event_kind(Uint32 ticks);
 int fish_event_kind(Uint32 ticks);
+int moon_event_kind(Uint32 ticks);
 double fish_event_fade(Uint32 ticks);
+double moon_event_fade(Uint32 ticks);
 double retro_alert_fade(Uint32 ticks);
 Uint32 scene_time(void);
 Uint32 scene_offset_from_seed(Uint32 seed);
@@ -141,6 +148,7 @@ void render_life_event(RenderTarget *surface, Uint32 ticks, int scale);
 void render_retro_event(RenderTarget *surface, Uint32 ticks, int scale);
 void render_trees_event(RenderTarget *surface, Uint32 ticks, int scale);
 void render_fish_event(RenderTarget *surface, Uint32 ticks, int scale);
+void render_moon_event(RenderTarget *surface, Uint32 ticks, int scale);
 
 void draw_bird(RenderTarget *surface, int x, int y, int size, int wing_lift);
 void draw_sleek_bird(RenderTarget *surface, double cx, double cy, double span, int dir, double flap,

@@ -31,6 +31,10 @@ typedef struct MenuState {
   char resolution[32];
   bool shuffle, fullscreen, ampm, leadingzero, flip, clock, date, info;
   bool info_desc, info_next;
+  /* Off: Apply/Play use each scene's default length and the standard 4 s
+     pause; the pause/time boxes are ignored. Editing or stepping either
+     box turns it on. */
+  bool custom_timing;
   char error[512];
 
   /* Private UI state; initialize and release through the functions below. */
@@ -38,6 +42,12 @@ typedef struct MenuState {
   TTF_Font *ui_font;
   int font_size, focus, scroll;
   size_t cursor;
+  /* Tab completion in the effect-list field: the token being completed and
+     the candidate ring (repeated Tab cycles, any other edit resets it). */
+  size_t complete_start, complete_index, complete_count;
+  char complete_prefix[128];
+  const char *complete_matches[64];
+  bool complete_cycling;
   Uint64 logged_failures;
   bool font_attempted, editing, select_all;
   bool touch_active, touch_dragged;

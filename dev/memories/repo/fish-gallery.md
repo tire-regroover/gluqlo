@@ -1,5 +1,27 @@
 # Fish gallery (src/fish_gallery.c) — art pass + documentary pass 2026-12-21 (v1.2.1)
 
+## OVERHAUL 2026-12-27 (tag pre-fish-overhaul-2 = before; final split SETTLED)
+- 25 kinds now (0-24; 23/24 = sea cucumbers, 180 s). 15/25 render via src/fish_photo.c
+  per-pixel materials: kinds 0-2, 5, 6, 8, 9, 11, 13-15, 19, 20, 23, 24.
+- USER REVERTED to painted vector art: 3, 4 (d303c0c) then 7, 10, 12, 16, 17, 18, 21
+  (4e0811a). Do NOT re-procedural these; their photo compositions stay in fish_photo.c
+  marked [[maybe_unused]]. Kind 22 (Bancho) also stays vector. All reverts verified
+  pixel-identical vs a fresh build of the tag (mean diff 0.0000).
+- Seed is LIVE: photo_seed_salt folds -seed into every phash (cobbles/spots/grain/flora).
+- Texture cache keyed by renderer+size (cross-renderer bleed fix f87cd7e); a small LRU
+  of streaming textures, not create/destroy per frame.
+- draw_fish.sh links the PREBUILT src/fish_photo.o — ALWAYS `make` before capturing.
+- Wreck palette darkened to wet steel (~66,74,82 top band) after side-by-side review.
+  Evidence: dev/captures/fish-overhaul/ (before/after sheets, revert sheets).
+- WARNING RULE: anonymous `enum { N = ... }` + float math triggers
+  -Wdeprecated-enum-float-conversion on newer g++; use `constexpr int N`. Tree is
+  warning-free.
+- CAPTURE GOTCHA: dev/captures/fish-species-review/before-all was shot with a STALE
+  binary — not a true baseline. For real before/after, build the tag in a git worktree
+  and capture fresh.
+- Menu test gotchas fixed (d4715e7): 5 DOWNs from ROW_KIND to ROW_PLAY_ALL
+  (ROW_CUSTOM_TIMING was inserted); typed menu.time/pause need menu.custom_timing=true.
+
 - 23 kinds (0-22). Kind 20 = "Megapina" = bigfin squid Magnapinna (user gave the Wikipedia link as the
   concept: huge lateral fins, elbow arms hanging straight down), now HUNTING: prey drifts into the arm
   curtain, two whips close, mantle flush. Kind 21 = the same hunt through an ROV camera with a nav HUD
@@ -48,3 +70,11 @@
   (kind 1 bait ball) were BETTER BEFORE the documentary pass — rework later. Fish graphics still need
   improvement generally. DO NOT work on these yet; user explicitly deferred them.
   effect_info_data.inc needs a {"fish",20,...} row for the -showinfo overlay.
+- Realism-pass direction (2026-12-21, largely delivered by the 2026-12-27 overhaul):
+  hyperrealism-leaning for ALL sea life; kelp = gold standard; anglerfish tone keep;
+  barracuda must look/behave like cuda; wreck gets murk; sardine ball rework; kind 22 =
+  Dave the Diver ode (Dave diver + Duff gun mechanic = fat white guys, Bancho sushi chef =
+  wiry buff black man). LEFT/RIGHT scene tour shipped 2026-12-23.
+- weapon_glow needs a named Uint8[3] array, NOT a compound literal with runtime values
+  (C++ build). soft_glow for big light pools: stacked circles read as HARD DISCS — use a
+  vertex-gradient quad instead.

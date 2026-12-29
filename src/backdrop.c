@@ -169,11 +169,12 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
   render_retro_event(surface, ticks, scale);
   render_trees_event(surface, ticks, scale);
   render_fish_event(surface, ticks, scale);
-  // The fish water covers the whole screen: while it shows, the sky is gone.
-  // Every layer above the water — weather, sun, stars, drifting leaves and
-  // petals, rain, snow, sky battles — dims with the scene's own fade so the
-  // handoff eases instead of cutting.
-  double sky_visibility = 1.0 - fish_event_fade(ticks);
+  render_moon_event(surface, ticks, scale);
+  // The fish water and the moon night cover the whole screen: while either
+  // shows, the sky is gone. Every layer above — weather, sun, stars, drifting
+  // leaves and petals, rain, snow, sky battles — dims with the scene's own
+  // fade so the handoff eases instead of cutting.
+  double sky_visibility = 1.0 - fmax(fish_event_fade(ticks), moon_event_fade(ticks));
   if (sky_visibility > 0.01) {
     SceneWeather fish_weather = weather;
     fish_weather.aurora *= sky_visibility;
@@ -217,7 +218,7 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
   static const int bird_group_x[] = {8, 36, 65, 91};
   static const int bird_group_y[] = {29, 43, 34, 48};
   for (size_t group = 0; retro_event_kind(ticks) < 2 && trees_event_kind(ticks) < 0 &&
-                       fish_event_kind(ticks) < 0 &&
+                       fish_event_kind(ticks) < 0 && moon_event_kind(ticks) < 0 &&
                        group < sizeof(bird_group_x) / sizeof(bird_group_x[0]); group++) {
     int bird_span = scale / 85;
     if (bird_span < 4) bird_span = 4;
@@ -240,8 +241,9 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
   }
 
   // Battles, flyby and rare sky events never overlap (see GROUP_SKY). They
-  // belong to the sky, so they stay off screen while the fish water shows.
-  if (fish_event_kind(ticks) < 0) {
+  // belong to the sky, so they stay off screen while the fish water or the
+  // moon night shows.
+  if (fish_event_kind(ticks) < 0 && moon_event_kind(ticks) < 0) {
     render_fleet_battle(surface, ticks, scale);
     render_background_battle(surface, ticks, scale);
     render_battle_flyby(surface, ticks, scale);

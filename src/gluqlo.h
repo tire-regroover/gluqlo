@@ -22,6 +22,7 @@
 #define HILL_EVENT_NEW_KINDS HILL_EVENT_KINDS
 #define FISH_NEW_KINDS 23  // restored at the v1.2.4 release; the glide rework shipped
 #define RETRO_NEW_KINDS 9  // RETRO_GALLERY_KIND_COUNT at v1.2.4; nothing new
+#define MOON_NEW_KINDS 0   // the whole moon gallery is new since v1.2.5
 /* Intruder-alert retro kinds. Signal-only: never picked by the normal
    schedule. SIGUSR1 fires the red alert (which steps down to orange after
    three minutes); SIGUSR2 fires the orange alert directly. */

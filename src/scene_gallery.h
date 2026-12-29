@@ -25,7 +25,8 @@ enum {
   TREES_2D_KIND_COUNT = 5,      /* trees kinds 0-4: 2D scenes */
   TREES_3D_KIND_COUNT = 5,      /* trees kinds 5-9: 3D scenes */
   TREES_GALLERY_KIND_COUNT = TREES_2D_KIND_COUNT + TREES_3D_KIND_COUNT,
-  FISH_GALLERY_KIND_COUNT = 23  /* fish kinds 0-22: whole-screen underwater scenes */
+  FISH_GALLERY_KIND_COUNT = 25, /* fish kinds 0-24: whole-screen underwater scenes */
+  MOON_GALLERY_KIND_COUNT = 12  /* moon kinds 0-11: whole-screen night scenes */
 };
 
 void render_fractal_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
@@ -40,10 +41,20 @@ void render_trees_gallery(RenderTarget *surface, int kind, Uint32 phase, int sca
                           Uint32 seed);
 void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                          Uint32 seed);
+/* Procedural per-pixel materials for the fish scenes: kinds 0-2, 5, 6, 8, 9,
+   11, 13-15, 19, 20, 23/24. The painted kinds (3, 4, 7, 10, 12, 16-18, 21)
+   and the whimsical 22 stay vector by request. Returns false to fall back to
+   the vector renderer on unsupported kinds or texture-allocation failure. */
+bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
+                             Uint32 seed);
+void render_moon_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
+                         Uint32 seed);
 /* Length of one trees kind in milliseconds. */
 Uint32 trees_kind_duration_ms(int kind);
 /* Length of one fish kind in milliseconds; kinds without an entry get the fish type length. */
 Uint32 fish_kind_duration_ms(int kind);
+/* Length of one moon kind in milliseconds; kinds without an entry get the moon type length. */
+Uint32 moon_kind_duration_ms(int kind);
 /* Length of one retro kind in milliseconds; kinds without an entry get the retro type length. */
 Uint32 retro_kind_duration_ms(int kind);
 

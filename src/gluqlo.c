@@ -10,6 +10,7 @@
 #include "effect_info.h"
 #include "menu.h"
 #include "diagnostics.h"
+#include "i18n.h"
 
 #include <errno.h>
 #include <locale.h>
@@ -99,7 +100,7 @@ Uint32 SDLCALL update_time(void *userdata, SDL_TimerID timerID, Uint32 interval)
   SDL_Event pending_event;
   int pending = SDL_PeepEvents(&pending_event, 1, SDL_PEEKEVENT, user_event_type, user_event_type);
   if (pending < 0) {
-    diagnostic_error("Unable to check pending clock events: %s\n", SDL_GetError());
+    diagnostic_error(i18n("Unable to check pending clock events: %s\n"), SDL_GetError());
     return interval;
   }
   if (pending == 0) {
@@ -109,7 +110,7 @@ Uint32 SDLCALL update_time(void *userdata, SDL_TimerID timerID, Uint32 interval)
     e.user.data1 = NULL;
     e.user.data2 = NULL;
     if (!SDL_PushEvent(&e)) {
-      diagnostic_error("Unable to queue clock event: %s\n", SDL_GetError());
+      diagnostic_error(i18n("Unable to queue clock event: %s\n"), SDL_GetError());
     }
   }
 
@@ -121,7 +122,7 @@ Uint32 SDLCALL update_time(void *userdata, SDL_TimerID timerID, Uint32 interval)
 // a message) if it is missing.
 static const char *option_value(int argc, char **argv, int *i) {
   if (*i + 1 >= argc) {
-    diagnostic_error("Option %s needs a value\n", argv[*i]);
+    diagnostic_error(i18n("Option %s needs a value\n"), argv[*i]);
     return NULL;
   }
   return argv[++*i];
@@ -178,7 +179,7 @@ static bool item_list_add(ItemList *list, const EffectSpec *spec, int kind) {
     size_t capacity = list->capacity ? list->capacity * 2 : 64;
     SequenceItem *grown = (SequenceItem *)realloc(list->items, capacity * sizeof(SequenceItem));
     if (!grown) {
-      effect_error("Out of memory for the -effect list");
+      effect_error("%s", i18n("Out of memory for the -effect list"));
       return false;
     }
     list->items = grown;
@@ -195,7 +196,7 @@ static bool item_list_add(ItemList *list, const EffectSpec *spec, int kind) {
 // kind) or all, and adds each in order.
 static bool add_kinds(ItemList *list, const EffectSpec *spec, const char *text) {
   if (spec->kind_count == 0) {
-    effect_error("Effect %s has no kinds", spec->name);
+    effect_error(i18n("Effect %s has no kinds"), spec->name);
     return false;
   }
   long last = spec->kind_count - 1, first = 0, final_kind = last;
@@ -217,12 +218,12 @@ static bool add_kinds(ItemList *list, const EffectSpec *spec, const char *text) 
       valid = false;
     }
     if (!valid) {
-      effect_error("Invalid kind -- %s (expected N, A-B, A- or all)", text);
+      effect_error(i18n("Invalid kind -- %s (expected N, A-B, A- or all)"), text);
       return false;
     }
   }
   if (first < 0 || first > last || final_kind < 0 || final_kind > last) {
-    effect_error("Effect %s takes kinds from 0 to %ld", spec->name, last);
+    effect_error(i18n("Effect %s takes kinds from 0 to %ld"), spec->name, last);
     return false;
   }
   long step = first <= final_kind ? 1 : -1;
@@ -241,7 +242,7 @@ static bool parse_effect_list(const char *text, ItemList *list) {
   effect_error_message[0] = '\0';
   char *copy = strdup(text);
   if (!copy) {
-    effect_error("Out of memory for the -effect list");
+    effect_error("%s", i18n("Out of memory for the -effect list"));
     return false;
   }
   bool ok = true;
@@ -252,7 +253,7 @@ static bool parse_effect_list(const char *text, ItemList *list) {
     if (comma) *comma++ = '\0';
     if (*piece >= '0' && *piece <= '9') {
       if (!current) {
-        effect_error("Kind %s needs an effect name before it (NAME:KINDS)", piece);
+        effect_error(i18n("Kind %s needs an effect name before it (NAME:KINDS)"), piece);
         ok = false;
       } else {
         ok = add_kinds(list, current, piece);
@@ -262,7 +263,7 @@ static bool parse_effect_list(const char *text, ItemList *list) {
       if (colon) *colon++ = '\0';
       const EffectSpec *spec = find_effect(piece);
       if (!spec) {
-        effect_error("Unknown effect -- %s\nTry -effect list for the available effects.", piece);
+        effect_error(i18n("Unknown effect -- %s\nTry -effect list for the available effects."), piece);
         ok = false;
       } else if (colon) {
         current = spec;
@@ -310,7 +311,7 @@ static void open_menu(void) {
     if (SDL_GetWindowSize(window, &current_width, &current_height))
       SDL_snprintf(menu.resolution, sizeof(menu.resolution), "%dx%d", current_width, current_height);
     else
-      diagnostic_error("Cannot read window size: %s\n", SDL_GetError());
+      diagnostic_error(i18n("Cannot read window size: %s\n"), SDL_GetError());
   }
   menu_open = true;
   // The menu needs 60 fps for drags and flings. On Android every visible frame
@@ -339,9 +340,17 @@ static bool apply_menu_settings(Uint32 wid, double *scale, bool *seed_given, Uin
     SDL_strlcpy(menu.error, "Resolution must be WxH, from 1 to 16384 pixels.", sizeof(menu.error));
     return false;
   }
-  if (!parse_seconds(menu.pause, 3600.0, &pause) || !parse_seconds(menu.time, 3600.0, &limit)) {
-    SDL_strlcpy(menu.error, "Pause and time must be between 0 and 3600 seconds.", sizeof(menu.error));
-    return false;
+  if (menu.custom_timing) {
+    if (!parse_seconds(menu.pause, 3600.0, &pause) || !parse_seconds(menu.time, 3600.0, &limit)) {
+      SDL_strlcpy(menu.error, "Pause and time must be between 0 and 3600 seconds.", sizeof(menu.error));
+      return false;
+    }
+  } else {
+    /* Custom time/pause off: each scene's own length, standard 4 s gap.
+       The boxes are left untouched so flipping the toggle back restores
+       whatever was typed. */
+    pause = 4.0;
+    limit = 0.0;
   }
   if (menu.seed[0] && !parse_uint32(menu.seed, &parsed_seed)) {
     SDL_strlcpy(menu.error, "Seed must be an integer from 0 to 4294967295.", sizeof(menu.error));
@@ -354,14 +363,14 @@ static bool apply_menu_settings(Uint32 wid, double *scale, bool *seed_given, Uin
   bool sequence_changed = seed_changed || new_pause != *pause_ms || new_limit != *limit_ms ||
                           menu.shuffle != applied_shuffle;
   if (menu.fullscreen != fullscreen && !SDL_SetWindowFullscreen(window, menu.fullscreen)) {
-    SDL_snprintf(menu.error, sizeof(menu.error), "Cannot change fullscreen: %s", SDL_GetError());
+    SDL_snprintf(menu.error, sizeof(menu.error), i18n("Cannot change fullscreen: %s"), SDL_GetError());
     diagnostic_error("%s\n", menu.error);
     return false;
   }
   fullscreen = menu.fullscreen;
   if (!fullscreen && !wid && !(SDL_GetWindowFlags(window) & SDL_WINDOW_RESIZABLE) &&
       !SDL_SetWindowResizable(window, true)) {
-    SDL_snprintf(menu.error, sizeof(menu.error), "Cannot make window resizable: %s", SDL_GetError());
+    SDL_snprintf(menu.error, sizeof(menu.error), i18n("Cannot make window resizable: %s"), SDL_GetError());
     diagnostic_error("%s\n", menu.error);
     return false;
   }
@@ -370,7 +379,7 @@ static bool apply_menu_settings(Uint32 wid, double *scale, bool *seed_given, Uin
     if (!SDL_GetWindowSize(window, &current_width, &current_height) ||
         ((new_width != current_width || new_height != current_height) &&
          !SDL_SetWindowSize(window, new_width, new_height))) {
-      SDL_snprintf(menu.error, sizeof(menu.error), "Cannot resize window: %s", SDL_GetError());
+      SDL_snprintf(menu.error, sizeof(menu.error), i18n("Cannot resize window: %s"), SDL_GetError());
       diagnostic_error("%s\n", menu.error);
       return false;
     }
@@ -482,51 +491,53 @@ int main(int argc, char **argv) {
   profile_rendering = getenv("GLUQLO_PROFILE") != NULL;
 
   Uint32 wid = 0;
+  i18n_init();
   bool ctype_locale_set = setlocale(LC_CTYPE, "") != NULL;
   bool time_locale_set = setlocale(LC_TIME, "") != NULL;
   if (!ctype_locale_set || !time_locale_set) {
-    diagnostic_warning("Unable to set the date locale; using the numeric date format.\n");
+    diagnostic_warning("%s", i18n("Unable to set the date locale; using the numeric date format.\n"));
   }
 
   for (int i = 1; i < argc; i++) {
     if (strcmp("--help", argv[i]) == 0 || strcmp("-help", argv[i]) == 0) {
-      printf("Usage: %s [OPTION...]\nOptions:\n", argv[0]);
-      printf("  -help\t\tDisplay this\n");
-      printf("  -root\t\tFullscreen\n");
-      printf("  -window-id ID\tDraw into an existing window (XScreenSaver)\n");
-      printf("  -w WIDTH\tWindow width\n");
-      printf("  -h HEIGHT\tWindow height\n");
-      printf("  -s SCALE\tDisplay scale factor\n");
-      printf("  -noflip\tDisable the flip animation (change time in one frame)\n");
-      printf("  -anykeyclose\tClose app when mouse move or any key pressed\n");
-      printf("  -leadingzero\tAlways display hour with two digits\n");
-      printf("  -noclock\tDo not display the clock\n");
-      printf("  -nodate\tDo not display the date\n");
-      printf("  -show-info\tShow the running event and kind information (i toggles it)\n");
-      printf("  -no-info-desc\tWith -show-info, hide the kind descriptions (d toggles them)\n");
-      printf("  -no-info-next\tWith -show-info, hide the next queued event (q toggles it)\n");
-      printf("  -info-next\tWith -show-info, show the next queued event (the default)\n");
-      printf("  -info NAME[:KIND]\tPrint an effect's kind names and descriptions, then exit\n");
-      printf("  -24h\t\tUse 24-hour clock format (12-hour AM/PM is the default)\n");
-      printf("  -noleadingzero\tDo not pad the hour (the default)\n");
-      printf("  -flip\t\tEnable the flip animation (the default)\n");
-      printf("  -clock\tDisplay the clock (the default)\n");
-      printf("  -date\t\tDisplay the date (the default)\n");
-      printf("  -hide-info\tHide the event information overlay (the default)\n");
-      printf("  -window\tWindowed mode (the default)\n");
-      printf("  -noshuffle\tKeep the effect list in order (the default)\n");
-      printf(
-          "  -seed N\tStart the scenery (season, weather, effects) at a fixed "
-          "point instead of a random one\n");
-      printf(
-          "  -effect LIST\tShow only these effects, in order, repeating. LIST is "
-          "NAME[:KINDS][,NAME[:KINDS]...]\n"
+      printf(i18n("Usage: %s [OPTION...]\nOptions:\n"), argv[0]);
+      printf("  -help\t\t%s", i18n("Display this\n"));
+      printf("  -root\t\t%s", i18n("Fullscreen\n"));
+      printf("  -window-id ID\t%s", i18n("Draw into an existing window (XScreenSaver)\n"));
+      printf("  -w WIDTH\t%s", i18n("Window width\n"));
+      printf("  -h HEIGHT\t%s", i18n("Window height\n"));
+      printf("  -s SCALE\t%s", i18n("Display scale factor\n"));
+      printf("  -noflip\t%s", i18n("Disable the flip animation (change time in one frame)\n"));
+      printf("  -anykeyclose\t%s", i18n("Close app when mouse move or any key pressed\n"));
+      printf("  -leadingzero\t%s", i18n("Always display hour with two digits\n"));
+      printf("  -noclock\t%s", i18n("Do not display the clock\n"));
+      printf("  -nodate\t%s", i18n("Do not display the date\n"));
+      printf("  -show-info\t%s", i18n("Show the running event and kind information (i toggles it)\n"));
+      printf("  -no-info-desc\t%s", i18n("With -show-info, hide the kind descriptions (d toggles them)\n"));
+      printf("  -no-info-next\t%s", i18n("With -show-info, hide the next queued event (q toggles it)\n"));
+      printf("  -info-next\t%s", i18n("With -show-info, show the next queued event (the default)\n"));
+      printf("  -info NAME[:KIND]\t%s", i18n("Print an effect's kind names and descriptions, then exit\n"));
+      printf("  -24h\t\t%s", i18n("Use 24-hour clock format (12-hour AM/PM is the default)\n"));
+      printf("  -noleadingzero\t%s", i18n("Do not pad the hour (the default)\n"));
+      printf("  -flip\t\t%s", i18n("Enable the flip animation (the default)\n"));
+      printf("  -clock\t%s", i18n("Display the clock (the default)\n"));
+      printf("  -date\t\t%s", i18n("Display the date (the default)\n"));
+      printf("  -hide-info\t%s", i18n("Hide the event information overlay (the default)\n"));
+      printf("  -window\t%s", i18n("Windowed mode (the default)\n"));
+      printf("  -noshuffle\t%s", i18n("Keep the effect list in order (the default)\n"));
+      printf("  -seed N\t%s", i18n("Start the scenery (season, weather, effects) at a fixed point instead of a random one\n"));
+      printf("  -effect LIST\t%s", i18n("Show only these effects, in order, repeating. LIST is NAME[:KINDS][,NAME[:KINDS]...]\n"
           "\t\twhere KINDS is N, A-B, A- or all (NAME alone means all its kinds), e.g.\n"
-          "\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects\n");
-      printf("  -pause SECONDS\tWith -effect, the rest between events (default 4)\n");
-      printf("  -time SECONDS\tWith -effect, cut each event off after SECONDS (0 = default length)\n");
-      printf("  -shuffle\tWith -effect, show the events in a new random order each pass\n");
+          "\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects\n"));
+      printf("  -pause SECONDS\t%s", i18n("With -effect, the rest between events (default 4)\n"));
+      printf("  -time SECONDS\t%s", i18n("With -effect, cut each event off after SECONDS (0 = default length)\n"));
+      printf("  -shuffle\t%s", i18n("With -effect, show the events in a new random order each pass\n"));
+      printf("  -lang LANG\t%s", i18n("Language for the UI text (e.g. fr, en); default: the system locale\n"));
       return 0;
+    } else if (strcmp("-lang", argv[i]) == 0) {
+      const char *value = option_value(argc, argv, &i);
+      if (!value) return 1;
+      i18n_set_locale(value);
     } else if (strcmp("-root", argv[i]) == 0) {
       fullscreen = true;
     } else if (strcmp("-window", argv[i]) == 0) {
@@ -567,7 +578,7 @@ int main(int argc, char **argv) {
       if (!value) return 1;
       long parsed;
       if (!parse_int_in_range(value, 1, 16384, &parsed)) {
-        diagnostic_error("Invalid %s -- %s\n", is_width ? "width" : "height", value);
+        diagnostic_error(i18n("Invalid %s -- %s\n"), is_width ? i18n("width") : i18n("height"), value);
         return 1;
       }
       if (is_width)
@@ -580,7 +591,7 @@ int main(int argc, char **argv) {
       char *end = NULL;
       double parsed = strtod(value, &end);
       if (end == value || *end != '\0' || !(parsed > 0.0 && parsed <= 16.0)) {
-        diagnostic_error("Invalid scale factor -- %s (expected a number above 0)\n", value);
+        diagnostic_error(i18n("Invalid scale factor -- %s (expected a number above 0)\n"), value);
         return 1;
       }
       display_scale_factor = parsed;
@@ -589,7 +600,7 @@ int main(int argc, char **argv) {
       if (!value) return 1;
       long parsed;
       if (!parse_int_in_range(value, 1, 0xffffffffL, &parsed)) {
-        diagnostic_error("Invalid window id -- %s\n", value);
+        diagnostic_error(i18n("Invalid window id -- %s\n"), value);
         return 1;
       }
       wid = (Uint32)parsed;
@@ -601,7 +612,7 @@ int main(int argc, char **argv) {
       } else {
         Uint32 parsed;
         if (!parse_uint32(value, &parsed)) {
-          diagnostic_error("Invalid seed -- %s (expected a number or 'random')\n", value);
+          diagnostic_error(i18n("Invalid seed -- %s (expected a number or 'random')\n"), value);
           return 1;
         }
         scene_seed = parsed;
@@ -616,7 +627,7 @@ int main(int argc, char **argv) {
       const char *value = option_value(argc, argv, &i);
       double seconds;
       if (!value || !parse_seconds(value, 3600.0, &seconds)) {
-        diagnostic_error("%s takes a number of seconds from 0 to 3600\n",
+        diagnostic_error(i18n("%s takes a number of seconds from 0 to 3600\n"),
                 is_pause ? "-pause" : "-time");
         return 1;
       }
@@ -627,13 +638,13 @@ int main(int argc, char **argv) {
     } else if (strcmp("-effect", argv[i]) == 0) {
       const char *effect_value = option_value(argc, argv, &i);
       if (!effect_value) {
-        diagnostic_error("Try -effect list for the available effects.\n");
+        diagnostic_error("%s", i18n("Try -effect list for the available effects.\n"));
         return 1;
       }
       if (strcmp(effect_value, "list") == 0) {
         for (size_t effect = 0; effect < effect_count; effect++) {
           if (effect_table[effect]->kind_count > 0) {
-            printf("%s (kinds 0-%d)\n", effect_table[effect]->name,
+            printf(i18n("%s (kinds 0-%d)\n"), effect_table[effect]->name,
                    effect_table[effect]->kind_count - 1);
           } else {
             printf("%s\n", effect_table[effect]->name);
@@ -660,11 +671,11 @@ int main(int argc, char **argv) {
       }
       const EffectSpec *spec = find_effect(name);
       if (!spec) {
-        diagnostic_error("Unknown effect -- %s (try -effect list)\n", name);
+        diagnostic_error(i18n("Unknown effect -- %s (try -effect list)\n"), name);
         return 1;
       }
       if (kind >= 0 && (spec->kind_count == 0 || kind >= spec->kind_count)) {
-        diagnostic_error("Effect %s has no kind %d\n", name, kind);
+        diagnostic_error(i18n("Effect %s has no kind %d\n"), name, kind);
         return 1;
       }
       if (kind >= 0)
@@ -703,6 +714,12 @@ int main(int argc, char **argv) {
         SDL_snprintf(piece, sizeof(piece), "retro:%d-", RETRO_NEW_KINDS);
         SDL_strlcat(unreleased_list, piece, sizeof(unreleased_list));
       }
+      if (MOON_NEW_KINDS < MOON_GALLERY_KIND_COUNT) {
+        if (unreleased_list[0]) SDL_strlcat(unreleased_list, ",", sizeof(unreleased_list));
+        char piece[40];
+        SDL_snprintf(piece, sizeof(piece), "moon:%d-", MOON_NEW_KINDS);
+        SDL_strlcat(unreleased_list, piece, sizeof(unreleased_list));
+      }
       if (!unreleased_list[0]) {
         diagnostic_error("-unreleased: this is the released version; nothing new since the last release\n");
         return 1;
@@ -712,10 +729,10 @@ int main(int argc, char **argv) {
       // Private: play the effects touched in the last day of work. Absent
       // from -help but documented in GLUQLO.md. Update this list by hand as
       // work lands; a curated "recently touched" reel, not release-derived.
-      effect_list = "retro:5";
+      effect_list = "moon:0-11";
     } else {
-      diagnostic_error("Invalid option -- %s\n", argv[i]);
-      diagnostic_error("Try --help for more information.\n");
+      diagnostic_error(i18n("Invalid option -- %s\n"), argv[i]);
+      diagnostic_error("%s", i18n("Try --help for more information.\n"));
       return 1;
     }
   }
@@ -767,13 +784,13 @@ int main(int argc, char **argv) {
 #endif
 
   if (!SDL_Init(SDL_INIT_VIDEO)) {
-    diagnostic_error("Unable to init SDL: %s\n", SDL_GetError());
+    diagnostic_error(i18n("Unable to init SDL: %s\n"), SDL_GetError());
     return 1;
   }
   atexit(SDL_Quit);
 
   if (!TTF_Init()) {
-    diagnostic_error("Unable to init SDL_ttf: %s\n", SDL_GetError());
+    diagnostic_error(i18n("Unable to init SDL_ttf: %s\n"), SDL_GetError());
     return 1;
   }
   atexit(TTF_Quit);
@@ -827,13 +844,13 @@ int main(int argc, char **argv) {
   window = SDL_CreateWindowWithProperties(props);
   SDL_DestroyProperties(props);
   if (!window) {
-    diagnostic_error("Unable to create window: %s\n", SDL_GetError());
+    diagnostic_error(i18n("Unable to create window: %s\n"), SDL_GetError());
     return 1;
   }
 
   renderer = SDL_CreateRenderer(window, NULL);
   if (!renderer) {
-    diagnostic_error("Unable to create renderer: %s\n", SDL_GetError());
+    diagnostic_error(i18n("Unable to create renderer: %s\n"), SDL_GetError());
     SDL_DestroyWindow(window);
     return 1;
   }
@@ -852,7 +869,7 @@ int main(int argc, char **argv) {
 
   user_event_type = SDL_RegisterEvents(1);
   if (user_event_type == 0) {
-    diagnostic_error("Unable to register timer event: %s\n", SDL_GetError());
+    diagnostic_error(i18n("Unable to register timer event: %s\n"), SDL_GetError());
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     return 1;
@@ -860,7 +877,7 @@ int main(int argc, char **argv) {
 #ifdef SIGUSR1
   alert_event_type = SDL_RegisterEvents(1);
   if (alert_event_type == 0) {
-    diagnostic_error("Unable to register alert event: %s\n", SDL_GetError());
+    diagnostic_error(i18n("Unable to register alert event: %s\n"), SDL_GetError());
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     return 1;
@@ -872,9 +889,9 @@ int main(int argc, char **argv) {
   sigemptyset(&sa.sa_mask);
   sa.sa_flags = SA_RESTART;
   if (sigaction(SIGUSR1, &sa, NULL) != 0)
-    diagnostic_warning("Unable to install the SIGUSR1 alert handler: %s\n", strerror(errno));
+    diagnostic_warning(i18n("Unable to install the SIGUSR1 alert handler: %s\n"), strerror(errno));
   if (sigaction(SIGUSR2, &sa, NULL) != 0)
-    diagnostic_warning("Unable to install the SIGUSR2 alert handler: %s\n", strerror(errno));
+    diagnostic_warning(i18n("Unable to install the SIGUSR2 alert handler: %s\n"), strerror(errno));
 #endif
 
   layout_clock(display_scale_factor);
@@ -890,6 +907,8 @@ int main(int argc, char **argv) {
   menu.info_next = info_next_event;
   menu.shuffle = shuffle_events;
   applied_shuffle = shuffle_events;
+  /* Launching with -pause/-time means those values are wanted. */
+  menu.custom_timing = event_pause_ms != 4000 || event_limit_ms != 0;
   SDL_snprintf(menu.scale, sizeof(menu.scale), "%.17g", display_scale_factor);
   SDL_snprintf(menu.resolution, sizeof(menu.resolution), "%dx%d", width, height);
   SDL_snprintf(menu.pause, sizeof(menu.pause), "%.3f", event_pause_ms / 1000.0);
@@ -898,7 +917,7 @@ int main(int argc, char **argv) {
   if (effect_list && SDL_strlcpy(menu.effect_list, effect_list, sizeof(menu.effect_list)) >=
                          sizeof(menu.effect_list)) {
     menu.effect_list[0] = '\0';
-    SDL_strlcpy(menu.error, "The launch effect list is too long to edit here.", sizeof(menu.error));
+    SDL_strlcpy(menu.error, i18n("The launch effect list is too long to edit here."), sizeof(menu.error));
   }
   orientation_transition_arm();
   render_clock(20, 19, false);
@@ -908,7 +927,7 @@ int main(int argc, char **argv) {
   SDL_Event event;
   SDL_TimerID timer = SDL_AddTimer(AMBIENT_FRAME_INTERVAL, update_time, NULL);
   if (!timer) {
-    diagnostic_error("Unable to start clock timer: %s\n", SDL_GetError());
+    diagnostic_error(i18n("Unable to start clock timer: %s\n"), SDL_GetError());
     menu_destroy(&menu);
     effect_info_shutdown();
     destroy_clock_caches();
@@ -968,7 +987,7 @@ int main(int argc, char **argv) {
       struct tm current_time;
       time(&rawtime);
       if (!localtime_safe(&rawtime, &current_time)) {
-        diagnostic_error("Unable to convert the current time to local time\n");
+        diagnostic_error("%s", i18n("Unable to convert the current time to local time\n"));
         continue;
       }
       bool time_changed = current_time.tm_hour != past_h || current_time.tm_min != past_m;
@@ -1041,8 +1060,8 @@ int main(int argc, char **argv) {
             break;
           case SDLK_LEFT:
           case SDLK_RIGHT:
-            // Scene tour: back / forward to the previous / next scheduled
-            // scene (never an intruder alert — those are signal-only).
+            // Step within the forced -effect list, or the normal schedule
+            // when no list is active (never an intruder alert).
             if (scene_step(event.key.key == SDLK_RIGHT ? 1 : -1, NULL)) render_animation();
             break;
           case SDLK_I:
