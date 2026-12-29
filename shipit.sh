@@ -161,10 +161,16 @@ curl -s -X POST "${UPLOAD_URL}?name=gluqlo-${VERSION}-android.apk" \
 echo "[upload] APK uploaded"
 
 ###############################################################################
-# 8. BYTE-COMPARE
+# 8. BYTE-COMPARE (retry — GitHub needs a moment to propagate)
 ###############################################################################
 DOWNLOAD_URL="https://github.com/tire-regroover/gluqlo/releases/download/$ANDROID_TAG/gluqlo-${VERSION}-android.apk"
-curl -s -L -o /tmp/shipit_published.apk "$DOWNLOAD_URL"
+for attempt in 1 2 3 4 5; do
+  sleep $((attempt * 2))
+  curl -s -L -o /tmp/shipit_published.apk "$DOWNLOAD_URL"
+  if head -c 4 /tmp/shipit_published.apk | grep -q PK; then
+    break  # got a real APK (PK header)
+  fi
+done
 
 if cmp "$APK" /tmp/shipit_published.apk; then
   echo "[cmp] IDENTICAL"
