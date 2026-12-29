@@ -77,7 +77,7 @@ screen with the parchment message box, verb buttons and date.*
 *Space menu.*
 
 ![The Batman '89 parade scene with the date in French](assets/preview_batman_fr.png)
-*The Joker Money (`retro:4`): the Batman parade scene with the Bat-Signal and Joker bills, showing the date in French (`LC_TIME=fr_FR.UTF-8`) with the Ocean-style Batman UI panel.*
+*The Joker Money (`retro:4`): the Batman parade scene with the Bat-Signal and Joker bills, showing the date in French (`LC_TIME=fr_CA.UTF-8`) with the Ocean-style Batman UI panel.*
 
 ![Gluqlo L-Space: Yo it's the taking of the Pelham](assets/preview_pelham.png)
 *(`retro:11`)*
