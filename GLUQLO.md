@@ -837,7 +837,7 @@ abyssal dark, a whale fall. (Kind 22 is the one exception: it is deliberately wh
 | 4 | Jellyfish drift: moon jellies pulse-jetting up through violet dusk — squeeze, surge, sink, refill; a big focal jelly carries three juvenile jacks under its bell; a comb jelly glimmers far off |
 | 5 | The anglerfish: a female Melanocetus hovering over the abyssal plain, her illicium arcing forward with a glowing esca that lights her own face; a curious lanternfish approaches in stages and is taken |
 | 6 | Shark pass: a blue shark cruising in ease-glide rhythm, pilot fish escorting, remoras riding — one detaches, swims a circle, reattaches; a second shark crosses far below |
-| 7 | Tide pool: a whole shallow world — bowl of sand with a living caustic net, rock walls with mussels and barnacles, surf grass, anemones, a sculpin that flicks and settles, shrimp, a hermit crab, a blenny in a hole; every 24 s a surge washes through |
+| 7 | Tide pool: a whole shallow world — bowl of sand with a living caustic net (a connected web of light ridges, not scribbles), rock walls with mussels and barnacles, surf grass, anemones, a sculpin that flicks and settles, shrimp, a hermit crab, a blenny in a hole. Every 24 s a surge washes through as a VISIBLE soft band crossing left to right: the grass bends as the front passes, the sculpin braces low with pectorals spread, the blenny ducks into its hole, and the shrimp are carried and lifted by the wash before settling back |
 | 8 | Salmon run: close, procedurally shaded Atlantic salmon with subtle scale/spot materials and rear-body swimming; a female on her redd, a male beside her, a station-holding run, and an upstream leaper over an irregular river-cobble bed |
 | 9 | Whale fall: the deep floor under a breathing submersible light — rostrum skull, vertebrae, curved ribs, bacterial mat, osedax; hagfish tie knots and slide them along their bodies; far bone piles, rattail silhouettes |
 | 10 | Octopus den: a 32 s loop — breathing, a translucent web skirt sagging between her arms, one arm reaches out to touch a boulder and recoils, a dark flush travels down her skin, she jets a short move, then crawls back to the den |
@@ -1920,6 +1920,20 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-29 — Tide pool: the surge is legible, caustics are a clean web
+
+- **The caustic net is now a connected light web** — two families of phase-modulated
+  wavy bright ridges crossing, rendered as a continuous soft field. The old crest-marching
+  drew tangled short strokes ("swirls"); a first dot-based attempt read as polka dots. The
+  ridge-net reads as sun through a rippled surface. Applies to every scene using
+  `caustic_net` (kelp, tide pool, eel garden, tropical cucumber).
+- **The surge is now a visible event**: a soft feathered band of stirred water sweeps left
+  to right across the pool (~8 s), with foam dashes on the crest. The animals react as the
+  front reaches them — surf grass bends and springs back, the sculpin is nudged and braces
+  low with pectorals spread wide, the blenny fully ducks into its hole, and the shrimp are
+  carried sideways and lifted before settling. Previously only the plants moved and the
+  fish sat through it, so the tide was unclear. Proof: `dev/captures/fish/tidepool/`.
 
 ### 2026-12-29 — Reverted photo compositions marked deprecated (tripwire)
 

@@ -1,5 +1,19 @@
 # Fish gallery (src/fish_gallery.c) — art pass + documentary pass 2026-12-21 (v1.2.1)
 
+## TIDE POOL LEGIBILITY 2026-12-29 (owner: "not clear enough, swirls don't look great")
+- caustic_net REWRITTEN: connected light web = two families of phase-modulated
+  wavy ridges (sin(u*a + sin(v*b+t)*1.3 + t)), bright = r1^3*0.6 + r2^3*0.6,
+  drawn as continuous soft boxes on a cell*0.12 grid. Old crest-marching =
+  tangled swirls; a dot-interference attempt = polka dots (rejected). The
+  ridge-net reads as sun-through-ripples. Used by kelp/tide/eel/cucumber_tr.
+- SURGE now a VISIBLE wash: front = smooth_step(0,0.34,sp) crosses L->R in
+  ~8s of each 24s; soft 3-strip feathered band (tail/core/lead, no hard edge)
+  + foam dashes. Animals react as front reaches their x (caught = surge *
+  (1-smooth_step(0,~140u,|x-fx|))): grass bends +26u*f, sculpin nudged +16u /
+  pressed +4u / pectorals *1.5 / breathe -0.10, blenny peek *= 1-wash_here,
+  shrimp carried +34u / lifted -14u / curl +0.4.
+- Proof: dev/captures/fish/tidepool/sheet_wash2.png (front at 1/3/5/7/12s).
+
 ## DEPRECATION TRIPWIRE 2026-12-29 (owner approved: "let's do it then")
 - All 10 kept-for-reference photo compositions are marked
   [[maybe_unused, deprecated("kept for reference only — this kind renders the

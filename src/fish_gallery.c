@@ -2051,45 +2051,29 @@ static void fish_shark_pass(void) {
 // and dissolves — like real pool caustics, not a grid, not stripes, not dots.
 static void caustic_net(double y0, double y1, double cell, double strength,
                         double r, double g, double b) {
-  double t = F.t * 0.8;
+  // A connected light web, not dots or scribbles: two families of wavy
+  // bright ridges (phase-modulated sine crests) crossing each other. The
+  // crest of sin(u*a + phase(v)) is a continuous wavy line, so the bright
+  // set is a NET of filaments — the familiar sun-through-ripples pattern.
+  // Rendered as a continuous field of small soft boxes, no hard strokes.
+  double t = F.t * 0.5;
   double k = 1.0 / cell;
-  // March each field's crest lines: for a grid of seed points, find where
-  // the field is near its maximum and draw a short stroke along the crest
-  // (perpendicular to the gradient), so crests read as continuous curves.
-  int step = (int)(cell * 0.22);
-  if (step < 6) step = 6;
-  for (int fam = 0; fam < 2; fam++) {
-    double ph = fam * 2.1;
-    for (int y = (int)y0; y < (int)y1; y += step) {
-      for (int x = 0; x < F.s->w; x += step) {
-        double u = x * k, v = y * k;
-        double w, gx, gy;
-        if (fam == 0) {
-          w = sin(u * 2.1 + t) + sin(v * 2.7 - t * 0.8) + sin((u + v) * 1.6 + t * 0.6);
-          gx = 2.1 * cos(u * 2.1 + t) + 1.6 * cos((u + v) * 1.6 + t * 0.6);
-          gy = 2.7 * cos(v * 2.7 - t * 0.8) + 1.6 * cos((u + v) * 1.6 + t * 0.6);
-        } else {
-          w = sin(u * 1.7 - t * 0.7 + ph) + sin(v * 2.3 + t * 0.9 + 1.0) +
-              sin((u - v) * 1.9 - t * 0.5);
-          gx = 1.7 * cos(u * 1.7 - t * 0.7 + ph) + 1.9 * cos((u - v) * 1.9 - t * 0.5);
-          gy = 2.3 * cos(v * 2.3 + t * 0.9 + 1.0) - 1.9 * cos((u - v) * 1.9 - t * 0.5);
-        }
-        // Only near the crest (w close to its max of 3).
-        double crest = smooth_step(2.2, 2.95, w);
-        if (crest < 0.05) continue;
-        double gl = sqrt(gx * gx + gy * gy);
-        if (gl < 0.001) continue;
-        // Stroke along the crest: perpendicular to the gradient.
-        double tx = -gy / gl, ty = gx / gl;
-        double half = step * 0.75;
-        Uint8 aa = fa(strength * crest);
-        lineRGBA(F.s, (int)(x - tx * half), (int)(y - ty * half),
-                 (int)(x + tx * half), (int)(y + ty * half),
-                 (Uint8)r, (Uint8)g, (Uint8)b, aa);
-        // A hot core where the crest is sharpest.
-        if (crest > 0.75)
-          pixelRGBA(F.s, x, y, 255, 255, 245, fa(strength * (crest - 0.75) * 2.0));
-      }
+  int step = (int)(cell * 0.12);
+  if (step < 4) step = 4;
+  for (int y = (int)y0; y < (int)y1; y += step) {
+    double v = y * k;
+    for (int x = 0; x < F.s->w; x += step) {
+      double u = x * k;
+      double w1 = sin(u * 2.2 + sin(v * 1.7 + t * 0.6) * 1.3 + t * 0.4);
+      double w2 = sin(v * 2.0 + sin(u * 1.5 - t * 0.5) * 1.3 - t * 0.3);
+      double r1 = fmax(0.0, w1), r2 = fmax(0.0, w2);
+      double bright = r1 * r1 * r1 * 0.6 + r2 * r2 * r2 * 0.6;
+      if (bright < 0.05) continue;
+      Uint8 aa = fa(strength * bright);
+      boxRGBA(F.s, x, y, x + step - 1, y + step - 1, (Uint8)r, (Uint8)g, (Uint8)b, aa);
+      if (bright > 0.75)
+        boxRGBA(F.s, x + 1, y + 1, x + step - 2, y + step - 2, 255, 255, 245,
+                fa(strength * (bright - 0.75) * 1.4));
     }
   }
 }
@@ -2101,10 +2085,12 @@ static void caustic_net(double y0, double y1, double cell, double strength,
 static void fish_tide_pool(void) {
   water(36, 78, 82, 16, 40, 44, 0.92);
   double floor_y = F.s->h * 0.7;
-  // The surge: every 24 s a wave washes through the pool — grass leans,
-  // anemones stretch, silt lifts, shrimp dart harder.
+  // The surge: every 24 s a wave washes through the pool LEFT TO RIGHT.
+  // `surge` is the overall strength envelope; `front` is the wash position
+  // (0..1 across the width) so the wash is a visible event, not a mood.
   double sp = fmod(F.t / 24.0, 1.0);
-  double surge = smooth_step(0.0, 0.10, sp) * (1.0 - smooth_step(0.22, 0.45, sp));
+  double surge = smooth_step(0.0, 0.06, sp) * (1.0 - smooth_step(0.30, 0.46, sp));
+  double front = smooth_step(0.0, 0.34, sp);   // crosses the pool in ~8 s
   // Sun pooling through the surface.
   surface_shimmer(210, 240, 230, 0.4);
   god_rays(4, F.s->w * 0.25, F.s->w * 0.5, 220, 240, 210, 0.09, 600);
@@ -2118,6 +2104,42 @@ static void fish_tide_pool(void) {
   // The caustic net plays over the sand AND faintly up the water column.
   caustic_net(floor_y + 4.0 * F.u, F.s->h - 4.0 * F.u, 46.0 * F.u, 0.30, 235, 245, 220);
   caustic_net(F.s->h * 0.1, floor_y * 0.9, 95.0 * F.u, 0.07, 200, 235, 225);
+  // THE WASH ITSELF: a soft band of stirred water sweeping left to right
+  // with the surge — feathered on BOTH sides (no hard glass edge), a
+  // brighter crest line, foam dashes riding it. This is what makes the
+  // tide legible: you SEE the wave cross the pool.
+  if (surge > 0.02) {
+    double fx = front * (F.s->w + 200.0 * F.u) - 100.0 * F.u;
+    double band_w = 110.0 * F.u;
+    // Three strips: fading tail, bright core, fading lead — all soft.
+    struct { double x0, x1, a0, a1; } strips[3] = {
+      {fx - band_w, fx - band_w * 0.3, 0.0, 0.10},
+      {fx - band_w * 0.3, fx + band_w * 0.2, 0.10, 0.14},
+      {fx + band_w * 0.2, fx + band_w * 0.7, 0.14, 0.0},
+    };
+    SDL_SetRenderDrawBlendMode(F.s->renderer, SDL_BLENDMODE_BLEND);
+    for (int s = 0; s < 3; s++) {
+      SDL_Vertex v[4];
+      double xs[4] = {strips[s].x0, strips[s].x1, strips[s].x1, strips[s].x0};
+      double ys[4] = {F.s->h * 0.06, F.s->h * 0.06, (double)F.s->h, (double)F.s->h};
+      double as[4] = {strips[s].a0, strips[s].a1, strips[s].a1, strips[s].a0};
+      for (int i = 0; i < 4; i++) {
+        v[i].position = {(float)xs[i], (float)ys[i]};
+        v[i].color = {225 / 255.0f, 240 / 255.0f, 235 / 255.0f,
+                      (float)(fa(surge * as[i]) / 255.0)};
+        v[i].tex_coord = {0, 0};
+      }
+      static const int widx[6] = {0, 1, 2, 0, 2, 3};
+      SDL_RenderGeometry(F.s->renderer, NULL, v, 4, widx, 6);
+    }
+    // Foam streaks riding the crest: short bright dashes at the front.
+    for (int st = 0; st < 7; st++) {
+      double sy2 = F.s->h * (0.12 + st * 0.12) + sin(F.t * 2.0 + st * 1.9) * 6.0 * F.u;
+      double sl = (14.0 + frnd(st, 130) * 20.0) * F.u;
+      lineRGBA(F.s, (int)(fx - sl), (int)sy2, (int)fx, (int)(sy2 - 2.0 * F.u),
+               235, 245, 240, fa(surge * 0.35));
+    }
+  }
   // Rock walls left and right: stacked lumpy boulders, lit tops, dark seams,
   // a mussel bed and barnacle crust on the near faces.
   for (int side = 0; side < 2; side++) {
@@ -2159,10 +2181,13 @@ static void fish_tide_pool(void) {
       double bh = (30.0 + frnd(clump * 7 + blade, 114) * 34.0) * F.u;
       double lean = (frnd(clump * 7 + blade, 115) - 0.5) * 14.0 * F.u;
       double px2 = gx + (blade - blades * 0.5) * 3.0 * F.u, py2 = gy;
+      // The wash bends each clump as the front passes it, then it springs back.
+      double fx = front * (F.s->w + 200.0 * F.u) - 100.0 * F.u;
+      double bend = surge * (1.0 - smooth_step(0.0, 140.0 * F.u, fabs(gx - fx)));
       for (int seg = 1; seg <= 5; seg++) {
         double f = seg / 5.0;
         double sway = sin(F.t * 0.9 + clump * 1.4 + blade * 0.8 + f * 2.0) * f * f *
-                      10.0 * F.u * (1.0 + 1.8 * surge) + surge * 12.0 * F.u * f;
+                      10.0 * F.u * (1.0 + 1.8 * surge) + bend * 26.0 * F.u * f;
         double nx = gx + (blade - blades * 0.5) * 3.0 * F.u + lean * f + sway;
         double ny = gy - f * bh;
         Uint8 gr = (Uint8)(40 + f * 40), gg = (Uint8)(96 + f * 60), gb = (Uint8)(48 + f * 30);
@@ -2234,12 +2259,19 @@ static void fish_tide_pool(void) {
                       120, 108, 80, fa(0.18 * surge));
   }
   // Shrimp: translucent, hovering over the weed, flicking backwards tail-first.
+  // When the wash front passes them they get CARRIED with it — pushed right
+  // and lifted — then settle back as it passes.
   for (int sh = 0; sh < 3; sh++) {
     double dart = swim_effort(F.t * 1.4, 600 + sh);
     double shx = F.s->w * (0.18 + sh * 0.29) - hover_dart(F.t * 1.4, 600 + sh, 16.0 * (1.0 + surge));
     double shy = floor_h(shx, floor_y, 5.0 * F.u) - (24.0 + sh * 10.0) * F.u +
                  hover_dart(F.t, 620 + sh, 6.0);
-    double curl = 0.3 + dart * 0.5;   // tail tucks for the flick
+    // The wash catches each shrimp as the front reaches its x.
+    double fx = front * (F.s->w + 200.0 * F.u) - 100.0 * F.u;
+    double caught = surge * (1.0 - smooth_step(0.0, 120.0 * F.u, fabs(shx - fx)));
+    shx += caught * 34.0 * F.u;
+    shy -= caught * 14.0 * F.u;
+    double curl = 0.3 + dart * 0.5 + caught * 0.4;   // tail tucks harder in the wash
     // Curved translucent body: a few segments along an arc.
     for (int seg = 0; seg < 5; seg++) {
       double f = seg / 4.0;
@@ -2262,12 +2294,17 @@ static void fish_tide_pool(void) {
   }
   // The sculpin: mottled, resting on the sand, big head, spread pectorals,
   // gill breathing, an eye that tracks — and now and then it darts a body
-  // length and settles again.
+  // length and settles again. When the wash hits it BRACES: pressed low,
+  // pectorals spread wide, nudged a little with the flow, then recovers.
   {
     double settle = hover_dart(F.t * 1.3, 640, 26.0);
     double sx = F.s->w * 0.55 + settle;
     double sy = floor_h(sx, floor_y, 5.0 * F.u) + 16.0 * F.u;
-    double breathe = 1.0 + 0.05 * sin(F.t * 1.8);
+    double fx = front * (F.s->w + 200.0 * F.u) - 100.0 * F.u;
+    double brace = surge * (1.0 - smooth_step(0.0, 150.0 * F.u, fabs(sx - fx)));
+    sx += brace * 16.0 * F.u;                    // nudged with the flow
+    sy += brace * 4.0 * F.u;                     // pressed down onto the sand
+    double breathe = 1.0 + 0.05 * sin(F.t * 1.8) - brace * 0.10;  // flattened
     double moving = swim_effort(F.t * 1.3, 640);
     // Shadow on the sand.
     filledEllipseRGBA(F.s, (int)sx, (int)(sy + 8.0 * F.u), (int)(28.0 * F.u),
@@ -2287,13 +2324,14 @@ static void fish_tide_pool(void) {
                         (int)(sy - 3.0 * F.u + (frnd(spot, 103) - 0.5) * 5.0 * F.u),
                         (int)(3.0 * F.u), (int)(2.0 * F.u), 56, 48, 36, fa(0.7));
     }
-    // Spread pectoral fin, ridged.
+    // Spread pectoral fin, ridged — spreads WIDER when bracing against the wash.
+    double pec = 1.0 + brace * 0.5;
     filledTrigonRGBA(F.s, (int)(sx + 6.0 * F.u), (int)(sy + 4.0 * F.u),
-                     (int)(sx - 10.0 * F.u), (int)(sy + 13.0 * F.u),
+                     (int)(sx - 10.0 * F.u * pec), (int)(sy + 13.0 * F.u * pec),
                      (int)(sx + 2.0 * F.u), (int)(sy + 7.0 * F.u), 80, 70, 52, fa(0.85));
     for (int ray = 0; ray < 4; ray++) {
       lineRGBA(F.s, (int)(sx + 4.0 * F.u), (int)(sy + 5.0 * F.u),
-               (int)(sx - 8.0 * F.u + ray * 3.0 * F.u), (int)(sy + 12.0 * F.u),
+               (int)(sx - 8.0 * F.u * pec + ray * 3.0 * F.u), (int)(sy + 12.0 * F.u * pec),
                60, 52, 38, fa(0.5));
     }
     // Dorsal spines.
@@ -2310,11 +2348,14 @@ static void fish_tide_pool(void) {
     pixelRGBA(F.s, (int)(sx + 25.0 * F.u), (int)(sy - 6.8 * F.u), 240, 240, 230, fa(0.9));
   }
   // A blenny watching from a hole in the left rock: head out, eyes up,
-  // ducking back in now and then.
+  // ducking back in now and then — and FULLY ducking when the wash arrives.
   {
     double peek = smooth_step(0.0, 0.15, fmod(F.t * 0.11, 1.0)) *
                   (1.0 - smooth_step(0.6, 0.8, fmod(F.t * 0.11, 1.0)));
     double bx = F.s->w * 0.09, by = floor_y - 30.0 * F.u;
+    double fx = front * (F.s->w + 200.0 * F.u) - 100.0 * F.u;
+    double wash_here = surge * (1.0 - smooth_step(0.0, 160.0 * F.u, fabs(bx - fx)));
+    peek *= 1.0 - wash_here;                     // the wash sends it down
     filledCircleRGBA(F.s, (int)bx, (int)by, (int)(5.0 * F.u), 20, 22, 20, fa(0.9));
     if (peek > 0.02) {
       double bh = 10.0 * F.u * peek;
