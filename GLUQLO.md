@@ -377,7 +377,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `demoscene` | 58 |
 | `fractal` | 56 |
 | `life` | 97 |
-| `retro` | 11 |
+| `retro` | 12 |
 | `trees` | 10 |
 | `fish` | 26 |
 | `moon` | 12 |
@@ -951,6 +951,7 @@ those scenes are framed game screens; the open-world reference kinds keep both.
 | 8 | Intruder Alert (critical) | 180 s | The maximum-severity red alert: the same console as kind 5 but reading INTRUDER ALERT, at 1.5× klaxon tempo — faster beacon rotation, faster pulse, faster headline strobe, harder jitter on the final beat. For when they are definitely inside. Same 50 s script looping inside the 3-minute window, same sunset suppression with the other sky effects running. Reachable from the menu or -effect retro:8 (the signals fire kinds 5 and 6); like the whole alert family it is never picked by the normal schedule. |
 | 9 | Bozo's Night Out | 90 s | An original C64-style night out in the spirit of the 1984 Taskset game — our hero is Reg, not Bozo. True VIC-II palette on the shared 320×200 framebuffer, with the game's signature beer-mug meter up top (PLAYER 1, a pint count fixed within each beat that only ever climbs as he gets drunker — 5 at the pub, 17 on the street, 28 in the park, 40 at the collision, and only the hospital resets it to 2 — with four rows of mugs that fill to match). Five narrated beats typed in the bottom bar: Reg at the pub bar with the winking fruit machine, then the stagger home past Gibbo's Joint (lit windows, the sign, pedestrians passing the other way on their own paving row), then the park where a pink elephant falls into step beside him (only Reg sees it — and at the end of the beat it walks off the right edge, it does not vanish), then the collision with a pedestrian (both tip and drop into their down positions across a second — no pose-snap) and the circling stars, and finally the hospital bed under a GET WELL SOON banner with the drip beeping and the pint meter reset to 2. Sprites never overlap — boots move with the legs, lanes stay apart, the stars circle above the fallen. The narration is dry and fond — "He has seen worse on a number 38 bus." The bottom bar carries the typed narration with the local date at bottom right, like the other retro scenes. Loops over 90 s and blends over the backdrop at the scheduler's fade. Preview: `dev/captures/bozo-beats/shot2-stagger.gif`. |
 | 10 | Bozo's Night Out: The Taxi Home | 150 s | The sequel, a cinematic in two movements. Movement one (0–90 s): a YELLOW cab heads north up a straight road, shot like the retro:2 cinematic — the camera tracks the road in depth, tarmac and verge stream toward the viewer, lamp posts pop over the horizon and slide past. Reg is in the back; the cabbie talks; the pink elephant rides the roof rack (only Reg sees it, and the cabbie charges two pounds for it). The elephant leaves by moving: it hops off the roof beside the cab and ambles out of frame before the camera switches — nothing flashes out of existence. Movement two (90–150 s): the cab pulls up outside home and the camera SWITCHES to the street — Reg, fed on chicken and kimchi and at peace with the world, deals the damage in a scrap (the bloke walks in from off-screen, tips and drops across two seconds, and LIES on the pavement to the end), and the dazed BIRDS fly in from the right edge and circle the OTHER guy's head (the dazed-one rule; this time Reg is the dealer), then freeze at their exact circling positions, wings still. Reg walks to the door, stands in the lit doorway, and goes in — the door light dies with him and the top window goes off. FARE meter header (fixed per beat), dry narration in the bottom bar with the local date at bottom right like the other retro scenes, VIC-II palette, 320×200 framebuffer, nothing overlaps. The narration is specific and human — "the elephant, a captive audience, says nothing, which is the correct review." Loops over 150 s. Preview: `dev/captures/bozo-taxi/all-beats.png`. |
+| 11 | Pelham 1-2-3 | 90 s | A mashup of Factorio rail logistics and The Taking of Pelham 1 2 3 (1974), drawn against the reference shots in `dev/captures/pelham/` (muted olive grassland, desert sand, a teal pond, a maroon locomotive with a red cab, grey-brown wagons, tan catenary wire). A closed rail loop with one dead-end spur carries a consist that is ONE rigid body: every car is sampled from the same arc-length parameterisation at a fixed spacing behind the head, so cars can never separate, overlap or come apart. Six beats: the train waits at the PELHAM 1-2-3 stop and runs the loop; a monochrome 1974-film cab cut (Mr Blue in bowler, round glasses, bow tie and houndstooth coat levelling a gun at the capped motorman beside a "73" board, with film grain and a scratch); a desert stretch with catenary poles and a purple inserter junction; a hostage wagon sitting on the dead-end spur under a red NO PATH; a second cab cut where Mr Blue sneezes and the dead man's handle does exactly what it was built to do; then the run home, where a runner crossing the line is struck, comes apart, reassembles and tips his cap — the only permitted disassembly in the scene. The bottom bar is split: a Factorio stop panel on the left (stop name, WAIT countdown, cargo chips, signal lamps) and an MTA dispatch board on the right (train ID, occupied-block strip, the $1M T-minus clock, the local date). Loops over 90 s and blends over the backdrop at the scheduler's fade. |
 
 ---
 
@@ -1920,6 +1921,19 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-29 — Retro kind 11: Pelham 1-2-3 (Factorio × the 1974 film)
+
+- **New retro kind 11, "Pelham 1-2-3"**: a mashup of Factorio rail logistics and
+  The Taking of Pelham 1 2 3, built against the reference shots in
+  `dev/captures/pelham/`. A closed rail loop plus a dead-end spur; the consist is
+  one rigid body sampled from a shared arc-length parameterisation (cars can
+  never separate or come apart — the owner's no-glitch rule), with the only
+  permitted disassembly being the deliberate run-over gag. Two monochrome
+  1974-film cab cuts (Mr Blue and the motorman, the "73" board, the sneeze) sit
+  between network beats, and the bottom bar splits into a Factorio stop panel
+  and an MTA dispatch board with the $1M T-minus clock. 90 s, appended at the end
+  so no kind number moves.
 
 ### 2026-12-29 — Nebula smooth, rays irregular, sargasso/trench reverted
 

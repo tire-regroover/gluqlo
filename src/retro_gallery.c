@@ -25,16 +25,17 @@ enum {
   RETRO_FAERY_TALE = 0, RETRO_TAMBRY = 1, RETRO_CINEMATIC = 2, RETRO_CROSSROADS = 3,
   RETRO_JOKER_MONEY = 4, RETRO_INTRUDERS = 5,
   RETRO_INTRUDERS_AMBER = 6, RETRO_INTRUDERS_CAUTION = 7, RETRO_INTRUDERS_CRITICAL = 8,
-  RETRO_BOZO = 9, RETRO_BOZO_TAXI = 10
+  RETRO_BOZO = 9, RETRO_BOZO_TAXI = 10, RETRO_PELHAM = 11
 };
-#define RETRO_KIND_COUNT 11
+#define RETRO_KIND_COUNT 12
 
 /* Length of one retro kind in milliseconds. The two reference scenes run for
    40 s, the scripted cinematic plays its scripted 90 s length, and kinds added
    later default to the retro type length until they get an entry here. */
 Uint32 retro_kind_duration_ms(int kind) {
   static const Uint32 durations[] = {40000, 40000, 90000, 90000, 90000, 180000,
-                                     180000, 180000, 180000, 90000, 150000};
+                                     180000, 180000, 180000, 90000, 150000,
+                                     90000};
   int count = (int)(sizeof(durations) / sizeof(durations[0]));
   if (kind < 0 || kind >= count) return 90000;
   return durations[kind];
@@ -702,7 +703,7 @@ constexpr int CINE_PLAY_H = CINE_H - CINE_BAR_H;
 // pixel on screen indexes into this table. Kind 3 appends a block of
 // wet-evening roles (rain, mud, puddles, the cloak, the pocket
 // watch) after CP_CAT, so none of kind 2's rows ever move.
-static Uint32 cine_palette[160];
+static Uint32 cine_palette[224];
 enum {
   CP_BLACK, CP_WHITE, CP_OUTLINE, CP_OUTLINE_SOFT,
   CP_SKY_DAY, CP_SKY_DAY_LOW, CP_SKY_AMBER, CP_SKY_AMBER_LOW,
@@ -750,6 +751,21 @@ enum {
   CP_C64_PURPLE, CP_C64_GREEN, CP_C64_BLUE, CP_C64_YELLOW,
   CP_C64_ORANGE, CP_C64_BROWN, CP_C64_LRED, CP_C64_DGREY,
   CP_C64_MGREY, CP_C64_LGREEN, CP_C64_LBLUE, CP_C64_LGREY,
+  /* Kind 11 (pelham) appends its Factorio-rail + monochrome-film roles after
+     kind 9's C64 block, so no earlier kind's rows ever move. Sampled from
+     dev/captures/pelham/ (trailer still, desert close-up, loop shot, and the
+     1974 press photo's grey ladder). */
+  CP_RAIL_GRASS, CP_RAIL_GRASS_LIT, CP_RAIL_GRASS_DARK, CP_RAIL_DIRT, CP_RAIL_DIRT_DARK,
+  CP_RAIL_BALLAST, CP_RAIL_BALLAST_LIT, CP_RAIL_SLEEPER, CP_RAIL_STEEL, CP_RAIL_STEEL_LIT,
+  CP_RAIL_SAND, CP_RAIL_SAND_LIT, CP_RAIL_SAND_DARK, CP_RAIL_WATER, CP_RAIL_WATER_LIT,
+  CP_RAIL_TREE_GRN, CP_RAIL_TREE_GRN_LIT, CP_RAIL_TREE_AUT, CP_RAIL_TREE_AUT_LIT, CP_RAIL_TREE_DARK,
+  CP_RAIL_LOCO, CP_RAIL_LOCO_LIT, CP_RAIL_LOCO_DARK, CP_RAIL_CAB_RED, CP_RAIL_CAB_RED_LIT,
+  CP_RAIL_WAGON, CP_RAIL_WAGON_LIT, CP_RAIL_WAGON_DARK, CP_RAIL_ROOF,
+  CP_RAIL_POLE, CP_RAIL_POLE_DARK, CP_RAIL_WIRE, CP_RAIL_SIGNAL_G, CP_RAIL_SIGNAL_R,
+  CP_RAIL_INS_PINK, CP_RAIL_INS_PURPLE, CP_RAIL_PLATE,
+  CP_RAIL_ROAD, CP_RAIL_ROAD_DARK, CP_RAIL_ROAD_LIT,
+  CP_PEL_BW0, CP_PEL_BW1, CP_PEL_BW2, CP_PEL_BW3, CP_PEL_BW4, CP_PEL_BW5,
+  CP_PEL_NOSE, CP_PEL_BOARD, CP_PEL_BOARD_INK,
   CP_COUNT
 };
 
@@ -794,6 +810,22 @@ static void cine_build_palette(void) {
       {111, 61, 134},  {88, 172, 77},   {64, 49, 141},   {191, 206, 114},
       {111, 78, 40},   {87, 66, 0},     {154, 103, 89},  {68, 68, 68},
       {108, 108, 108}, {154, 210, 132}, {108, 94, 181},  {149, 149, 149},
+      /* Kind 11: rail-world roles sampled from dev/captures/pelham/ (muted
+         olive grass, grey ballast, teal water, maroon loco with red cab,
+         grey-brown wagons, tan catenary wire) plus the 1974 press photo's
+         six-step monochrome ladder and its flesh tone. */
+      {56, 48, 16},    {80, 64, 24},    {36, 32, 8},     {72, 48, 24},   {48, 32, 16},
+      {72, 72, 72},    {96, 96, 96},    {48, 48, 48},    {120, 120, 120}, {168, 168, 168},
+      {144, 96, 48},   {168, 120, 60},  {120, 80, 40},   {0, 96, 120},   {48, 148, 168},
+      {48, 64, 16},    {80, 96, 32},    {96, 72, 24},    {128, 96, 40},  {24, 24, 0},
+      {64, 24, 24},    {96, 40, 36},    {32, 12, 12},    {176, 40, 48},  {216, 72, 64},
+      {72, 56, 44},    {104, 84, 68},   {40, 32, 24},    {88, 76, 64},
+      {120, 72, 40},   {72, 44, 24},    {176, 128, 64},  {64, 208, 96},  {224, 48, 48},
+      {216, 96, 160},  {128, 48, 160},  {176, 176, 184},
+      {96, 96, 96},    {40, 40, 40},    {140, 140, 140},
+      {26, 24, 22},    {64, 62, 58},    {104, 102, 98},  {148, 146, 140},
+      {196, 194, 188}, {238, 236, 230},
+      {214, 176, 152}, {232, 214, 178}, {40, 28, 22},
   };
   for (int i = 0; i < CP_COUNT; i++) {
     /* SDL_PIXELFORMAT_RGBA8888 reads the uint32 as (R<<24)|(G<<16)|(B<<8)|A. */
@@ -5398,6 +5430,470 @@ static void draw_retro_intruders_critical(RenderTarget *surface, Uint32 phase, i
   draw_retro_intruders_level(surface, phase, scale, fade, seed, 3);
 }
 
+// ---------------------------------------------------------------------------
+// Kind 11: PELHAM — a mashup of Factorio rail logistics and The Taking of
+// Pelham 1 2 3 (1974). A closed Factorio loop with one dead-end spur carries a
+// maroon-locomotive consist; the film intrudes as monochrome cab cuts (Mr Blue
+// and the motorman, the "73" board) and as the MTA dispatch half of the bar.
+// Reference art: dev/captures/pelham/ (palette sampled from those pixels).
+//
+// NO-GLITCH RULE (owner, 2026-12-29): trains and characters never render as
+// scattered parts. The consist is ONE rigid body: every car's origin is
+// sampled from the same arc-length parameterisation at a fixed spacing behind
+// the head, and every car/character is drawn from a single origin with fixed
+// offsets. The only permitted disassembly is the deliberate run-over gag.
+
+typedef struct { double x, y; } pel_pt;
+
+// The network in world coords: a rounded loop plus a dead-end spur off the
+// east straight. Screen = world - camera, and the camera is fixed per beat.
+static const pel_pt pel_loop[] = {{40, 40},  {280, 40}, {320, 80}, {320, 160},
+                                  {280, 200}, {80, 200}, {40, 160}, {40, 40}};
+#define PEL_LOOP_N ((int)(sizeof(pel_loop) / sizeof(pel_loop[0])))
+static const pel_pt pel_spur[] = {{320, 120}, {380, 120}, {380, 162}};
+#define PEL_SPUR_N ((int)(sizeof(pel_spur) / sizeof(pel_spur[0])))
+
+static double pel_seg[PEL_LOOP_N - 1], pel_total = 0.0;
+static void pel_init(void) {
+  if (pel_total > 0.0) return;
+  for (int i = 0; i + 1 < PEL_LOOP_N; i++) {
+    double dx = pel_loop[i + 1].x - pel_loop[i].x;
+    double dy = pel_loop[i + 1].y - pel_loop[i].y;
+    pel_seg[i] = sqrt(dx * dx + dy * dy);
+    pel_total += pel_seg[i];
+  }
+}
+
+// Point + unit direction at arc length s along the loop (wraps).
+static void pel_point(double s, double *x, double *y, double *dx, double *dy) {
+  pel_init();
+  s = fmod(s, pel_total);
+  if (s < 0.0) s += pel_total;
+  for (int i = 0; i + 1 < PEL_LOOP_N; i++) {
+    if (s <= pel_seg[i] || i + 2 == PEL_LOOP_N) {
+      double t = pel_seg[i] > 0.0 ? s / pel_seg[i] : 0.0;
+      *x = pel_loop[i].x + (pel_loop[i + 1].x - pel_loop[i].x) * t;
+      *y = pel_loop[i].y + (pel_loop[i + 1].y - pel_loop[i].y) * t;
+      double len = pel_seg[i] > 0.0 ? pel_seg[i] : 1.0;
+      *dx = (pel_loop[i + 1].x - pel_loop[i].x) / len;
+      *dy = (pel_loop[i + 1].y - pel_loop[i].y) / len;
+      return;
+    }
+    s -= pel_seg[i];
+  }
+}
+
+// One rigid vehicle box: length L along (dx,dy), width W across, drawn from a
+// single origin so a car can never come apart. `kind`: 0 loco, 1 wagon.
+static void pel_car(double ox, double oy, double dx, double dy, int L, int W,
+                    int kind, double camx, double camy) {
+  double px = -dy, py = dx;  // perpendicular
+  for (int u = 0; u < L; u++) {
+    for (int v = 0; v < W; v++) {
+      double lu = u - (L - 1) * 0.5, lv = v - (W - 1) * 0.5;
+      int sx = (int)(ox + lu * dx + lv * px - camx + 0.5);
+      int sy = (int)(oy + lu * dy + lv * py - camy + 0.5);
+      int edge = (u == 0 || u == L - 1 || v == 0 || v == W - 1);
+      int c;
+      if (kind == 0) {  // maroon loco, red cab at the front, lit roof stripe
+        if (edge) c = CP_RAIL_LOCO_DARK;
+        else if (u >= L - 5) c = (v == W / 2) ? CP_RAIL_CAB_RED_LIT : CP_RAIL_CAB_RED;
+        else c = (v == W / 2) ? CP_RAIL_LOCO_LIT : CP_RAIL_LOCO;
+      } else {  // grey-brown wagon with a lit roof line
+        if (edge) c = CP_RAIL_WAGON_DARK;
+        else c = (v == W / 2) ? CP_RAIL_WAGON_LIT : CP_RAIL_WAGON;
+      }
+      cine_put(sx, sy, c);
+    }
+  }
+}
+
+// Ballast bed, sleepers and both rails for one polyline, streamed along arc
+// length so curves stay continuous.
+static void pel_track(const pel_pt *pts, int n, double camx, double camy) {
+  double acc = 0.0;
+  for (int i = 0; i + 1 < n; i++) {
+    double dx = pts[i + 1].x - pts[i].x, dy = pts[i + 1].y - pts[i].y;
+    double len = sqrt(dx * dx + dy * dy);
+    dx /= len; dy /= len;
+    double px = -dy, py = dx;
+    for (double s = 0.0; s < len; s += 1.0) {
+      double x = pts[i].x + dx * s, y = pts[i].y + dy * s;
+      int sleeper = ((int)(acc + s) % 6) < 2;
+      for (int o = -2; o <= 2; o++) {
+        int sx = (int)(x + px * o - camx + 0.5), sy = (int)(y + py * o - camy + 0.5);
+        int c = (o == -1 || o == 1) ? CP_RAIL_STEEL
+              : sleeper            ? CP_RAIL_SLEEPER
+                                   : CP_RAIL_BALLAST;
+        cine_put(sx, sy, c);
+      }
+      cine_put((int)(x + px * -1 - camx + 0.5), (int)(y + py * -1 - camy + 0.5),
+               CP_RAIL_STEEL_LIT);
+    }
+    acc += len;
+  }
+}
+
+static void pel_text(int x, int y, const char *s, int colour) {
+  while (*s) {
+    cine_glyph(x, y, *s, colour);
+    x += cine_adv(*s);
+    s++;
+  }
+}
+
+// The monochrome cab cut: Mr Blue (bowler, round glasses, bow tie, houndstooth
+// coat, levelled gun) and the motorman (peaked cap, ribbed jacket), both drawn
+// from ONE origin each with pose-fixed offsets. `pose` 1 = the sneeze.
+static void pel_bust_blue(int ox, int oy, int pose, Uint32 seed, int frame) {
+  (void)seed; (void)frame;
+  int tilt = pose ? 1 : 0;
+  for (int r = 0; r < 6; r++) {  // bowler dome
+    int w = 8 + r * 2;
+    cine_fill(ox + 24 - w / 2 + tilt, oy + r + tilt, w, 1, CP_PEL_BW0);
+  }
+  cine_fill(ox + 11 + tilt, oy + 6 + tilt, 26, 2, CP_PEL_BW0);  // brim
+  cine_fill(ox + 13 + tilt, oy + 6 + tilt, 22, 1, CP_PEL_BW1);
+  cine_fill(ox + 15, oy + 8, 18, 19, CP_PEL_BW3);  // head
+  cine_fill(ox + 15, oy + 8, 3, 19, CP_PEL_BW2);
+  if (!pose) {  // round glasses: rims + glint
+    for (int a = 0; a < 8; a++) {
+      double an = a * 0.7853981634;
+      cine_put(ox + 20 + (int)(2.4 * cos(an)), oy + 14 + (int)(2.4 * sin(an)), CP_PEL_BW0);
+      cine_put(ox + 29 + (int)(2.4 * cos(an)), oy + 14 + (int)(2.4 * sin(an)), CP_PEL_BW0);
+    }
+    cine_put(ox + 19, oy + 13, CP_PEL_BW5);
+    cine_put(ox + 28, oy + 13, CP_PEL_BW5);
+    cine_fill(ox + 23, oy + 14, 4, 1, CP_PEL_BW0);  // bridge
+  } else {  // squeezed shut behind the sneeze
+    cine_fill(ox + 18, oy + 14, 5, 1, CP_PEL_BW0);
+    cine_fill(ox + 27, oy + 14, 5, 1, CP_PEL_BW0);
+  }
+  cine_fill(ox + 19, oy + 20, 10, 2, CP_PEL_BW1);  // moustache
+  cine_fill(ox + 18, oy + 28, 4, 4, CP_PEL_BW0);   // bow tie
+  cine_fill(ox + 26, oy + 28, 4, 4, CP_PEL_BW0);
+  cine_fill(ox + 22, oy + 29, 4, 2, CP_PEL_BW1);
+  for (int r = 0; r < 38; r++) {  // houndstooth coat: mid-grey check, lit flecks
+    for (int c = 0; c < 44; c++) {
+      int chk = (((c / 2) + (r / 2)) & 1);
+      int cc = chk ? CP_PEL_BW3 : CP_PEL_BW2;
+      if (chk && ((c + r) % 8 == 0)) cc = CP_PEL_BW4;
+      cine_put(ox + 2 + c, oy + 32 + r, cc);
+    }
+  }
+  cine_fill(ox + 2, oy + 32, 44, 4, CP_PEL_BW3);       // collar
+  cine_fill(ox + 18, oy + 32, 4, 38, CP_PEL_BW4);      // lapel
+  cine_fill(ox + 26, oy + 32, 4, 38, CP_PEL_BW4);
+  cine_fill(ox + 40, oy + 40, 18, 5, CP_PEL_BW3);      // gun arm sleeve
+  cine_fill(ox + 56, oy + 38, 5, 6, CP_PEL_BW0);       // gloved hand
+  cine_fill(ox + 60, oy + 39, 26, 2, CP_PEL_BW1);      // barrel
+  cine_fill(ox + 60, oy + 39, 26, 1, CP_PEL_BW4);
+  cine_fill(ox + 62, oy + 41, 3, 4, CP_PEL_BW0);       // grip
+}
+
+static void pel_bust_motorman(int ox, int oy, int pose) {
+  int back = pose ? 2 : 0;  // leans away from the sneeze
+  ox += back;
+  for (int r = 0; r < 5; r++) {  // peaked cap dome
+    int w = 10 + r * 2;
+    cine_fill(ox + 14 - w / 2, oy + r, w, 1, CP_PEL_BW1);
+  }
+  cine_fill(ox + 2, oy + 5, 16, 2, CP_PEL_BW3);  // brim, facing left
+  cine_fill(ox + 6, oy + 7, 17, 18, CP_PEL_BW3); // head
+  cine_fill(ox + 20, oy + 7, 3, 18, CP_PEL_BW2);
+  cine_put(ox + 6, oy + 15, CP_PEL_BW2);         // nose
+  cine_put(ox + 10, oy + 13, CP_PEL_BW1);        // eye
+  cine_fill(ox + 8, oy + 20, 8, 1, CP_PEL_BW2);  // set mouth
+  for (int r = 0; r < 40; r++)                   // ribbed jacket
+    for (int c = 0; c < 34; c++)
+      cine_put(ox + 2 + c, oy + 26 + r, (c % 3 == 0) ? CP_PEL_BW0 : CP_PEL_BW1);
+  cine_fill(ox + 2, oy + 26, 34, 3, CP_PEL_BW2);  // collar
+}
+
+// Film grain + the occasional vertical scratch, over the monochrome cuts.
+static void pel_grain(Uint32 seed, int frame) {
+  for (int i = 0; i < 120; i++) {
+    unsigned int h = fx_hash(seed, 9000u + (unsigned)i + (unsigned)frame / 3u);
+    int x = (int)(h % 320u), y = (int)((h >> 9) % 152u) + 2;
+    cine_put(x, y, (h & 8u) ? CP_PEL_BW5 : CP_PEL_BW0);
+  }
+  if ((frame / 8) % 7 == 3) {
+    int x = 40 + (int)((frame / 8) % 240);
+    for (int y = 2; y < 154; y += 3) cine_put(x, y, CP_PEL_BW5);
+  }
+}
+
+// Split bar: Factorio stop panel left, MTA dispatch board right.
+static void pel_bar(double t, double head_s, const char *caption) {
+  int y0 = CINE_PLAY_H;
+  cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_BLACK);
+  // --- left: the stop panel -------------------------------------------------
+  cine_fill(4, y0 + 2, 152, 40, CP_RAIL_BALLAST);
+  cine_fill(4, y0 + 2, 152, 1, CP_RAIL_STEEL_LIT);
+  cine_fill(4, y0 + 41, 152, 1, CP_RAIL_STEEL);
+  pel_text(8, y0 + 5, "STOP PELHAM 1-2-3", CP_C64_WHITE);
+  cine_fill(8, y0 + 15, 5, 5, CP_RAIL_SIGNAL_G);  // signal lamp
+  int wait_s = (int)(59.0 - fmod(t, 60.0));
+  char wl[24];
+  snprintf(wl, sizeof(wl), "WAIT %02d:%02d", wait_s / 60, wait_s % 60);
+  pel_text(17, y0 + 15, wl, CP_C64_LGREEN);
+  cine_fill(8, y0 + 24, 5, 5, CP_RAIL_LOCO);  // cargo chips + counts
+  cine_fill(16, y0 + 24, 5, 5, CP_RAIL_WAGON);
+  cine_fill(24, y0 + 24, 5, 5, CP_RAIL_SAND);
+  pel_text(33, y0 + 24, "1 4 2", CP_C64_LGREY);
+  pel_text(8, y0 + 33, "SIGNAL", CP_C64_MGREY);
+  cine_fill(44, y0 + 33, 4, 5, CP_RAIL_SIGNAL_G);
+  cine_fill(50, y0 + 33, 4, 5, CP_RAIL_SIGNAL_R);
+  // --- right: the dispatch board -------------------------------------------
+  cine_fill(164, y0 + 2, 152, 40, CP_PEL_BW1);
+  cine_fill(164, y0 + 2, 152, 1, CP_PEL_BW4);
+  cine_fill(164, y0 + 41, 152, 1, CP_PEL_BW0);
+  pel_text(168, y0 + 5, "MTA DISPATCH", CP_PEL_BW5);
+  pel_text(168, y0 + 14, "TRN PELHAM 123", CP_PEL_BW4);
+  pel_init();
+  int blk = (int)(fmod(head_s, pel_total) / (pel_total / 8.0));  // occupied block
+  for (int i = 0; i < 8; i++)
+    cine_fill(248 + i * 8, y0 + 14, 6, 6, i == blk ? CP_PEL_BW5 : CP_PEL_BW0);
+  int rem = 3600 - (int)(t * 40.0);
+  if (rem < 0) rem = 0;
+  char cl[24];
+  snprintf(cl, sizeof(cl), "$1M  T-%02d:%02d", (rem / 60) % 100, rem % 60);
+  pel_text(168, y0 + 24, cl, CP_PEL_BW5);
+  char dl[24];
+  time_t now = time(NULL);
+  struct tm tmv;
+  if (localtime_safe(&now, &tmv)) {
+    strftime(dl, sizeof(dl), "%a %d %b", &tmv);
+  } else {
+    snprintf(dl, sizeof(dl), "-- -- ---");
+  }
+  pel_text(168, y0 + 33, dl, CP_PEL_BW3);
+  (void)caption;
+}
+
+static void draw_retro_pelham(RenderTarget *surface, Uint32 phase, int scale,
+                              double fade, Uint32 seed) {
+  (void)scale;
+  cine_build_palette();
+  double time = phase / 1000.0;
+  int frame = (int)(phase / 40.0);
+  int beat = time < 14.0 ? 0 : time < 28.0 ? 1 : time < 44.0 ? 2
+           : time < 58.0 ? 3 : time < 74.0 ? 4 : 5;
+  pel_init();
+
+  // Head arc length: held at the stop, cruise, then ease home and halt.
+  double s_stop = 110.0, v = 20.4, s;
+  if (time < 1.5) s = s_stop;
+  else if (time < 78.0) s = s_stop + v * (time - 1.5);
+  else if (time < 84.0) {
+    double s78 = s_stop + v * 76.5;
+    s = s78 + (s_stop + 2.0 * pel_total - s78) * smooth_step(78.0, 84.0, time);
+  } else s = s_stop + 2.0 * pel_total;
+
+  const char *caption = NULL;
+  if (beat == 1 || beat == 4) {
+    // ---- monochrome cab cut ------------------------------------------------
+    cine_fill(0, 0, CINE_W, CINE_PLAY_H, CP_PEL_BW2);
+    for (int x = 0; x < CINE_W; x += 24)  // cab panelling
+      cine_fill(x, 2, 1, CINE_PLAY_H - 4, CP_PEL_BW1);
+    cine_fill(0, 60, CINE_W, 2, CP_PEL_BW1);
+    // the "73" board, top left, at 3x
+    cine_fill(8, 6, 34, 26, CP_PEL_BW4);
+    cine_fill(8, 6, 34, 1, CP_PEL_BW5);
+    ia_big_text(12, 10, "73", -1, 3, CP_PEL_BW0);
+    int pose = beat == 4 ? 1 : 0;
+    pel_bust_blue(36, 26, pose, seed, frame);
+    pel_bust_motorman(196, 30, pose);
+    if (beat == 4) {  // the sneeze: three quick frames of hand-to-face
+      int ph = (frame / 3) % 3;
+      cine_fill(58 + ph, 44 + ph, 6, 5, CP_PEL_BW5);
+    }
+    pel_grain(seed, frame);
+    cine_fill(0, 0, CINE_W, 2, CP_PEL_BW0);
+    cine_fill(0, CINE_PLAY_H - 2, CINE_W, 2, CP_PEL_BW0);
+    caption = beat == 1
+        ? i18n("Four men board a car that is not in service. Mr Blue has a gun, a bowler hat and a very reasonable manner.")
+        : i18n("Mr Blue sneezes. The dead man's handle does exactly what it was built to do.");
+    cine_fill(0, 132, CINE_W, 24, CP_PEL_BW0);
+    int cx = 6, cy = 136, n = 0;
+    for (const char *p = caption; *p; p++) {  // two-line wrap
+      if (n == 61) { cx = 6; cy = 145; n = 0; }
+      cine_glyph(cx, cy, *p, CP_PEL_BW4);
+      cx += cine_adv(*p);
+      n++;
+    }
+    pel_bar(time, s, caption);
+  } else {
+    // ---- network view -------------------------------------------------------
+    int desert = (beat == 2 || beat == 3);
+    double hx0, hy0, hdx0, hdy0;
+    pel_point(s, &hx0, &hy0, &hdx0, &hdy0);
+    // The camera tracks the head so the consist is always in frame; the desert
+    // beats sit on the east straight, the grass beats on the top one.
+    double camx = (beat == 2 || beat == 3) ? hx0 - 160.0 : 20.0;
+    double camy = (beat == 2 || beat == 3) ? hy0 - 78.0 : 10.0;
+    if (camx < 0.0) camx = 0.0;
+    if (camy < 0.0) camy = 0.0;
+    int g_base = desert ? CP_RAIL_SAND : beat == 5 ? CP_RAIL_GRASS_DARK : CP_RAIL_GRASS;
+    int g_lit = desert ? CP_RAIL_SAND_LIT : CP_RAIL_GRASS_LIT;
+    int g_dark = desert ? CP_RAIL_SAND_DARK : CP_RAIL_GRASS_DARK;
+    for (int y = 0; y < CINE_PLAY_H; y++)
+      for (int x = 0; x < CINE_W; x++) {
+        unsigned h = fx_hash(seed, 500u + (unsigned)(x / 4) * 131u + (unsigned)(y / 4) * 17u);
+        unsigned h2 = fx_hash(seed, 61u + (unsigned)x * 7u + (unsigned)y * 13u);
+        int c = g_base;
+        if (desert) {  // sand: single-pixel flecks, no blocky patches
+          if (h2 % 41u == 0u) c = g_lit;
+          else if (h2 % 53u == 0u) c = g_dark;
+        } else {
+          if (h % 13u == 0u) c = g_lit;
+          else if (h % 17u == 5u) c = g_dark;
+          if (h2 % 61u == 0u) c = g_lit;  // fine speckle like the ref
+        }
+        cine_put(x, y, c);
+      }
+    if (!desert) {  // pond + trees
+      for (int dy = -7; dy <= 7; dy++)
+        for (int dx = -10; dx <= 10; dx++)
+          if (dx * dx / 2 + dy * dy < 40)
+            cine_put(70 + dx - (int)camx, 180 + dy - (int)camy,
+                     (dy == -6) ? CP_RAIL_WATER_LIT : CP_RAIL_WATER);
+      for (int i = 0; i < 14; i++) {
+        unsigned h = fx_hash(seed, 700u + (unsigned)i);
+        int tx = (int)(h % 340u), ty = (int)((h >> 10) % 190u) + 20;
+        int aut = (i % 3 == 0);
+        cine_fill(tx - 2 - (int)camx, ty - 5 - (int)camy, 5, 4,
+                  aut ? CP_RAIL_TREE_AUT : CP_RAIL_TREE_GRN);
+        cine_fill(tx - 1 - (int)camx, ty - 6 - (int)camy, 3, 1,
+                  aut ? CP_RAIL_TREE_AUT_LIT : CP_RAIL_TREE_GRN_LIT);
+        cine_put(tx - (int)camx, ty - 1 - (int)camy, CP_RAIL_TREE_DARK);
+      }
+    } else {  // scrub + rocks
+      for (int i = 0; i < 22; i++) {
+        unsigned h = fx_hash(seed, 800u + (unsigned)i);
+        int tx = (int)(h % 380u), ty = (int)((h >> 10) % 200u) + 10;
+        cine_fill(tx - (int)camx, ty - (int)camy, 3, 1, CP_RAIL_TREE_DARK);
+        cine_put(tx + 1 - (int)camx, ty - 1 - (int)camy, CP_RAIL_SAND_DARK);
+      }
+    }
+    pel_track(pel_loop, PEL_LOOP_N, camx, camy);
+    pel_track(pel_spur, PEL_SPUR_N, camx, camy);
+    // the stop platform beside the top straight: concrete, not bright plate
+    cine_fill(138 - (int)camx, 46 - (int)camy, 40, 6, CP_RAIL_STEEL);
+    cine_fill(138 - (int)camx, 46 - (int)camy, 40, 1, CP_RAIL_STEEL_LIT);
+    // catenary poles + sagging wire along the whole loop, offset to one side
+    for (double ps = 0.0; ps < pel_total; ps += 40.0) {
+      double wx, wy, wdx, wdy;
+      pel_point(ps, &wx, &wy, &wdx, &wdy);
+      int sx = (int)(wx - wdy * 4.0 - camx), sy = (int)(wy + wdx * 4.0 - camy);
+      cine_fill(sx, sy - 7, 1, 8, CP_RAIL_POLE);
+      cine_fill(sx - 2, sy - 7, 5, 1, CP_RAIL_POLE_DARK);
+      double nx, ny, ndx, ndy;
+      pel_point(ps + 40.0, &nx, &ny, &ndx, &ndy);
+      for (int k = 1; k < 12; k++) {  // sag between this pole and the next
+        double t = k / 12.0;
+        double mx = wx + (nx - wx) * t, my = wy + (ny - wy) * t;
+        double sag = 3.0 * sin(3.14159265 * t);
+        cine_put((int)(mx - wdy * 4.0 - camx), (int)(my + wdx * 4.0 - camy + sag),
+                 CP_RAIL_WIRE);
+      }
+    }
+    // the inserter junction: one rigid rotating arm on a fixed base
+    {
+      int ix = 240 - (int)camx, iy = 46 - (int)camy;
+      cine_fill(ix - 2, iy - 2, 5, 5, CP_RAIL_INS_PURPLE);
+      double an = time * 1.2;
+      for (int r = 1; r <= 4; r++)
+        cine_put(ix + (int)(r * cos(an)), iy + (int)(r * sin(an)), CP_RAIL_INS_PINK);
+    }
+    // signals: red while the head occupies their block
+    for (int si = 0; si < 2; si++) {
+      double ss = si == 0 ? 200.0 : 520.0;
+      double hs = fmod(s, pel_total);
+      int occ = hs >= ss && hs < ss + 260.0;
+      double wx, wy, wdx, wdy;
+      pel_point(ss, &wx, &wy, &wdx, &wdy);
+      (void)wdx; (void)wdy;
+      int sx = (int)(wx + 4 - camx), sy = (int)(wy + 3 - camy);
+      cine_fill(sx, sy, 1, 5, CP_RAIL_POLE_DARK);
+      cine_put(sx, sy, occ ? CP_RAIL_SIGNAL_R : CP_RAIL_SIGNAL_G);
+    }
+    // beat 3: the hostage wagon on the dead-end spur, NO PATH over it
+    if (beat == 3) {
+      pel_car(380, 150, 0, 1, 12, 6, 1, camx, camy);
+      pel_text(352 - (int)camx, 124 - (int)camy, "NO PATH", CP_RAIL_SIGNAL_R);
+    }
+    // the consist: ONE rigid body, cars at fixed spacing behind the head
+    {
+      double hx, hy, hdx, hdy;
+      pel_point(s, &hx, &hy, &hdx, &hdy);
+      pel_car(hx, hy, hdx, hdy, 18, 7, 0, camx, camy);
+      for (int i = 1; i <= 4; i++) {
+        double cx, cy, cdx, cdy;
+        pel_point(s - 3.0 - i * 14.0, &cx, &cy, &cdx, &cdy);  // 2 px couplings
+        pel_car(cx, cy, cdx, cdy, 12, 6, 1, camx, camy);
+      }
+    }
+    // beat 5: the runner. Crosses, is hit, comes apart, reassembles, tips his
+    // cap. The ONLY permitted disassembly in the scene.
+    if (beat == 5) {
+      double st = time - 74.0;
+      int rx = 120 - (int)camx;
+      double hit = 7.0;  // st at impact (t=81)
+      if (st < hit) {
+        int ry = 26 + (int)(smooth_step(4.0, 7.0, st) * 22.0);
+        cine_fill(rx - 2, ry - (int)camy + 8, 4, 7, CP_PEL_BW4);   // light shirt
+        cine_fill(rx - 1, ry - (int)camy + 5, 3, 3, CP_PEL_BW3);   // head
+        cine_fill(rx - 1, ry - (int)camy + 4, 3, 1, CP_PEL_BW1);   // cap
+        cine_fill(rx - 2, ry - (int)camy + 15, 2, 4, CP_PEL_BW0);  // legs
+        cine_fill(rx + 1, ry - (int)camy + 15, 2, 4, CP_PEL_BW0);
+      } else if (st < hit + 3.0) {
+        double q = st - hit;
+        double back = q > 1.5 ? smooth_step(1.5, 3.0, q) : 0.0;  // reassemble
+        static const int pxo[6] = {0, -1, 1, -2, 2, 0};
+        static const int pyo[6] = {-8, 0, 2, 6, 6, 12};
+        static const int pvx[6] = {-6, -9, 8, -12, 11, 4};
+        static const int pvy[6] = {-14, -6, -8, 2, 3, -4};
+        for (int p = 0; p < 6; p++) {
+          double fx = pxo[p] + pvx[p] * q * (1.0 - back);
+          double fy = pyo[p] + pvy[p] * q * (1.0 - back) + 6.0 * q * q * (1.0 - back);
+          int ddx = (int)(fx * (1.0 - back)), ddy = (int)(fy * (1.0 - back));
+          int c = p == 0 ? CP_PEL_BW3 : p < 3 ? CP_PEL_BW4 : CP_PEL_BW0;
+          int sz = p == 0 ? 2 : 3;  // readable fragments, not lone dark pixels
+          cine_fill(rx + ddx, 36 - (int)camy + ddy + (p == 0 ? 0 : 2), sz, sz, c);
+        }
+      } else {
+        int ry = 48 - (int)camy;  // standing, dusted off, cap tipped
+        cine_fill(rx - 2, ry, 4, 7, CP_PEL_BW4);
+        cine_fill(rx - 1, ry - 3, 3, 3, CP_PEL_BW3);
+        cine_fill(rx - 1, ry - 4, 3, 1, CP_PEL_BW1);
+        cine_fill(rx - 2, ry + 7, 2, 4, CP_PEL_BW0);
+        cine_fill(rx + 1, ry + 7, 2, 4, CP_PEL_BW0);
+      }
+    }
+    caption = beat == 0
+        ? i18n("PELHAM 1-2-3 clears the stop on time. The network is quiet. It will not stay that way.")
+        : beat == 2
+        ? i18n("The demand is one million dollars in one hour. The desert line runs on, indifferent.")
+        : beat == 3
+        ? i18n("Somewhere a wagon sits on a spur with no path home. Even the network has hostages.")
+        : i18n("The train comes home. A runner learns why the timetable is written in bold.");
+    pel_bar(time, s, caption);
+  }
+
+  SDL_Texture *tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA8888,
+                                       SDL_TEXTUREACCESS_STREAMING, CINE_W, CINE_H);
+  if (!tex) return;
+  SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_NEAREST);
+  SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+  SDL_UpdateTexture(tex, NULL, cine_framebuffer, CINE_W * 4);
+  SDL_SetTextureAlphaMod(tex, (Uint8)(255.0 * fade));
+  SDL_FRect src_f = {0, 0, (float)CINE_W, (float)CINE_H};
+  SDL_FRect dst_f = {0, 0, (float)surface->w, (float)surface->h};
+  SDL_RenderTexture(surface->renderer, tex, &src_f, &dst_f);
+  SDL_DestroyTexture(tex);
+}
+
 void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                           Uint32 seed) {
   if (kind < 0 || kind >= RETRO_KIND_COUNT || surface->w <= 0 || surface->h <= 0) return;
@@ -5424,5 +5920,7 @@ void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int sca
     draw_retro_bozo(surface, phase, scale, fade, seed);
   } else if (kind == RETRO_BOZO_TAXI) {
     draw_retro_bozo_taxi(surface, phase, scale, fade, seed);
+  } else if (kind == RETRO_PELHAM) {
+    draw_retro_pelham(surface, phase, scale, fade, seed);
   }
 }
