@@ -17,11 +17,8 @@ double smooth_noise(double x, double y, Uint32 seed) {
   int y0 = (int)floor(y);
   double fx = x - x0;
   double fy = y - y0;
-  // Quintic fade (Perlin's improved fade): zero 1st AND 2nd derivative at
-  // the lattice points. The cubic fade left a visible crease there — the
-  // fuzzy plus-signs in the nebula band. Same range, same lattice, smoother.
-  fx = fx * fx * fx * (fx * (fx * 6.0 - 15.0) + 10.0);
-  fy = fy * fy * fy * (fy * (fy * 6.0 - 15.0) + 10.0);
+  fx = fx * fx * (3.0 - 2.0 * fx);
+  fy = fy * fy * (3.0 - 2.0 * fy);
   double top = hash_noise(x0, y0, seed) * (1.0 - fx) + hash_noise(x0 + 1, y0, seed) * fx;
   double bottom = hash_noise(x0, y0 + 1, seed) * (1.0 - fx) + hash_noise(x0 + 1, y0 + 1, seed) * fx;
   return top * (1.0 - fy) + bottom * fy;

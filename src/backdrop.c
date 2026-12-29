@@ -27,12 +27,8 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
   }
 
   if (!backdrop_base) {
-    // FULL resolution: the old quarter-res base showed its 4px cells as
-    // squares in the nebula band (linear filtering only softened them).
-    // The base is cached and rebuilt only on resize, so the one-time cost
-    // is fine; per-frame it is a single texture blit.
-    int bw = surface->w;
-    int bh = surface->h;
+    int bw = (surface->w + 3) / 4;
+    int bh = (surface->h + 3) / 4;
     SDL_Surface *base_surf = SDL_CreateSurface(bw, bh, SDL_PIXELFORMAT_RGBA8888);
     if (!base_surf) {
       diagnostic_error("Unable to allocate backdrop surface: %s\n", SDL_GetError());
@@ -43,35 +39,29 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
 
     double drift = ticks * 0.000018;
     for (int by = 0; by < bh; by++) {
-      int y = by;
-      double ny = (double)y / surface->h;
+      int y = by * 4;
+      double ny = (double)(y + 2) / surface->h;
       double sky_blend = ny / 0.68;
       Uint32 *row = (Uint32 *)((Uint8 *)base_surf->pixels + by * base_surf->pitch);
       for (int bx = 0; bx < bw; bx++) {
-        int x = bx;
-        double nx = (double)x / surface->w;
+        int x = bx * 4;
+        double nx = (double)(x + 2) / surface->w;
         double fine = smooth_noise(nx * 25.0 + drift * 0.35, ny * 21.0, 41);
         Uint8 red = blend_channel(2, 13, sky_blend);
         Uint8 green = blend_channel(8, 40, sky_blend);
         Uint8 blue = blend_channel(44, 126, sky_blend);
 
         if (ny < 0.62) {
-          // Domain warp: offset the sample point by a slow noise field so
-          // the turbulence lattice never aligns with the screen grid —
-          // the nebula reads as drifting cloud, not fuzzy squares.
-          double wx = smooth_noise(nx * 2.1 + drift * 0.10, ny * 2.6, 911) - 0.5;
-          double wy = smooth_noise(nx * 2.4 - drift * 0.07, ny * 2.2 + 3.7, 913) - 0.5;
-          double ux = nx + wx * 0.16, uy = ny + wy * 0.16;
-          double broad = smooth_noise(ux * 3.2 + drift * 0.25, uy * 3.8, 101);
-          double middle = smooth_noise(ux * 8.5 - drift * 0.42, uy * 10.0 + drift * 0.12, 211);
-          double detail = smooth_noise(ux * 23.0 + drift * 0.75, uy * 28.0 - drift * 0.2, 307);
+          double broad = smooth_noise(nx * 3.2 + drift * 0.25, ny * 3.8, 101);
+          double middle = smooth_noise(nx * 8.5 - drift * 0.42, ny * 10.0 + drift * 0.12, 211);
+          double detail = smooth_noise(nx * 23.0 + drift * 0.75, ny * 28.0 - drift * 0.2, 307);
           double turbulence = broad * 0.48 + middle * 0.34 + detail * 0.18;
           double band = 0.27 + (smooth_noise(nx * 2.3 + drift * 0.08, 1.4, 419) - 0.5) * 0.24;
           double band_width = 0.24 + broad * 0.06;
           double band_edge = 1.0 - fabs(ny - band) / band_width;
           double nebula = band_edge > 0.0 ? (turbulence - 0.36) * 3.4 * band_edge : 0.0;
           if (nebula > 0.0) {
-            double hue = smooth_noise(ux * 4.0 - drift * 0.08, uy * 5.5, 523);
+            double hue = smooth_noise(nx * 4.0 - drift * 0.08, ny * 5.5, 523);
             Uint8 nebula_red = blend_channel(18, 48, hue);
             Uint8 nebula_green = blend_channel(58, 106, hue);
             Uint8 nebula_blue = blend_channel(190, 255, 1.0 - hue * 0.40);
@@ -122,7 +112,6 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
     backdrop_base = SDL_CreateTextureFromSurface(surface->renderer, base_surf);
     SDL_DestroySurface(base_surf);
     if (backdrop_base) {
-      // 1:1 blit — no scaling, no cells.
       SDL_SetTextureScaleMode(backdrop_base, SDL_SCALEMODE_NEAREST);
       SDL_SetTextureBlendMode(backdrop_base, SDL_BLENDMODE_NONE);
       backdrop_base_w = surface->w;
@@ -133,7 +122,9 @@ void render_backdrop(RenderTarget *surface, Uint32 ticks) {
   }
 
   if (backdrop_base) {
-    SDL_RenderTexture(surface->renderer, backdrop_base, NULL, NULL);
+    SDL_FRect src_f = {0, 0, (float)surface->w / 4.0f, (float)surface->h / 4.0f};
+    SDL_FRect dst_f = {0, 0, (float)surface->w, (float)surface->h};
+    SDL_RenderTexture(surface->renderer, backdrop_base, &src_f, &dst_f);
   }
 
   SceneWeather weather = get_scene_weather(ticks);

@@ -3081,15 +3081,17 @@ static void cucumber(PhotoCtx *p, double cx, double cy, double len, double dir,
     double tx = mx - dir * tl;
     double ty = sand_y + spread * 1.2 * p->u + sway;
     // Draw as two strokes with a slight downward bow, a soft arm on the sand.
+    // Flesh tones close to the body (the old +55/+70 offsets clipped red to
+    // 255 and read as a detached orange speck on the dark sand).
     double midx = (mx + tx) / 2.0, midy = (my + ty) / 2.0 + 1.2 * p->u;
     stroke(p, mx, my, midx, midy, 1.1 * p->u,
-           br * 1.3 + 55, bg * 1.25 + 48, bb * 1.2 + 40, a * 0.9);
+           br * 1.05 + 12, bg * 1.05 + 10, bb * 1.05 + 8, a * 0.9);
     stroke(p, midx, midy, tx, ty, 1.0 * p->u,
-           br * 1.3 + 55, bg * 1.25 + 48, bb * 1.2 + 40, a * 0.9);
+           br * 1.05 + 12, bg * 1.05 + 10, bb * 1.05 + 8, a * 0.9);
     // Peltate tip: a small flattened shield dabbing the sand, not a ball.
     double sw = 2.6 * p->u;
     stroke(p, tx - sw, ty, tx + sw, ty, 1.5 * p->u,
-           br * 1.4 + 70, bg * 1.35 + 62, bb * 1.3 + 52, a * 0.9);
+           br * 1.12 + 18, bg * 1.1 + 14, bb * 1.08 + 10, a * 0.9);
     // The sand load: a small cluster of grains on the shield (a filled disc
     // plus two offset grains — big enough to read at the scene's unit, not a
     // sub-pixel speck). It rides the shield back to the mouth on the return.
