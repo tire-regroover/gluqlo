@@ -9,6 +9,18 @@
 # commit, tag, push, publish GitHub release, byte-compare.
 set -euo pipefail
 
+# Auth: try gh CLI first, then env var.
+GITHUB_TOKEN="${GITHUB_TOKEN:-}"
+if [ -z "$GITHUB_TOKEN" ] && command -v gh >/dev/null 2>&1; then
+  GITHUB_TOKEN=$(gh auth token 2>/dev/null || true)
+fi
+if [ -z "$GITHUB_TOKEN" ]; then
+  echo "Need GITHUB_TOKEN. Set it or install gh CLI:" >&2
+  echo "  export GITHUB_TOKEN=\$(gh auth token)" >&2
+  echo "  # or paste a token from github.com/settings/tokens" >&2
+  exit 1
+fi
+
 R="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$R"
 
@@ -159,10 +171,7 @@ fi
 ###############################################################################
 MEM_LINE="- ${ANDROID_TAG} released $(date +%Y-%m-%d): tag on $(git rev-parse --short HEAD), versionCode ${NEW_CODE}, APK $((APK_SIZE / 1024))KB sha ${APK_SHA:0:12}…, release id ${RELEASE_ID}, cmp IDENTICAL. Title: \"$TITLE\"."
 
-# Editor memory
-echo "$MEM_LINE" >> /memories/repo/gluqlo-build.md 2>/dev/null || true
-
-# Repo memory
+# Repo memory (committed, portable)
 echo "$MEM_LINE" >> "$R/dev/memories/repo/gluqlo-build.md"
 git add "$R/dev/memories/repo/gluqlo-build.md"
 git commit -m "Memory: ${ANDROID_TAG} release facts [skip ci]" 2>/dev/null || true
