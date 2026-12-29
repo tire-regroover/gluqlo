@@ -30,10 +30,21 @@ cd "$R"
 LATEST_LS_TAG=$(git describe --tags --abbrev=0 refs/heads/l-space 2>/dev/null || true)
 LATEST_LS_VER="${LATEST_LS_TAG#v}"                       # strip "v"
 
+# Previous android tag (for changelog & detecting already-shipped versions)
+PREV_ANDROID_TAG=$(git tag --sort=-creatordate | grep -E 'v[0-9]+\.[0-9]+\.[0-9]+-android$' | head -1 || true)
+PREV_ANDROID_VER="${PREV_ANDROID_TAG#v}"
+PREV_ANDROID_VER="${PREV_ANDROID_VER%-android}"
+
 if [ $# -ge 1 ]; then
   VERSION="$1"
 else
+  # Use l-space version, but bump patch if already shipped as android
   VERSION="$LATEST_LS_VER"
+  if [ "$VERSION" = "$PREV_ANDROID_VER" ]; then
+    # Already shipped — bump patch
+    PATCH=$(echo "$VERSION" | cut -d. -f3)
+    VERSION="$(echo "$VERSION" | cut -d. -f1-2).$((PATCH + 1))"
+  fi
 fi
 
 if [ $# -ge 2 ]; then
@@ -43,9 +54,6 @@ else
 fi
 
 ANDROID_TAG="v${VERSION}-android"
-
-# Previous android tag for changelog
-PREV_ANDROID_TAG=$(git tag --sort=-creatordate | grep -E 'v[0-9]+\.[0-9]+\.[0-9]+-android$' | head -1 || true)
 
 echo "=== Shipit: $ANDROID_TAG \"$TITLE\""
 echo "    l-space tag: $LATEST_LS_TAG"
