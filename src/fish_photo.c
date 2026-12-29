@@ -3200,7 +3200,7 @@ static void cucumber_california_scene(PhotoCtx *p) {
   {
     double hx = p->w * (-0.1 + fmod(p->t * 0.02, 1.3));
     double hy = floor_y + (p->h - floor_y) * 0.55;
-    double u = p->w * 0.006;   // ~7.7 px per unit at 1280 wide: shell ~20 px
+    double u = p->w * 0.0035;   // ~4.5 px per unit at 1280 wide: shell ~12 px
     double step = p->t * 6.0;
     // Contact shadow on the sediment.
     ellipse_material(p, hx, hy + 6.5 * u, 9 * u, 2.0 * u, 18, 20, 16, 0.35, 1572);

@@ -1,5 +1,17 @@
 # Fish gallery (src/fish_gallery.c) — art pass + documentary pass 2026-12-21 (v1.2.1)
 
+## NEBULA ROLLED BACK 2026-12-29 (owner: "roll back the changes, damn it")
+- ALL nebula/backdrop noise changes REVERTED to b31d332^ exactly: quarter-res
+  base, NEAREST upscale, cubic smooth_noise fade, no domain warp. Verified
+  `git diff b31d332^ -- src/backdrop.c src/scene_core.c` == empty.
+- LESSON: the owner did NOT want the nebula "fixed" — every attempt (linear
+  upscale, quintic fade, full-res, warp) made it worse to their eye. DO NOT
+  touch backdrop.c nebula rendering or smooth_noise again without an explicit
+  new request. The plus-signs/squares complaints were about OTHER things or
+  were withdrawn; the original look is the approved look.
+- Cucumber tentacle colours: old br*1.3+55 / br*1.4+70 clipped red to 255 ->
+  detached orange speck on sand. Now br*1.05+12 arms / br*1.12+18 shields.
+
 ## TIDE POOL LEGIBILITY 2026-12-29 (owner: "not clear enough, swirls don't look great")
 - caustic_net REWRITTEN: connected light web = two families of phase-modulated
   wavy ridges (sin(u*a + sin(v*b+t)*1.3 + t)), bright = r1^3*0.6 + r2^3*0.6,
