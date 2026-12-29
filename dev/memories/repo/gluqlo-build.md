@@ -25,3 +25,7 @@
   re-purge desktop files the merge re-adds (downloads/, tandem/, Makefile, gluqlo.*).
 - v0.0.3b released 2026-12-20: tag on android merge a67ce49, APK sha cecbaf5d…, versionCode 4.
   Release via API POST + uploads.github.com asset POST with $GITHUB_TOKEN (no gh here).
+- v1.2.8-android released 2026-12-29: tag on a0b33ea, versionCode 10, APK 4.1MB
+  sha 04fc57e6e0897136a700105dbddc803583d6ade2e998f2d7bb9a9433d09a58c8,
+  release id 502192972, cmp IDENTICAL. Merged l-space v1.2.7→v1.2.8 (66 commits).
+  Title: "There are only Five Months Left".
