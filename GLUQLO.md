@@ -2,14 +2,6 @@
 
 This is the single reference for L-Space. It covers what the program is, how to build and run it, how it is
 organised, every effect and every kind, how releases are made, and the change history.
-
-It is kept current. The effect catalogue for rare sky and hill events is generated from the source tables by
-`dev/tools/gen_catalogue.py`; run it after adding or changing an event. Everything else is written by hand and is
-updated with each change.
-
-Counts were taken from `./gluqlo -effect list` and the source constants. The effect counts table in [section 4](#4-effect-catalogue-and-scheduling) is
-generated and always reflects the built program.
-
 ---
 
 ## Contents
