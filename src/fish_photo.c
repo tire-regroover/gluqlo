@@ -245,12 +245,16 @@ static void water_and_bed(PhotoCtx *p, bool reef) {
   double horizon = p->h * (reef ? 0.56 : 0.61);
   // The diagonal god rays vary per run seed: slant, spacing and drift phase
   // are seeded (salts 1900-1902), so the beams are not the same fixed fan in
-  // every scene/run. They are added per-frame OUTSIDE the cached bed base,
+  // every scene/run. A slow amplitude modulation along the beam direction
+  // (salt 1903) makes shafts brighten and fade irregularly instead of an
+  // endless identical comb. Added per-frame OUTSIDE the cached bed base,
   // so seeding them does not invalidate the cache.
   double ray_slant = 0.22 + rnd(0, 0, 1900) * 0.20;      // 0.22..0.42
   double ray_space = 70.0 + rnd(1, 0, 1901) * 30.0;      // 70..100 px
   double ray_phase = p->t * 0.06 + rnd(2, 0, 1902) * 6.0;
   double inv_ray = 1.0 / (ray_space * p->u);
+  double mod_k = 1.0 / (ray_space * p->u * (2.3 + rnd(3, 0, 1903) * 2.4));
+  double mod_ph = rnd(4, 0, 1904) * 6.0;
   double ray_r = reef ? 5 : 8, ray_g = reef ? 10 : 12, ray_b = reef ? 13 : 10;
   double inv_caustic_x = 1.0 / (27.0 * p->u);
   // The original added the god rays to the WATER colour first, then mixed
@@ -259,6 +263,7 @@ static void water_and_bed(PhotoCtx *p, bool reef) {
   // carries edge*(1-haze). Reproduce that ordering exactly.
   for (int y = 0; y < p->h; y++) {
     double ray_y = y * ray_slant * inv_ray + ray_phase;
+    double mod_y = y * ray_slant * mod_k + p->t * 0.05 + mod_ph;
     bool bed_row = y > horizon - 12.0 * p->u;
     double edge = bed_row ? smooth(horizon - 12.0 * p->u, horizon + 24.0 * p->u, y) : 0;
     double ray_scale = 1.0 - edge;
@@ -270,6 +275,10 @@ static void water_and_bed(PhotoCtx *p, bool reef) {
     for (int x = 0; x < p->w; x++, s += 4, d += 4, cob += 3) {
       double ray_s = sin(x * inv_ray + ray_y);
       double ray = ray_s > 0 ? pow18(ray_s) : 0;
+      // Irregular shaft strength: a slow second wave gates the comb, so
+      // some beams are strong, some faint, and the pattern drifts.
+      double mod = 0.35 + 0.65 * fmax(0.0, sin(x * mod_k + mod_y));
+      ray *= mod;
       double rr = ray * ray_r * ray_scale;
       double gg = ray * ray_g * ray_scale;
       double bb = ray * ray_b * ray_scale;
@@ -734,18 +743,23 @@ static void draw_squid(PhotoCtx *p, double x, double y, double size, double dir,
 static void particles(PhotoCtx *p, bool reef);
 
 static void open_water(PhotoCtx *p, int palette) {
-  // Seeded diagonal rays (salts 1910-1912): slant, spacing and phase vary
+  // Seeded diagonal rays (salts 1910-1914): slant, spacing and phase vary
   // per run so the open-water scenes don't all share one fixed beam fan.
+  // A slow amplitude wave gates the comb so shafts are irregular, not even.
   double slant = 0.18 + rnd(0, 0, 1910) * 0.20;       // 0.18..0.38
   double space = 80.0 + rnd(1, 0, 1911) * 34.0;       // 80..114 px
   double phase = p->t * 0.04 + rnd(2, 0, 1912) * 6.0;
   double inv_space = 1.0 / (space * p->u);
+  double mod_k = 1.0 / (space * p->u * (2.3 + rnd(3, 0, 1913) * 2.4));
+  double mod_ph = rnd(4, 0, 1914) * 6.0;
   for (int y = 0; y < p->h; y++) {
     double d = y / (double)p->h;
     double ray_y = y * slant * inv_space + phase;
+    double mod_y = y * slant * mod_k + p->t * 0.05 + mod_ph;
     for (int x = 0; x < p->w; x++) {
       double n = noise(x / (150.0 * p->u), y / (120.0 * p->u), 700 + palette) - 0.5;
       double ray = pow(fmax(0.0, sin(x * inv_space + ray_y)), 20.0);
+      ray *= 0.35 + 0.65 * fmax(0.0, sin(x * mod_k + mod_y));
       double r, g, b;
       if (palette == 1) { r = 17 + n * 8; g = 55 - d * 20 + n * 12; b = 83 - d * 24 + n * 16; }
       else if (palette == 2) { r = 4 + n * 4; g = 10 - d * 5 + n * 6; b = 18 - d * 7 + n * 8; }
@@ -1491,6 +1505,9 @@ static void vent_scene(PhotoCtx *p) {
   particles(p, false);
 }
 
+// Kept for reference: the sargasso rafts use the simple leaf strokes by
+// request; this frond cluster is the heavier look the owner reverted.
+[[maybe_unused, deprecated("kept for reference only — the sargasso uses simple leaf rafts by owner request; re-wiring needs an explicit owner decision")]]
 static void sargasso_frond(PhotoCtx *p, double x, double y, double size, int id) {
   for (int branch = 0; branch < 5; branch++) {
     double angle = -SCENE_PI * 0.5 + (branch - 2) * 0.54 +
@@ -1530,11 +1547,14 @@ static void sargasso_scene(PhotoCtx *p) {
   for (int raft = 0; raft < 9; raft++) {
     double x = p->w * (0.05 + rnd(raft, 0, 1000) * 0.90);
     double y = p->h * (0.18 + rnd(raft, 0, 1001) * 0.38) + sin(p->t * 0.35 + raft) * 7 * p->u;
-    for (int frond = 0; frond < 4; frond++) {
-      double ox = (rnd(frond, raft, 1003) - 0.5) * 34 * p->u;
-      double oy = (rnd(frond, raft, 1004) - 0.5) * 18 * p->u;
-      sargasso_frond(p, x + ox, y + oy, (34 + rnd(frond, raft, 1002) * 18) * p->u,
-                     raft * 4 + frond);
+    // Simple weed rafts: a row of small leaf strokes with berry bladders —
+    // the owner preferred this light look over the big frond clusters.
+    for (int j = 0; j < 8; j++) {
+      double nx = x + (j - 4) * 10 * p->u + sin(p->t * 0.5 + j) * 4 * p->u;
+      double ny = y + sin(j * 1.3 + p->t * 0.4) * 8 * p->u;
+      stroke(p, nx - 8 * p->u, ny, nx + 8 * p->u, ny + 3 * p->u,
+             1.4 * p->u, 103, 105, 51, 0.72);
+      ellipse_material(p, nx, ny, 2.2 * p->u, 2.2 * p->u, 133, 119, 62, 0.74, 1002 + j);
     }
   }
   Salmon shark = {p->w * (1.20 - fmod(p->t / 44.0, 1.0) * 1.40), p->h * 0.70,
@@ -1826,6 +1846,8 @@ static void ice_scene(PhotoCtx *p) {
   particles(p, true);
 }
 
+// Kept for reference: kind 19 renders the painted vector scene by request.
+[[maybe_unused, deprecated("kept for reference only — this kind renders the painted vector scene by owner request; re-wiring it needs an explicit owner decision")]]
 static void trench_scene(PhotoCtx *p) {
   sand_flat(p, p->h * 0.63, false);
   shade_water(p, 0.22);
@@ -3121,17 +3143,22 @@ static void sediment_plain(PhotoCtx *p, double floor_y, double amp,
 
 static void cucumber_california_scene(PhotoCtx *p) {
   // Cold green-gold kelp light over a sediment plain. Seeded diagonal rays
-  // (salts 1920-1922) so the slant/spacing/phase vary per run.
+  // (salts 1920-1924) so the slant/spacing/phase vary per run, with a slow
+  // amplitude wave so the shafts are irregular, not an even comb.
   double slant = 0.16 + rnd(0, 0, 1920) * 0.18;       // 0.16..0.34
   double space = 74.0 + rnd(1, 0, 1921) * 30.0;       // 74..104 px
   double phase = p->t * 0.05 + rnd(2, 0, 1922) * 6.0;
   double inv_space = 1.0 / (space * p->u);
+  double mod_k = 1.0 / (space * p->u * (2.3 + rnd(3, 0, 1923) * 2.4));
+  double mod_ph = rnd(4, 0, 1924) * 6.0;
   for (int y = 0; y < p->h; y++) {
     double d = y / (double)p->h;
     double ray_y = y * slant * inv_space + phase;
+    double mod_y = y * slant * mod_k + p->t * 0.05 + mod_ph;
     for (int x = 0; x < p->w; x++) {
       double n = noise(x / (140.0 * p->u), y / (110.0 * p->u), 1550) - 0.5;
       double ray = pow(fmax(0.0, sin(x * inv_space + ray_y)), 16.0);
+      ray *= 0.35 + 0.65 * fmax(0.0, sin(x * mod_k + mod_y));
       double r = 16 - d * 10 + n * 7 + ray * 6;
       double g = 46 - d * 28 + n * 11 + ray * 10;
       double b = 40 - d * 24 + n * 9 + ray * 6;
@@ -3342,7 +3369,6 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
   else if (kind == 13) sargasso_scene(&p);
   else if (kind == 14) wreck_scene(&p);
   else if (kind == 15) plankton_scene(&p);
-  else if (kind == 19) trench_scene(&p);
   else if (kind == 20) megapina_scene(&p);
   else if (kind == 23) cucumber_california_scene(&p);
   else if (kind == 24) cucumber_tropical_scene(&p);

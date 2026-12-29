@@ -52,26 +52,35 @@ static void water(double tr, double tg, double tb, double br, double bg, double 
 
 // Slanted light shafts from the surface, slowly breathing. `salt` is a
 // per-scene offset so each scene's fan differs (same run seed, different
-// geometry per scene); within a run it is stable. The lean direction, the
-// spacing jitter and the widths all come from the seed, so the beams are
-// never the identical diagonal fan in every scene.
+// geometry per scene); within a run it is stable. Every ray gets its own
+// width, lean, brightness, depth and sway — real shafts are irregular, not
+// an even comb of identical stripes.
 static void god_rays(int count, double base_x, double spread, double r, double g, double b,
                      double strength, int salt) {
   // One shared slant direction for the whole fan (light comes from one side),
-  // magnitude varies per scene/run; each ray leans a little differently.
+  // magnitude varies per scene/run; each ray leans a lot differently.
   double dir = frnd(0, salt + 16) > 0.5 ? 1.0 : -1.0;
-  double lean_base = (30.0 + frnd(1, salt + 17) * 50.0) * F.u;
+  double lean_base = (20.0 + frnd(1, salt + 17) * 60.0) * F.u;
   for (int ray = 0; ray < count; ray++) {
     double f = count > 1 ? (double)ray / (count - 1) : 0.5;
-    // Jitter the spacing so the fan is not a perfectly even comb.
-    double jitter = (frnd(ray, salt + 14) - 0.5) * 0.18;
-    double sway = sin(F.t * 0.11 + ray * 1.7 + frnd(ray, salt + 15) * 6.0) * 14.0 * F.u;
+    // Strong spacing jitter: gaps vary from tight pairs to wide holes.
+    double jitter = (frnd(ray, salt + 14) - 0.5) * 0.42;
+    double sway = sin(F.t * (0.07 + frnd(ray, salt + 18) * 0.09) +
+                      ray * 1.7 + frnd(ray, salt + 15) * 6.0) *
+                  (8.0 + frnd(ray, salt + 19) * 14.0) * F.u;
     double x0 = base_x + (f + jitter) * spread + sway;
-    double w0 = (6.0 + frnd(ray, salt + 11) * 10.0) * F.u;
-    double w1 = w0 * (3.2 + frnd(ray, salt + 12) * 2.0);
-    double lean = dir * (lean_base + frnd(ray, salt + 13) * 40.0 * F.u);
-    double breathe = 0.6 + 0.4 * sin(F.t * 0.23 + ray * 2.3);
-    double af = fa(strength * breathe) / 255.0;
+    // Widths span a wide range: thin needles beside broad floods.
+    double w0 = (3.0 + frnd(ray, salt + 11) * frnd(ray, salt + 20) * 22.0) * F.u;
+    double w1 = w0 * (2.2 + frnd(ray, salt + 12) * 3.5);
+    // Per-ray lean varies widely around the fan's direction.
+    double lean = dir * (lean_base * (0.4 + frnd(ray, salt + 13) * 1.3));
+    // Per-ray brightness: some shafts are faint wisps, some strong.
+    double bright = 0.35 + frnd(ray, salt + 21) * 0.9;
+    double breathe = 0.6 + 0.4 * sin(F.t * (0.15 + frnd(ray, salt + 22) * 0.18) +
+                                     ray * 2.3 + frnd(ray, salt + 23) * 5.0);
+    // Per-ray depth: shafts dissolve at different heights, not one line.
+    double depth = 0.55 + frnd(ray, salt + 24) * 0.42;
+    double af = fa(strength * bright * breathe) / 255.0;
     // Eight vertices, three strips: transparent left edge, bright core pair,
     // transparent right edge — soft sides AND a soft bottom, so the shaft
     // reads as scattered light, not a painted slanted stripe.
@@ -85,7 +94,7 @@ static void god_rays(int count, double base_x, double spread, double r, double g
       v[i].color = {(float)(r / 255.0), (float)(g / 255.0), (float)(b / 255.0),
                     (float)(af * al[i])};
       v[i].tex_coord = {0, 0};
-      v[4 + i].position = {(float)bot_x[i], (float)(F.s->h * 0.85)};
+      v[4 + i].position = {(float)bot_x[i], (float)(F.s->h * depth)};
       v[4 + i].color = {(float)(r / 255.0), (float)(g / 255.0), (float)(b / 255.0),
                         (float)(af * al[i] * 0.15)};
       v[4 + i].tex_coord = {0, 0};
@@ -5133,9 +5142,7 @@ void render_fish_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     case 16: fish_turtle_crossing(); break;
     case 17: fish_eel_garden(); break;
     case 18: fish_ice_dive(); break;
-    case 19:
-      if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_trench();
-      break;
+    case 19: fish_trench(); break;
     case 20:
       if (!render_fish_photo_scene(surface, kind, phase, scale, fade, seed)) fish_megapina();
       break;

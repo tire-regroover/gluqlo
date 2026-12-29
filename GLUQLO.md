@@ -1921,6 +1921,20 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-29 — Nebula smooth, rays irregular, sargasso/trench reverted
+
+- **Nebula squares gone for good**: the backdrop base now rasterizes at FULL resolution
+  (cached, rebuilt only on resize — the quarter-res cells were the squares), and the
+  nebula turbulence is domain-warped by a slow noise field so the lattice never aligns
+  with the screen. Reads as drifting cloud. Proof: `dev/captures/backdrop/nebula_warp*`.
+- **God rays no longer uniform**: painted shafts get per-ray width (needles to floods),
+  lean, brightness, dissolve depth, sway rate and strong spacing jitter; the photo ray
+  combs are gated by a slow seeded amplitude wave so shafts brighten and fade irregularly.
+- **Sargasso (13) rafts back to the simple leaf strokes** — the owner preferred the light
+  look over the big frond clusters (kept for reference, deprecation tripwire).
+- **Trench (19) back to the painted line art** by request (photo composition kept for
+  reference, deprecation tripwire). Wreck and reef squid confirmed good by the owner.
+
 ### 2026-12-29 — Tide pool: the surge is legible, caustics are a clean web
 
 - **The caustic net is now a connected light web** — two families of phase-modulated
