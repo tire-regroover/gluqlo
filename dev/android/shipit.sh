@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+# One-command android release. From any branch, any state:
+#
+#   dev/android/shipit.sh                    # auto-version from l-space
+#   dev/android/shipit.sh 1.2.9              # explicit version
+#   dev/android/shipit.sh 1.2.9 "Title"      # explicit version + title
+#
+# Does everything: merge l-space → android, bump version, clean build, check,
+# commit, tag, push, publish GitHub release, byte-compare.
+set -euo pipefail
+
+R="$(cd "$(dirname "$0")/../../.." && pwd)"
+cd "$R"
+
+###############################################################################
+# 1. VERSION — auto from l-space or explicit
+###############################################################################
+LATEST_LS_TAG=$(git describe --tags --abbrev=0 refs/heads/l-space 2>/dev/null || true)
+LATEST_LS_VER="${LATEST_LS_TAG#v}"                       # strip "v"
+
+if [ $# -ge 1 ]; then
+  VERSION="$1"
+else
+  VERSION="$LATEST_LS_VER"
+fi
+
+if [ $# -ge 2 ]; then
+  TITLE="$2"
+else
+  TITLE="v${VERSION}-android"
+fi
+
+ANDROID_TAG="v${VERSION}-android"
+
+# Previous android tag for changelog
+PREV_ANDROID_TAG=$(git tag --sort=-creatordate | grep -E 'v[0-9]+\.[0-9]+\.[0-9]+-android$' | head -1 || true)
+
+echo "=== Shipit: $ANDROID_TAG \"$TITLE\""
+echo "    l-space tag: $LATEST_LS_TAG"
+echo "    prev android: ${PREV_ANDROID_TAG:-none}"
+echo
+
+###############################################################################
+# 2. SWITCH TO ANDROID, FETCH, MERGE
+###############################################################################
+git checkout android
+git fetch origin
+
+# Merge l-space
+if git merge origin/l-space --no-edit 2>/dev/null; then
+  : # clean merge
+else
+  echo "[merge] resolving conflicts..."
+  # Content conflicts: README + GLUQLO keep android, everything else takes l-space
+  git checkout --ours README.md GLUQLO.md 2>/dev/null || true
+  git checkout --theirs src/ dev/ android/ assets/*.ttf assets/*.mo assets/*.txt assets/*.png 2>/dev/null || true
+  git add -A
+
+  # Purge desktop-only files the merge re-added
+  for f in Makefile assets/_gluqlo assets/gluqlo.1 assets/gluqlo.bash \
+           dev/tools/draw_retro.cpp dev/tools/draw_retro.sh; do
+    [ -f "$f" ] && git rm -f "$f" 2>/dev/null || true
+  done
+  [ -d downloads ] && git rm -rf downloads/ 2>/dev/null || true
+  [ -d tandem ] && git rm -rf tandem/ 2>/dev/null || true
+
+  git commit --no-edit --no-verify 2>/dev/null || git commit --no-edit
+fi
+
+echo "[merge] done"
+
+###############################################################################
+# 3. VERSION BUMP
+###############################################################################
+GRADLE="$R/android/app/build.gradle"
+PREV_CODE=$(grep 'versionCode' "$GRADLE" | head -1 | grep -o '[0-9]\+')
+NEW_CODE=$((PREV_CODE + 1))
+
+sed -i "s/versionCode $PREV_CODE/versionCode $NEW_CODE/" "$GRADLE"
+sed -i "s/versionName '[^']*'/versionName '${VERSION}-android'/" "$GRADLE"
+
+echo "[version] versionCode $PREV_CODE → $NEW_CODE, versionName ${VERSION}-android"
+
+###############################################################################
+# 4. CLEAN BUILD + CHECK
+###############################################################################
+rm -rf android/app/build
+bash dev/android/build_apk.sh
+bash dev/android/check_apk.sh
+
+APK="$R/android/app/build/outputs/apk/debug/app-debug.apk"
+APK_SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+APK_SIZE=$(stat -c %s "$APK")
+
+echo "[build] APK: ${APK_SIZE} bytes, sha256: ${APK_SHA}"
+
+###############################################################################
+# 5. COMMIT, TAG, PUSH
+###############################################################################
+git add android/app/build.gradle
+git commit -m "Android: v${VERSION} release - versionCode ${NEW_CODE} [skip ci]"
+
+git tag -a "$ANDROID_TAG" -m "$ANDROID_TAG $TITLE"
+git push origin android "$ANDROID_TAG"
+
+echo "[push] $ANDROID_TAG pushed"
+
+###############################################################################
+# 6. BUILD CHANGELOG
+###############################################################################
+CHANGELOG="## What changed since ${PREV_ANDROID_TAG:-initial}\n\n"
+CHANGELOG+="Merged l-space changes (auto-release).\n"
+CHANGELOG+="\n**Release**: versionCode ${NEW_CODE}, arm64-v8a debug APK $((APK_SIZE / 1024))KB."
+
+###############################################################################
+# 7. PUBLISH GITHUB RELEASE
+###############################################################################
+RELEASE_JSON=$(curl -s -X POST "https://api.github.com/repos/tire-regroover/gluqlo/releases" \
+  -H "Authorization: token $GITHUB_TOKEN" \
+  -H "Accept: application/vnd.github+json" \
+  -d "{
+    \"tag_name\": \"$ANDROID_TAG\",
+    \"target_commitish\": \"android\",
+    \"name\": \"$ANDROID_TAG \\\"$TITLE\\\"\",
+    \"body\": $(printf '%s' "$CHANGELOG" | python3 -c 'import sys,json; print(json.dumps(sys.stdin.read()))'),
+    \"draft\": false,
+    \"prerelease\": false
+  }")
+
+RELEASE_ID=$(echo "$RELEASE_JSON" | python3 -c 'import sys,json; print(json.load(sys.stdin)["id"])')
+UPLOAD_URL=$(echo "$RELEASE_JSON" | python3 -c 'import sys,json; print(json.load(sys.stdin)["upload_url"])')
+RELEASE_URL=$(echo "$RELEASE_JSON" | python3 -c 'import sys,json; print(json.load(sys.stdin)["html_url"])')
+
+echo "[release] id=$RELEASE_ID, url=$RELEASE_URL"
+
+# Upload APK
+curl -s -X POST "${UPLOAD_URL}?name=gluqlo-${VERSION}-android.apk" \
+  -H "Authorization: token $GITHUB_TOKEN" \
+  -H "Content-Type: application/vnd.android.package-archive" \
+  --data-binary @"$APK" > /dev/null
+
+echo "[upload] APK uploaded"
+
+###############################################################################
+# 8. BYTE-COMPARE
+###############################################################################
+DOWNLOAD_URL="https://github.com/tire-regroover/gluqlo/releases/download/$ANDROID_TAG/gluqlo-${VERSION}-android.apk"
+curl -s -L -o /tmp/shipit_published.apk "$DOWNLOAD_URL"
+
+if cmp "$APK" /tmp/shipit_published.apk; then
+  echo "[cmp] IDENTICAL"
+else
+  echo "[cmp] DIFFER — something went wrong!" >&2
+  exit 1
+fi
+
+###############################################################################
+# 9. WRITE BACK TO MEMORY
+###############################################################################
+MEM_LINE="- ${ANDROID_TAG} released $(date +%Y-%m-%d): tag on $(git rev-parse --short HEAD), versionCode ${NEW_CODE}, APK $((APK_SIZE / 1024))KB sha ${APK_SHA:0:12}…, release id ${RELEASE_ID}, cmp IDENTICAL. Title: \"$TITLE\"."
+
+# Editor memory
+echo "$MEM_LINE" >> /memories/repo/gluqlo-build.md 2>/dev/null || true
+
+# Repo memory
+echo "$MEM_LINE" >> "$R/dev/memories/repo/gluqlo-build.md"
+git add "$R/dev/memories/repo/gluqlo-build.md"
+git commit -m "Memory: ${ANDROID_TAG} release facts [skip ci]" 2>/dev/null || true
+git push origin android 2>/dev/null || true
+
+###############################################################################
+echo
+echo "=== SHIPPED ==="
+echo "    Tag:       $ANDROID_TAG"
+echo "    Release:   $RELEASE_URL"
+echo "    versionCode: $NEW_CODE"
+echo "    APK:       ${APK_SIZE} bytes"
+echo "    SHA-256:   $APK_SHA"
+echo "    cmp:       IDENTICAL"
+echo
