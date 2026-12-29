@@ -40,7 +40,7 @@ if [ $# -ge 1 ]; then
 else
   # Use l-space version, bumping patch until we find one not yet shipped as android
   VERSION="$LATEST_LS_VER"
-  while git tag -l "$VERSION-android" | grep -q .; do
+  while git tag -l "v${VERSION}-android" | grep -q .; do
     PATCH=$(echo "$VERSION" | cut -d. -f3)
     VERSION="$(echo "$VERSION" | cut -d. -f1-2).$((PATCH + 1))"
   done
