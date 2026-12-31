@@ -276,6 +276,79 @@ static const LifeRule LIFE_LIB_RULES[LIFE_LIB_SEED_KIND_COUNT] = {
 static_assert(sizeof(LIFE_LIB_RULES) / sizeof(LIFE_LIB_RULES[0]) == LIFE_LIB_SEED_KIND_COUNT,
               "Each library pattern needs one rule");
 
+/* Thirty more Conway patterns from all.zip, kinds 97-126 (appended after the
+   tiled block so no kind number moves). Curated by dev/tools/curate_life30.py:
+   B3/S23, bounded, and verified alive at generation 300 on a torus (no
+   die-outs, no still lifes). The family weight keeps Life a rare treat. */
+static const LifeSeed LIFE_LIB2_SEEDS[LIFE_LIB2_SEED_KIND_COUNT] = {
+    {"max127", 27, 23, 90, "20b3o$19bo2bo$19bo2bo$13b3o3bo3bo$12bo2bo2bo3bo$5b2o4bo3bo2bo6bo$5bo5bo10bo3bo$2b4o7bo3bobo2b5o$2bo7bobo11bo$4bo2b2ob3ob2o$6bo3bobobo2bo2b2obo$b2obo3bobo2bo2bobo3bob2o$3bob2o2bo2bobobo3bo$11b2ob3ob2o2bo$2bo11bobo7bo$5o2bobo3bo7b4o$o3bo10bo5bo$bo6bo2bo3bo4b2o$4bo3bo2bo2bo$3bo3bo3b3o$4bo2bo$4bo2bo$4b3o!"},
+    {"p52piheptominohassler", 46, 43, 90, "23b2o4b2o4b2o$22bo2bobo4bobo2bo$22b3o10b3o$25b2o6b2o$24bo2b6o2bo$24b2o8b2o2$14b2o$14b2o5$7b2o20bo$7b2o19bobo$40b2o$4bo35b2o$3bobo$3bobo$2b2ob2o34b2o$bo2bo2bo9b2o8b2o11bo2bo$obobobobo7bobo8bobo10bobo$bobobobo8bo12bo8bobobobo$3bobo10bobo8bobo7bobobobobo$2bo2bo11b2o8b2o9bo2bo2bo$3b2o34b2ob2o$40bobo$40bobo$4b2o35bo$4b2o$37b2o$37b2o2$7bo13b2o$6bobo12bobo$7bo15bo$23b2o5b2o$30b2o$8b2o$8b2o6b2o$16bobob2o$14bobob2obo$14b2o!"},
+    {"doublebulldozertagalong", 42, 41, 90, "5b8o16b8o$4bob6obo14bob6obo$4b3o4b3o14b3o4b3o$7bo2bo20bo2bo$6bo4bo18bo4bo$6b2o2b2o18b2o2b2o3$6b2o2b2o18b2o2b2o2$5bo2b2o2bo16bo2b2o2bo$8b2o22b2o$6b6o18b6o3$obo12bobo6bobo12bobo$o2bo10bo2bo6bo2bo10bo2bo$o2bo2b6o2bo2bo6bo2bo2b6o2bo2bo2$2b3o8b3o10b3o8b3o$3bobob4obobo12bobob4obobo$5bo2b2o2bo16bo2b2o2bo$5bo6bo16bo6bo$6b2o2b2o18b2o2b2o2$6bo4bo18bo4bo$6b6o18b6o$5b2ob2ob2o16b2ob2ob2o$3bob2o4b2obo12bob2o4b2obo$3bob2o4b2obo12bob2o4b2obo$2b2o10b2o10b2o10b2o3$15bo10bo$14bobo8bobo$15b2o8b2o$20b2o$20b2o$17b8o$16bobo4bobo$17b2o4b2o!"},
+    {"brainperturbingglider", 22, 14, 90, "b3o9b3o$obob2o5b2obobo$obobo7bobobo$bob2ob2ob2ob2obo$5bobobobo$3bobobobobobo$2b2obobobobob2o$2b3o2bobo2b3o$2b2o2bo3bo2b2o$bo4b2ob2o4bo$bo13bo$19b2o$19bobo$19bo!"},
+    {"lumpsofmuckhitsblock", 9, 3, 90, "2o4bo$2o2b2ob2o$7b2o!"},
+    {"p29prepulsarshuttleeater4", 52, 25, 90, "10b2o28b2o$10bobo27bobo$12bo29bo$8b4ob2o23b4ob2o$8bo2bo3bo22bo2bo3bo$12b2obo26b2obo$12b2o2b2o24b2o2b2o$18bo29bo$15b2obo26b2obo$bo13b2o2b2o10bo13b2o2b2o$obo5bo8b2o2bo8bobo5bo8b2o2bo$bo4b2o10bob2o9bo4b2o10bob2o$8bo9bo19bo9bo$17b2o28b2o2$15bo27bo$8bo7bo12b2o5bo7bo$bo4b2o8bo12b2o3b2o8bo$obo5bo6bo20bo6bo$bo2$12b2o26b2o$12bo27bo$13b3o25b3o$15bo27bo!"},
+    {"wasp", 22, 9, 90, "10bo3bo7b$7bobob2ob3o5b$6bo2bo6b2ob2ob$b2o2b2o2bo3bo2bo2b2ob$b2obob2o2bo2bo4bo2bo$o3bo4b2o11b$obobo2bo2b2o10b$9bo12b$b3o!"},
+    {"p92piheptominohassler", 59, 46, 90, "41b2o$40bobo$39bo2bob2obo$37b3obobobob3o$27b2o7bo4bo3bo4bo$27bo8b2ob2ob3ob2ob2o$28bo8bo2bobobobo2bo$15bo11b2o8bobo7bobo$15b3o8bo2b2o7bob2o3b2obo$18bo7bobo2bo5b2ob2obob2ob2o$17b2o6b2obobo9b7o$12b2o12bobob2o10b3o$13bo13bo23b2o$13bobo35bobo$14b2o37bo$6b2o12b3o23b2o4b2ob2o$5bobo12bo25bobo3bo2bo2bo$5bo14b3o25bo2b2o4b2o$2b2ob2o4b2o33bob5o$o2bo2bo3bobo33b3o3bo$2o4b2o2bo34b2o6bo$6b5obo32b3o4b2o$6bo3b3o32b2o6bo$5bo6b2o32b3o3bo$5b2o4b3o32bob5o$5bo6b2o34bo2b2o4b2o$6bo3b3o33bobo3bo2bo2bo$6b5obo33b2o4b2ob2o$2o4b2o2bo25b3o14bo$o2bo2bo3bobo25bo12bobo$2b2ob2o4b2o23b3o12b2o$5bo37b2o$5bobo35bobo$6b2o23bo13bo$14b3o10b2obobo12b2o$12b7o9bobob2o6b2o$9b2ob2obob2ob2o5bo2bobo7bo$10bob2o3b2obo7b2o2bo8b3o$9bobo7bobo8b2o11bo$9bo2bobobobo2bo8bo$8b2ob2ob3ob2ob2o8bo$8bo4bo3bo4bo7b2o$9b3obobobob3o$11bob2obo2bo$16bobo$16b2o!"},
+    {"p82lomhassler", 30, 29, 90, "3b2o$3b2o24bo$28b2o$28b2o$28bo2$27bo$27bo$27bo4$8b2o$7bo2bo11bo5b2o$2o5bobo10bobo5b2o$2o5bo11bo2bo$20b2o4$2bo$2bo$2bo2$bo$2o$2o$o24b2o$25b2o!"},
+    {"p62honeyfarmhassler", 55, 60, 90, "18b2ob2ob2o$17bo3b2o3bo$15b2o4b2o4b2o$10b2o4bob2o4b2obo4b2o$10b2o5b2o6b2o5b2o$18bo6bo$18b2o4b2o$17bobo4bobo2$17bobo4bobo$18b2o4b2o$18bo6bo$10b2o5b2o6b2o5b2o$10b2o4bob2o4b2obo4b2o$15b2o4b2o4b2o$17bo3b2o3bo$18b2ob2ob2o$41b2o7b2o$41b2o7b2o$3b2o7b2o$3b2o7b2o2$40bo11bo$39bobo2b2ob2o2bobo$2bo11bo27bo7bo$bobo2b2ob2o2bobo23b3ob2o3b2ob3o$4bo7bo25b3o3bo3bo3b3o$b3ob2o3b2ob3o23bo4bo3bo4bo$3o3bo3bo3b3o5b2o7bo7bo13bo$bo4bo3bo4bo6bobo5bobo6bo13bo$bo13bo6bobo5bobo6bo4bo3bo4bo$bo13bo7bo7b2o5b3o3bo3bo3b3o$bo4bo3bo4bo23b3ob2o3b2ob3o$3o3bo3bo3b3o25bo7bo$b3ob2o3b2ob3o23bobo2b2ob2o2bobo$4bo7bo27bo11bo$bobo2b2ob2o2bobo$2bo11bo2$41b2o7b2o$41b2o7b2o$3b2o7b2o$3b2o7b2o$29b2ob2ob2o$28bo3b2o3bo$26b2o4b2o4b2o$21b2o4bob2o4b2obo4b2o$21b2o5b2o6b2o5b2o$29bo6bo$29b2o4b2o$28bobo4bobo2$28bobo4bobo$29b2o4b2o$29bo6bo$21b2o5b2o6b2o5b2o$21b2o4bob2o4b2obo4b2o$26b2o4b2o4b2o$28bo3b2o3bo$29b2ob2ob2o!"},
+    {"66p42", 29, 23, 90, "8b2o$7bobo$3b2o2bo$3bobob2o$5bo$5bob2o$ob2obo2bo$2obo2b2o$3bo$3b2o12bo$17b3o$10bo7bo$9b3o$11bo12b2o$25bo$21b2o2bob2o$20bo2bob2obo$20b2obo$23bo$20b2obobo$21bo2b2o$19bobo$19b2o!"},
+    {"p50lumpsofmuckhassler7", 46, 52, 90, "16b2o6b2o$10bob2obobo6bobob2obo$10b2obobo10bobob2o$15b2o8b2o$14b2o10b2o2$17b2o4b2o$18b2o2b2o$17b3o2b3o$13b2o2b3o2b3o2b2o$13b2o2b2ob2ob2o2b2o$17b8o4$26b2o$27bo$2o25bobo$bo26b2o3bo$bobo28bobo$2b2o3bo26b2o$6bobo10b3o8bo2bo$8b2o9bobo6b3o6b3o$4bo2bo10bo2bo7bo4b2o4b2o$2b3o6b3o4bobo8bo2b2o$3bo4b2o4b2o2b3o17b2o2bo$3bo2b2o17b3o2b2o4b2o4bo$12b2o2bo8bobo4b3o6b3o$4b2o4b2o4bo7bo2bo10bo2bo$6b3o6b3o6bobo9b2o$12bo2bo8b3o10bobo$10b2o26bo3b2o$11bobo28bobo$12bo3b2o26bo$16bobo25b2o$18bo$18b2o4$21b8o$17b2o2b2ob2ob2o2b2o$17b2o2b3o2b3o2b2o$21b3o2b3o$22b2o2b2o$21b2o4b2o2$18b2o10b2o$19b2o8b2o$14b2obobo10bobob2o$14bob2obobo6bobob2obo$20b2o6b2o!"},
+    {"38p4h1v1.1", 17, 17, 90, "12b2o$12bobo$12bo$15bo$14bobo$14bobo$14bo$14bo$10bo3bo$9b3obo$8b2o$7b2o$2o6b2o$obo3bo2bo$o3bo3bo$3b2o$3bo3b2o!"},
+    {"hivenudgerwithfourlwss", 13, 13, 90, "4o5bo2bo$o3bo3bo$o7bo3bo$bo2bo3b4o2$5b2o$5b2o$5b2o2$bo2bo3b4o$o7bo3bo$o3bo3bo$4o5bo2bo!"},
+    {"beehivestopper", 48, 48, 90, "bo$2bo$3o13$46bo$45bo$45b3o7$37bo$37bobo$37b2o6$23b2o5bo$23b2o4bobo$29bobo$30bo$44b2o$44bobo$46bo$35b2o9b2o$28b2o5b2o$27bobo$27b2o2$30b2o$30bo$31b3o$33bo!"},
+    {"54p12h6v0", 25, 9, 90, "b3o5bo5bo5b3o$o2bo4b3o3b3o4bo2bo$3bo3bo2b2ob2o2bo3bo$3bo3bo3bobo3bo3bo$obo6bobobobo6bobo$5bo3b2o3b2o3bo$5b2o11b2o2$6b2o9b2o!"},
+    {"twirlingttetsons2stable", 40, 40, 90, "22b2o$21bo2bo$18bo2b2o2bo$18b3o2b2o$22bo2b3o$20b2obo4bo$19bobobob2o2bob2o$6bo12bo4bo2b3obo$6b3o5bob2obo5bo5bo$9bo4b2obobobo4b2ob2o$6b2ob3o8bobo4bobo$5bobo4bo8bo5bobo$4bo2bob3o16bo$4bobo2bo$2bobobobo21b2o$bobo3bo22bo$o2bob2o24bo$obobo5bo4bo5bo8b2o$b2o2b2o2bobo2b2o5b2o13b2o$3bobo4bo4bo5bo8b4o2bo$3bo2b4o19bo4bobo$2b2o24bobo2b2o2b2o$8b2o19bo5bobobo$8bo24b2obo2bo$9bo22bo3bobo$8b2o21bobobobo$30bo2bobo$11bo16b3obo2bo$10bobo4bo9bo4bobo$10bobo4bobo8b3ob2o$9b2ob2o3b2obobob2o4bo$8bo5bo5bob2obo5b3o$8bob3o2bo4bo12bo$7b2obo2b2obobobo$11bo4bob2o$12b3o2bo$15b2o2b3o$14bo2b2o2bo$15bo2bo$16b2o!"},
+    {"tetraplets", 54, 31, 90, "4o6b3o7b3o7b2obo6b2o8b2o$13bo8bo9bo9b2o8bo$53bo7$2o8b2o8b2o8b2o8b2o8b2o$2bo9bo8b2o8bo9bo8b2o$2bo8bo20bo7bo7$obo7bo9bo9bo9bo9bo$bobo7b2o8b2o8bobo7bo9bo$13bo7bo10bo9bo8bo$43bo6bo7$bo8bo9bobo7bo$obo7b2o9bo9b2o$bo8bo11bo7bo!"},
+    {"loafflipper2", 59, 55, 90, "23b2o$23bobob2o$25bobo$24bo2bo$17b2ob2obobob2o$18bobo3b2o3bo$18bobo5b3o$19bob5o$27b2o$17b7o2b2obo$16bo12bo$17b3ob4ob3o$19b8o4$22b2o$10b2o10b2o$10bo7bo2bo$11b2o7b2o$8b4o6b4o$8b2o7b2o$8bo2bo7bo15b4o$6b2o10b2o14b6o$6b2o25b8o$32b2o6b2o$33b8o$34b6o$3b8o24b4o$b3ob4ob3o$o12bo6b2o$ob2o2b7o6bo2bo$b2o16bobo25b2o6b2o$4b5obo9bo25bo2bo4bo2bo$b3o5bobo33b6o2b6o$o3b2o3bobo23bobo8bo2bo4bo2bo$b2obobob2ob2o22bobo9b2o6b2o$2bo2bo26bo2bo2bo$2bobo27bo4bo$b2obobo24bo2bo2bo$5b2o6b2o6b2o9bobo$12bo2bo4bo2bo8bobo$11b6o2b6o$12bo2bo4bo2bo$13b2o6b2o24b2obo$47b2ob3o$53bo$47b2ob3o$31b4o13bobo$30b6o12bobo$29b8o12bo$28b2o6b2o$29b8o$30b6o$31b4o!"},
+    {"cl48cloop", 40, 40, 90, "22bo$21bobo$21bobo$12bo7b2ob3o$12b3o11bo$9bo5bo4b2ob3o4bo$8bobo3b2o4b2obo5bobo$8bobo18bobo$6b3ob2o16b2ob3o$5bo28bo$6b3ob2o16b2ob3o$8bob2o16b2obo$35b2o$4bo30bo$3bobo27bobo$3bobo27b2o$b3ob2o$o$b3ob2o$3bob2o7b2o$14bo18b2obo$14bobo16b2ob3o$15b2o22bo$33b2ob3o$5b2o27bobo$4bobo27bobo$4bo30bo$3b2o$8bob2o16b2obo$6b3ob2o16b2ob3o$5bo28bo$6b3ob2o16b2ob3o$8bobo18bobo$8bobo5bob2o4b2o3bobo$9bo4b3ob2o4bo5bo$13bo11b3o$14b3ob2o7bo$16bobo$16bobo$17bo!"},
+    {"boatstretcher1", 21, 21, 90, "10bo10b$9b2o10b$9bobo3bo5b$13b2o6b$14bo2bo3b$12b2obo2bo2b$8b3ob2o4bo2b$7bo2bo4bo5b$6bo4bo4b2o3b$b2o3bo5bobob2o3b$2o4b2o9bo3b$2bo5bo9bo2b$5b2o2bo6b3o2b$3bob2o11bobo$3b2o4bo9b2o$2bo2bobo13b$8b2o2bo8b$4bo3b3obo8b$5b2o4b3o7b$14bo6b$13b2o!"},
+    {"p58piheptominohassler3", 45, 26, 90, "13bo$11b3o$10bo$10b2o22b2o$34b2o$8bo$7bobo$7bo2bo$8b2o$2b2o35b2o$2bobo23b3o8bo3b2o$3b2o23bo12bo2bo$28b3o9b4o$b4o9b3o$o2bo12bo23b2o$2o3bo8b3o23bobo$4b2o35b2o$35b2o$34bo2bo$35bobo$36bo$9b2o$9b2o22b2o$34bo$31b3o$31bo!"},
+    {"p9honeyfarmhassler5", 33, 32, 90, "7bo$6bobo2b2o$6bobo3bo$4b2obob3o$3bobobobo$2bo6bo7b2o$3b4obo8bobo2bo$6bo4b2o6b4o$3b2obobo3bo4bo$bo2bobo10bo3b4o$b2obobo4bo7b3o2bo$4bo3b2o5b3obo2bo$4b2o8bo2b2o3b2o$10bo3b2o2b2o$9bobo$8bo3bo$8bo3bo$8bo3bo$2o2b2o3bobo3b2o$o2bobo4bo4bobo$2b2o13bo$3bo7b2o4b2o12b2o$3bobo3bo4bo7b2o7bo$4b2o2bo6bo4bo4bo3bobo$7bo8bo2bo6bo2b2o$7bo8bobo8bo$7bo8bobo8bo$4b2o2bo6bo2bo8bo$3bobo3bo4bo4bo6bo2b2o$3bo7b2o7bo4bo3bobo$2b2o18b2o7bo$31b2o!"},
+    {"omnibuspredecessor", 14, 3, 90, "7b3o$3o4bo3b3o$7b3o!"},
+    {"p20lumpsofmuckhassler2", 36, 45, 90, "8b2o$8bo10b2o10b2o$2o7bo5b2o3bo10bo$bo6b2o5bo2bo13bo$bob2obo10b3o5bo5b2o$2bob3ob2o11b2obobob2o$7bobo2b2ob6obobobobob5o$3b2obobob2obobo4bo3bobo3bo4bo$2bo2bobobo7b2ob2o2bobo2b2ob3o$2b2o2b2o6b3obo5bobo5bo$9bob4o$6bo12bo3bo3bo3bo$7b2o12bo7bo$15b3o$14bob2o4b2o$8b2o4bo2bo4b2o$9bo5bo13b2o$9bobo10b2o4bo2bo$10b2o10b2o3bobobo$26b3obo$26b3o$16b2o$17b2o$18b2o$7b3o$5bob3o$4bobobo3b2o10b2o$4bo2bo4b2o10bobo$5b2o13bo5bo$12b2o4bo2bo4b2o$12b2o4b2obo$18b3o$6bo7bo12b2o$4bo3bo3bo3bo12bo$21b4obo$3bo5bobo5bob3o6b2o2b2o$b3ob2o2bobo2b2ob2o7bobobo2bo$o4bo3bobo3bo4bobob2obobob2o$b5obobobobob6ob2o2bobo$6b2obobob2o11b2ob3obo$3b2o5bo5b3o10bob2obo$3bo13bo2bo5b2o6bo$4bo10bo3b2o5bo7b2o$3b2o10b2o10bo$26b2o!"},
+    {"ccsemicenark", 35, 35, 90, "bo$2bo$3o7$23b2o$22bobo$17b2o2bo$13bo3bo2bob2o$14bo4b2obobo$12b3o8bo$29b2o$29bo$16b2o9bobo$16b2o9b2o4$13b2o4b2o$12bobo3bobo$12bo6bo$11b2o2$30b2o$28bo2bo$28b3o2$23b2o3b2obob2o$23b2o4bob2obo$29bo$28b2o!"},
+    {"p822hdreflector", 19, 20, 90, "14b2o$14bo$obo9bobo$b2o9b2o$bo3$11b2o$11b2o3b2o$15bo2bo2$14bo$b2o11bo2bo$bo5b2o3b2ob2o$2b3o2b2o3b3o$4bo8bo$2b2o$2bo$3bo8b2o$2b2o8b2o!"},
+    {"p84bfactory", 51, 52, 90, "25bo$24bo2bo$24bo2bo$26bo4$30b2o13b2o$29bobo9bob3obo$9bo19b2o10b2o4bo$9bo33bobob2o$9bobo13bobo12b3ob2o3bo$9bob2o2bo5b2o4bo12b3o3b2o2bo$11b2o2b3ob2obo2b3o11b2o3b2o2b3o$15bo3bo2b4o13b3o3bobo$7bo2b2o7bo3b3o13b2o3b2o2bo$6bobo2bo8bo5b2o12b3o3b3o$6bo2b2o10bo2b3o2bo3b2o5b3ob2o$5b2o15b4o5bo11bobob2o$23bob2o3bo10b2o4bo$24bo4bo11bob3obo$25b4o16b2o$26bo7$24bo$4b2o16b4o$3bob3obo11bo4bo$3bo4b2o10bo3b2obo$2b2obobo11bo5b4o15b2o$5b2ob3o5b2o3bo2b3o2bo10b2o2bo$2b3o3b3o12b2o5bo8bo2bobo$2bo2b2o3b2o13b3o3bo7b2o2bo$3bobo3b3o13b4o2bo3bo$3o2b2o3b2o11b3o2bob2ob3o2b2o$o2b2o3b3o12bo4b2o5bo2b2obo$bo3b2ob3o12bobo13bobo$2b2obobo33bo$3bo4b2o10b2o19bo$3bob3obo9bobo$4b2o13b2o4$24bo$23bo2bo$23bo2bo$25bo!"},
+    {"moldon41p7.2", 15, 14, 90, "4bo6b2o2b$2b2obo5bo3b$bo10bo2b$obo2bo5b2o2b$o2bo6bo4b$b2o8b2o2b$10bo2bob$5bob5o2bo$3b3obo4b2ob$2bo4bobobo3b$3b4o4bo3b$7b4o4b$5bo2bo6b$5b2o!"},
+    {"58cellchampagneglass", 15, 17, 90, "5b2o$6bo$4bo$4b5o$8bo$4b2o3b2o$2obobo5bob2o$bobo7bobo$o2b2o5b2o2bo$b2o6bo2b2o$3b3o4b2o$3bo4bo2bo$4b7o2$6b3o$6bo2bo$8b2o!"},
+};
+static const LifeRule LIFE_LIB2_RULES[LIFE_LIB2_SEED_KIND_COUNT] = {
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+    {0x008, 0x00C}, /* B3/S23 */
+};
+static_assert(sizeof(LIFE_LIB2_SEEDS) / sizeof(LIFE_LIB2_SEEDS[0]) == LIFE_LIB2_SEED_KIND_COUNT,
+              "Update LIFE_LIB2_SEED_KIND_COUNT when adding a pattern");
+static_assert(sizeof(LIFE_LIB2_RULES) / sizeof(LIFE_LIB2_RULES[0]) == LIFE_LIB2_SEED_KIND_COUNT,
+              "Each library-2 pattern needs one rule");
+
 
 static Uint32 life_hash(Uint32 value) {
   value ^= value >> 16;
@@ -332,7 +405,7 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
   static int cached_kind = -1, cached_cols = 0, cached_rows = 0, cached_board = 0;
   static Uint32 cached_seed = 0, cached_generation = 0;
   if (kind < 0 || kind >= LIFE_GALLERY_KIND_COUNT || surface->w <= 0 || surface->h <= 0) return;
-  const bool tiled = kind >= LIFE_TILED_FIRST;
+  const bool tiled = kind >= LIFE_TILED_FIRST && kind < LIFE_LIB2_FIRST;
   const int base = tiled ? LIFE_TILED_SOURCES[kind - LIFE_TILED_FIRST] : kind;
 
   const LifeSeed *life_seed = NULL;
@@ -344,6 +417,8 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     life_seed = &LIFE_B2S_SEEDS[kind - LIFE_B2S_FIRST];
   } else if (kind >= LIFE_MIRROR_FIRST && kind < LIFE_LIB_FIRST) {
     life_seed = &LIFE_MIRROR_SEEDS[kind - LIFE_MIRROR_FIRST];
+  } else if (kind >= LIFE_LIB2_FIRST) {
+    life_seed = &LIFE_LIB2_SEEDS[kind - LIFE_LIB2_FIRST];
   } else if (kind >= LIFE_LIB_FIRST && !tiled) {
     life_seed = &LIFE_LIB_SEEDS[kind - LIFE_LIB_FIRST];
   }
@@ -439,7 +514,8 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
     int next_board = 1 - cached_board;
     const Uint8 *current = boards[cached_board];
     Uint8 *next = boards[next_board];
-    const LifeRule rule = life_seed ? (kind >= LIFE_LIB_FIRST ? LIFE_LIB_RULES[kind - LIFE_LIB_FIRST]
+    const LifeRule rule = life_seed ? (kind >= LIFE_LIB2_FIRST ? LIFE_LIB2_RULES[kind - LIFE_LIB2_FIRST]
+                                       : kind >= LIFE_LIB_FIRST ? LIFE_LIB_RULES[kind - LIFE_LIB_FIRST]
                                        : kind >= LIFE_MIRROR_FIRST ? LIFE_MIRROR_RULES[kind - LIFE_MIRROR_FIRST]
                                        : kind >= LIFE_B2S_FIRST ? B2S_LIFE_RULE : CONWAY_LIFE_RULE)
                                     : life_rule_for(base);

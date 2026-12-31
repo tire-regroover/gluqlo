@@ -18,7 +18,9 @@ enum {
   LIFE_LIB_SEED_KIND_COUNT = 25, /* kinds 61-85: famous Conway-rule patterns from all.zip */
   LIFE_TILED_FIRST = LIFE_LIB_FIRST + LIFE_LIB_SEED_KIND_COUNT, /* 86 */
   LIFE_TILED_KIND_COUNT = 11, /* kinds 86-96: tiled copies of the curated rule kinds, appended */
-  LIFE_GALLERY_KIND_COUNT = LIFE_TILED_FIRST + LIFE_TILED_KIND_COUNT,
+  LIFE_LIB2_FIRST = LIFE_TILED_FIRST + LIFE_TILED_KIND_COUNT, /* 97 */
+  LIFE_LIB2_SEED_KIND_COUNT = 30, /* kinds 97-126: 30 more Conway patterns from all.zip, appended */
+  LIFE_GALLERY_KIND_COUNT = LIFE_LIB2_FIRST + LIFE_LIB2_SEED_KIND_COUNT,
   DEMOSCENE_GALLERY_KIND_COUNT = 26, /* line-art gallery, shown as demoscene kinds 32-57 */
   FRACTAL_KIND_COUNT = 56, /* fractal effect kinds 0-55 */
   RETRO_GALLERY_KIND_COUNT = 13, /* retro effect kinds: classic game scenes, appended */

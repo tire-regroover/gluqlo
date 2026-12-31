@@ -120,14 +120,15 @@ enum {
 // first picks a FAMILY by weight, then a kind uniformly inside it: adding
 // kinds to a family changes which of its scenes play, never how often the
 // family plays. Weights are relative; tune them here, nowhere else.
-// Life is capped at roughly a sixth of scenes despite being a third of the
-// kind space; the demoscene and fractals keep their broad share; the long
-// cinematic families (retro/trees/fish/moon) keep theirs.
+// Life is a RARE treat (~5% of scenes) even though its pattern library is
+// the biggest kind space: the automata are seasoning, not the meal. The
+// demoscene and fractals keep their broad share; the long cinematic
+// families (retro/trees/fish/moon) keep theirs.
 enum {
   VISUAL_WEIGHT_ATMOSPHERE = 2,
   VISUAL_WEIGHT_DEMOSCENE = 20,
   VISUAL_WEIGHT_FRACTAL = 19,
-  VISUAL_WEIGHT_LIFE = 16,
+  VISUAL_WEIGHT_LIFE = 4,
   VISUAL_WEIGHT_RETRO = 9,
   VISUAL_WEIGHT_TREES = 7,
   VISUAL_WEIGHT_FISH = 14,

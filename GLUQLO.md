@@ -11,7 +11,7 @@ organised, every effect and every kind, how releases are made, and the change hi
 4. [Effect catalogue and scheduling](#4-effect-catalogue-and-scheduling)
 <!-- COUNTS:START -->
 5. [Demoscene (58 kinds) and fractals (56 kinds)](#5-demoscene)
-6. [Conway's Game of Life (97 kinds)](#6-conways-game-of-life)
+6. [Conway's Game of Life (127 kinds)](#6-conways-game-of-life)
 <!-- COUNTS:END -->
 7. [Hill events and the stair walker](#7-hill-events-and-the-stair-walker)
 8. [Rare sky events](#8-rare-sky-events)
@@ -342,16 +342,17 @@ the family plays. Current weights and the shares they produce:
 | Family | Weight | Share of main scenes |
 | --- | ---: | ---: |
 | atmosphere | 2 | ~2% |
-| demoscene | 20 | ~21% |
-| fractal | 19 | ~20% |
-| life | 16 | ~17% |
-| retro | 9 | ~9% |
-| trees | 7 | ~7% |
-| fish | 14 | ~15% |
-| moon | 8 | ~8% |
+| demoscene | 20 | ~24% |
+| fractal | 19 | ~23% |
+| life | 4 | ~5% |
+| retro | 9 | ~11% |
+| trees | 7 | ~8% |
+| fish | 14 | ~17% |
+| moon | 8 | ~10% |
 
-Life holds 97 of the 276 kinds (a third of the kind space) but only ~17% of scenes — the cap that
-keeps the cellular automata from becoming the dominant event type as the pattern library grows.
+Life holds 127 of the 306 kinds (over a third of the kind space) but only ~5% of scenes — a rare
+treat, not the meal. The automata are seasoning: as the pattern library grows, Life's share stays
+put; only which pattern plays changes.
 The Next box and the Left/Right tour derive their answers from the same function, so they stay
 consistent automatically. Tune the weights in the one enum; nothing else needs to change.
 
@@ -367,7 +368,7 @@ consistent automatically. Tune the weights in the one enum; nothing else needs t
 | `atmosphere` | 4 |
 | `demoscene` | 58 |
 | `fractal` | 56 |
-| `life` | 97 |
+| `life` | 127 |
 | `retro` | 13 |
 | `trees` | 10 |
 | `fish` | 26 |
@@ -547,7 +548,7 @@ Escape-time fractals drawn as a block grid with palette cycling. The fractal eff
 
 ## 6. Conway's Game of Life
 <!-- SEC6:START -->
-_Life: 97 kinds (0–96)._
+_Life: 127 kinds (0–126)._
 <!-- SEC6:END -->
 
 [Back to contents](#contents)
@@ -753,6 +754,50 @@ with a gap between copies, where the source kind stretches one copy to fill the 
 | 94 | 17 | Tiled |
 | 95 | 30 | Tiled |
 | 96 | 31 | Tiled |
+
+### More Conway patterns from the library (kinds 97–126)
+
+<!-- BAND_LIB2:START -->
+_Kinds 97–126._
+<!-- BAND_LIB2:END -->
+
+Thirty more patterns from `dev/LIFE/all.zip`, appended after the tiled block so no kind number moves. Curated by
+`dev/tools/curate_life30.py`: B3/S23, bounded (at most 60 × 60 and 400 cells), and verified alive at generation 300 on a
+torus — die-outs and still lifes rejected. The family weight keeps Life a rare treat (~5% of scenes) no matter how big
+the library grows.
+
+| Kind | Pattern | Rule | Size | Behaviour |
+| ---: | --- | --- | --- | --- |
+| 97 | max127 | B3/S23 | 27 × 23 | Active at generation 300 (moves or evolves; not periodic within the check). |
+| 98 | p52piheptominohassler | B3/S23 | 46 × 43 | Oscillator, period 52. |
+| 99 | doublebulldozertagalong | B3/S23 | 42 × 41 | Active at generation 300 (moves or evolves; not periodic within the check). |
+| 100 | brainperturbingglider | B3/S23 | 22 × 14 | Active at generation 300 (moves or evolves; not periodic within the check). |
+| 101 | lumpsofmuckhitsblock | B3/S23 | 9 × 3 | Oscillator, period 2. |
+| 102 | p29prepulsarshuttleeater4 | B3/S23 | 52 × 25 | Oscillator, period 29. |
+| 103 | wasp | B3/S23 | 22 × 9 | Active at generation 300 (moves or evolves; not periodic within the check). |
+| 104 | p92piheptominohassler | B3/S23 | 59 × 46 | Oscillator, period 92. |
+| 105 | p82lomhassler | B3/S23 | 30 × 29 | Oscillator, period 82. |
+| 106 | p62honeyfarmhassler | B3/S23 | 55 × 60 | Oscillator, period 62. |
+| 107 | 66p42 | B3/S23 | 29 × 23 | Oscillator, period 42. |
+| 108 | p50lumpsofmuckhassler7 | B3/S23 | 46 × 52 | Oscillator, period 50. |
+| 109 | 38p4h1v1.1 | B3/S23 | 17 × 17 | Active at generation 300 (moves or evolves; not periodic within the check). |
+| 110 | hivenudgerwithfourlwss | B3/S23 | 13 × 13 | Active at generation 300 (moves or evolves; not periodic within the check). |
+| 111 | beehivestopper | B3/S23 | 48 × 48 | Active at generation 300 (moves or evolves; not periodic within the check). |
+| 112 | 54p12h6v0 | B3/S23 | 25 × 9 | Active at generation 300 (moves or evolves; not periodic within the check). |
+| 113 | twirlingttetsons2stable | B3/S23 | 40 × 40 | Oscillator, period 60. |
+| 114 | tetraplets | B3/S23 | 54 × 31 | Oscillator, period 2. |
+| 115 | loafflipper2 | B3/S23 | 59 × 55 | Oscillator, period 240. |
+| 116 | cl48cloop | B3/S23 | 40 × 40 | Oscillator, period 192. |
+| 117 | boatstretcher1 | B3/S23 | 21 × 21 | Active at generation 300 (moves or evolves; not periodic within the check). |
+| 118 | p58piheptominohassler3 | B3/S23 | 45 × 26 | Oscillator, period 58. |
+| 119 | p9honeyfarmhassler5 | B3/S23 | 33 × 32 | Oscillator, period 9. |
+| 120 | omnibuspredecessor | B3/S23 | 14 × 3 | Active at generation 300 (moves or evolves; not periodic within the check). |
+| 121 | p20lumpsofmuckhassler2 | B3/S23 | 36 × 45 | Oscillator, period 20. |
+| 122 | ccsemicenark | B3/S23 | 35 × 35 | Active at generation 300 (moves or evolves; not periodic within the check). |
+| 123 | p822hdreflector | B3/S23 | 19 × 20 | Active at generation 300 (moves or evolves; not periodic within the check). |
+| 124 | p84bfactory | B3/S23 | 51 × 52 | Oscillator, period 84. |
+| 125 | moldon41p7.2 | B3/S23 | 15 × 14 | Oscillator, period 28. |
+| 126 | 58cellchampagneglass | B3/S23 | 15 × 17 | Oscillator, period 22. |
 
 ---
 
@@ -1928,6 +1973,21 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   the French date rendered as `d??c` garbage; it now goes through the same
   UTF-8 text path as the other retro bars (`jeu. 31 déc.`).
 
+### 2026-12-31 — Thirty more Life patterns; Life becomes a rare treat (~5%)
+
+- **Life kinds 97-126**: thirty more Conway patterns curated from
+  `dev/LIFE/all.zip` by `dev/tools/curate_life30.py` — B3/S23, bounded,
+  verified alive at generation 300 on a torus (die-outs and still lifes
+  rejected). Oscillators from p2 to p240, spaceships, hasslers and active
+  evolvers. Appended after the tiled block; no kind number moves. Life is
+  now 127 kinds.
+- **Life's schedule weight drops 16 -> 4** (~17% -> ~5% of main scenes):
+  with a bigger library the automata should be rarer by default, not more
+  common. The freed share flows to the demoscene, fractals and the
+  cinematic families.
+- `gen_catalogue.py` learns the BAND_LIB2 band; `gen_effect_info.py` only
+  treats kinds 86-96 as tiled copies.
+
 ### 2026-12-31 — Family weights: the schedule caps Life's share
 
 - **Weighted family picking** in `scheduled_visual_kind()`: the slot picks a
@@ -1935,7 +1995,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   family's scene share is its weight over the total, independent of its kind
   count — so growing the Life pattern library (8,794 patterns in `all.zip`,
   44 Seeds patterns in `b2s.zip`, both now in `dev/LIFE/`) can never make the
-  cellular automata the dominant event type. Life: 97 kinds, ~17% of scenes.
+  cellular automata the dominant event type. Life: 127 kinds, ~5% of scenes.
   The four duration-lookup mirrors now call the same function; Next and the
   tour stay consistent (sweep test green). Shares documented in section 4.
 
