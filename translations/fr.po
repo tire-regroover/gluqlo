@@ -228,8 +228,11 @@ msgstr "Un économiseur d'écran à horloge à volets, avec un paysage demoscene
 msgid "Usage: %s [OPTION...] [LIST]\n"
 msgstr "Utilisation : %s [OPTION...] [LISTE]\n"
 
-msgid "With no LIST, play the normal schedule. LIST forces effects in order,\nrepeating: NAME[:KINDS][,NAME[:KINDS]...], e.g. retro:12 or life,fractal.\nThe -effect flag is optional; 'list' alone lists the effects.\n"
-msgstr "Sans LISTE, jouer la programmation normale. LISTE force des effets en ordre,\nen boucle : NOM[:TYPES][,NOM[:TYPES]...], p. ex. retro:12 ou life,fractal.\nL'option -effect est facultative ; « list » seul liste les effets.\n"
+msgid "  or:  %s -effect LIST [OPTION...]\n"
+msgstr "  ou : %s -effect LISTE [OPTION...]\n"
+
+msgid "The -effect flag is optional: a bare LIST works the same (gluqlo retro:12).\nWith no LIST, play the normal schedule; with one, play those effects\nin order, repeating. LIST is NAME[:KINDS][,NAME[:KINDS]...], e.g.\nretro:12 or life,fractal; 'list' alone lists the effects.\n"
+msgstr "L'option -effect est facultative : une LISTE nue marche pareil (gluqlo retro:12).\nSans LISTE, jouer la programmation normale ; avec une, jouer ces effets\nen ordre, en boucle. LISTE est NOM[:TYPES][,NOM[:TYPES]...], p. ex.\nretro:12 ou life,fractal ; « list » seul liste les effets.\n"
 
 msgid "Options:\n"
 msgstr "Options :\n"

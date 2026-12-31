@@ -493,9 +493,11 @@ int main(int argc, char **argv) {
       printf("%s", i18n("A flip-clock screensaver with a living demoscene landscape.\n"));
       printf("\n");
       printf(i18n("Usage: %s [OPTION...] [LIST]\n"), argv[0]);
-      printf("%s", i18n("With no LIST, play the normal schedule. LIST forces effects in order,\n"
-                        "repeating: NAME[:KINDS][,NAME[:KINDS]...], e.g. retro:12 or life,fractal.\n"
-                        "The -effect flag is optional; 'list' alone lists the effects.\n"));
+      printf(i18n("  or:  %s -effect LIST [OPTION...]\n"), argv[0]);
+      printf("%s", i18n("The -effect flag is optional: a bare LIST works the same (gluqlo retro:12).\n"
+                        "With no LIST, play the normal schedule; with one, play those effects\n"
+                        "in order, repeating. LIST is NAME[:KINDS][,NAME[:KINDS]...], e.g.\n"
+                        "retro:12 or life,fractal; 'list' alone lists the effects.\n"));
       printf("\n");
       printf("%s", i18n("Options:\n"));
       printf("  -help\t\t%s", i18n("Display this\n"));
