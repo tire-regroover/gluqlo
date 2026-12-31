@@ -8,6 +8,9 @@
 #ifdef __linux__
 #include <unistd.h>
 #endif
+#ifdef __ANDROID__
+#include <SDL3/SDL.h>
+#endif
 
 /* .mo file format: binary gettext translation file
    See: https://www.gnu.org/software/gettext/manual/gettext.html#MO-Files
@@ -64,30 +67,63 @@ static void i18n_unload(void) {
 }
 
 static int i18n_load_mo(const char *path) {
+  uint8_t *data = NULL;
+  size_t fsize = 0;
+
+#ifdef __ANDROID__
+  /* On Android, translation files are in the APK assets directory.
+     Read using SDL's IO API. */
+  SDL_IOStream *stream = SDL_IOFromFile(path, "rb");
+  if (!stream) return 0;
+
+  /* Get file size */
+  Sint64 size = SDL_GetIOSize(stream);
+  if (size < 28) {
+    SDL_CloseIO(stream);
+    return 0;
+  }
+  fsize = (size_t)size;
+
+  data = (uint8_t *)malloc(fsize);
+  if (!data) {
+    SDL_CloseIO(stream);
+    return 0;
+  }
+
+  if (SDL_ReadIO(stream, data, fsize) != (size_t)fsize) {
+    free(data);
+    SDL_CloseIO(stream);
+    return 0;
+  }
+  SDL_CloseIO(stream);
+#else
+  /* On desktop platforms, use standard file I/O. */
   FILE *f = fopen(path, "rb");
   if (!f) return 0;
 
   fseek(f, 0, SEEK_END);
-  long fsize = ftell(f);
+  long file_size = ftell(f);
   fseek(f, 0, SEEK_SET);
 
-  if (fsize < 28) {
+  if (file_size < 28) {
     fclose(f);
     return 0;
   }
+  fsize = (size_t)file_size;
 
-  uint8_t *data = (uint8_t *)malloc(fsize);
+  data = (uint8_t *)malloc(fsize);
   if (!data) {
     fclose(f);
     return 0;
   }
 
-  if (fread(data, 1, fsize, f) != (size_t)fsize) {
+  if (fread(data, 1, fsize, f) != fsize) {
     free(data);
     fclose(f);
     return 0;
   }
   fclose(f);
+#endif
 
   /* Detect endianness from magic number */
   uint32_t magic = *(uint32_t *)data;
@@ -307,9 +343,15 @@ void i18n_init(void) {
   char variant[16];
   int have_variant = i18n_get_variant(variant, sizeof(variant));
 
-  /* Search order: explicit GLUQLO_LOCALEDIR, system installs, then the
-     build tree — relative to the cwd AND relative to the executable. */
+  /* Search order: Android assets, explicit GLUQLO_LOCALEDIR, system installs,
+     then the build tree — relative to the cwd AND relative to the executable. */
   char path_buffer[1024];
+#ifdef __ANDROID__
+  /* On Android, translation files are in the APK assets directory.
+     SDL_IOFromFile() searches relative to SDL_GetBasePath(), which on Android 3.4.22
+     is "./", so "./<lang>.mo" resolves to the assets directory. */
+  const char *android_paths[] = {"./%s.mo", "translations/%s.mo"};
+#endif
   const char *env_dir = getenv("GLUQLO_LOCALEDIR");
   const char *paths[] = {
       "/usr/share/gluqlo/locale/%s.mo",       /* System install */
@@ -325,6 +367,13 @@ void i18n_init(void) {
   names[name_count++] = lang;
   for (int n = 0; n < name_count; n++) {
     const char *name = names[n];
+#ifdef __ANDROID__
+    /* Try Android asset paths first */
+    for (size_t i = 0; i < sizeof(android_paths) / sizeof(android_paths[0]); i++) {
+      snprintf(path_buffer, sizeof(path_buffer), android_paths[i], name);
+      if (i18n_load_mo(path_buffer)) return;
+    }
+#endif
     if (env_dir && *env_dir) {
       snprintf(path_buffer, sizeof(path_buffer), "%s/%s.mo", env_dir, name);
       if (i18n_load_mo(path_buffer)) return;
