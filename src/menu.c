@@ -1232,8 +1232,15 @@ void menu_render(MenuState *m) {
     SDL_Rect title_clip = {head.x, l.y, apply.x - head.x, close.h};
     if (title_clip.w > 0 && title_clip.h > 0) {
       set_clip(m, &title_clip);
-      text_at(m, m->ui_font, i18n("GLUQLO"), (float)(l.x + l.padding),
-              (float)(l.y + (l.row_h - l.font_size) / 2), white);
+      float title_y = (float)(l.y + (l.row_h - l.font_size) / 2);
+      text_at(m, m->ui_font, i18n("GLUQLO"), (float)(l.x + l.padding), title_y, white);
+      /* The version rides beside the title in muted text; it is clipped away
+         on narrow layouts rather than crowding the Apply button. */
+      int title_w = 0;
+      if (!TTF_GetStringSize(m->ui_font, i18n("GLUQLO"), 0, &title_w, NULL))
+        log_failure(m, LOG_TEXT_SIZE, "measuring menu title");
+      text_at(m, m->ui_font, "v" GLUQLO_VERSION,
+              (float)(l.x + l.padding + title_w + l.padding / 2), title_y, muted);
     }
     set_clip(m, &head);
     fill(m, (float)apply.x, (float)apply.y, (float)apply.w, (float)apply.h,

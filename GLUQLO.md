@@ -137,7 +137,8 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
                                            then exit (the menu's kind detail, on the terminal)
     ./gluqlo -seed N                       reproducible start point (-seed random clears it)
     ./gluqlo -lang fr                      UI text in French (default: the system locale)
-    ./gluqlo -help                         every option
+    ./gluqlo -version                      print the version and exit
+    ./gluqlo -help                         the version and every option
 
 Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH` (the same as `-w` and `-h` together),
 `-anykeyclose`, `-window-id ID`. Every menu setting also has a launch option, including the
@@ -208,7 +209,8 @@ during any `-effect` list; the menu, if open, closes. While any alert kind (5–
 backdrop's orange sunset wash is suppressed — a security alert must not go warm and cosy — but
 all other sky effects (rain, snow, stars, battles, rare sky events) keep running over it.
 
-Space, a mouse click or a screen tap opens the menu. Browse the effect and kind catalogue, edit an
+Space, a mouse click or a screen tap opens the menu. The header shows the app version beside the
+GLUQLO title (the same string `-version` prints). Browse the effect and kind catalogue, edit an
 effect list, and play a selection or return to normal scheduling. The menu also edits clock, display
 and playback settings; choose **Apply settings** to apply them without starting an effect. Space or
 Escape closes the menu. `-show-info` starts the event information overlay, which can also be toggled
@@ -1921,6 +1923,17 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-31 — The version is visible: -version, -help banner, menu header
+
+- **`GLUQLO_VERSION`** (`src/gluqlo.h`) is the single source of truth for the
+  app version, bumped at each release alongside the tag.
+- **`-version` / `--version`** prints `gluqlo X.Y.Z` and exits; **`-help`** now
+  opens with the same version line above the usage summary.
+- **The menu header** shows the version in muted text beside the GLUQLO title
+  (clipped away on narrow layouts rather than crowding Apply).
+- Man page, bash/zsh completions and the French catalogue updated; the CLI
+  docs test now checks 35 public flags.
 
 ### 2026-12-29 — The t key wins: date toggle overrides retro hiding
 

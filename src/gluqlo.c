@@ -487,8 +487,10 @@ int main(int argc, char **argv) {
 
   for (int i = 1; i < argc; i++) {
     if (strcmp("--help", argv[i]) == 0 || strcmp("-help", argv[i]) == 0) {
+      printf("gluqlo %s\n", GLUQLO_VERSION);
       printf(i18n("Usage: %s [OPTION...]\nOptions:\n"), argv[0]);
       printf("  -help\t\t%s", i18n("Display this\n"));
+      printf("  -version\t%s", i18n("Display the version and exit\n"));
       printf("  -root\t\t%s", i18n("Fullscreen\n"));
       printf("  -window-id ID\t%s", i18n("Draw into an existing window (XScreenSaver)\n"));
       printf("  -w WIDTH\t%s", i18n("Window width\n"));
@@ -524,6 +526,9 @@ int main(int argc, char **argv) {
       printf("  -new\t\t%s", i18n("Play the scenes new and updated since the last release (falls back to the previous release's novelties right after a release)\n"));
       printf("  -unreleased\t%s", i18n("Play only the kinds added since the last release; errors if there are none\n"));
       printf("  -lang LANG\t%s", i18n("Language for the UI text (e.g. fr, en); default: the system locale\n"));
+      return 0;
+    } else if (strcmp("--version", argv[i]) == 0 || strcmp("-version", argv[i]) == 0) {
+      printf("gluqlo %s\n", GLUQLO_VERSION);
       return 0;
     } else if (strcmp("-lang", argv[i]) == 0) {
       const char *value = option_value(argc, argv, &i);

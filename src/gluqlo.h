@@ -1,6 +1,10 @@
 #ifndef GLUQLO_H
 #define GLUQLO_H
 
+// The app version, shown by -version and at the top of -help.
+// Bump this when a release ships (keep it in step with the release tag).
+#define GLUQLO_VERSION "1.2.8"
+
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <math.h>

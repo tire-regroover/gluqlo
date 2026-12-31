@@ -228,6 +228,9 @@ msgstr "Utilisation : %s [OPTION...]\nOptions :\n"
 msgid "Display this\n"
 msgstr "Afficher cette aide\n"
 
+msgid "Display the version and exit\n"
+msgstr "Afficher la version et quitter\n"
+
 msgid "Fullscreen\n"
 msgstr "Plein écran\n"
 

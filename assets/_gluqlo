@@ -18,8 +18,10 @@ _gluqlo() {
   bin=$(_gluqlo_bin)
   local -a opts
   opts=(
-    '-help[print usage and exit]'
-    '--help[print usage and exit]'
+    '-help[print version and usage, then exit]'
+    '--help[print version and usage, then exit]'
+    '-version[print version and exit]'
+    '--version[print version and exit]'
     '-root[fullscreen]'
     '-window[windowed mode]'
     '-window-id[draw into an existing window]:window id:'
