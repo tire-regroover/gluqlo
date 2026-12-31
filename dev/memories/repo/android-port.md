@@ -10,8 +10,10 @@ codespace). Build it with `dev/android/setup_toolchain.sh`, `setup_deps.sh`, `bu
   SDL3_ttf 3.2.2 opens fonts through `SDL_IOFromFile`, so bundled `.ttf` files load from
   the APK with no extraction.
 - POSIX `access()` cannot see inside the APK. Probe with `SDL_GetPathInfo()` instead.
-- SDL.h does NOT include SDL_main.h. On Android the header renames `main` to `SDL_main`
-  and exports it (SDL_MAIN_EXPORTED) for SDLActivity's thread to call.
+- SDL.h does NOT include SDL_main.h. `src/gluqlo.c` must include SDL_main.h under
+  `__ANDROID__`; it renames `main` to the exported `SDL_main` symbol that SDLActivity
+  resolves with `dlsym`. Without it, startup fails with “Couldn't find function SDL_main”.
+  `dev/android/check_apk.sh` verifies the export.
 - SDL does not inhibit the screen blanker just because a window is fullscreen. Call
   `SDL_DisableScreenSaver()`. There is no `SDL_SuspendScreenSaver()`.
 - `SDLActivity.setOrientationBis()` ignores w<=1 or h<=1, so pass real display bounds.
