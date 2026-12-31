@@ -1244,7 +1244,10 @@ Uint32 life_kind_duration_ms(int kind) {
     if (LIFE_PEAK_GENS[i].kind == kind) { gens = LIFE_PEAK_GENS[i].gens; break; }
   }
   Uint32 ms = (Uint32)s->generation_ms * (Uint32)gens;
-  if (ms < 18000u) ms = 18000u;
+  // Both directions: slow patterns get long enough to peak, fast ones don't
+  // overstay — a period-2 blinker has told its whole story in a few seconds.
+  // Floor 8 s (a glance), cap 90 s (the clock moves on).
+  if (ms < 8000u) ms = 8000u;
   if (ms > 90000u) ms = 90000u;
   return ms;
 }
