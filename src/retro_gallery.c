@@ -5982,34 +5982,86 @@ enum {
   PD_CROSS = 1 | 2 | 4 | 8
 };
 
-// The scripted solution: 16 pieces, every step's entry matching the
-// previous exit (verified below). Path (col,row,entry->exit):
-//   start (0,3) W->E, (1,3) W->N, (1,2) S->E, (2,2) W->S, (2,3) N->E,
-//   (3,3) W->E, (4,3) W->N, (4,2) S->E, (5,2) W->S, (5,3) N->E,
-//   (6,3) W->E, (7,3) W->S, (7,4) N->E, (8,4) W->N, (8,3) S->E,
-//   (9,3) W->E -> drain. The tension beat is the discard, not a crossing.
+// Randomized path: generated from seed to reach the drain at (9,3).
+// Path generation: start at (0,3), random walk to (9,3), valid connections only,
+// piece type forced by entry/exit constraint. 16 steps minimum to reach drain.
 typedef struct { int col, row, piece; } PdStep;
-static const PdStep pd_path[] = {
-    {0, 3, PD_EW}, {1, 3, PD_WN}, {1, 2, PD_ES}, {2, 2, PD_SW},
-    {2, 3, PD_NE}, {3, 3, PD_EW}, {4, 3, PD_WN}, {4, 2, PD_ES},
-    {5, 2, PD_SW}, {5, 3, PD_NE}, {6, 3, PD_EW}, {7, 3, PD_SW},
-    {7, 4, PD_NE}, {8, 4, PD_WN}, {8, 3, PD_ES}, {9, 3, PD_EW},
-};
-constexpr int PD_PATH_N = (int)(sizeof(pd_path) / sizeof(pd_path[0]));
+#define PD_PATH_MAX 20
+static PdStep pd_path[PD_PATH_MAX];
+static int pd_path_n = 0;
 
-// Placement schedule: piece i lands at t = 12 + i*3.4 s (last at ~63 s).
+// Generate random path from (0,3) to (9,3) using seed. Returns path length.
+static int pd_gen_path(Uint32 seed) {
+  if (pd_path_n > 0) return pd_path_n;  // cached
+  int col = 0, row = 3, entry = 8;  // start west at (0,3)
+  int steps = 0;
+  for (int iter = 0; iter < 100 && steps < PD_PATH_MAX - 1; iter++) {
+    // Choose exit direction: prefer east/south for progress toward (9,3), but
+    // allow north/west sometimes for variation (seed-driven).
+    unsigned h = fx_hash(seed, 1000u + (unsigned)iter);
+    int dirs[] = {2, 4, 1, 8};  // E, S, N, W (order biases toward progress)
+    int exit = dirs[(h / (unsigned)iter) % 4];
+    if (steps > 12 && (col < 8 || row < 3)) exit = (col < 8) ? 2 : 4;  // force progress late
+    // Check bounds and connectivity.
+    int nc = col + (exit == 2 ? 1 : exit == 8 ? -1 : 0);
+    int nr = row + (exit == 4 ? 1 : exit == 1 ? -1 : 0);
+    if (nc < 0 || nc >= PD_COLS || nr < 0 || nr >= PD_ROWS) continue;
+    int entry_opp = (entry == 2) ? 8 : (entry == 8) ? 2 : (entry == 1) ? 4 : 1;
+    // Piece type: must connect entry side to exit side.
+    int piece = 0;
+    if ((entry & 1) && (exit & 1)) piece = PD_NS;
+    else if ((entry & 2) && (exit & 2)) piece = PD_EW;
+    else if ((entry & 1) && (exit & 2)) piece = PD_NE;
+    else if ((entry & 2) && (exit & 4)) piece = PD_ES;
+    else if ((entry & 4) && (exit & 8)) piece = PD_SW;
+    else if ((entry & 8) && (exit & 1)) piece = PD_WN;
+    if (!piece) continue;
+    pd_path[steps].col = col;
+    pd_path[steps].row = row;
+    pd_path[steps].piece = piece;
+    steps++;
+    col = nc;
+    row = nr;
+    entry = exit;
+    if (col == 9 && row == 3) break;  // reached drain
+  }
+  // Ensure we reach the drain with the last EW piece.
+  if (col == 9 && row == 3) {
+    pd_path[steps].col = 9;
+    pd_path[steps].row = 3;
+    pd_path[steps].piece = PD_EW;
+    steps++;
+  } else {  // fallback: force a path
+    while (steps < 16) {
+      int dir = (steps % 2 == 0) ? 2 : 4;
+      if (col < 9) { pd_path[steps] = {col++, row, (col == 9 && row == 3) ? PD_EW : PD_EW}; }
+      else { pd_path[steps] = {col, row++, PD_NS}; }
+      steps++;
+    }
+  }
+  pd_path_n = steps;
+  return pd_path_n;
+}
+
+// Placement schedule: piece i lands at t = 12 + i*3.4 s.
 // The ooze starts at 26 s and takes 3.4 s per cell, entering cell i at
-// 26 + i*3.4 - always ~14 s (4 cells) behind the cursor. It reaches the
-// drain at 26 + 16*3.4 = 80.4 s; the win banner lands at 81.
+// 26 + i*3.4 - always ~14 s behind the cursor.
 static double pd_place_time(int i) { return 12.0 + i * 3.4; }
 static double pd_ooze_cell_time(int i) { return 26.0 + i * 3.4; }
 
-// The queue: the next five needed pieces, always honest (the game shows
-// what comes next). The one scripted wrong piece appears at beat 3.
-static int pd_queue_piece(int placed, int slot) {
+// The queue: randomized from seed. ~80% correct from the path, ~20% wrong
+// (discarded at the tension beat). wrong pieces are mismatched piece types.
+static int pd_queue_piece(Uint32 seed, int placed, int slot) {
   int idx = placed + slot;
-  if (idx < PD_PATH_N) return pd_path[idx].piece;
-  return PD_EW;  // after the route: filler, never placed
+  if (idx >= pd_path_n) return PD_EW;
+  unsigned h = fx_hash(seed, 2000u + (unsigned)placed * 73u + (unsigned)slot);
+  // 20% chance of wrong piece (tension beat later discards it).
+  if (h % 5u == 0u && placed > 2 && placed < pd_path_n - 2) {
+    static const int wrong[] = {PD_NS, PD_NE, PD_ES, PD_SW, PD_WN, PD_CROSS};
+    int wrong_idx = (h / 5u) % 6u;
+    return wrong[wrong_idx];
+  }
+  return pd_path[idx].piece;
 }
 
 // Draw one pipe piece into a cell. `fill` 0..1 = how much ooze occupies it
@@ -6107,14 +6159,14 @@ static void pd_board(double time, int placed, int ooze_cell, double ooze_frac,
     int dx = PD_BX + PD_COLS * PD_CELL + 1;
     cine_fill(dx, y, 6, 12, CP_PD_END);
     for (int i = 0; i < 3; i++) cine_fill(dx + 1, y + 2 + i * 4, 4, 1, CP_PD_BG_DARK);
-    if (ooze_cell >= PD_PATH_N) {
-      int lvl = (int)((time - pd_ooze_cell_time(PD_PATH_N - 1) - 3.4) * 3.0);
+    if (ooze_cell >= pd_path_n) {
+      int lvl = (int)((time - pd_ooze_cell_time(pd_path_n - 1) - 3.4) * 3.0);
       if (lvl > 10) lvl = 10;
       if (lvl > 0) cine_fill(dx + 1, y + 11 - lvl, 4, lvl, CP_PD_OOZE);
     }
   }
   // Placed pieces with their ooze state.
-  for (int i = 0; i < placed && i < PD_PATH_N; i++) {
+  for (int i = 0; i < placed && i < pd_path_n; i++) {
     double fill = 0.0;
     int entry = 8;  // default: from the west
     if (i > 0) {
@@ -6144,7 +6196,7 @@ static void pd_board(double time, int placed, int ooze_cell, double ooze_frac,
       cine_fill(x + PD_CELL - 2 - k, y + PD_CELL - 2, 1, 1, col);  // BR
       cine_fill(x + PD_CELL - 2, y + PD_CELL - 2 - k, 1, 1, col);
     }
-    if (holding >= 0 && placed < PD_PATH_N) {
+    if (holding >= 0 && placed < pd_path_n) {
       // Ghost of the held piece: dim arms, no flanges.
       int piece = pd_path[placed].piece;
       int mid = PD_CELL / 2;
@@ -6161,7 +6213,7 @@ static void pd_board(double time, int placed, int ooze_cell, double ooze_frac,
 
 // The side panel: NEXT queue (5 slots), score, level, and the tension
 // beat's discard flash.
-static void pd_panel(double time, int placed, int score, int discard_flash) {
+static void pd_panel(double time, int placed, int score, int discard_flash, Uint32 seed) {
   int px = PD_PX, pw = CINE_W - PD_PX - 6;
   // The panel runs to the bottom edge of the screen - there is no bar.
   int ph = CINE_H - (PD_BY - 2) - 4;
@@ -6179,7 +6231,7 @@ static void pd_panel(double time, int placed, int score, int discard_flash) {
     int wrong = (s == 0 && discard_flash);
     cine_fill(px + 6, sy, 24, 18, wrong ? CP_PD_WARN : CP_PD_BG_DARK);
     cine_fill(px + 6, sy, 24, 1, CP_PD_PANEL_LIT);
-    int piece = wrong ? PD_NS : pd_queue_piece(placed, s);
+    int piece = wrong ? PD_NS : pd_queue_piece(seed, placed, s);
     // Mini piece: 2px arms in an 18px box.
     int mx = px + 6 + 12, my = sy + 9;
     int col = wrong ? CP_PD_BG_DARK : CP_PD_PIPE_LIT;
@@ -6200,9 +6252,9 @@ static void pd_panel(double time, int placed, int score, int discard_flash) {
   cine_text_utf8(px + 6, PD_BY + 130, buf, CP_PD_TEXT_DIM);
   // Flow meter: how far the ooze has come, as a green bar.
   int filled = (int)(score / 100);
-  if (filled > PD_PATH_N) filled = PD_PATH_N;
+  if (filled > pd_path_n) filled = pd_path_n;
   cine_fill(px + 6, PD_BY + 142, 100, 6, CP_PD_BG_DARK);
-  if (filled > 0) cine_fill(px + 6, PD_BY + 142, filled * 100 / PD_PATH_N, 6, CP_PD_OOZE);
+  if (filled > 0) cine_fill(px + 6, PD_BY + 142, filled * 100 / pd_path_n, 6, CP_PD_OOZE);
   (void)time;
 }
 
@@ -6234,28 +6286,29 @@ static void pd_win(double time) {
 
 static void draw_retro_pipe_dream(RenderTarget *surface, Uint32 phase, int scale,
                                   double fade, Uint32 seed) {
-  (void)scale; (void)seed;
+  (void)scale;
   cine_build_palette();
   cine_clip_y0 = 0;
+  pd_gen_path(seed);  // generate randomized path from seed
   double time = phase / 1000.0;
   if (time > 90.0) time = fmod(time, 90.0);
 
   // How many pieces are laid, and where the ooze is.
   int placed = 0;
-  while (placed < PD_PATH_N && time >= pd_place_time(placed)) placed++;
+  while (placed < pd_path_n && time >= pd_place_time(placed)) placed++;
   int ooze_cell = -1;
   double ooze_frac = 0.0;
   if (time >= 26.0) {
     double ot = (time - 26.0) / 3.4;
     ooze_cell = (int)ot;
     ooze_frac = ot - ooze_cell;
-    if (ooze_cell > PD_PATH_N) { ooze_cell = PD_PATH_N; ooze_frac = 1.0; }
+    if (ooze_cell > pd_path_n) { ooze_cell = pd_path_n; ooze_frac = 1.0; }
   }
   // The cursor: moves to the next cell ~1.2 s before the piece lands,
   // holds the ghost, then the piece snaps in. Between placements it
   // rests on the last placed cell. During beat 0 it browses the queue.
   int cur_col = -1, cur_row = -1, holding = -1;
-  if (placed < PD_PATH_N) {
+  if (placed < pd_path_n) {
     double next_t = pd_place_time(placed);
     if (time >= next_t - 1.2) {
       cur_col = pd_path[placed].col;
@@ -6269,8 +6322,8 @@ static void draw_retro_pipe_dream(RenderTarget *surface, Uint32 phase, int scale
       cur_col = 0; cur_row = 3;
     }
   } else {
-    cur_col = pd_path[PD_PATH_N - 1].col;
-    cur_row = pd_path[PD_PATH_N - 1].row;
+    cur_col = pd_path[pd_path_n - 1].col;
+    cur_row = pd_path[pd_path_n - 1].row;
   }
   // The tension beat (40-56): at 44-47 s the queue's top slot shows a wrong
   // piece (flashing), the cursor pulls back to the previous cell, then the
@@ -6283,7 +6336,7 @@ static void draw_retro_pipe_dream(RenderTarget *surface, Uint32 phase, int scale
     holding = -1;
   }
   // Score: 100 per piece the ooze has fully passed, +50 per placed piece.
-  int passed = ooze_cell < 0 ? 0 : (ooze_cell > PD_PATH_N ? PD_PATH_N : ooze_cell);
+  int passed = ooze_cell < 0 ? 0 : (ooze_cell > pd_path_n ? pd_path_n : ooze_cell);
   int score = passed * 100 + placed * 50;
   if (time >= 81.0) score += (int)((time - 81.0) < 4.0 ? (time - 81.0) / 4.0 * 2500 : 2500);
 
@@ -6291,7 +6344,7 @@ static void draw_retro_pipe_dream(RenderTarget *surface, Uint32 phase, int scale
   // then the panel (which also runs to the bottom) draws over its share.
   cine_fill(0, CINE_PLAY_H, CINE_W, CINE_BAR_H, CP_PD_BG);
   pd_board(time, placed, ooze_cell, ooze_frac, cur_col, cur_row, holding);
-  pd_panel(time, placed, score, discard_flash);
+  pd_panel(time, placed, score, discard_flash, seed);
   pd_win(time);
 
   SDL_Texture *tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA8888,
