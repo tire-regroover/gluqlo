@@ -106,65 +106,35 @@ The Ubuntu PPA from the upstream project installs upstream Gluqlo, not L-Space.
 
 ## Usage
 
-To use L-Space as a screensaver you may need to remove gnome-screensaver and install XScreenSaver (on Ubuntu
-see [this page](http://www.howtogeek.com/114027/how-to-add-screensavers-to-ubuntu-12.04/)). Add it to your
-`~/.xscreensaver` config file (in the `programs:` section):
+Run `gluqlo` directly (windowed) or `gluqlo -root` (fullscreen). On X11, add
+`gluqlo -root \n\` to the `programs:` section of `~/.xscreensaver`. Under Wayland,
+run it directly — XScreenSaver is not yet fully compatible there.
 
-    gluqlo -root \n\
+    gluqlo                          # the normal schedule, somewhere random
+    gluqlo retro:12                 # play one scene (the -effect flag is optional)
+    gluqlo life,fractal -shuffle    # a list, new random order each pass
+    gluqlo -seed 3 hill_event:300   # reproducible: the stair walker
+    gluqlo list                     # every effect and its kind ranges
+    gluqlo -version                 # the version (-help shows it too)
 
-Under Wayland, XScreenSaver is not yet fully compatible. Elsewhere you can run `gluqlo` directly.
+A list is `NAME[:KINDS]` pieces separated by commas; KINDS is `N`, `A-B`, `A-` or
+`all`. Scenes play in order and repeat, 4 s apart (`-pause`, `-time`, `-shuffle`
+adjust). `-lang fr` switches everything — UI text and dates. Every menu setting
+has a launch flag; `gluqlo -help` lists them all.
 
-Options: `-root` (fullscreen), `-window-id ID`, `-w WIDTH`, `-h HEIGHT`, `-r WxH`, `-s SCALE`, `-noflip`, `-ampm`,
-`-leadingzero`,
-`-anykeyclose`, `-noclock`, `-nodate`, `-show-info` (with `-no-info-desc`), `-info NAME[:KIND]`, `-seed N` and
-`-effect LIST` (with `-pause SECONDS`, `-time SECONDS` and `-shuffle`). Every menu setting also has a
-launch option, including the default forms `-window`, `-flip`, `-ampm`, `-noleadingzero`, `-clock`,
-`-date`, `-hide-info` and `-noshuffle`.
-`-effect` takes `NAME:KIND` for one event, `NAME` for all of its kinds in turn, or a comma separated list with
-ranges such as `retro:0-3,hill_event:5,300-302`; the events are shown in order and repeat, resting 4 seconds
-between them unless `-pause` says otherwise. Run `gluqlo -help` for the full list.
-Terminal diagnostics use red for errors and yellow for warnings; redirected output stays plain.
-Set `NO_COLOR` to a nonempty value to disable colors.
+**Space**, click or tap opens the menu: browse and play scenes, build lists,
+adjust settings. Every toggle has a direct key (**s** shuffle, **f** fullscreen,
+**a** AM/PM, **c** clock, **t** date, **i** info, …) shown as a hint on its row.
+**Left/Right** step through scenes; **Esc** quits. On touch screens, swipe to
+scroll and tap values to edit.
 
-Press Space, click, or tap to open the menu. Browse effects and kinds, play a selection or an effect list,
-return to normal scheduling, and adjust the clock, display, and playback settings. Select **Apply settings**
-to apply edits without starting an effect; playing a selection also applies them. Space or Escape closes the
-menu. `-show-info` starts with the running event and kind information visible; the menu or the **i** key
-toggles it, and the **d** key toggles the kind descriptions.
-On a touch screen, swipe vertically to scroll, tap the large buttons to change values, and tap a value
-to enter it manually. **Apply** and **Close** stay at the top while scrolling.
-Choose an effect and select **Play all kinds** to cycle through its kinds without typing a list.
-Use the −/+ buttons or left/right arrows for pause, time, seed, scale, and resolution presets; select
-the value or press Enter to type a custom one. Time **default** means each effect uses its normal
-duration. Kind −10/+10 buttons (or Shift+left/right) browse faster. **Add kind to list** and
-**Add all kinds to list** build a playlist without typing; **Use random seed** clears a fixed seed.
-Event numbers are zero-based, in the order shown by `-effect list`.
-With `-anykeyclose`, the menu is disabled and keys or mouse movement retain their screensaver exit behavior.
+The date follows the system `LC_TIME` locale (or `-lang`), drawn with the
+bundled Audiowide or a PangoCairo fallback for other scripts — install the Noto
+core/CJK packages for broad coverage. Unrenderable locales fall back to
+`YYYY · MM · DD`. `GLUQLO_DATE_FONT` overrides the date font; `NO_COLOR`
+disables coloured terminal diagnostics.
 
-The date follows your system's `LC_TIME` locale, and its text is converted to UTF-8. When the bundled Audiowide
-has a glyph for every character, the date is drawn with it directly, using the font's own kerning. Otherwise the
-date goes to PangoCairo with Fontconfig fallback, so other scripts still render; install the Noto core and CJK
-font packages for broad coverage.
-
-- With a `C` or `POSIX` locale, the date uses the long English weekday-and-month format.
-- If neither the bundled font nor a fontconfig fallback can draw a locale, the date uses the language-independent
-  `YYYY · MM · DD` format instead of showing missing-glyph boxes.
-- Set `GLUQLO_DATE_FONT=/path/to/font.ttf` to override the primary date font.
-
-### Testing effects
-
-Use `gluqlo -effect list` to see the effects and kind ranges. Examples:
-
-    gluqlo -effect fractal:23 -seed 3       # the dendrite Julia set (fractal)
-    gluqlo -effect life:26 -seed 3          # the Pulsar seed
-    gluqlo -effect hill_event:300 -seed 3   # the stair walker
-    gluqlo -effect life -time 2 -pause 0    # every Life kind, 2 seconds each
-    gluqlo -effect life,fractal -shuffle    # every Life and fractal kind, in a new random order each pass
-    gluqlo -effect retro:0-3 -noclock -nodate   # the four retro scenes, bare
-
-Scene effects scale to both windowed and fullscreen views.
-The Conway Life gallery includes a classic Gosper glider gun (`life:20`) and an
-original three-by-three Gosper gun bank (`life:21`).
+Full documentation: `GLUQLO.md`.
 
 ## Downloads
 
