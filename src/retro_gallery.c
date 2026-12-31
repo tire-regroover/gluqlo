@@ -5777,78 +5777,88 @@ static void draw_retro_pelham(RenderTarget *surface, Uint32 phase, int scale,
     }
     pel_bar(time, s, caption);
   } else {
-    // ---- network view -------------------------------------------------------
-    int desert = (beat == 2 || beat == 3);
+    // ---- network view: DENSE URBAN SUBWAY STATION ----
     double hx0, hy0, hdx0, hdy0;
     pel_point(s, &hx0, &hy0, &hdx0, &hdy0);
-    // The camera tracks the head so the consist is always in frame; the desert
-    // beats sit on the east straight, the grass beats on the top one.
+    // The camera tracks the head so the consist is always in frame; camera
+    // centering unchanged.
     double camx = (beat == 2 || beat == 3) ? hx0 - 160.0 : 20.0;
     double camy = (beat == 2 || beat == 3) ? hy0 - 78.0 : 10.0;
     if (camx < 0.0) camx = 0.0;
     if (camy < 0.0) camy = 0.0;
-    int g_base = desert ? CP_RAIL_SAND : beat == 5 ? CP_RAIL_GRASS_DARK : CP_RAIL_GRASS;
-    int g_lit = desert ? CP_RAIL_SAND_LIT : CP_RAIL_GRASS_LIT;
-    int g_dark = desert ? CP_RAIL_SAND_DARK : CP_RAIL_GRASS_DARK;
+    // Urban subway: dark concrete floor, platform structure, building silhouettes
+    // above (lit and unlit variants for depth and texture).
     for (int y = 0; y < CINE_PLAY_H; y++)
       for (int x = 0; x < CINE_W; x++) {
         unsigned h = fx_hash(seed, 500u + (unsigned)(x / 4) * 131u + (unsigned)(y / 4) * 17u);
         unsigned h2 = fx_hash(seed, 61u + (unsigned)x * 7u + (unsigned)y * 13u);
-        int c = g_base;
-        if (desert) {  // sand: single-pixel flecks, no blocky patches
-          if (h2 % 41u == 0u) c = g_lit;
-          else if (h2 % 53u == 0u) c = g_dark;
-        } else {
-          if (h % 13u == 0u) c = g_lit;
-          else if (h % 17u == 5u) c = g_dark;
-          if (h2 % 61u == 0u) c = g_lit;  // fine speckle like the ref
-        }
+        // Concrete platform: base dark grey, sparse fine texture
+        int c = CP_RAIL_STEEL;  // dark urban grey
+        if (h2 % 73u == 0u) c = CP_RAIL_STEEL_LIT;    // pale grits
+        else if (h2 % 89u == 0u) c = CP_RAIL_POLE_DARK;  // darker stains
         cine_put(x, y, c);
       }
-    if (!desert) {  // pond + trees
-      for (int dy = -7; dy <= 7; dy++)
-        for (int dx = -10; dx <= 10; dx++)
-          if (dx * dx / 2 + dy * dy < 40)
-            cine_put(70 + dx - (int)camx, 180 + dy - (int)camy,
-                     (dy == -6) ? CP_RAIL_WATER_LIT : CP_RAIL_WATER);
-      for (int i = 0; i < 14; i++) {
-        unsigned h = fx_hash(seed, 700u + (unsigned)i);
-        int tx = (int)(h % 340u), ty = (int)((h >> 10) % 190u) + 20;
-        int aut = (i % 3 == 0);
-        cine_fill(tx - 2 - (int)camx, ty - 5 - (int)camy, 5, 4,
-                  aut ? CP_RAIL_TREE_AUT : CP_RAIL_TREE_GRN);
-        cine_fill(tx - 1 - (int)camx, ty - 6 - (int)camy, 3, 1,
-                  aut ? CP_RAIL_TREE_AUT_LIT : CP_RAIL_TREE_GRN_LIT);
-        cine_put(tx - (int)camx, ty - 1 - (int)camy, CP_RAIL_TREE_DARK);
-      }
-    } else {  // scrub + rocks
-      for (int i = 0; i < 22; i++) {
-        unsigned h = fx_hash(seed, 800u + (unsigned)i);
-        int tx = (int)(h % 380u), ty = (int)((h >> 10) % 200u) + 10;
-        cine_fill(tx - (int)camx, ty - (int)camy, 3, 1, CP_RAIL_TREE_DARK);
-        cine_put(tx + 1 - (int)camx, ty - 1 - (int)camy, CP_RAIL_SAND_DARK);
-      }
+    // Platform edge: thick line marking the boundary (y ~180, solid platform below)
+    for (int x = 0; x < CINE_W; x++) {
+      int py = 180 - (int)camy;
+      if (py >= 0 && py < CINE_PLAY_H)
+        cine_put(x, py, CP_RAIL_STEEL_LIT);  // bright platform lip
+    }
+    // Building silhouettes: tall structures above the platform, randomly placed,
+    // with lit windows to show urban density and depth. Each building is a
+    // procedurally positioned block with window grid.
+    for (int i = 0; i < 12; i++) {
+      unsigned h = fx_hash(seed, 700u + (unsigned)i);
+      int bx = (int)(h % 380u);
+      int bh = 20 + (int)((h >> 10) % 60u);  // building height 20-80 px
+      int bw = 20 + (int)((h >> 16) % 40u);  // building width 20-60 px
+      int by = 180 - bh;  // roofline at platform level
+      // Building body: dark outline
+      for (int dy = 0; dy < bh; dy++)
+        for (int dx = 0; dx < bw; dx++) {
+          int sx = bx + dx - (int)camx;
+          int sy = by + dy - (int)camy;
+          if (sx >= 0 && sx < CINE_W && sy >= 0 && sy < CINE_PLAY_H) {
+            int edge = (dx == 0 || dx == bw - 1 || dy == 0 || dy == bh - 1);
+            if (edge) cine_put(sx, sy, CP_RAIL_POLE_DARK);
+            else {
+              // Windows: lit and unlit in a regular grid (4px spacing)
+              if ((dx % 5 == 2 || dx % 5 == 3) && (dy % 5 == 2 || dy % 5 == 3)) {
+                unsigned hw = fx_hash(seed, 1000u + (unsigned)(bx + dx) + (unsigned)(by + dy) * 73u);
+                cine_put(sx, sy, (hw % 3u == 0u) ? CP_RAIL_STEEL_LIT : CP_RAIL_POLE_DARK);
+              } else {
+                cine_put(sx, sy, CP_RAIL_STEEL);
+              }
+            }
+          }
+        }
+    }
+    // Platform supports: vertical stanchions under the platform edge, spaced
+    // regularly (like subway station columns).
+    for (double ps = 0.0; ps < pel_total; ps += 60.0) {
+      double wx, wy, wdx, wdy;
+      pel_point(ps, &wx, &wy, &wdx, &wdy);
+      int sx = (int)(wx - wdy * 2.0 - camx);
+      int sy = (int)(wy + wdx * 2.0 - camy);
+      cine_fill(sx, sy, 2, 20, CP_RAIL_STEEL_LIT);  // vertical support columns
     }
     pel_track(pel_loop, PEL_LOOP_N, camx, camy);
     pel_track(pel_spur, PEL_SPUR_N, camx, camy);
     // the stop platform beside the top straight: concrete, not bright plate
     cine_fill(138 - (int)camx, 46 - (int)camy, 40, 6, CP_RAIL_STEEL);
     cine_fill(138 - (int)camx, 46 - (int)camy, 40, 1, CP_RAIL_STEEL_LIT);
-    // catenary poles + sagging wire along the whole loop, offset to one side
-    for (double ps = 0.0; ps < pel_total; ps += 40.0) {
+    // Platform canopy: continuous overhead structure above the track, running
+    // the length of the loop. Drawn as horizontal beams with cross-bracing.
+    for (double ps = 0.0; ps < pel_total; ps += 20.0) {
       double wx, wy, wdx, wdy;
       pel_point(ps, &wx, &wy, &wdx, &wdy);
-      int sx = (int)(wx - wdy * 4.0 - camx), sy = (int)(wy + wdx * 4.0 - camy);
-      cine_fill(sx, sy - 7, 1, 8, CP_RAIL_POLE);
-      cine_fill(sx - 2, sy - 7, 5, 1, CP_RAIL_POLE_DARK);
-      double nx, ny, ndx, ndy;
-      pel_point(ps + 40.0, &nx, &ny, &ndx, &ndy);
-      for (int k = 1; k < 12; k++) {  // sag between this pole and the next
-        double t = k / 12.0;
-        double mx = wx + (nx - wx) * t, my = wy + (ny - wy) * t;
-        double sag = 3.0 * sin(3.14159265 * t);
-        cine_put((int)(mx - wdy * 4.0 - camx), (int)(my + wdx * 4.0 - camy + sag),
-                 CP_RAIL_WIRE);
+      int sx = (int)(wx - wdy * 6.0 - camx);
+      int sy = (int)(wy + wdx * 6.0 - camy - 15);  // 15 px above track
+      // Main beam
+      cine_fill(sx, sy, 1, 2, CP_RAIL_STEEL_LIT);
+      // Bracing: diagonal struts every other beam
+      if (((int)ps / 20) % 2 == 0) {
+        cine_put(sx + 1, sy - 1, CP_RAIL_POLE_DARK);
       }
     }
     // the inserter junction: one rigid rotating arm on a fixed base
