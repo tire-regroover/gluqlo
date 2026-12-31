@@ -1995,10 +1995,13 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
   int dx0 = bx0 + 2 * bw + bgap + 3, dwr = CINE_W - dx0;  // the region the date is centred in
   static char dline[2][24];
   static int cached_yday = -1;
+  static unsigned cached_epoch = 0;
   time_t raw = time(NULL);
   struct tm tmn;
-  if (localtime_safe(&raw, &tmn) && tmn.tm_yday != cached_yday) {
+  if (localtime_safe(&raw, &tmn) &&
+      (tmn.tm_yday != cached_yday || i18n_locale_epoch() != cached_epoch)) {
     cached_yday = tmn.tm_yday;
+    cached_epoch = i18n_locale_epoch();
     strftime(dline[0], sizeof dline[0], "%A,", &tmn);
     strftime(dline[1], sizeof dline[1], "%d %B", &tmn);
   }
@@ -3620,10 +3623,13 @@ static void jm_batman_bar(double beat_time, const char *message, int score) {
   // last text line can wrap around it.
   static char dline[48];
   static int cached_yday = -1;
+  static unsigned cached_epoch = 0;
   time_t raw = time(NULL);
   struct tm tmn;
-  if (localtime_safe(&raw, &tmn) && tmn.tm_yday != cached_yday) {
+  if (localtime_safe(&raw, &tmn) &&
+      (tmn.tm_yday != cached_yday || i18n_locale_epoch() != cached_epoch)) {
     cached_yday = tmn.tm_yday;
+    cached_epoch = i18n_locale_epoch();
     strftime(dline, sizeof dline, "%A %d %b", &tmn);
     if (cine_text_w_utf8(dline, -1) > CINE_W - 12) {
       strftime(dline, sizeof dline, "%A %d", &tmn);
@@ -4415,10 +4421,13 @@ static void bz_bar_date(double beat_time, const char *message) {
   // panel: full weekday first, drop the month before abbreviating the day.
   static char dline[48];
   static int cached_yday = -1;
+  static unsigned cached_epoch = 0;
   time_t raw = time(NULL);
   struct tm tmn;
-  if (localtime_safe(&raw, &tmn) && tmn.tm_yday != cached_yday) {
+  if (localtime_safe(&raw, &tmn) &&
+      (tmn.tm_yday != cached_yday || i18n_locale_epoch() != cached_epoch)) {
     cached_yday = tmn.tm_yday;
+    cached_epoch = i18n_locale_epoch();
     strftime(dline, sizeof dline, "%A %d %b", &tmn);
     if (cine_text_w_utf8(dline, -1) > CINE_W / 2) {
       strftime(dline, sizeof dline, "%A %d", &tmn);

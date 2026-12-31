@@ -54,7 +54,7 @@ _gluqlo() {
     '-noshuffle[keep list order]'
     '-new[play scenes new and updated since the last release]'
     '-unreleased[play only kinds added since the last release]'
-    '-lang[UI language]:language:(en fr)'
+    '-lang[language for UI and dates]:language:(en fr)'
   )
   _arguments -s $opts && return 0
 

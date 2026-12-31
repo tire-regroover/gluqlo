@@ -155,6 +155,52 @@ static int i18n_load_mo(const char *path) {
 /* Language override set by -lang or i18n_set_locale(); empty = use the env. */
 static char lang_override[16] = "";
 
+/* Bumped every time i18n_set_locale() changes the language, so date caches
+   (the clock's date texture, the retro bars' strftime lines) know to rebuild
+   even when the day itself has not changed. */
+static unsigned i18n_epoch = 0;
+
+unsigned i18n_locale_epoch(void) { return i18n_epoch; }
+
+/* -lang controls the WHOLE locale, not just the catalogue: switch LC_TIME
+   (weekday/month names in every date line) and LC_CTYPE along with the UI
+   strings. A bare code ("fr") is tried as-is, then with the common UTF-8
+   suffixes, so it works on hosts that only generate fr_FR.UTF-8. If no
+   system locale matches, the previous one stays (the date keeps its old
+   language) and a warning says so once. */
+static void i18n_apply_time_locale(const char *code) {
+  if (!code || !*code) {
+    setlocale(LC_TIME, "");
+    setlocale(LC_CTYPE, "");
+    return;
+  }
+  char candidate[32];
+  const char *suffixes[] = {"", ".UTF-8", ".utf8"};
+  for (size_t i = 0; i < sizeof(suffixes) / sizeof(suffixes[0]); i++) {
+    snprintf(candidate, sizeof(candidate), "%s%s", code, suffixes[i]);
+    if (setlocale(LC_TIME, candidate)) {
+      setlocale(LC_CTYPE, candidate);
+      return;
+    }
+  }
+  /* A bare code ("fr") also tries the language's home region, since many
+     hosts only generate fr_FR.UTF-8, not fr.UTF-8. */
+  if (!strchr(code, '_') && strlen(code) <= 3) {
+    char upper[4];
+    snprintf(upper, sizeof(upper), "%s", code);
+    for (size_t i = 0; upper[i]; i++)
+      if (upper[i] >= 'a' && upper[i] <= 'z') upper[i] -= 'a' - 'A';
+    snprintf(candidate, sizeof(candidate), "%s_%s.UTF-8", code, upper);
+    if (setlocale(LC_TIME, candidate)) {
+      setlocale(LC_CTYPE, candidate);
+      return;
+    }
+  }
+  diagnostic_warning("No system locale for '%s'; the date keeps its previous language. "
+                     "Generate it on the host (e.g. %s.UTF-8 in /etc/locale.gen).\n",
+                     code, code);
+}
+
 /* Resolve the requested locale to a language code, and optionally a regional
    variant. "fr_CA.UTF-8" -> variant "fr_CA", base "fr"; "fr" -> base "fr",
    no variant. The loader tries the variant catalogue first, then the base,
@@ -305,7 +351,9 @@ void i18n_set_locale(const char *locale) {
      or a bare language ("fr"); store the language plus region (if present) as
      the override so it wins over the environment. The loader tries the
      regional catalogue first, then the base language. NULL or "en"/"C" clears
-     the override and unloads any catalogue. */
+     the override and unloads any catalogue. The override drives the WHOLE
+     locale: LC_TIME/LC_CTYPE follow it too, so every date line (clock and
+     retro bars) switches language with the UI. */
   if (locale && *locale) {
     char base[16];
     size_t n = i18n_lang_letters(locale, base, sizeof(base));
@@ -321,6 +369,8 @@ void i18n_set_locale(const char *locale) {
   } else {
     lang_override[0] = '\0';
   }
+  i18n_apply_time_locale(lang_override);
+  i18n_epoch++;
   i18n_unload();
   i18n_init();
 }

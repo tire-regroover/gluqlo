@@ -136,7 +136,8 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
     ./gluqlo -info NAME[:KIND]             print an effect's kind names and descriptions,
                                            then exit (the menu's kind detail, on the terminal)
     ./gluqlo -seed N                       reproducible start point (-seed random clears it)
-    ./gluqlo -lang fr                      UI text in French (default: the system locale)
+    ./gluqlo -lang fr                      everything in French: UI text AND dates
+                                           (default: the system locale)
     ./gluqlo -version                      print the version and exit (git builds show
                                            e.g. 1.2.8-11-g609009b between releases)
     ./gluqlo -help                         the version and every option
@@ -152,8 +153,12 @@ Bad options exit with status 1.
 decoupled from the code into translation catalogues (`translations/*.po`, compiled to `.mo`).
 English is built in as the fallback; French ships as the first translation (Montréal register:
 *tu* in the narration, gritty Gotham, classy UI). The language follows the system locale
-(`LC_ALL`, `LC_MESSAGES`, `LANGUAGE`, `LANG`, in that order); `-lang LANG` or `GLUQLO_LANG=fr`
-overrides it without touching the locale. The `.mo` reader is built into the binary — no gettext
+(`LC_ALL`, `LC_MESSAGES`, `LANGUAGE`, `LANG`, in that order); `-lang LANG` overrides the WHOLE
+locale — the UI catalogue plus `LC_TIME`/`LC_CTYPE`, so every date line (the clock's date and the
+retro bars' dates) switches language with the text. A bare code tries the common UTF-8 forms and
+the language's home region (`fr` → `fr_FR.UTF-8`); if the host has no matching locale generated,
+the UI still switches and a warning says the date keeps its previous language. `GLUQLO_LANG=fr`
+overrides the catalogue only, leaving the system date locale alone. The `.mo` reader is built into the binary — no gettext
 needed at runtime, and `make` works without gettext too (the compiled catalogues are committed;
 install `gettext` only to rebuild a `.po` after editing it). Catalogues are searched in
 `GLUQLO_LOCALEDIR`, the system install dirs, and `translations/` next to the executable or the
@@ -1924,6 +1929,20 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-31 — -lang controls the whole locale, dates included
+
+- **`-lang LANG` now switches everything**: the UI catalogue *and*
+  `LC_TIME`/`LC_CTYPE`, so the clock's date line and every retro bar date
+  (Tambry parchment, Batman panel, Bozo C64 bar, Pelham dispatch) render in
+  the chosen language too. Previously `-lang fr` left the date in the
+  system's `LC_TIME` language.
+- A bare code tries `fr`, `fr.UTF-8`, `fr.utf8`, then the home region
+  `fr_FR.UTF-8`; if none is generated on the host, the UI still switches and
+  a warning says the date keeps its previous language.
+- Date caches (the clock texture and the three retro `strftime` caches)
+  rebuild on a language switch via an i18n epoch counter, not just at
+  midnight. `GLUQLO_LANG` still overrides the catalogue only.
 
 ### 2026-12-31 — The version is visible: -version, -help banner, menu header
 

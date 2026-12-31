@@ -1,6 +1,7 @@
 #include "clock_render.h"
 #include "diagnostics.h"
 #include "gfx_primitives.h"
+#include "i18n.h"
 #include "scene_core.h"
 #include "backdrop.h"
 #include "sky_events.h"
@@ -42,6 +43,7 @@ static int date_texture_w = 0, date_texture_h = 0;
 static int date_outline_pad = 0;
 static int date_surface_yday = -1;
 static int past_yday = -1;
+static unsigned date_locale_epoch = 0;
 static int burnin_x = 0, burnin_y = 0;
 
 SDL_Rect hourBackground;
@@ -1232,7 +1234,8 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
     card_drawn[1] = true;
   }
 
-  if (show_date && _time->tm_yday != date_surface_yday) {
+  if (show_date && (_time->tm_yday != date_surface_yday ||
+                    i18n_locale_epoch() != date_locale_epoch)) {
     char date[256];
     char numeric_date[64];
     SDL_Surface *new_date_surface = NULL;
@@ -1270,6 +1273,7 @@ void render_clock(int maxsteps, int step, bool ambient_frame) {
       if (date_texture_cache) {
         SDL_SetTextureBlendMode(date_texture_cache, SDL_BLENDMODE_BLEND);
         date_surface_yday = _time->tm_yday;
+        date_locale_epoch = i18n_locale_epoch();
       }
     }
   }

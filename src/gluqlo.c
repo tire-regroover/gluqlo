@@ -525,7 +525,7 @@ int main(int argc, char **argv) {
       printf("  -shuffle\t%s", i18n("With -effect, show the events in a new random order each pass\n"));
       printf("  -new\t\t%s", i18n("Play the scenes new and updated since the last release (falls back to the previous release's novelties right after a release)\n"));
       printf("  -unreleased\t%s", i18n("Play only the kinds added since the last release; errors if there are none\n"));
-      printf("  -lang LANG\t%s", i18n("Language for the UI text (e.g. fr, en); default: the system locale\n"));
+      printf("  -lang LANG\t%s", i18n("Language for everything: UI text and dates (e.g. fr, en); default: the system locale\n"));
       return 0;
     } else if (strcmp("--version", argv[i]) == 0 || strcmp("-version", argv[i]) == 0) {
       printf("gluqlo %s\n", GLUQLO_VERSION);
