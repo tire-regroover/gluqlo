@@ -2456,6 +2456,14 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-31 — v1.3.0 released
+
+- **v1.3.0 published** (desktop: linux, windows, macOS): the 579-kind Life
+  library with story-length durations, family weights, Pipe Dream (retro
+  kind 12), Pelham 1-2-3 (retro kind 11), the Apply flash, and bare effect
+  lists. Tag moved to the l-space tip so the binaries carry every fix;
+  notes in `dev/logs/release_v1.3.0_notes.md`.
+
 ### 2026-12-31 — Pelham's canyon reads at night; Pipe Dream's path generator survives its first step
 
 - **Pelham's buildings brighten**: the urban canyon's towers swapped the
