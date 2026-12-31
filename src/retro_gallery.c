@@ -5809,14 +5809,14 @@ static void draw_retro_pelham(RenderTarget *surface, Uint32 phase, int scale,
           if (sx >= 0 && sx < CINE_W && sy >= 0 && sy < CINE_PLAY_H) {
             int edge = (dx == 0 || dx == bw - 1 || dy == 0 || dy == bh - 1);
             if (edge) {
-              cine_put(sx, sy, CP_RAIL_STEEL);  // dark outline
+              cine_put(sx, sy, 15);  // bright white outline
             } else {
               // Dense window grid: 2px windows every 3px (heavy coverage)
               if ((dx % 3 == 1 || dx % 3 == 2) && (dy % 3 == 1 || dy % 3 == 2)) {
                 unsigned hw = fx_hash(seed, 1000u + (unsigned)(base_x + dx) + (unsigned)(by + dy) * 73u);
-                cine_put(sx, sy, (hw % 2u == 0u) ? CP_RAIL_STEEL_LIT : CP_RAIL_POLE_DARK);
+                cine_put(sx, sy, (hw % 2u == 0u) ? 11 : 8);  // bright lit windows vs grey body
               } else {
-                cine_put(sx, sy, CP_RAIL_STEEL);
+                cine_put(sx, sy, 8);  // grey building body
               }
             }
           }
@@ -6009,13 +6009,12 @@ static int pd_gen_path(Uint32 seed) {
     // allow north/west sometimes for variation (seed-driven).
     unsigned h = fx_hash(seed, 1000u + (unsigned)iter);
     int dirs[] = {2, 4, 1, 8};  // E, S, N, W (order biases toward progress)
-    int exit = dirs[(h / (unsigned)iter) % 4];
+    int exit = dirs[(h / (unsigned)(iter + 1)) % 4];
     if (steps > 12 && (col < 8 || row < 3)) exit = (col < 8) ? 2 : 4;  // force progress late
     // Check bounds and connectivity.
     int nc = col + (exit == 2 ? 1 : exit == 8 ? -1 : 0);
     int nr = row + (exit == 4 ? 1 : exit == 1 ? -1 : 0);
     if (nc < 0 || nc >= PD_COLS || nr < 0 || nr >= PD_ROWS) continue;
-    int entry_opp = (entry == 2) ? 8 : (entry == 8) ? 2 : (entry == 1) ? 4 : 1;
     // Piece type: must connect entry side to exit side.
     int piece = 0;
     if ((entry & 1) && (exit & 1)) piece = PD_NS;
@@ -6042,8 +6041,7 @@ static int pd_gen_path(Uint32 seed) {
     steps++;
   } else {  // fallback: force a path
     while (steps < 16) {
-      int dir = (steps % 2 == 0) ? 2 : 4;
-      if (col < 9) { pd_path[steps] = {col++, row, (col == 9 && row == 3) ? PD_EW : PD_EW}; }
+      if (col < 9) { pd_path[steps] = {col++, row, PD_EW}; }
       else { pd_path[steps] = {col, row++, PD_NS}; }
       steps++;
     }

@@ -2456,6 +2456,17 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-31 — Pelham's canyon reads at night; Pipe Dream's path generator survives its first step
+
+- **Pelham's buildings brighten**: the urban canyon's towers swapped the
+  dark rail-steel palette for white outlines, a grey body and bright lit
+  windows, so the skyline reads against the midnight tunnel sky instead
+  of dissolving into it.
+- **Pipe Dream's path generator no longer divides by zero**: the first
+  loop iteration divided the direction hash by `iter == 0`; it now divides
+  by `iter + 1`. Two dead locals (`entry_opp`, `dir`) are gone — the build
+  is warning-free again.
+
 ### 2026-12-31 — Bare effect lists: -effect is the default option
 
 - **`gluqlo retro:12`** now means `gluqlo -effect retro:12`: any argument
