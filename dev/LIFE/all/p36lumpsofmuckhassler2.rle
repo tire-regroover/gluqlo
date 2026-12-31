@@ -1,0 +1,22 @@
+#N p36lumpsofmuckhassler2.rle
+#C https://conwaylife.com/wiki/Lumps_of_muck_hasslers
+#C https://www.conwaylife.com/patterns/p36lumpsofmuckhassler2.rle
+x = 63, y = 56, rule = B3/S23
+25b2o$25bobo$27bo$23b4ob2o2b2o$23bo2bobobo2bo$21b2o4b2ob2o11b2o$20bo2b
+4obobo8b2obobo$19bob2o2bob2obo9bobo$19bo4bo4bo10bob2o$20b3o3b3o10b2ob
+obob2ob2o$22bobobo11bo3b2o3bobo$16bo6b3o13b3o3bobobo$10bo4bobo24b7o$10b
+3o2bobo21b2obo$13bobob2o4b2o13bob2o3b6o$10b2obobo3bo18bo3b2o7bo$10bo4b
+2ob3o5b3o10b3o6b3o$11b3o4b3o8bo11bo6bo$6b2o2b2obo4b3o4bo16b6o6b2o$6bo
+4bobobo2b3o4bo27bo2bo$7b3obob2obo2bo4bo28bobobo$12bo4b2o5bo23bo3b2obo
+bo$7b4obob2obo5bo2b2o12bo8bo2bo3bob2o$6bo3bobobo2bo6bobo12bobo5bo4b3o
+bo2bo$6b2o3bo3b2o8bo12bo2bob2o3bo3bo2bobobob2o$31b3o5b5obo6b2o5bo2bo$
+4b4o23bo2b2o6b5o6bobo4b2o$3bo4bo8bo13b2o2bo8bobo6bob5o$3b5obo6bobo14b
+3o9bo8bo4bo$b2o4bobo6b5o34b4o$o2bo5b2o6bob5o$2obobobo2bo3bo3b2obo2bo12b
+o8b2o3bo3b2o$3bo2bob3o4bo5bobo12bobo6bo2bobobo3bo$3b2obo3bo2bo8bo12b2o
+2bo5bob2obob4o$5bobob2o3bo23bo5b2o4bo$5bobobo28bo4bo2bob2obob3o$6bo2b
+o27bo4b3o2bobobo4bo$7b2o6b6o16bo4b3o4bob2o2b2o$14bo6bo11bo8b3o4b3o$12b
+3o6b3o10b3o5b3ob2o4bo$11bo7b2o3bo18bo3bobob2o$12b6o3b2obo13b2o4b2obob
+o$20bob2o21bobo2b3o$14b7o24bobo4bo$13bobobo3b3o13b3o6bo$13bobo3b2o3bo
+11bobobo$12b2ob2obobob2o10b3o3b3o$19b2obo10bo4bo4bo$20bobo9bob2obo2b2o
+bo$18bobob2o8bobob4o2bo$18b2o11b2ob2o4b2o$29bo2bobobo2bo$29b2o2b2ob4o
+$35bo$35bobo$36b2o!

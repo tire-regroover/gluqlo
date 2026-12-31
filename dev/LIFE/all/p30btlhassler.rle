@@ -1,0 +1,8 @@
+#N p30btlhassler.rle
+#C https://conwaylife.com/wiki/B-heptomino_hasslers
+#C https://www.conwaylife.com/patterns/p30btlhassler.rle
+x = 39, y = 30, rule = B3/S23
+12bo$11bo2bo$11bo2bo$13bo2$17bo$16b3o$16bob2o3b2o$23b2o3$9bo19bo$7bob
+o19bobo$2o4bobo21bobo4b2o$2o3bo2bo21bo2bo3b2o$6bobo21bobo$7bobo9bo9bo
+bo$9bo8b3o8bo$17bobobo$17bobobo$18b3o$19bo3$19bo$18b3o$17bobobo$17bob
+obo$18b3o$19bo!

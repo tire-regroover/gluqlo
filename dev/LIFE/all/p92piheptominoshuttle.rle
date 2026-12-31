@@ -1,0 +1,14 @@
+#N p92piheptominoshuttle.rle
+#C https://conwaylife.com/wiki/Pi-heptomino_hasslers
+#C https://www.conwaylife.com/patterns/p92piheptominoshuttle.rle
+x = 34, y = 64, rule = B3/S23
+15bo$11bob3o2bo$11b2o3b3o$2b2o10b2o$2bo8b3obob2o$3b3o4bo2bobob2o$3o3b
+o3bobo2b2o$o2bobo5bobobo$b3obo6b3o$2bo12bo$2bo11b2o$3b3o6bo2bo$4bo$11b
+obo$5b2o$5b2o3bobo3bo$16b3obo$10b2o2b2o3b2o$6b4o3bo3bo3b2o$7bo2bo3b3o
+b2o3bo$6bo9bobob3obobo$7bobo8bobo2bob2o$3bo14b2o3bo$3b3o16b2o$6bo$5b2o
+2$25b2o$6b2o17bo2bo$6b2o19b2o4$15b3o$5b2o7bo3bo7b2o$5bo2bo5b2ob2o7b2o
+$7b2o2$27b2o$27bo$10b2ob2o13b3o$10bob3o15bo$7b2obo3bo11bo$7bobob3obob
+o7b2o$10bo3b2ob3o3b2o$11b2o3bo3bo6bo$13b2o3b2o2bo4bo$13bob3o5bob3o$17b
+o4bo4b2o$29bo$21b2o$27bo2bo$17bob2o10bo$17bo10b2o$20bo9b2o$18bo2bo7bo
+bo$18bo3bo4b4o2bo$16bobob2obo3bo3b3o$15bo2bo4bo4b3o$15b2obob3o8bo$18b
+2o10b2o$15b3o3b2o$15bo2b3obo$18bo!

@@ -1,0 +1,14 @@
+#N p19plus18honeyfarmshuttle.rle
+#C https://conwaylife.com/wiki/Honey_farm_shuttles
+#C https://www.conwaylife.com/patterns/p19plus18honeyfarmshuttle.rle
+x = 67, y = 47, rule = B3/S23
+65b2o$48b2o15bo$49bo2bo10bobo$46b3o3b3o4b2o2b2o$45bo3b3o3bo3b2o$45b2ob
+o3b3o$49b2obo$44bob2obobo8b2obob2o$36bo7b2ob2o10bobob2obo$35bobo21b2o$
+35bobo$34b2ob2o2$32b4ob2o13b3o$29bobo3bo15bo3bo$29b2obo4bo2bo2b2o5bo5b
+o5b2o$32bo9bobo5bo5bo5b2o$32b2o10bo5bo5bo$37bo6bo6bo3bo$32b2o4bo7b2o4b
+3o$32bobo8b6o$33bo12b2o$30b3o5b2o15b2o$30bo7bob2ob2o10bo$38bob2o14b3o$
+38b4o2bo13bo$34b2o2b2o3b2o$33b3o$32bob3o$36b2o5b2o$6b2o23b2o3b2o5bo$5b
+obo22b2o3b3o6b3o$b2o2bo24b2o3b2o9bo$bobob2o5b2o15bob2o$3bo3bo4bo2b2o
+10b3ob2o$2b2ob2o5b2ob2obo6bob6o9b2o$o2bob2o7bo2b2o6b2o2bo7b2obo2bo$2o
+9b6obo6bob2ob2o5b2ob2o$11b2ob3o10b2o2bo4bo3bo$11b2obo15b2o5b2obobo$7b
+2o3b2o24bo2b2o$6b3o3b2o22bobo$6b2o3b2o23b2o$6b2o$7b3obo$8b3o$8b2o!

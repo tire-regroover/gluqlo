@@ -1,0 +1,12 @@
+#N p46wingshuttle.rle
+#C https://conwaylife.com/wiki/Wing_hasslers
+#C https://www.conwaylife.com/patterns/p46wingshuttle.rle
+x = 74, y = 75, rule = B3/S23
+31b2o5b2o$31b2o5b2o12$32bo5bo$31b3o3b3o$30bo3bobo3bo$30bo9bo$31b3o3b3o
+5$33b2ob2o$34bobo$30b2ob2ob2ob2o$31bobo3bo2bo$32bo7bo$37bo2bo$38b2o$59b
+o$57bo2bo$45b2o10b5o10b2o$45b2o10b3ob2o9b2o$14bo43b2obo$12bo2bo43b2o$
+2o10b5o$2o10b3ob2o31b2o8b2o$13b2obo16b3o11bob3o6b2obo$14b2o16bo2bo9b3o
+4bo4b3ob2o9b2o$32bobo12bob3o5b5o10b2o$14b2o17bo15b2o6bo2bo$13b2obo42b
+o$2o10b3ob2o9b2o$2o10b5o10b2o$12bo2bo$14bo$34b2o$34b2o12$35bo5bo$34b3o
+3b3o$33bo3bobo3bo$33bo9bo$34b3o3b3o5$36b2ob2o$37bobo$33b2ob2ob2ob2o$33b
+o2bo3bo2bo$33bo9bo$33bo2bo3bo2bo$34b2o5b2o!

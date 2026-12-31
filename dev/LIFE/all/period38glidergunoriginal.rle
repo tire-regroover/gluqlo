@@ -1,0 +1,14 @@
+#N period38glidergunoriginal.rle
+#C https://conwaylife.com/wiki/Period-38_glider_gun
+#C https://www.conwaylife.com/patterns/period38glidergunoriginal.rle
+x = 57, y = 32, rule = B3/S23
+41bo3b2o$40bobobob3o$21b2o17bobobo4bo$22bo2bo15bobobobobo$19b3o3b3o15b
+obob2o4b2o$7b2o9bo3b3o3bo13bobo8bo$8bo2bo6b2obo3b3o15bo7bobo$5b3o3b3o
+8b2obo25b2o$4bo3b3o3bo2bob2obobo$4b2obo3b3o3b2ob2o20bobo$8b2obo13bo10b
+o5bobob3o$3bob2obobo13bobo8bobo5bobo2bo$3b2ob2o15bo3bo7bo2bo8bo$23bo3b
+o7b2ob2o$23bo3bo8bobo$o17b2o4bobo10bo5bo$3o16bo5bo18bo11bo$3bo8bo5bo22b
+o2bo2b2o5bobo$2b2o7bobo4b2o21b3o3b2o6b2o$10bo3bo$10bo3bo$3bo6bo3bo15b
+2ob2o8bo6bo$2bobo6bobo13bobob2obo7bobo3bobo$3bo8bo13bob2o13bobo6bobo$
+16b2ob2o3b3o3bob2o7bobob3o5b2o$13bobob2obo2bo3b3o3bo6bobo8bo$12bob2o8b
+3o3b3o6bo2bob5o3b5o$10b3o3bob2o6bo2bo9b2o2bo7bo4bo$9bo3b3o3bo9b2o14bo
+bo5bobo$10b3o3b3o26bo7bo$12bo2bo$15b2o!

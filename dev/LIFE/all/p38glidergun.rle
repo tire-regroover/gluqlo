@@ -1,0 +1,15 @@
+#N p38glidergun.rle
+#O Luka Okanishi, 2026
+#C https://conwaylife.com/wiki/Period-38_glider_gun
+#C https://www.conwaylife.com/patterns/p38glidergun.rle
+x = 55, y = 31, rule = B3/S23
+41bo3b2o$40bobobob3o$21b2o17bobobo4bo$22bo2bo15bobobobobo$19b3o3b3o15b
+obob2o4b2o$7b2o9bo3b3o3bo13b2ob3o5bo$8bo2bo6b2obo3b3o12bo3b2o5bobo$5b
+3o3b3o8b2obo13bo3bo7b2o$4bo3b3o3bo2bob2obobo18bo$4b3o4b3o3b2ob2o15bo5b
+o$8b2obo23bo7b2obo$3bob2obobo24bo2bo4b5o$3b2obo18bobo7bo2bo2b4ob2o$24b
+obobo8b2o5b2o$39b2ob2o10bo$o10bo5bo4bo7bo8bobobo8bobo$3o7bob2o3b3o2b2o
+6bo22b2o$3bo3bo6b2o2b3o3b2obo12b3o4b2o$2b2o3bo7bo4bo5bo20b2o2$9bobobo
+$3bo6bobo18bob2o8bo6bo$2bobo22bobob2obo7bobo3bobo$3bo22bob2o13bobo6bo
+$16b2ob2o3b3o4b3o7bobob3o$13bobob2obo2bo3b3o3bo7b2o9b2o$12bob2o8b3o3b
+3o14b2o$10b3o3bob2o6bo2bo21bo$9bo3b3o3bo9b2o16bo2bo$10bobo3b3o30bobo$
+9b2ob2o2bo32bo!

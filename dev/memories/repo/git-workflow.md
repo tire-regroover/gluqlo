@@ -4,7 +4,7 @@
 - Release authorization (2026-12-22, after an unauthorized v1.2.3 tag+dispatch): a release
   request is REVOKED by "wait" and must be RE-CONFIRMED explicitly after any further changes.
   Never infer approval from an earlier message. Tag/dispatch ONLY on a fresh, explicit
-  "release it now". Codespace token cannot cancel runs (403) — user must cancel in UI.
+  "shipit" (the magic word). Codespace token cannot cancel runs (403) — user must cancel in UI.
 - NEVER push to origin/master (an agent session mangled it once; realigned to upstream
   324e2cd). master = pristine upstream alexanderk23/gluqlo. All desktop work goes to
   l-space; the android port lives on android.

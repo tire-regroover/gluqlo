@@ -1,0 +1,20 @@
+#N walrushalfinfinitewave.rle
+#C https://conwaylife.com/wiki/Walrus
+#C https://www.conwaylife.com/patterns/walrushalfinfinitewave.rle
+x = 151, y = 122, rule = B3/S23
+4b3o2b2o$9b3o$7bo3bo$3bo6bob2o$2bo3b2o2bo$2o2b2o3bo$o3bo4b2o$o3b2obo2b
+o4bo$2o2b3o3bo3b3o$3bob2o6bo2bo$2b5o6b2o3bo$10bo3b2o4bo$6bo7b2o4bo$11b
+o4bo4b2o$10bo8bo3bo$7b3o10bobo$7b2o12bo4bo$8bo16b3o$9bo14bo2bo$9bo14b
+2o3bo$25b2o4bo$25b2o4bo$27bo4b2o$30bo3bo$31bobo$32bo4bo$36b3o$35bo2bo
+$35b2o3bo$36b2o4bo$36b2o4bo$38bo4b2o$41bo3bo$42bobo$43bo4bo$47b3o$46b
+o2bo$46b2o3bo$47b2o4bo$47b2o4bo$49bo4b2o$52bo3bo$53bobo$54bo4bo$58b3o
+$57bo2bo$57b2o3bo$58b2o4bo$58b2o4bo$60bo4b2o$63bo3bo$64bobo$65bo4bo$69b
+3o$68bo2bo$68b2o3bo$69b2o4bo$69b2o4bo$71bo4b2o$74bo3bo$75bobo$76bo4bo
+$80b3o$79bo2bo$79b2o3bo$80b2o4bo$80b2o4bo$82bo4b2o$85bo3bo$86bobo$87b
+o4bo$91b3o$90bo2bo$90b2o3bo$91b2o4bo$91b2o4bo$93bo4b2o$96bo3bo$97bobo
+$98bo4bo$102b3o$101bo2bo$101b2o3bo$102b2o4bo$102b2o4bo$104bo4b2o$107b
+o3bo$108bobo$109bo4bo$113b3o$112bo2bo$112b2o3bo$113b2o4bo$113b2o4bo$115b
+o4b2o$118bo3bo$119bobo$120bo4bo$124b3o$123bo2bo$123b2o3bo$124b2o4bo$124b
+2o4bo$126bo4b2o$129bo3bo$130bobo$131bo4bo$135b3o$134bo2bo$134b2o3bo$135b
+2o4bo$135b2o4bo$137bo4b2o$140bo3bo$141bobo$142bo4bo$146b3o$145bo2bo$145b
+2o3bo$146b2o$146b2o$148bo!

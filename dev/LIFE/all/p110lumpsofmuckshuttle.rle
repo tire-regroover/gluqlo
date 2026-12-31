@@ -1,0 +1,16 @@
+#N p110lumpsofmuckshuttle.rle
+#C https://conwaylife.com/wiki/Lumps_of_muck_hasslers
+#C https://www.conwaylife.com/patterns/p110lumpsofmuckshuttle.rle
+x = 71, y = 50, rule = B3/S23
+55bo$54bobo$54bob3o$51b2obo4bo$51bobobobobo$53bobob2o5bo$31bo20bobo8bo
+bo$31b3o19bo9bobo$34bo27b2obob2o$33b2o26bo3bobo2bo$61b2ob2o3b2o$47b4o
+10bo4bo$20bo2bo21b4ob5o6bo2b3o$44bo6b4o6bo$16bo2bo4bo2bo15bob2ob3o11b
+2ob4o$16b4ob2ob4o15bo2b2o2bo10bob3o2bo$20bo2bo19b3o2b2o11bo$18b3o2b3o
+18bo2bo14bo$17bo8bo34b2obo$17b2obo2bob2o37b3o$61b2o4bo$17b4o2b4o35bob
+3o$16bo3bo2bo3bo34bobo$13bo2b4ob2ob3o20bo2bo3b2o7bo$13b3o3bo4bo29bo$
+16bo29bo4bo3b3o$7bo7b2o3bo2bo20b3ob2ob4o2bo$6bobo34bo3bo2bo3bo$4b3obo
+35b4o2b4o$3bo4b2o$4b3o25b3o9b2obo2bob2o$6bob2o22bobo9bo8bo$8bo14bo2bo
+5bo2bo9b3o2b3o$9bo11b2o2b3o5bobo11bo2bo$2bo2b3obo10bo2b2o2bo5b3o7b4ob
+2ob4o$2b4ob2o11b3ob2obo15bo2bo4bo2bo$9bo6b4o6bo$4b3o2bo6b5ob4o21bo2bo$
+4bo4bo10b4o$2o3b2ob2o$o2bobo3bo26b2o$2b2obob2o27bo$5bobo9bo19b3o$5bobo
+8bobo20bo$6bo5b2obobo$11bobobobobo$11bo4bob2o$12b3obo$14bobo$15bo!

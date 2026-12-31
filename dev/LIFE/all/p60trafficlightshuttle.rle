@@ -1,0 +1,10 @@
+#N p60trafficlightshuttle.rle
+#C https://conwaylife.com/wiki/Period-60_traffic_light_hasslers
+#C https://www.conwaylife.com/patterns/p60trafficlightshuttle.rle
+x = 46, y = 25, rule = B3/S23
+11bo22bo$10bobo20bobo$10bobo20bobo$9b2ob2o18b2ob2o$7bo30bo$7b4ob2o18b
+2ob4o$2b2o6bob2o18b2obo6b2o$2bo2b3o30b3o2bo$3b2o2bo30bo2b2o$5bo34bo$5b
+2o3b3o20bo5b2o$9bo2bo16bo4bo$2bo6bob2o16bo4b2o7bo$bobo6bo9b3o7bo4bo6bo
+bo$2bo17bobo3bo5bo10bo$5b2o13b3o3bo5bob2o3b2o$6bo26b2o4bo$2b2o3bo26bo
+3bo3b2o$2bo4bo7b2o12b2o7bo4bo$3bo4bo5bobo12bobo5bo4bo$3b2ob2o6bo16bo6b
+2ob2o$2b2o9b2o16b2o9b2o$bo42bo$obo40bobo$2o2b3o32b3o2b2o!

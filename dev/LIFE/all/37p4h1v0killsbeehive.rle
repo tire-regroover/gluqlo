@@ -1,0 +1,6 @@
+#N 37p4h1v0killsbeehive.rle
+#C https://conwaylife.com/wiki/37P4H1V0
+#C https://www.conwaylife.com/patterns/37p4h1v0killsbeehive.rle
+x = 23, y = 16, rule = B3/S23
+bo$obo$obo$bo$5bo$5bo8bo$4bobo5bo3bo$12bo3b2o$9bob2o5b2o$5b6o2bo6bo$6b
+2o6bo3b3o$14bo3bob2o$17bo$22bo$21bo$21bo!

@@ -1,0 +1,14 @@
+#N p80lumpsofmuckhassler5.rle
+#C https://conwaylife.com/wiki/Period-80_lumps_of_muck_hasslers
+#C https://www.conwaylife.com/patterns/p80lumpsofmuckhassler5.rle
+x = 106, y = 54, rule = B3/S23
+53bo$50bob3ob3o$49b3o4b3o$50b2o9$49b2o$42b3o4b3o37b2o4b2o$24b2o16b3ob
+3obo38bobo2bobo$25bo21bo43bo2bo$6bo17bo65b2o2b2o$6b3o15b2o63b3o2b3o$9b
+o81bo2bo$8b2o27b2o60b3o$37b2o59bo$50b3o45bo3bo$34b2o5b2o7bo2b2o43bo2bo
+bo$27b2o4b3o5b4o5b2o2bo45bobo2bo$12bo14b2o4bo2b2o4b3o7b3o46bo3bo$12b2o
+20bob3o6bo59bo$11bo2bo21bo5b3o16b2o29b2o8b3o$b3o8b2o29b2o16b3o5bo21bo
+2bo$o59bo6b3obo20b2o$o3bo46b3o7b3o4b2o2bo4b2o14bo$o2bobo45bo2b2o5b4o5b
+3o4b2o$2bobo2bo43b2o2bo7b2o5b2o$3bo3bo45b3o$7bo59b2o$4b3o60b2o27b2o$
+11bo2bo81bo$9b3o2b3o63b2o15b3o$10b2o2b2o65bo17bo$11bo2bo43bo21bo$9bobo
+2bobo38bob3ob3o16b2o$9b2o4b2o37b3o4b3o$55b2o9$54b2o$47b3o4b3o$47b3ob3o
+bo$52bo!

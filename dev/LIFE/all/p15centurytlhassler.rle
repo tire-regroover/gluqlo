@@ -1,0 +1,7 @@
+#N p15centurytlhassler.rle
+#C https://conwaylife.com/wiki/Century_hasslers
+#C https://www.conwaylife.com/patterns/p15centurytlhassler.rle
+x = 30, y = 20, rule = B3/S23
+12b2o$12b2o2$12b4o$11bo3bo$11b2o$12b2o$12b2o$12bobo2b2o$13bo3b2o$24b3o
+$23bo3bo$22bo5bo$16b2o$2o3bo2bo3b2o2bobo2bo7bo$5o4b5o4b2obo7bo$2o3bo2b
+o3b2o3b2o$22bo5bo$23bo3bo$24b3o!

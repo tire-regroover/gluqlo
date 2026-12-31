@@ -1,0 +1,6 @@
+#N Unidimensional pentadecathlon
+#C A unidimensional pattern that is a predecessor of the pentadecathlo
+#C n.
+#C www.conwaylife.com/wiki/Unidimensional_pattern
+x = 10, y = 1, rule = B3/S23
+10o!

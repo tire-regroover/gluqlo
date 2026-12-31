@@ -1,0 +1,17 @@
+#N p104centuryshuttle.rle
+#C https://conwaylife.com/wiki/Century_hasslers
+#C https://www.conwaylife.com/patterns/p104centuryshuttle.rle
+x = 93, y = 80, rule = B3/S23
+35bo2$33bob3o$35b2obo$35bob2o$36b3obo2$38bo10$42b3o$41bo2bo13b2o$23bo
+18b2o14bo$22b5o5b2o22bobo$21bo11bo22b2o$22b2o15b2o11b2o$23b2o13b3o11bo
+bo$25bo13b2o6b2o4b2o$47b2o$11b2o$5b2o4b2o6b2o13bo$5bobo11b3o13b2o31bo$
+6b2o11b2o15b2o29b3o$2b2o22bo11bo13b2o12b3obo$bobo22b2o5b5o14b2o13bo3bo
+$bo14b2o18bo31bo3bo$2o13bo2bo50bob3o$15b3o52b3o$46bo24bo$45bobo$44b2ob
+2o$44bo25bobo$44b2o24bo12bo$74bo7bobo$75bo6bo$68b3o17bo$68bobo11bo$21b
+o48b2o9bo2bobobo$69b3o9bo$19bob3o45bobo8b3o8b2o$21b2obo43b3o2bo7bo9bo$
+21bob2o14b2o26bo3b3o8bo6bobo$22b3obo12b2o27bo2b2o16b2o$66b3o16b2o$24bo
+40bo2bo7bo8bobo$66b3o6bobo2b2o4b2o$49bo16b2o7bobo2b2o$44b2o2bobo7b2o
+16bo$38b2o4b2o2bobo6b3o$38bobo8bo7bo2bo$39b2o16b3o$35b2o16b2o2bo$34bob
+o6bo8b3o3bo$34bo9bo7bo2b3o$33b2o8b3o8bobo$44bo9b3o$37bobobo2bo9b2o$43b
+o11bobo$37bo17b3o$43bo6bo$41bobo7bo$42bo12bo$53bobo3$54bo$53b3o$52b3ob
+o$53bo3bo$54bo3bo$55bob3o$56b3o$57bo!

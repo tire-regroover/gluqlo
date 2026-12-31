@@ -1,0 +1,8 @@
+#N p178piheptominohassler.rle
+#C https://conwaylife.com/wiki/Pi-heptomino_hasslers
+#C https://www.conwaylife.com/patterns/p178piheptominohassler.rle
+x = 44, y = 33, rule = B3/S23
+8bo8b2o14bo$8b3o6b2o12b3o$11bo18bo$10b2o18b2o$o$3o31bo$3bo29bobo$2b2o
+30bo2$16b3o$15bo3bo$14bo5bo$14bo5bo8b2o3bob2o$14b3ob3o13b2obo6$6bob2o
+13b3ob3o$6b2obo3b2o8bo5bo$23bo5bo$24bo3bo$25b3o2$9bo30b2o$8bobo29bo$9b
+o31b3o$43bo$12b2o18b2o$13bo18bo$10b3o12b2o6b3o$10bo14b2o8bo!

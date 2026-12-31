@@ -1,0 +1,11 @@
+#N p30plus18honeyfarmshuttle.rle
+#C https://conwaylife.com/wiki/Honey_farm_shuttles
+#C https://www.conwaylife.com/patterns/p30plus18honeyfarmshuttle.rle
+x = 41, y = 31, rule = B3/S23
+6bo3bo$5bobobobo$6b2ob2o17bo$4b3o3b3o15b3o$3b2o7b2o17bo$2b3obo3bob3o
+15bo$b2o3b2ob2o3b2o13bo4b4o$b3o2b2ob2o2b3o13bobo$2b2o9b2o15b2ob3o$3b4o
+3b4o19b2o$5bo5bo$5bo5bo$32b3o$10b3o20bo$9bo3bo19bo4b2o$8bo5bo23bo$2b2o
+5bo3bo22bobo$3bo6b3o10b2o11b2o$2bo18b2obob3o$2b2o19bo3bobo$5bo18b3o2b
+2o$5obo15bob2o2b2o8b2o$o4bo10b2o6b2o2bo9b2o$2bobo11bobo4b2ob2o$2bo15bo
+5b3o$6b3o3bo5b2o5bo11b2o$11bobo23b2obo$12bo9b2o3bo6bo5bo$23bo4b2o2bobo
+5bo$20b3o3b2o5bobobo2bo$20bo7bo4bo4b2o!

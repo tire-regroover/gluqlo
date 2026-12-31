@@ -1,0 +1,9 @@
+#N p66lumpsofmuckshuttle.rle
+#C https://conwaylife.com/wiki/Lumps_of_muck_hasslers
+#C https://www.conwaylife.com/patterns/p66lumpsofmuckshuttle.rle
+x = 37, y = 28, rule = B3/S23
+o$3o24bo$3bo23b3o$2b2o17bo8bo$19b3o7b2o$18bo$18b2o$5b3o26b3o$2o2b2obo
+24bo2b2o$o2bo27b2ob3o$3obobo2bo20b2ob2o$2bo28bo$2bo6bo22bo$bo6bo3b3o$
+o6bo4bo2b2o$7bo4b2o2bo$o2bobob3o4b3o14bo$6bo2bo22bo$2bob2o2b2o19b2ob2o
+$2b3o22b3ob2o$27b2o2bo$17b2o8b3o$18bo$6b2o7b3o$6bo8bo17b2o$7b3o23bo$9b
+o24b3o$36bo!

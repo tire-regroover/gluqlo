@@ -1,0 +1,10 @@
+#N p182bheptominoshuttle.rle
+#C https://conwaylife.com/wiki/B-heptomino_hasslers
+#C https://www.conwaylife.com/patterns/p182bheptominoshuttle.rle
+x = 38, y = 43, rule = B3/S23
+20bob2o$18b4ob3o$11bob2o2bo8bo$11b2obo2bo2b2ob3o$14bob2obobobo$7b2o5b
+o2bob2o$7bo7bo$8b3ob3o$10bobo$11bo2$10bo25b2o$10bobo23b2o$10bobo2b2o$
+16b2o14bo$15b2o14bobo$15bo14bo2bo$31b2o8$5b2o10b2o$4bo2bo8bobo$4bobo8b
+2obo5b2o$5bo10b2o2bo3b2o$18bo2b2o$2o11bobo4bo$2o11bobo$15bo$15bo10bo$
+16b2o7bobo$23b3ob3o$16bob2o2bo7bo$15b2obobo2bo5b2o$14bobobob2obo$12b3o
+b2o2bo2bob2o$11bo8bo2b2obo$12b3ob4o$14b2obo!

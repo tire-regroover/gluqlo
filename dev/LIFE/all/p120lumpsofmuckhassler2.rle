@@ -1,0 +1,12 @@
+#N p120lumpsofmuckhassler2.rle
+#C https://conwaylife.com/wiki/Lumps_of_muck_hasslers
+#C https://www.conwaylife.com/patterns/p120lumpsofmuckhassler2.rle
+x = 66, y = 62, rule = B3/S23
+21b2o$21b2o3$20b3o$20b3o$37b3o$37b3o$37b3o$18b2o3b2o9b3o$19b5o10b3o$20b
+3o11b3o$21bo2$9bo$9b2o$2o2b2o4b2o$2o2b2o4b3o$4b2o4b2o$9b2o$9bo2$56bo$
+27b3o26b2o$27bo2b2o23b2obo$27b2o2bo22bo2b3o$29b3o9bo5bo5bobobo$41bo5b
+o4bobobo$41bo4bobob3o2bo$47bo3bob2o$12bo34bo4b2o$12b2o4bo34bo$11b2obo
+3bo$10bo2b3obobo4bo$9bobobo4bo5bo$8bobobo5bo5bo9b3o$6b3o2bo22bo2b2o$7b
+ob2o23b2o2bo$8b2o26b3o$9bo2$56bo$55b2o$54b2o4b2o$53b3o4b2o2b2o$54b2o4b
+2o2b2o$55b2o$56bo2$44bo$29b3o11b3o$29b3o10b5o$29b3o9b2o3b2o$26b3o$26b
+3o$26b3o$43b3o$43b3o3$43b2o$43b2o!

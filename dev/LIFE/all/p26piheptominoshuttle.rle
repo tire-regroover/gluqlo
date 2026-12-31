@@ -1,0 +1,10 @@
+#N p26piheptominoshuttle.rle
+#C https://conwaylife.com/wiki/Pi-heptomino_hasslers
+#C https://www.conwaylife.com/patterns/p26piheptominoshuttle.rle
+x = 42, y = 28, rule = B3/S23
+5bo$3b5o$2bo5bo$2bo2b3o13b2o$b2obo16bo$o3b2o13bobo$bobo2bo8b2o2b2o5b2o
+$2ob2ob2o6bo2bo8bo$7bo6bo2bo9bo$2ob2ob2o6bo2bo8b2o$bobo2bo8b2o4bo3bo$
+o3b2o14b2o3b3o8bo$b2obo14bo8bo5b5o$2bo2b3o12b2o5b2o4bo5bo$2bo5bo4b2o6b
+o12b3o2bo$3b5o5bo23bob2o$5bo8b3o19b2o3bo$16bo8b2o8bo2bobo$14b2o8bo2bo
+6b2ob2ob2o$14bo9bo2bo6bo$15bo8bo2bo6b2ob2ob2o$14b2o5b2o2b2o8bo2bobo$20b
+obo13b2o3bo$20bo16bob2o$19b2o13b3o2bo$33bo5bo$34b5o$36bo!

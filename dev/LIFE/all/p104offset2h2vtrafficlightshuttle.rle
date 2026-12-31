@@ -1,0 +1,11 @@
+#N p104offset2h2vtrafficlightshuttle.rle
+#C https://conwaylife.com/wiki/Traffic_light_hasslers
+#C https://www.conwaylife.com/patterns/p104offset2h2vtrafficlightshuttle.rle
+x = 59, y = 25, rule = B3/S23
+5b2o$6bo29b2o15b2o$5bo30bo17bo$5b4o25bobo6bo7b3o4bo$8bo21b2o2b2o7b2o6b
+o4b3o$3b3o10bo13b2o11b2o10bo$2bo2bo9b3o26bo10b2o$2b2o10bo3b2o17b2o$15b
+5o18bo$14bo2b2obo17bobo13b2o$14b2o23b2o13b2o$13bo$8bobo3b3o12b3o17b2o$
+10b2o2b3o12bobo14b2ob2o$3b2o3b2obo6b2o9b3o14b2o3bo$3b2o4b2o7bobo15bo8b
+o3b2o$20bo15bo9b2ob2o$20b2o24b2o7b2o$2b2o10b2o37bo2bo$3bo9bo13b2o24b3o
+$3o4bo8bo6b2o2b2o21bo$o4b3o6b2o6bobo25b4o$4bo17bo30bo$4b2o15b2o29bo$
+52b2o!

@@ -139,58 +139,92 @@ enum {
                         VISUAL_WEIGHT_FISH + VISUAL_WEIGHT_MOON
 };
 
-static int scheduled_visual_kind(Uint32 seed) {
-  // Two independent slices of the seed: the family pick and the kind pick.
+// The family a slot's seed rolls, by weight alone.
+static int visual_family_roll(Uint32 seed) {
   int pick = (int)((seed >> 16) % VISUAL_WEIGHT_TOTAL);
-  int within = (int)((seed >> 4) & 0xfff);
-  int base, count;
-  if (pick < VISUAL_WEIGHT_ATMOSPHERE) { base = 0; count = ATMOSPHERE_KINDS; }
-  else if ((pick -= VISUAL_WEIGHT_ATMOSPHERE) < VISUAL_WEIGHT_DEMOSCENE) { base = DEMOSCENE_START; count = DEMOSCENE_KINDS; }
-  else if ((pick -= VISUAL_WEIGHT_DEMOSCENE) < VISUAL_WEIGHT_FRACTAL) { base = FRACTAL_START; count = FRACTAL_KIND_COUNT; }
-  else if ((pick -= VISUAL_WEIGHT_FRACTAL) < VISUAL_WEIGHT_LIFE) { base = LIFE_START; count = LIFE_GALLERY_KIND_COUNT; }
-  else if ((pick -= VISUAL_WEIGHT_LIFE) < VISUAL_WEIGHT_RETRO) { base = RETRO_START; count = RETRO_GALLERY_KIND_COUNT; }
-  else if ((pick -= VISUAL_WEIGHT_RETRO) < VISUAL_WEIGHT_TREES) { base = TREES_START; count = TREES_GALLERY_KIND_COUNT; }
-  else if ((pick -= VISUAL_WEIGHT_TREES) < VISUAL_WEIGHT_FISH) { base = FISH_START; count = FISH_GALLERY_KIND_COUNT; }
-  else { base = MOON_START; count = MOON_GALLERY_KIND_COUNT; }
-  return base + within % count;
+  if (pick < VISUAL_WEIGHT_ATMOSPHERE) return 0;
+  if ((pick -= VISUAL_WEIGHT_ATMOSPHERE) < VISUAL_WEIGHT_DEMOSCENE) return 1;
+  if ((pick -= VISUAL_WEIGHT_DEMOSCENE) < VISUAL_WEIGHT_FRACTAL) return 2;
+  if ((pick -= VISUAL_WEIGHT_FRACTAL) < VISUAL_WEIGHT_LIFE) return 3;
+  if ((pick -= VISUAL_WEIGHT_LIFE) < VISUAL_WEIGHT_RETRO) return 4;
+  if ((pick -= VISUAL_WEIGHT_RETRO) < VISUAL_WEIGHT_TREES) return 5;
+  if ((pick -= VISUAL_WEIGHT_TREES) < VISUAL_WEIGHT_FISH) return 6;
+  return 7;
 }
-
 
 static bool accepted_visual_slot(Uint32 seed) {
   return (seed >> 5) % 6 < 4;
 }
 
+// The seed of a visual slot, exactly as effect_run derives it (same formula,
+// same mix). Shared so the anti-clump walk below sees the same dice.
+static Uint32 visual_slot_seed(Uint32 slot) {
+  Uint32 seed = slot * 2654435761u + 0x9e3779b9u;
+  seed ^= seed >> 15;
+  seed *= 2246822519u;
+  seed ^= seed >> 13;
+  return seed;
+}
+
+// Life never plays twice in a row, however the dice fall: if the previous
+// ACCEPTED visual slot was life, this life roll yields to the demoscene.
+// Rejected slots don't count — two life rolls separated by empty slots are
+// not back-to-back on screen. The walk is bounded (the acceptance gate passes
+// 2 slots in 3, so a handful of steps always finds an accepted one) and pure
+// in `slot`, so the Next box and the tour see the same answer.
+static int scheduled_visual_kind_slot(Uint32 slot, Uint32 seed) {
+  int family = visual_family_roll(seed);
+  if (family == 3 && accepted_visual_slot(seed)) {
+    for (Uint32 back = slot; back > 0 && back > slot - 64;) {
+      back--;
+      Uint32 prev = visual_slot_seed(back);
+      if (!accepted_visual_slot(prev)) continue;
+      if (visual_family_roll(prev) == 3) family = 1;
+      break;
+    }
+  }
+  // Two independent slices of the seed: the family pick and the kind pick.
+  int within = (int)((seed >> 4) & 0xfff);
+  int base, count;
+  switch (family) {
+    case 0: base = 0; count = ATMOSPHERE_KINDS; break;
+    case 1: base = DEMOSCENE_START; count = DEMOSCENE_KINDS; break;
+    case 2: base = FRACTAL_START; count = FRACTAL_KIND_COUNT; break;
+    case 3: base = LIFE_START; count = LIFE_GALLERY_KIND_COUNT; break;
+    case 4: base = RETRO_START; count = RETRO_GALLERY_KIND_COUNT; break;
+    case 5: base = TREES_START; count = TREES_GALLERY_KIND_COUNT; break;
+    case 6: base = FISH_START; count = FISH_GALLERY_KIND_COUNT; break;
+    default: base = MOON_START; count = MOON_GALLERY_KIND_COUNT; break;
+  }
+  return base + within % count;
+}
+
 
 static bool atmosphere_accept(Uint32 slot, Uint32 seed) {
-  (void)slot;
-  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) < ATMOSPHERE_KINDS;
+  return accepted_visual_slot(seed) && scheduled_visual_kind_slot(slot, seed) < ATMOSPHERE_KINDS;
 }
 
 
 static bool demoscene_accept(Uint32 slot, Uint32 seed) {
-  (void)slot;
-  int kind = scheduled_visual_kind(seed);
+  int kind = scheduled_visual_kind_slot(slot, seed);
   return accepted_visual_slot(seed) && kind >= DEMOSCENE_START && kind < FRACTAL_START;
 }
 
 
 static bool fractal_accept(Uint32 slot, Uint32 seed) {
-  (void)slot;
-  int kind = scheduled_visual_kind(seed);
+  int kind = scheduled_visual_kind_slot(slot, seed);
   return accepted_visual_slot(seed) && kind >= FRACTAL_START && kind < LIFE_START;
 }
 
 
 static bool life_accept(Uint32 slot, Uint32 seed) {
-  (void)slot;
-  int kind = scheduled_visual_kind(seed);
+  int kind = scheduled_visual_kind_slot(slot, seed);
   return accepted_visual_slot(seed) && kind >= LIFE_START && kind < RETRO_START;
 }
 
 
 static bool retro_accept(Uint32 slot, Uint32 seed) {
-  (void)slot;
-  int kind = scheduled_visual_kind(seed);
+  int kind = scheduled_visual_kind_slot(slot, seed);
   if (!accepted_visual_slot(seed) || kind < RETRO_START || kind >= TREES_START) return false;
   /* The intruder alerts (kinds 5-8) are NEVER part of the normal schedule:
      they fire only on SIGUSR1/SIGUSR2, or an explicit menu play / -effect
@@ -201,21 +235,18 @@ static bool retro_accept(Uint32 slot, Uint32 seed) {
 
 
 static bool trees_accept(Uint32 slot, Uint32 seed) {
-  (void)slot;
-  int kind = scheduled_visual_kind(seed);
+  int kind = scheduled_visual_kind_slot(slot, seed);
   return accepted_visual_slot(seed) && kind >= TREES_START && kind < FISH_START;
 }
 
 
 static bool fish_accept(Uint32 slot, Uint32 seed) {
-  (void)slot;
-  int kind = scheduled_visual_kind(seed);
+  int kind = scheduled_visual_kind_slot(slot, seed);
   return accepted_visual_slot(seed) && kind >= FISH_START && kind < MOON_START;
 }
 
 static bool moon_accept(Uint32 slot, Uint32 seed) {
-  (void)slot;
-  return accepted_visual_slot(seed) && scheduled_visual_kind(seed) >= MOON_START;
+  return accepted_visual_slot(seed) && scheduled_visual_kind_slot(slot, seed) >= MOON_START;
 }
 
 static const EffectSpec EFFECT_ALIEN_WEATHER = {
@@ -279,11 +310,12 @@ const EffectSpec EFFECT_BATTLE_FLYBY = {"battle_flyby", 60000, 1,    6, false,  
                                         false,          900,   1100, 6, GROUP_SKY, 4, NULL};
 const EffectSpec EFFECT_DOGFIGHT = {"dogfight", 75000, 1,   4,    false, 0,         18000, 0,
                                     0,          true,  900, 1100, 6,     GROUP_SKY, 3,     NULL};
-/* The stair walker (hill_event kind 300) on a timed slot: one run per 27.5-minute slot, a random
-   start within the slot, and priority 0 so no other effect can block it. It lasts 50 s. With the
-   random runs from hill_event this averages about one every 23 minutes. */
+/* The stair walker on its own timed slot: one run per 40-minute slot, a random
+   start within the slot, and priority 0 so no other effect can block it. It lasts
+   50 s. This is its ONLY scheduled appearance — the random hill pool no longer
+   deals kind 300 — so the walker keeps its once-per-40-minutes appointment. */
 const EffectSpec EFFECT_STAIR_WALK = {
-    "stair_walk", 1650000, 0, 0, false, 0, 50000, 0, 0, true, 4000, 5000, 1, GROUP_TAKEOVER, 0,
+    "stair_walk", 2400000, 0, 0, false, 0, 50000, 0, 0, true, 4000, 5000, 1, GROUP_TAKEOVER, 0,
     NULL};
 const EffectSpec EFFECT_HILL_EVENT = {
     "hill_event",     120000,         0, 2,   false, 2654435761u, 36000, 22000, 8, true, 4000, 5000,
@@ -405,34 +437,39 @@ int effect_kind(const EffectSpec *spec, int kind) {
 }
 
 
-static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool forced) {
+static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 slot, Uint32 seed, bool forced) {
   if (spec == &EFFECT_DEMOSCENE || spec == &EFFECT_FRACTAL) return LONG_VISUAL_DURATION;
   if (spec == &EFFECT_LIFE) {
     /* Seed patterns run long enough to show their interesting phase; rule
        kinds and tiled copies keep the base 18 s. */
-    int kind = forced && forced_kind >= 0 ? forced_kind : scheduled_visual_kind(seed) - LIFE_START;
+    int kind = forced && forced_kind >= 0 ? forced_kind
+                                          : scheduled_visual_kind_slot(slot, seed) - LIFE_START;
     if (kind < 0 || kind >= LIFE_GALLERY_KIND_COUNT) kind = 0;
     return life_kind_duration_ms(kind);
   }
   if (spec == &EFFECT_RETRO) {
     /* Each retro kind carries its own scripted length; the seed picks the kind
-       the same way scheduled_visual_kind does. */
-    int kind = forced && forced_kind >= 0 ? forced_kind : scheduled_visual_kind(seed) - RETRO_START;
+       the same way scheduled_visual_kind_slot does. */
+    int kind = forced && forced_kind >= 0 ? forced_kind
+                                          : scheduled_visual_kind_slot(slot, seed) - RETRO_START;
     if (kind < 0 || kind >= RETRO_GALLERY_KIND_COUNT) kind = 0;
     return retro_kind_duration_ms(kind);
   }
   if (spec == &EFFECT_TREES) {
-    int kind = forced && forced_kind >= 0 ? forced_kind : scheduled_visual_kind(seed) - TREES_START;
+    int kind = forced && forced_kind >= 0 ? forced_kind
+                                          : scheduled_visual_kind_slot(slot, seed) - TREES_START;
     if (kind < 0 || kind >= TREES_GALLERY_KIND_COUNT) kind = 0;
     return trees_kind_duration_ms(kind);
   }
   if (spec == &EFFECT_FISH) {
-    int kind = forced && forced_kind >= 0 ? forced_kind : scheduled_visual_kind(seed) - FISH_START;
+    int kind = forced && forced_kind >= 0 ? forced_kind
+                                          : scheduled_visual_kind_slot(slot, seed) - FISH_START;
     if (kind < 0 || kind >= FISH_GALLERY_KIND_COUNT) kind = 0;
     return fish_kind_duration_ms(kind);
   }
   if (spec == &EFFECT_MOON) {
-    int kind = forced && forced_kind >= 0 ? forced_kind : scheduled_visual_kind(seed) - MOON_START;
+    int kind = forced && forced_kind >= 0 ? forced_kind
+                                          : scheduled_visual_kind_slot(slot, seed) - MOON_START;
     if (kind < 0 || kind >= MOON_GALLERY_KIND_COUNT) kind = 0;
     return moon_kind_duration_ms(kind);
   }
@@ -450,7 +487,7 @@ static Uint32 sequence_item_duration(const EffectSpec *spec, int kind) {
   int saved_kind = forced_kind;
   forced_effect = spec;
   forced_kind = kind;
-  Uint32 duration = effect_base_duration(spec, 0, true);
+  Uint32 duration = effect_base_duration(spec, 0, 0, true);
   forced_effect = saved_effect;
   forced_kind = saved_kind;
   if (sequence_limit_ms && duration > sequence_limit_ms) duration = sequence_limit_ms;
@@ -606,7 +643,7 @@ static bool effect_run(const EffectSpec *spec, Uint32 slot, bool forced, EffectR
   if (!forced && spec->gate && spec->gate_after_mix && seed % spec->gate != 0) return false;
   if (!forced && spec->accept && !spec->accept(slot, seed)) return false;
 
-  Uint32 duration = effect_base_duration(spec, seed, forced);
+  Uint32 duration = effect_base_duration(spec, slot, seed, forced);
   if (forced && sequence_limit_ms && duration > sequence_limit_ms) duration = sequence_limit_ms;
   if (spec->jitter && !forced) {
     duration += (seed >> spec->jitter_shift) % spec->jitter;
@@ -700,25 +737,23 @@ bool effect_window(const EffectSpec *spec, Uint32 ticks, EffectWindow *window) {
 }
 
 
-// The kind a run of `spec` will show, derived from its seed exactly the way
-// the render functions do (this mirrors their math; keep the two in step).
-// Returns -1 for effects whose kinds are not seed-derived.
-static int scheduled_kind_for(const EffectSpec *spec, Uint32 seed) {
-  if (spec == &EFFECT_ATMOSPHERE) return (int)((seed >> 16) % ATMOSPHERE_KINDS);
-  if (spec == &EFFECT_DEMOSCENE) return (int)(scheduled_visual_kind(seed) - ATMOSPHERE_KINDS);
-  if (spec == &EFFECT_FRACTAL) return (int)(scheduled_visual_kind(seed) - FRACTAL_START);
-  if (spec == &EFFECT_LIFE) return (int)(scheduled_visual_kind(seed) - LIFE_START);
-  if (spec == &EFFECT_RETRO) return (int)(scheduled_visual_kind(seed) - RETRO_START);
-  if (spec == &EFFECT_TREES) return (int)(scheduled_visual_kind(seed) - TREES_START);
-  if (spec == &EFFECT_FISH) return (int)(scheduled_visual_kind(seed) - FISH_START);
-  if (spec == &EFFECT_MOON) return (int)(scheduled_visual_kind(seed) - MOON_START);
+// The kind a run of `spec` will show, derived from its slot and seed exactly
+// the way the render functions do (this mirrors their math; keep the two in
+// step). Returns -1 for effects whose kinds are not seed-derived.
+static int scheduled_kind_for(const EffectSpec *spec, Uint32 slot, Uint32 seed) {
+  if (spec == &EFFECT_ATMOSPHERE) return (int)(scheduled_visual_kind_slot(slot, seed));
+  if (spec == &EFFECT_DEMOSCENE) return (int)(scheduled_visual_kind_slot(slot, seed) - ATMOSPHERE_KINDS);
+  if (spec == &EFFECT_FRACTAL) return (int)(scheduled_visual_kind_slot(slot, seed) - FRACTAL_START);
+  if (spec == &EFFECT_LIFE) return (int)(scheduled_visual_kind_slot(slot, seed) - LIFE_START);
+  if (spec == &EFFECT_RETRO) return (int)(scheduled_visual_kind_slot(slot, seed) - RETRO_START);
+  if (spec == &EFFECT_TREES) return (int)(scheduled_visual_kind_slot(slot, seed) - TREES_START);
+  if (spec == &EFFECT_FISH) return (int)(scheduled_visual_kind_slot(slot, seed) - FISH_START);
+  if (spec == &EFFECT_MOON) return (int)(scheduled_visual_kind_slot(slot, seed) - MOON_START);
   if (spec == &EFFECT_RARE_SKY) return (int)((seed >> 24) % RARE_SKY_KINDS);
   if (spec == &EFFECT_HILL_EVENT) {
-    // Kind 300 (the stair walker) is nine times as likely as each other kind.
-    const int walker_weight = 9;
-    int pick = (int)((seed >> 10) % (Uint32)(HILL_EVENT_KINDS - 1 + walker_weight));
-    if (pick < walker_weight) return 300;
-    int other = pick - walker_weight;
+    // The stair walker (kind 300) lives only on its own timed slot now;
+    // the random hill pool deals out the other 320 kinds uniformly.
+    int other = (int)((seed >> 10) % (Uint32)(HILL_EVENT_KINDS - 1));
     return other < 300 ? other : other + 1;
   }
   if (spec == &EFFECT_STAIR_WALK) return 0;
@@ -733,7 +768,7 @@ static int scheduled_kind_for(const EffectSpec *spec, Uint32 seed) {
 
 
 static bool soonest_run_after(Uint32 after, Uint64 *start, const EffectSpec **spec_out,
-                              Uint32 *seed_out);
+                              Uint32 *slot_out, Uint32 *seed_out);
 
 // The next event, decided ahead of time. Every slot's outcome is a pure
 // function of (spec, slot), so the schedule can be walked forward from `now`
@@ -769,10 +804,10 @@ bool next_scheduled_event(NextEvent *next) {
   // scene behind a stream of short sky blips.
   Uint64 start = 0;
   const EffectSpec *spec = NULL;
-  Uint32 seed = 0;
-  if (!soonest_run_after(now, &start, &spec, &seed)) return false;
+  Uint32 slot = 0, seed = 0;
+  if (!soonest_run_after(now, &start, &spec, &slot, &seed)) return false;
   next->spec = spec;
-  next->kind = scheduled_kind_for(spec, seed);
+  next->kind = scheduled_kind_for(spec, slot, seed);
   next->in_ms = (Uint32)(start - now);
   return true;
 }
@@ -795,7 +830,7 @@ bool next_scheduled_event(NextEvent *next) {
 // The soonest takeover run that starts strictly after `after`, or false if
 // none was found within the walk horizon (4096 slots per effect covers years).
 static bool soonest_run_after(Uint32 after, Uint64 *start, const EffectSpec **spec_out,
-                              Uint32 *seed_out) {
+                              Uint32 *slot_out, Uint32 *seed_out) {
   bool found = false;
   Uint64 best = UINT64_MAX;
   for (size_t i = 0; i < effect_count; i++) {
@@ -810,6 +845,7 @@ static bool soonest_run_after(Uint32 after, Uint64 *start, const EffectSpec **sp
       if (run.start < best) {
         best = run.start;
         *spec_out = spec;
+        *slot_out = (Uint32)slot;
         *seed_out = run.seed;
         found = true;
       }
@@ -824,7 +860,7 @@ static bool soonest_run_after(Uint32 after, Uint64 *start, const EffectSpec **sp
 // effect's slots backward until one runs. Runs that started long enough ago
 // to have finished are still the answer — the tour replays them from start.
 static bool latest_run_before(Uint32 before, Uint64 *start, const EffectSpec **spec_out,
-                              Uint32 *seed_out) {
+                              Uint32 *slot_out, Uint32 *seed_out) {
   bool found = false;
   Uint64 best = 0;
   for (size_t i = 0; i < effect_count; i++) {
@@ -838,6 +874,7 @@ static bool latest_run_before(Uint32 before, Uint64 *start, const EffectSpec **s
         if (!found || run.start > best) {
           best = run.start;
           *spec_out = spec;
+          *slot_out = (Uint32)slot;
           *seed_out = run.seed;
           found = true;
         }
@@ -908,20 +945,20 @@ bool scene_step(int direction, NextEvent *scene) {
   Uint32 now = scene_time();
   Uint64 start = 0;
   const EffectSpec *spec = NULL;
-  Uint32 seed = 0;
+  Uint32 slot = 0, seed = 0;
   bool found;
   if (direction >= 0) {
-    found = soonest_run_after(now, &start, &spec, &seed);
+    found = soonest_run_after(now, &start, &spec, &slot, &seed);
   } else {
     Uint64 before = now, current;
     if (active_takeover_start(now, &current)) before = current;
-    found = latest_run_before((Uint32)before, &start, &spec, &seed);
+    found = latest_run_before((Uint32)before, &start, &spec, &slot, &seed);
   }
   if (!found) return false;
   scene_offset += (Uint32)(start - (Uint64)now);
   if (scene) {
     scene->spec = spec;
-    scene->kind = scheduled_kind_for(spec, seed);
+    scene->kind = scheduled_kind_for(spec, slot, seed);
     scene->in_ms = 0;
   }
   return true;
@@ -2814,7 +2851,7 @@ void render_atmosphere_event(RenderTarget *surface, Uint32 ticks, int scale,
   Uint32 seed = window.seed;
   Uint32 phase = window.phase;
   double fade = window.fade;
-  int kind = scheduled_visual_kind(seed);
+  int kind = scheduled_visual_kind_slot(window.slot, seed);
   if (forced_effect == &EFFECT_ATMOSPHERE && forced_kind < 0) {
     kind = (seed >> 16) % ATMOSPHERE_KINDS;
   }
@@ -2866,7 +2903,7 @@ void render_demoscene_event(RenderTarget *surface, Uint32 ticks, int scale) {
   Uint32 seed = window.seed;
   Uint32 phase = window.phase;
   double fade = window.fade;
-  int kind = scheduled_visual_kind(seed) - ATMOSPHERE_KINDS;
+  int kind = scheduled_visual_kind_slot(window.slot, seed) - ATMOSPHERE_KINDS;
   if (forced_effect == &EFFECT_DEMOSCENE && forced_kind < 0) {
     kind = (seed >> 16) % DEMOSCENE_KINDS;
   }
@@ -2951,7 +2988,7 @@ void render_fractal_event(RenderTarget *surface, Uint32 ticks, int scale) {
   EffectWindow window;
   if (!effect_window(&EFFECT_FRACTAL, ticks, &window)) return;
   Uint32 seed = window.seed;
-  int kind = scheduled_visual_kind(seed) - FRACTAL_START;
+  int kind = scheduled_visual_kind_slot(window.slot, seed) - FRACTAL_START;
   if (forced_effect == &EFFECT_FRACTAL && forced_kind < 0) {
     kind = (seed >> 16) % FRACTAL_KIND_COUNT;
   }
@@ -2964,7 +3001,7 @@ void render_fractal_event(RenderTarget *surface, Uint32 ticks, int scale) {
 void render_life_event(RenderTarget *surface, Uint32 ticks, int scale) {
   EffectWindow window;
   if (!effect_window(&EFFECT_LIFE, ticks, &window)) return;
-  int kind = scheduled_visual_kind(window.seed) - LIFE_START;
+  int kind = scheduled_visual_kind_slot(window.slot, window.seed) - LIFE_START;
   if (forced_effect == &EFFECT_LIFE && forced_kind < 0) {
     kind = (window.seed >> 16) % LIFE_GALLERY_KIND_COUNT;
   }
@@ -2981,7 +3018,7 @@ void render_life_event(RenderTarget *surface, Uint32 ticks, int scale) {
 int retro_event_kind(Uint32 ticks) {
   EffectWindow window;
   if (!effect_window(&EFFECT_RETRO, ticks, &window)) return -1;
-  int kind = scheduled_visual_kind(window.seed) - RETRO_START;
+  int kind = scheduled_visual_kind_slot(window.slot, window.seed) - RETRO_START;
   if (forced_effect == &EFFECT_RETRO && forced_kind < 0) {
     kind = (window.seed >> 16) % RETRO_GALLERY_KIND_COUNT;
   }
@@ -2994,7 +3031,7 @@ int retro_event_kind(Uint32 ticks) {
 int trees_event_kind(Uint32 ticks) {
   EffectWindow window;
   if (!effect_window(&EFFECT_TREES, ticks, &window)) return -1;
-  int kind = scheduled_visual_kind(window.seed) - TREES_START;
+  int kind = scheduled_visual_kind_slot(window.slot, window.seed) - TREES_START;
   if (forced_effect == &EFFECT_TREES && forced_kind < 0) {
     kind = (window.seed >> 16) % TREES_GALLERY_KIND_COUNT;
   }
@@ -3007,7 +3044,7 @@ int trees_event_kind(Uint32 ticks) {
 int fish_event_kind(Uint32 ticks) {
   EffectWindow window;
   if (!effect_window(&EFFECT_FISH, ticks, &window)) return -1;
-  int kind = scheduled_visual_kind(window.seed) - FISH_START;
+  int kind = scheduled_visual_kind_slot(window.slot, window.seed) - FISH_START;
   if (forced_effect == &EFFECT_FISH && forced_kind < 0) {
     kind = (window.seed >> 16) % FISH_GALLERY_KIND_COUNT;
   }
@@ -3031,7 +3068,7 @@ double fish_event_fade(Uint32 ticks) {
 int moon_event_kind(Uint32 ticks) {
   EffectWindow window;
   if (!effect_window(&EFFECT_MOON, ticks, &window)) return -1;
-  int kind = scheduled_visual_kind(window.seed) - MOON_START;
+  int kind = scheduled_visual_kind_slot(window.slot, window.seed) - MOON_START;
   if (forced_effect == &EFFECT_MOON && forced_kind < 0) {
     kind = (window.seed >> 16) % MOON_GALLERY_KIND_COUNT;
   }
@@ -3090,7 +3127,7 @@ void render_trees_event(RenderTarget *surface, Uint32 ticks, int scale) {
 void render_retro_event(RenderTarget *surface, Uint32 ticks, int scale) {
   EffectWindow window;
   if (!effect_window(&EFFECT_RETRO, ticks, &window)) return;
-  int kind = scheduled_visual_kind(window.seed) - RETRO_START;
+  int kind = scheduled_visual_kind_slot(window.slot, window.seed) - RETRO_START;
   if (forced_effect == &EFFECT_RETRO && forced_kind < 0) {
     kind = (window.seed >> 16) % RETRO_GALLERY_KIND_COUNT;
   }
