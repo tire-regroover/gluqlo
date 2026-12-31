@@ -29,9 +29,9 @@
 // v1.2.4 "Clockwork Jollo" shipped everything: sky 0-325, hill 0-320, fish 0-22, retro 0-8.
 #define RARE_SKY_NEW_KINDS RARE_SKY_KINDS
 #define HILL_EVENT_NEW_KINDS HILL_EVENT_KINDS
-#define FISH_NEW_KINDS 23  // restored at the v1.2.4 release; the glide rework shipped
+#define FISH_NEW_KINDS FISH_GALLERY_KIND_COUNT  // v1.2.9: fish 23-25 (cucumbers, painted angler) shipped
 #define RETRO_NEW_KINDS RETRO_GALLERY_KIND_COUNT  // v1.2.9 shipped retro 9-12 (Bozo x2, Pelham, Pipe Dream)
-#define MOON_NEW_KINDS 0   // the whole moon gallery is new since v1.2.5
+#define MOON_NEW_KINDS MOON_GALLERY_KIND_COUNT  // v1.2.9: the whole moon gallery shipped (v1.2.5+)
 // Existing kinds CHANGED since the last release (not new additions). -new plays
 // these plus the -unreleased ranges. Append "effect:kind" items as work lands;
 // clear the string when a release ships. v1.2.9 shipped the fish:20,23 changes.
