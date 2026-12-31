@@ -48,7 +48,7 @@ for effect, (start, end) in sections.items():
         cells = [plain(cell) for cell in match.group(3).split("|")]
         name = cells[0]
         desc = " | ".join(cell for cell in cells[1:] if cell)
-        if effect == "life" and 86 <= first <= 96:
+        if effect == "life" and (86 <= first <= 96 or 127 <= first <= 140 or 441 <= first <= 578):
             source = int(name)
             name = kinds[source][0] + " (tiled)"
             desc = f"Tiled copy of life:{source}. " + kinds[source][1]

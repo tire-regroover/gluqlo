@@ -20,7 +20,13 @@ enum {
   LIFE_TILED_KIND_COUNT = 11, /* kinds 86-96: tiled copies of the curated rule kinds, appended */
   LIFE_LIB2_FIRST = LIFE_TILED_FIRST + LIFE_TILED_KIND_COUNT, /* 97 */
   LIFE_LIB2_SEED_KIND_COUNT = 30, /* kinds 97-126: 30 more Conway patterns from all.zip, appended */
-  LIFE_GALLERY_KIND_COUNT = LIFE_LIB2_FIRST + LIFE_LIB2_SEED_KIND_COUNT,
+  LIFE_TILED2_FIRST = LIFE_LIB2_FIRST + LIFE_LIB2_SEED_KIND_COUNT, /* 127 */
+  LIFE_TILED2_KIND_COUNT = 14, /* kinds 127-140: tiled copies of the tile-safe lib2 patterns */
+  LIFE_LIB3_FIRST = LIFE_TILED2_FIRST + LIFE_TILED2_KIND_COUNT, /* 141 */
+  LIFE_LIB3_SEED_KIND_COUNT = 300, /* kinds 141-440: 300 more verified Conway patterns from all.zip */
+  LIFE_TILED3_FIRST = LIFE_LIB3_FIRST + LIFE_LIB3_SEED_KIND_COUNT, /* 441 */
+  LIFE_TILED3_KIND_COUNT = 138, /* kinds 441-578: tiled copies of the tile-safe lib3 patterns */
+  LIFE_GALLERY_KIND_COUNT = LIFE_TILED3_FIRST + LIFE_TILED3_KIND_COUNT,
   DEMOSCENE_GALLERY_KIND_COUNT = 26, /* line-art gallery, shown as demoscene kinds 32-57 */
   FRACTAL_KIND_COUNT = 56, /* fractal effect kinds 0-55 */
   RETRO_GALLERY_KIND_COUNT = 13, /* retro effect kinds: classic game scenes, appended */

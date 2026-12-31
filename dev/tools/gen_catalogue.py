@@ -226,12 +226,13 @@ def section_block(key):
 
 BAND_KEYS = ["BAND_CLASSIC", "BAND_LINEART", "BAND_FRACTAL", "BAND_RULE1",
              "BAND_SEED", "BAND_RULE2", "BAND_FAMOUS", "BAND_B2S", "BAND_MIRROR", "BAND_LIB",
-             "BAND_LIB2"]
+             "BAND_LIB2", "BAND_TILED2", "BAND_LIB3", "BAND_TILED3"]
 
 
 KIND_CONSTANTS = ["LIFE_RULE_KIND_COUNT", "LIFE_SEED_KIND_COUNT", "LIFE_EXTRA_RULE_KIND_COUNT",
                   "LIFE_LATE_SEED_KIND_COUNT", "LIFE_B2S_SEED_KIND_COUNT", "LIFE_MIRROR_SEED_KIND_COUNT", "LIFE_LIB_SEED_KIND_COUNT", "LIFE_TILED_KIND_COUNT",
-                  "LIFE_LIB2_SEED_KIND_COUNT", "CLASSIC_DEMOSCENE_KINDS"]
+                  "LIFE_LIB2_SEED_KIND_COUNT", "LIFE_TILED2_KIND_COUNT",
+                  "LIFE_LIB3_SEED_KIND_COUNT", "LIFE_TILED3_KIND_COUNT", "CLASSIC_DEMOSCENE_KINDS"]
 
 
 def constants():
@@ -261,9 +262,12 @@ def band_ranges(totals):
     lib = c["LIFE_LIB_SEED_KIND_COUNT"]
     tiled = c["LIFE_TILED_KIND_COUNT"]
     lib2 = c["LIFE_LIB2_SEED_KIND_COUNT"]
+    tiled2 = c["LIFE_TILED2_KIND_COUNT"]
+    lib3 = c["LIFE_LIB3_SEED_KIND_COUNT"]
+    tiled3 = c["LIFE_TILED3_KIND_COUNT"]
     classic = c["CLASSIC_DEMOSCENE_KINDS"]
     demo, fractal, life = totals["demoscene"], totals["fractal"], totals["life"]
-    if life != rule + seed + extra + late + b2s + mirror + lib + tiled + lib2:
+    if life != rule + seed + extra + late + b2s + mirror + lib + tiled + lib2 + tiled2 + lib3 + tiled3:
         raise SystemExit("Life bands do not add up to the build's Life total; check the kind constants")
     return {
         "BAND_CLASSIC": (0, classic - 1),
@@ -275,8 +279,11 @@ def band_ranges(totals):
         "BAND_FAMOUS": (rule + seed + extra, rule + seed + extra + late - 1),
         "BAND_B2S": (rule + seed + extra + late, rule + seed + extra + late + b2s - 1),
         "BAND_MIRROR": (rule + seed + extra + late + b2s, rule + seed + extra + late + b2s + mirror - 1),
-        "BAND_LIB": (rule + seed + extra + late + b2s + mirror, life - tiled - lib2 - 1),
-        "BAND_LIB2": (life - lib2, life - 1),
+        "BAND_LIB": (rule + seed + extra + late + b2s + mirror, rule + seed + extra + late + b2s + mirror + lib - 1),
+        "BAND_LIB2": (rule + seed + extra + late + b2s + mirror + lib + tiled, rule + seed + extra + late + b2s + mirror + lib + tiled + lib2 - 1),
+        "BAND_TILED2": (life - tiled3 - lib3 - tiled2, life - tiled3 - lib3 - 1),
+        "BAND_LIB3": (life - tiled3 - lib3, life - tiled3 - 1),
+        "BAND_TILED3": (life - tiled3, life - 1),
     }
 
 

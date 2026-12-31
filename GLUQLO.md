@@ -11,7 +11,7 @@ organised, every effect and every kind, how releases are made, and the change hi
 4. [Effect catalogue and scheduling](#4-effect-catalogue-and-scheduling)
 <!-- COUNTS:START -->
 5. [Demoscene (58 kinds) and fractals (56 kinds)](#5-demoscene)
-6. [Conway's Game of Life (127 kinds)](#6-conways-game-of-life)
+6. [Conway's Game of Life (579 kinds)](#6-conways-game-of-life)
 <!-- COUNTS:END -->
 7. [Hill events and the stair walker](#7-hill-events-and-the-stair-walker)
 8. [Rare sky events](#8-rare-sky-events)
@@ -350,7 +350,7 @@ the family plays. Current weights and the shares they produce:
 | fish | 14 | ~17% |
 | moon | 8 | ~10% |
 
-Life holds 127 of the 306 kinds (over a third of the kind space) but only ~5% of scenes — a rare
+Life holds 579 of the 758 kinds (over a third of the kind space) but only ~5% of scenes — a rare
 treat, not the meal. The automata are seasoning: as the pattern library grows, Life's share stays
 put; only which pattern plays changes.
 The Next box and the Left/Right tour derive their answers from the same function, so they stay
@@ -368,7 +368,7 @@ consistent automatically. Tune the weights in the one enum; nothing else needs t
 | `atmosphere` | 4 |
 | `demoscene` | 58 |
 | `fractal` | 56 |
-| `life` | 127 |
+| `life` | 579 |
 | `retro` | 13 |
 | `trees` | 10 |
 | `fish` | 26 |
@@ -548,7 +548,7 @@ Escape-time fractals drawn as a block grid with palette cycling. The fractal eff
 
 ## 6. Conway's Game of Life
 <!-- SEC6:START -->
-_Life: 127 kinds (0–126)._
+_Life: 579 kinds (0–578)._
 <!-- SEC6:END -->
 
 [Back to contents](#contents)
@@ -798,6 +798,497 @@ the library grows.
 | 124 | p84bfactory | B3/S23 | 51 × 52 | Oscillator, period 84. |
 | 125 | moldon41p7.2 | B3/S23 | 15 × 14 | Oscillator, period 28. |
 | 126 | 58cellchampagneglass | B3/S23 | 15 × 17 | Oscillator, period 22. |
+
+### Tiled copies of the new library patterns (kinds 127–140)
+
+<!-- BAND_TILED2:START -->
+_Kinds 127–140._
+<!-- BAND_TILED2:END -->
+
+Fourteen of the thirty lib2 patterns also appear tiled: the ones verified tile-safe by
+`dev/tools/life_tiled_check.py` (tiled with the renderer's 4-cell gap, every copy stays bounded and alive for 300
+generations). Spaceships and growers are excluded — they would march into their neighbours. A tiled copy repeats the
+pattern across a fine grid instead of stretching one copy.
+
+| Kind | Source kind | Layout |
+| ---: | ---: | --- |
+| 127 | 98 | Tiled |
+| 128 | 102 | Tiled |
+| 129 | 104 | Tiled |
+| 130 | 107 | Tiled |
+| 131 | 108 | Tiled |
+| 132 | 113 | Tiled |
+| 133 | 115 | Tiled |
+| 134 | 116 | Tiled |
+| 135 | 118 | Tiled |
+| 136 | 119 | Tiled |
+| 137 | 121 | Tiled |
+| 138 | 124 | Tiled |
+| 139 | 125 | Tiled |
+| 140 | 126 | Tiled |
+
+### The big library: 300 more Conway patterns (kinds 141–440)
+
+<!-- BAND_LIB3:START -->
+_Kinds 141–440._
+<!-- BAND_LIB3:END -->
+
+Three hundred more patterns from `dev/LIFE/all.zip`, curated by `dev/tools/curate_life300.py`: B3/S23, bounded (at most
+60 × 60 and 400 cells), verified alive at generation 300 on a torus — die-outs and still lifes rejected. The collection
+holds ~9,000 patterns; these are a verified, varied slice. The family weight keeps Life at ~5% of scenes regardless.
+
+| Kind | Pattern | Rule | Size | Behaviour |
+| ---: | --- | --- | --- | --- |
+| 141 | centinal | B3/S23 | 52 × 17 | Oscillator, period 100. |
+| 142 | p6dominofountain2 | B3/S23 | 26 × 13 | Oscillator, period 6. |
+| 143 | p105piheptominohassler | B3/S23 | 42 × 28 | Oscillator, period 105. |
+| 144 | hbkreaction | B3/S23 | 59 × 53 | Active at generation 300 (moves or evolves). |
+| 145 | p39honeyfarmhassler | B3/S23 | 48 × 37 | Oscillator, period 39. |
+| 146 | p94piheptominohassler | B3/S23 | 30 × 25 | Oscillator, period 94. |
+| 147 | p48centuryhassler | B3/S23 | 51 × 28 | Oscillator, period 48. |
+| 148 | hwssonhwss1 | B3/S23 | 7 × 9 | Active at generation 300 (moves or evolves). |
+| 149 | robsp16 | B3/S23 | 8 × 9 | Oscillator, period 16. |
+| 150 | negentropy | B3/S23 | 11 × 12 | Oscillator, period 2. |
+| 151 | caterer_synth | B3/S23 | 19 × 20 | Oscillator, period 3. |
+| 152 | 168p6h1v0.1 | B3/S23 | 17 × 40 | Active at generation 300 (moves or evolves). |
+| 153 | unixon74p127 | B3/S23 | 42 × 39 | Active at generation 300 (moves or evolves). |
+| 154 | pentadecathlonon56p27 | B3/S23 | 35 × 30 | Oscillator, period 135. |
+| 155 | p39c4piheptominohassler | B3/S23 | 57 × 57 | Oscillator, period 39. |
+| 156 | washingmachine | B3/S23 | 7 × 7 | Oscillator, period 2. |
+| 157 | lwsson7wssonlwss1 | B3/S23 | 8 × 16 | Active at generation 300 (moves or evolves). |
+| 158 | p118centuryhassler | B3/S23 | 41 × 48 | Oscillator, period 118. |
+| 159 | gourmet2 | B3/S23 | 20 × 20 | Oscillator, period 32. |
+| 160 | 72p119 | B3/S23 | 51 × 32 | Oscillator, period 119. |
+| 161 | p4bumper | B3/S23 | 60 × 53 | Active at generation 300 (moves or evolves). |
+| 162 | p48toadhassler | B3/S23 | 36 × 54 | Oscillator, period 48. |
+| 163 | glidereflectedangel | B3/S23 | 5 × 4 | Oscillator, period 2. |
+| 164 | 60p128 | B3/S23 | 40 × 21 | Oscillator, period 128. |
+| 165 | period48glidergun2021 | B3/S23 | 35 × 16 | Active at generation 300 (moves or evolves). |
+| 166 | gosperguninlineinverter | B3/S23 | 36 × 20 | Active at generation 300 (moves or evolves). |
+| 167 | p5pipsquirter | B3/S23 | 15 × 13 | Oscillator, period 5. |
+| 168 | 2ttetrominoes | B3/S23 | 8 × 7 | Oscillator, period 2. |
+| 169 | bosswithgriddles | B3/S23 | 11 × 14 | Oscillator, period 4. |
+| 170 | p56lumpsofmuckhassler | B3/S23 | 37 × 47 | Oscillator, period 56. |
+| 171 | l200 | B3/S23 | 42 × 54 | Active at generation 300 (moves or evolves). |
+| 172 | lx84 | B3/S23 | 25 × 53 | Active at generation 300 (moves or evolves). |
+| 173 | griddleandbeehive | B3/S23 | 6 × 8 | Oscillator, period 2. |
+| 174 | fx119fast | B3/S23 | 25 × 34 | Active at generation 300 (moves or evolves). |
+| 175 | bracketquasar | B3/S23 | 35 × 35 | Oscillator, period 3. |
+| 176 | p5reflector | B3/S23 | 29 × 24 | Oscillator, period 5. |
+| 177 | 34p7onmerzenichsp31 | B3/S23 | 38 × 24 | Oscillator, period 217. |
+| 178 | p120honeyfarmhassler | B3/S23 | 52 × 43 | Oscillator, period 120. |
+| 179 | p42piheptominohassler4 | B3/S23 | 35 × 41 | Oscillator, period 42. |
+| 180 | p29honeyfarmhassler2 | B3/S23 | 28 × 28 | Oscillator, period 29. |
+| 181 | confusedeaters | B3/S23 | 11 × 11 | Oscillator, period 4. |
+| 182 | f166 | B3/S23 | 56 × 31 | Active at generation 300 (moves or evolves). |
+| 183 | hwsssynthesis | B3/S23 | 11 × 9 | Active at generation 300 (moves or evolves). |
+| 184 | heptapole | B3/S23 | 10 × 10 | Oscillator, period 2. |
+| 185 | rturnerwithoutfirstblinker | B3/S23 | 4 × 6 | Active at generation 300 (moves or evolves). |
+| 186 | p45piheptominohassler6 | B3/S23 | 48 × 32 | Oscillator, period 45. |
+| 187 | rattlesnakeon32p21 | B3/S23 | 22 × 27 | Oscillator, period 231. |
+| 188 | p52rpentominohassler | B3/S23 | 33 × 36 | Oscillator, period 52. |
+| 189 | 47575m | B3/S23 | 16 × 16 | Active at generation 300 (moves or evolves). |
+| 190 | prepulsarshuttle35 | B3/S23 | 29 × 53 | Oscillator, period 35. |
+| 191 | mangotesttubebaby | B3/S23 | 14 × 7 | Oscillator, period 2. |
+| 192 | weekenderp21addremovepuffer | B3/S23 | 38 × 29 | Active at generation 300 (moves or evolves). |
+| 193 | roteightorextension | B3/S23 | 32 × 32 | Oscillator, period 8. |
+| 194 | phoenixwithcavity | B3/S23 | 9 × 8 | Oscillator, period 2. |
+| 195 | sixls | B3/S23 | 7 × 8 | Oscillator, period 3. |
+| 196 | quasar2 | B3/S23 | 45 × 45 | Oscillator, period 3. |
+| 197 | p32piheptominohassler7 | B3/S23 | 40 × 46 | Oscillator, period 32. |
+| 198 | gabrielsp138 | B3/S23 | 21 × 21 | Oscillator, period 138. |
+| 199 | 30p3h1v0 | B3/S23 | 19 × 8 | Active at generation 300 (moves or evolves). |
+| 200 | househungrygsparkcoil | B3/S23 | 10 × 7 | Oscillator, period 2. |
+| 201 | commonsmallmethuselahmakesprocrastinatorandbeehive | B3/S23 | 5 × 3 | Active at generation 300 (moves or evolves). |
+| 202 | mwssonmwss4 | B3/S23 | 7 × 10 | Active at generation 300 (moves or evolves). |
+| 203 | hlx69r | B3/S23 | 19 × 19 | Active at generation 300 (moves or evolves). |
+| 204 | p96winghassler | B3/S23 | 50 × 34 | Oscillator, period 96. |
+| 205 | p44piheptominohasslereater2s | B3/S23 | 33 × 40 | Oscillator, period 44. |
+| 206 | caposcillator | B3/S23 | 14 × 6 | Oscillator, period 3. |
+| 207 | queenbeeturningreaction1 | B3/S23 | 10 × 11 | Oscillator, period 2. |
+| 208 | p32honeyfarmrotator | B3/S23 | 30 × 30 | Oscillator, period 32. |
+| 209 | p12blonktiehassler | B3/S23 | 42 × 39 | Oscillator, period 12. |
+| 210 | p39piheptominohassler | B3/S23 | 35 × 32 | Oscillator, period 39. |
+| 211 | p66rpentominodiagonalflipper | B3/S23 | 50 × 50 | Oscillator, period 66. |
+| 212 | p45singlelumpsofmuckhassler2 | B3/S23 | 39 × 40 | Oscillator, period 45. |
+| 213 | paperclipatpaperclipp2 | B3/S23 | 10 × 10 | Oscillator, period 2. |
+| 214 | glidersbythedozenoriginal | B3/S23 | 9 × 5 | Active at generation 300 (moves or evolves). |
+| 215 | p43piheptominohassler | B3/S23 | 51 × 27 | Oscillator, period 43. |
+| 216 | boattesttubebaby | B3/S23 | 10 × 6 | Oscillator, period 2. |
+| 217 | 24p10 | B3/S23 | 13 × 9 | Oscillator, period 10. |
+| 218 | squaredancestabilization | B3/S23 | 40 × 40 | Oscillator, period 2. |
+| 219 | endemicp146 | B3/S23 | 32 × 24 | Oscillator, period 146. |
+| 220 | p33rlomhassler | B3/S23 | 42 × 25 | Oscillator, period 33. |
+| 221 | lwsshammeredintomwss | B3/S23 | 20 × 6 | Active at generation 300 (moves or evolves). |
+| 222 | 92p156 | B3/S23 | 42 × 42 | Oscillator, period 156. |
+| 223 | p6piheptominohassler | B3/S23 | 39 × 39 | Oscillator, period 6. |
+| 224 | flyon60p3h1v0dot3 | B3/S23 | 34 × 33 | Active at generation 300 (moves or evolves). |
+| 225 | p45honeyfarmhassler2 | B3/S23 | 49 × 47 | Oscillator, period 45. |
+| 226 | p60rpentominohassler2 | B3/S23 | 43 × 23 | Oscillator, period 60. |
+| 227 | brain | B3/S23 | 17 × 11 | Active at generation 300 (moves or evolves). |
+| 228 | p70rpentominohassler | B3/S23 | 48 × 43 | Oscillator, period 70. |
+| 229 | p16piheptominohassler4 | B3/S23 | 19 × 25 | Oscillator, period 16. |
+| 230 | 36p3h1v0.2 | B3/S23 | 13 × 12 | Active at generation 300 (moves or evolves). |
+| 231 | p40piheptominohassler2 | B3/S23 | 32 × 47 | Oscillator, period 40. |
+| 232 | p14biblockhassleroverclocked | B3/S23 | 26 × 38 | Oscillator, period 14. |
+| 233 | 255p132 | B3/S23 | 46 × 46 | Oscillator, period 132. |
+| 234 | p128centuryhassler | B3/S23 | 58 × 47 | Oscillator, period 128. |
+| 235 | 55p10variant | B3/S23 | 23 × 10 | Oscillator, period 10. |
+| 236 | 66p10h4v0 | B3/S23 | 15 × 20 | Active at generation 300 (moves or evolves). |
+| 237 | cousins | B3/S23 | 13 × 7 | Oscillator, period 3. |
+| 238 | uninterestingp24 | B3/S23 | 26 × 15 | Oscillator, period 24. |
+| 239 | fx119suppressed | B3/S23 | 27 × 38 | Active at generation 300 (moves or evolves). |
+| 240 | 2fumaroles | B3/S23 | 15 × 12 | Oscillator, period 10. |
+| 241 | dove | B3/S23 | 5 × 4 | Oscillator, period 2. |
+| 242 | prepulsarshuttle22 | B3/S23 | 24 × 19 | Oscillator, period 22. |
+| 243 | cislightweightemulator | B3/S23 | 14 × 6 | Oscillator, period 4. |
+| 244 | figureeighton30p25 | B3/S23 | 29 × 20 | Oscillator, period 200. |
+| 245 | p30honeyfarmhassler11 | B3/S23 | 27 × 17 | Oscillator, period 30. |
+| 246 | octominoiiash | B3/S23 | 13 × 13 | Oscillator, period 2. |
+| 247 | hrx74b | B3/S23 | 14 × 24 | Active at generation 300 (moves or evolves). |
+| 248 | unixonmerzenichsp31 | B3/S23 | 24 × 28 | Oscillator, period 186. |
+| 249 | cyclic_synth | B3/S23 | 60 × 42 | Oscillator, period 2. |
+| 250 | turtle | B3/S23 | 12 × 10 | Active at generation 300 (moves or evolves). |
+| 251 | p68lumpsofmuckhassler | B3/S23 | 41 × 37 | Oscillator, period 68. |
+| 252 | p82rpentominohassler | B3/S23 | 49 × 32 | Oscillator, period 82. |
+| 253 | simkinglidergun_synth | B3/S23 | 39 × 33 | Active at generation 300 (moves or evolves). |
+| 254 | bheptomino | B3/S23 | 4 × 3 | Active at generation 300 (moves or evolves). |
+| 255 | gardenofeden5x45 | B3/S23 | 45 × 5 | Active at generation 300 (moves or evolves). |
+| 256 | p42rpentominohassler2 | B3/S23 | 47 × 29 | Oscillator, period 42. |
+| 257 | nw31periodquadrupler | B3/S23 | 44 × 29 | Active at generation 300 (moves or evolves). |
+| 258 | moldon86p118 | B3/S23 | 45 × 48 | Oscillator, period 236. |
+| 259 | champagneglass | B3/S23 | 15 × 12 | Oscillator, period 22. |
+| 260 | americandream | B3/S23 | 26 × 13 | Active at generation 300 (moves or evolves). |
+| 261 | tarantula | B3/S23 | 25 × 9 | Active at generation 300 (moves or evolves). |
+| 262 | undecapole | B3/S23 | 14 × 14 | Oscillator, period 2. |
+| 263 | 70p2h1v0.1 | B3/S23 | 12 × 21 | Active at generation 300 (moves or evolves). |
+| 264 | p60piheptominohassler | B3/S23 | 52 × 29 | Oscillator, period 60. |
+| 265 | p45piheptominohassler2 | B3/S23 | 25 × 29 | Oscillator, period 45. |
+| 266 | 39p3h1v0.3 | B3/S23 | 25 × 11 | Active at generation 300 (moves or evolves). |
+| 267 | oddtesttubebaby_synth | B3/S23 | 45 × 22 | Oscillator, period 2. |
+| 268 | tnosedp4on48p31 | B3/S23 | 24 × 30 | Oscillator, period 124. |
+| 269 | p56honeyfarmhassler | B3/S23 | 46 × 46 | Oscillator, period 56. |
+| 270 | p24piheptominohassler | B3/S23 | 33 × 26 | Oscillator, period 24. |
+| 271 | bouncerr1 | B3/S23 | 27 × 46 | Active at generation 300 (moves or evolves). |
+| 272 | p48rpentominohassler2 | B3/S23 | 37 × 23 | Oscillator, period 48. |
+| 273 | p12cloverleafhassler | B3/S23 | 49 × 49 | Oscillator, period 12. |
+| 274 | interchange | B3/S23 | 14 × 7 | Oscillator, period 2. |
+| 275 | p64rpentominohassler3 | B3/S23 | 46 × 34 | Oscillator, period 64. |
+| 276 | p48piheptominohassler11 | B3/S23 | 44 × 32 | Oscillator, period 48. |
+| 277 | p26twopondandtwoblockreaction | B3/S23 | 32 × 40 | Oscillator, period 26. |
+| 278 | 21p4.1 | B3/S23 | 12 × 7 | Oscillator, period 4. |
+| 279 | p6shuttle | B3/S23 | 14 × 14 | Oscillator, period 6. |
+| 280 | p10sandwichhasslerandhalfmiddleweightsparker | B3/S23 | 40 × 31 | Oscillator, period 10. |
+| 281 | beacononlongbookendisomers | B3/S23 | 16 × 19 | Oscillator, period 2. |
+| 282 | cisboatuponcandlefrobra | B3/S23 | 5 × 11 | Oscillator, period 3. |
+| 283 | bulletheptomino | B3/S23 | 3 × 3 | Oscillator, period 2. |
+| 284 | perkinsgtoh | B3/S23 | 24 × 14 | Active at generation 300 (moves or evolves). |
+| 285 | simkinsp60withmazings | B3/S23 | 33 × 35 | Oscillator, period 60. |
+| 286 | 387p132pattern | B3/S23 | 50 × 50 | Oscillator, period 132. |
+| 287 | gabrielsp138variant | B3/S23 | 29 × 29 | Oscillator, period 138. |
+| 288 | cisbeacononanvil | B3/S23 | 7 × 9 | Oscillator, period 2. |
+| 289 | p18biblockhassler | B3/S23 | 15 × 20 | Oscillator, period 18. |
+| 290 | 34p14shuttleon44p38 | B3/S23 | 29 × 40 | Oscillator, period 266. |
+| 291 | p25honeyfarmhassler4 | B3/S23 | 28 × 38 | Oscillator, period 25. |
+| 292 | threequarterstrafficlightcatalyst | B3/S23 | 9 × 12 | Oscillator, period 2. |
+| 293 | p21honeyfarmhassler3 | B3/S23 | 40 × 26 | Oscillator, period 14. |
+| 294 | p32lumpsofmuckhassler4 | B3/S23 | 57 × 39 | Oscillator, period 32. |
+| 295 | p84lumpsofmuckhassler | B3/S23 | 53 × 49 | Oscillator, period 84. |
+| 296 | mwssonmwss2 | B3/S23 | 8 × 9 | Active at generation 300 (moves or evolves). |
+| 297 | heavyweightvolcanohickerson | B3/S23 | 36 × 19 | Oscillator, period 5. |
+| 298 | 35p12h6v0 | B3/S23 | 19 × 8 | Active at generation 300 (moves or evolves). |
+| 299 | 65p13.1 | B3/S23 | 25 × 15 | Oscillator, period 13. |
+| 300 | caterer | B3/S23 | 8 × 6 | Oscillator, period 3. |
+| 301 | doubleskewbracketpulsar1 | B3/S23 | 17 × 17 | Oscillator, period 3. |
+| 302 | griddleandblock | B3/S23 | 6 × 7 | Oscillator, period 2. |
+| 303 | p127rpentominohassler | B3/S23 | 55 × 45 | Oscillator, period 127. |
+| 304 | chemist13x13 | B3/S23 | 13 × 13 | Oscillator, period 5. |
+| 305 | p44piheptominohassler4 | B3/S23 | 39 × 40 | Oscillator, period 44. |
+| 306 | loaflipflop | B3/S23 | 34 × 34 | Oscillator, period 15. |
+| 307 | p40honeyfarmshuttle | B3/S23 | 34 × 26 | Oscillator, period 40. |
+| 308 | transblockoncuphook | B3/S23 | 8 × 9 | Oscillator, period 3. |
+| 309 | p47lumpsofmuckhassler2 | B3/S23 | 43 × 30 | Oscillator, period 47. |
+| 310 | eureka | B3/S23 | 18 × 11 | Oscillator, period 30. |
+| 311 | overweightemulator | B3/S23 | 17 × 9 | Oscillator, period 4. |
+| 312 | scrubber_with_blocks | B3/S23 | 11 × 11 | Active at generation 300 (moves or evolves). |
+| 313 | transqueenbeeshuttle | B3/S23 | 22 × 7 | Oscillator, period 30. |
+| 314 | p45pihassleron30p25 | B3/S23 | 25 × 41 | Oscillator, period 225. |
+| 315 | goban | B3/S23 | 33 × 32 | Oscillator, period 19. |
+| 316 | mathematician | B3/S23 | 9 × 11 | Oscillator, period 5. |
+| 317 | p18lumpsofmuckhassler2 | B3/S23 | 37 × 18 | Oscillator, period 18. |
+| 318 | pedestle | B3/S23 | 11 × 17 | Oscillator, period 5. |
+| 319 | 30p6.1 | B3/S23 | 13 × 13 | Oscillator, period 6. |
+| 320 | p14lumpsofmuckhassler | B3/S23 | 41 × 36 | Oscillator, period 14. |
+| 321 | 90p7h1v0 | B3/S23 | 29 × 25 | Active at generation 300 (moves or evolves). |
+| 322 | jasonsp22on30p25 | B3/S23 | 20 × 42 | Active at generation 300 (moves or evolves). |
+| 323 | burloaferimeter | B3/S23 | 10 × 11 | Oscillator, period 7. |
+| 324 | rf48h | B3/S23 | 28 × 9 | Active at generation 300 (moves or evolves). |
+| 325 | greatonoffpredecessor | B3/S23 | 12 × 12 | Oscillator, period 2. |
+| 326 | p55prepulsarshuttle | B3/S23 | 29 × 37 | Oscillator, period 55. |
+| 327 | rauccisp102 | B3/S23 | 41 × 27 | Oscillator, period 102. |
+| 328 | l156 | B3/S23 | 29 × 47 | Active at generation 300 (moves or evolves). |
+| 329 | silversp5 | B3/S23 | 11 × 7 | Oscillator, period 5. |
+| 330 | tumbleronrichsp16 | B3/S23 | 18 × 13 | Oscillator, period 112. |
+| 331 | p23rpentominohassler | B3/S23 | 30 × 31 | Oscillator, period 23. |
+| 332 | p14piheptominohassler | B3/S23 | 57 × 46 | Oscillator, period 14. |
+| 333 | boattoqueenbee | B3/S23 | 13 × 8 | Oscillator, period 2. |
+| 334 | charitysp16 | B3/S23 | 12 × 12 | Oscillator, period 16. |
+| 335 | 83p7h1v1 | B3/S23 | 26 × 26 | Active at generation 300 (moves or evolves). |
+| 336 | p46edgeshooter | B3/S23 | 42 × 32 | Active at generation 300 (moves or evolves). |
+| 337 | jasonsp11 | B3/S23 | 25 × 25 | Oscillator, period 11. |
+| 338 | bunnies9 | B3/S23 | 8 × 7 | Active at generation 300 (moves or evolves). |
+| 339 | p104gun | B3/S23 | 39 × 21 | Active at generation 300 (moves or evolves). |
+| 340 | blockkeeper1 | B3/S23 | 47 × 36 | Active at generation 300 (moves or evolves). |
+| 341 | p70piheptominohassler | B3/S23 | 53 × 56 | Oscillator, period 70. |
+| 342 | p30honeyfarmhassler1 | B3/S23 | 29 × 22 | Oscillator, period 30. |
+| 343 | newf176 | B3/S23 | 50 × 32 | Active at generation 300 (moves or evolves). |
+| 344 | foxandclockcatalystexamples | B3/S23 | 33 × 33 | Oscillator, period 2. |
+| 345 | 34p7onjasonsp22 | B3/S23 | 40 × 15 | Oscillator, period 154. |
+| 346 | lwsslwssbounce | B3/S23 | 55 × 4 | Active at generation 300 (moves or evolves). |
+| 347 | brainperturbsglider | B3/S23 | 22 × 14 | Active at generation 300 (moves or evolves). |
+| 348 | symmetricalsynapsepredecessor | B3/S23 | 29 × 7 | Active at generation 300 (moves or evolves). |
+| 349 | rephaser | B3/S23 | 20 × 13 | Active at generation 300 (moves or evolves). |
+| 350 | octagon2onp68centuryhassler | B3/S23 | 31 × 24 | Active at generation 300 (moves or evolves). |
+| 351 | p48longbunhassler | B3/S23 | 22 × 25 | Oscillator, period 48. |
+| 352 | cisheavyweightemulator | B3/S23 | 16 × 7 | Oscillator, period 4. |
+| 353 | angel_synth | B3/S23 | 46 × 15 | Oscillator, period 2. |
+| 354 | p5bouncer | B3/S23 | 46 × 48 | Active at generation 300 (moves or evolves). |
+| 355 | flybydeletiontub | B3/S23 | 33 × 16 | Active at generation 300 (moves or evolves). |
+| 356 | p44picenturyhassler | B3/S23 | 45 × 45 | Oscillator, period 44. |
+| 357 | p246glidergunrelative | B3/S23 | 42 × 39 | Oscillator, period 246. |
+| 358 | unixon41p7.2 | B3/S23 | 18 × 18 | Oscillator, period 42. |
+| 359 | p6thumbonbeluchenkosp13 | B3/S23 | 25 × 17 | Oscillator, period 78. |
+| 360 | p76piheptominohassler4 | B3/S23 | 47 × 43 | Oscillator, period 76. |
+| 361 | p144lumpsofmuckhassler | B3/S23 | 41 × 44 | Oscillator, period 144. |
+| 362 | max155 | B3/S23 | 25 × 23 | Active at generation 300 (moves or evolves). |
+| 363 | twinbeesshuttleon22p4.3 | B3/S23 | 41 × 14 | Oscillator, period 92. |
+| 364 | p48piheptominohassler5 | B3/S23 | 54 × 41 | Oscillator, period 48. |
+| 365 | fourblinkersaroundfourblocks | B3/S23 | 10 × 10 | Oscillator, period 6. |
+| 366 | p48glidergunwithboatbit | B3/S23 | 31 × 20 | Oscillator, period 96. |
+| 367 | unixoncharitysp16 | B3/S23 | 24 × 16 | Oscillator, period 48. |
+| 368 | tripole | B3/S23 | 6 × 6 | Oscillator, period 2. |
+| 369 | max151 | B3/S23 | 27 × 23 | Active at generation 300 (moves or evolves). |
+| 370 | mwssandhwssdraggingblock | B3/S23 | 10 × 14 | Active at generation 300 (moves or evolves). |
+| 371 | justyna_synth | B3/S23 | 55 × 41 | Active at generation 300 (moves or evolves). |
+| 372 | xp2_6a88baiczx32 | B3/S23 | 8 × 7 | Oscillator, period 2. |
+| 373 | 34p64 | B3/S23 | 21 × 21 | Oscillator, period 64. |
+| 374 | coeship | B3/S23 | 10 × 9 | Active at generation 300 (moves or evolves). |
+| 375 | moldonfirespitting | B3/S23 | 15 × 8 | Oscillator, period 12. |
+| 376 | smallerp28gun | B3/S23 | 31 × 23 | Active at generation 300 (moves or evolves). |
+| 377 | p246glidershuttle | B3/S23 | 60 × 50 | Oscillator, period 246. |
+| 378 | pressurecooker | B3/S23 | 11 × 12 | Oscillator, period 3. |
+| 379 | p160piheptominohassler | B3/S23 | 35 × 35 | Oscillator, period 160. |
+| 380 | catereron36p22 | B3/S23 | 33 × 13 | Oscillator, period 66. |
+| 381 | p20honeyfarmhassler7 | B3/S23 | 31 × 31 | Oscillator, period 20. |
+| 382 | 180p8 | B3/S23 | 35 × 20 | Oscillator, period 8. |
+| 383 | diehard30273 | B3/S23 | 32 × 32 | Active at generation 300 (moves or evolves). |
+| 384 | p6shuttlewithblocks | B3/S23 | 17 × 17 | Oscillator, period 6. |
+| 385 | p78lumhassler | B3/S23 | 53 × 52 | Oscillator, period 78. |
+| 386 | p111rpentominohassler | B3/S23 | 49 × 49 | Oscillator, period 111. |
+| 387 | p36trafficjam | B3/S23 | 36 × 21 | Oscillator, period 36. |
+| 388 | p48toadsucker | B3/S23 | 37 × 54 | Oscillator, period 48. |
+| 389 | eve | B3/S23 | 16 × 10 | Active at generation 300 (moves or evolves). |
+| 390 | 34p14shuttleon34p20 | B3/S23 | 20 × 28 | Oscillator, period 140. |
+| 391 | grandfatherproblemsolved | B3/S23 | 24 × 23 | Active at generation 300 (moves or evolves). |
+| 392 | p21honeyfarmhassler120p7 | B3/S23 | 53 × 43 | Oscillator, period 21. |
+| 393 | 54p94 | B3/S23 | 37 × 28 | Oscillator, period 94. |
+| 394 | 54p3h1v0 | B3/S23 | 13 × 13 | Active at generation 300 (moves or evolves). |
+| 395 | p38blinkerhassler | B3/S23 | 42 × 31 | Oscillator, period 38. |
+| 396 | p15biblockhassler | B3/S23 | 19 × 24 | Oscillator, period 15. |
+| 397 | 26p40 | B3/S23 | 17 × 14 | Oscillator, period 40. |
+| 398 | longpiston | B3/S23 | 14 × 5 | Oscillator, period 2. |
+| 399 | 104p32 | B3/S23 | 49 × 17 | Oscillator, period 32. |
+| 400 | 44p10 | B3/S23 | 14 × 14 | Oscillator, period 10. |
+| 401 | p44trafficlighthassler | B3/S23 | 36 × 53 | Oscillator, period 44. |
+| 402 | pufferfish_synth | B3/S23 | 59 × 51 | Active at generation 300 (moves or evolves). |
+| 403 | 258p3 | B3/S23 | 28 × 25 | Oscillator, period 3. |
+| 404 | pipsquirter3 | B3/S23 | 15 × 13 | Oscillator, period 5. |
+| 405 | catereron42p7.1 | B3/S23 | 17 × 14 | Oscillator, period 21. |
+| 406 | prepulsarshuttle29v2 | B3/S23 | 27 × 18 | Oscillator, period 29. |
+| 407 | transbeaconuponlongbookend | B3/S23 | 6 × 8 | Oscillator, period 2. |
+| 408 | 138p7sparker | B3/S23 | 29 × 19 | Oscillator, period 7. |
+| 409 | moldon34p14shuttle | B3/S23 | 15 × 19 | Oscillator, period 28. |
+| 410 | p80honeyfarmhassler2 | B3/S23 | 59 × 27 | Oscillator, period 80. |
+| 411 | p28twopondandtwoblockreaction | B3/S23 | 42 × 22 | Oscillator, period 28. |
+| 412 | p7pipsquirterreflector | B3/S23 | 21 × 25 | Active at generation 300 (moves or evolves). |
+| 413 | period45glidergun2 | B3/S23 | 33 × 21 | Active at generation 300 (moves or evolves). |
+| 414 | x66_half | B3/S23 | 9 × 11 | Active at generation 300 (moves or evolves). |
+| 415 | p36honeyfarmhassler2 | B3/S23 | 49 × 31 | Oscillator, period 36. |
+| 416 | p12honeyfarmhassler | B3/S23 | 32 × 24 | Oscillator, period 12. |
+| 417 | p20honeyfarmhassler4 | B3/S23 | 27 × 29 | Oscillator, period 20. |
+| 418 | 86p5h1v1 | B3/S23 | 23 × 23 | Active at generation 300 (moves or evolves). |
+| 419 | twoprelhasslers | B3/S23 | 24 × 16 | Oscillator, period 16. |
+| 420 | p23piheptominohassler202304 | B3/S23 | 32 × 23 | Oscillator, period 23. |
+| 421 | p104lumpsofmuckshuttle | B3/S23 | 54 × 41 | Oscillator, period 104. |
+| 422 | xwsstagalong | B3/S23 | 25 × 19 | Active at generation 300 (moves or evolves). |
+| 423 | 87p26 | B3/S23 | 17 × 16 | Oscillator, period 26. |
+| 424 | p30lumpsofmuckhassler3 | B3/S23 | 35 × 29 | Oscillator, period 30. |
+| 425 | p79picenturyhassler | B3/S23 | 50 × 53 | Oscillator, period 79. |
+| 426 | 3c10piwave | B3/S23 | 45 × 29 | Active at generation 300 (moves or evolves). |
+| 427 | barbershopreaction | B3/S23 | 20 × 16 | Oscillator, period 2. |
+| 428 | cappedp42glidergun | B3/S23 | 32 × 23 | Oscillator, period 42. |
+| 429 | p49bumperloop | B3/S23 | 40 × 40 | Oscillator, period 49. |
+| 430 | p91piheptominohassler | B3/S23 | 44 × 42 | Oscillator, period 91. |
+| 431 | tubeater1 | B3/S23 | 29 × 23 | Active at generation 300 (moves or evolves). |
+| 432 | frutterfly | B3/S23 | 12 × 5 | Oscillator, period 4. |
+| 433 | p5reflectorwithgliders | B3/S23 | 29 × 25 | Active at generation 300 (moves or evolves). |
+| 434 | piportraitor | B3/S23 | 24 × 24 | Oscillator, period 32. |
+| 435 | p25singlelumpsofmuckhassler | B3/S23 | 47 × 32 | Oscillator, period 25. |
+| 436 | foxclockcatalystexamples | B3/S23 | 33 × 33 | Oscillator, period 2. |
+| 437 | queenbeeturningreaction | B3/S23 | 10 × 11 | Oscillator, period 2. |
+| 438 | backrake1puffer2phase | B3/S23 | 27 × 15 | Active at generation 300 (moves or evolves). |
+| 439 | cribbage | B3/S23 | 32 × 21 | Oscillator, period 19. |
+| 440 | p140uturnerloop | B3/S23 | 53 × 53 | Oscillator, period 140. |
+
+### Tiled copies of the big library (kinds 441–578)
+
+<!-- BAND_TILED3:START -->
+_Kinds 441–578._
+<!-- BAND_TILED3:END -->
+
+The 138 tile-safe patterns of the big library, repeated across a fine grid — the high-resolution treatment, verified
+bounded by the same tiled check.
+
+| Kind | Source kind | Layout |
+| ---: | ---: | --- |
+| 441 | 141 | Tiled |
+| 442 | 142 | Tiled |
+| 443 | 145 | Tiled |
+| 444 | 146 | Tiled |
+| 445 | 150 | Tiled |
+| 446 | 151 | Tiled |
+| 447 | 155 | Tiled |
+| 448 | 156 | Tiled |
+| 449 | 158 | Tiled |
+| 450 | 159 | Tiled |
+| 451 | 160 | Tiled |
+| 452 | 167 | Tiled |
+| 453 | 169 | Tiled |
+| 454 | 173 | Tiled |
+| 455 | 175 | Tiled |
+| 456 | 176 | Tiled |
+| 457 | 177 | Tiled |
+| 458 | 179 | Tiled |
+| 459 | 181 | Tiled |
+| 460 | 184 | Tiled |
+| 461 | 187 | Tiled |
+| 462 | 188 | Tiled |
+| 463 | 190 | Tiled |
+| 464 | 191 | Tiled |
+| 465 | 193 | Tiled |
+| 466 | 194 | Tiled |
+| 467 | 195 | Tiled |
+| 468 | 200 | Tiled |
+| 469 | 205 | Tiled |
+| 470 | 206 | Tiled |
+| 471 | 208 | Tiled |
+| 472 | 209 | Tiled |
+| 473 | 210 | Tiled |
+| 474 | 211 | Tiled |
+| 475 | 213 | Tiled |
+| 476 | 215 | Tiled |
+| 477 | 216 | Tiled |
+| 478 | 218 | Tiled |
+| 479 | 222 | Tiled |
+| 480 | 223 | Tiled |
+| 481 | 233 | Tiled |
+| 482 | 234 | Tiled |
+| 483 | 235 | Tiled |
+| 484 | 237 | Tiled |
+| 485 | 238 | Tiled |
+| 486 | 240 | Tiled |
+| 487 | 242 | Tiled |
+| 488 | 243 | Tiled |
+| 489 | 244 | Tiled |
+| 490 | 246 | Tiled |
+| 491 | 252 | Tiled |
+| 492 | 256 | Tiled |
+| 493 | 258 | Tiled |
+| 494 | 259 | Tiled |
+| 495 | 262 | Tiled |
+| 496 | 264 | Tiled |
+| 497 | 272 | Tiled |
+| 498 | 273 | Tiled |
+| 499 | 276 | Tiled |
+| 500 | 277 | Tiled |
+| 501 | 278 | Tiled |
+| 502 | 279 | Tiled |
+| 503 | 280 | Tiled |
+| 504 | 281 | Tiled |
+| 505 | 282 | Tiled |
+| 506 | 285 | Tiled |
+| 507 | 286 | Tiled |
+| 508 | 288 | Tiled |
+| 509 | 291 | Tiled |
+| 510 | 295 | Tiled |
+| 511 | 297 | Tiled |
+| 512 | 299 | Tiled |
+| 513 | 301 | Tiled |
+| 514 | 302 | Tiled |
+| 515 | 303 | Tiled |
+| 516 | 304 | Tiled |
+| 517 | 307 | Tiled |
+| 518 | 308 | Tiled |
+| 519 | 309 | Tiled |
+| 520 | 313 | Tiled |
+| 521 | 315 | Tiled |
+| 522 | 316 | Tiled |
+| 523 | 317 | Tiled |
+| 524 | 318 | Tiled |
+| 525 | 319 | Tiled |
+| 526 | 322 | Tiled |
+| 527 | 323 | Tiled |
+| 528 | 326 | Tiled |
+| 529 | 327 | Tiled |
+| 530 | 329 | Tiled |
+| 531 | 331 | Tiled |
+| 532 | 332 | Tiled |
+| 533 | 337 | Tiled |
+| 534 | 342 | Tiled |
+| 535 | 344 | Tiled |
+| 536 | 350 | Tiled |
+| 537 | 352 | Tiled |
+| 538 | 353 | Tiled |
+| 539 | 356 | Tiled |
+| 540 | 357 | Tiled |
+| 541 | 358 | Tiled |
+| 542 | 359 | Tiled |
+| 543 | 360 | Tiled |
+| 544 | 364 | Tiled |
+| 545 | 366 | Tiled |
+| 546 | 368 | Tiled |
+| 547 | 372 | Tiled |
+| 548 | 373 | Tiled |
+| 549 | 375 | Tiled |
+| 550 | 378 | Tiled |
+| 551 | 379 | Tiled |
+| 552 | 381 | Tiled |
+| 553 | 382 | Tiled |
+| 554 | 385 | Tiled |
+| 555 | 386 | Tiled |
+| 556 | 387 | Tiled |
+| 557 | 393 | Tiled |
+| 558 | 398 | Tiled |
+| 559 | 400 | Tiled |
+| 560 | 401 | Tiled |
+| 561 | 404 | Tiled |
+| 562 | 405 | Tiled |
+| 563 | 406 | Tiled |
+| 564 | 407 | Tiled |
+| 565 | 408 | Tiled |
+| 566 | 410 | Tiled |
+| 567 | 411 | Tiled |
+| 568 | 415 | Tiled |
+| 569 | 416 | Tiled |
+| 570 | 417 | Tiled |
+| 571 | 420 | Tiled |
+| 572 | 425 | Tiled |
+| 573 | 429 | Tiled |
+| 574 | 430 | Tiled |
+| 575 | 434 | Tiled |
+| 576 | 435 | Tiled |
+| 577 | 436 | Tiled |
+| 578 | 439 | Tiled |
 
 ---
 
@@ -1972,6 +2463,23 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - **Pelham's dispatch date draws UTF-8**: `pel_text` was byte-at-a-time, so
   the French date rendered as `d??c` garbage; it now goes through the same
   UTF-8 text path as the other retro bars (`jeu. 31 déc.`).
+
+### 2026-12-31 — The big Life library: 579 kinds, tiled high-res copies
+
+- **Life kinds 127-578**: the library grows from 127 to **579 kinds**.
+  - 127-140: tiled copies of the 14 tile-safe patterns from the first 30
+    (verified by `dev/tools/life_tiled_check.py`: tiled with the renderer's
+    4-cell gap, every copy stays bounded and alive for 300 generations;
+    spaceships and growers excluded).
+  - 141-440: **300 more Conway patterns** curated from `dev/LIFE/all.zip`
+    by `dev/tools/curate_life300.py` (B3/S23, bounded, alive at gen 300,
+    no die-outs or still lifes).
+  - 441-578: tiled copies of the **138 tile-safe** patterns of the 300 —
+    the high-resolution treatment, many small copies evolving in parallel.
+- The family weight keeps Life at ~5% of scenes no matter the library size.
+  `gen_catalogue.py` learns BAND_TILED2/LIB3/TILED3; `gen_effect_info.py`
+  resolves all three tiled bands to their sources. Sample sheet:
+  `dev/captures/life579_sample.png`.
 
 ### 2026-12-31 — Thirty more Life patterns; Life becomes a rare treat (~5%)
 
