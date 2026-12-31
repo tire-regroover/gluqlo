@@ -528,12 +528,13 @@ int main(int argc, char **argv) {
       printf("  -no-info-desc\t%s", i18n("With -show-info, hide the kind descriptions (d toggles them)\n"));
       printf("  -info-next\t%s", i18n("With -show-info, show the next queued event (the default)\n"));
       printf("  -no-info-next\t%s", i18n("With -show-info, hide the next queued event (q toggles it)\n"));
-      printf("  -info NAME[:KIND]\t%s", i18n("Print an effect's kind names and descriptions, then exit\n"));
+      printf("  -info NAME[:KIND]\t%s", i18n("Print an effect's kind names and descriptions, then exit (no KIND = every kind)\n"));
       printf("  -seed N\t%s", i18n("Start the scenery (season, weather, effects) at a fixed point instead of a random one\n"));
       printf("  -effect LIST\t%s", i18n("Show only these effects, in order, repeating. LIST is NAME[:KINDS][,NAME[:KINDS]...]\n"
           "\t\twhere KINDS is N, A-B, A- or all (NAME alone means all its kinds), e.g.\n"
-          "\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects.\n"
-          "\t\tThe flag is optional: a bare list (gluqlo retro:12) works too\n"));
+          "\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects and kind\n"
+          "\t\tranges; -info NAME lists every kind's name. The flag is optional: a bare\n"
+          "\t\tlist (gluqlo retro:12) works too\n"));
       printf("  -pause SECONDS\t%s", i18n("With -effect, the rest between events (default 4)\n"));
       printf("  -time SECONDS\t%s", i18n("With -effect, cut each event off after SECONDS (0 = default length)\n"));
       printf("  -shuffle\t%s", i18n("With -effect, show the events in a new random order each pass\n"));

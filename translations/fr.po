@@ -291,8 +291,8 @@ msgstr "Avec -show-info, cacher le prochain événement (q le bascule)\n"
 msgid "With -show-info, show the next queued event (the default)\n"
 msgstr "Avec -show-info, montrer le prochain événement (par défaut)\n"
 
-msgid "Print an effect's kind names and descriptions, then exit\n"
-msgstr "Afficher les noms et descriptions des types d'un effet, puis quitter\n"
+msgid "Print an effect's kind names and descriptions, then exit (no KIND = every kind)\n"
+msgstr "Afficher les noms et descriptions des types d'un effet, puis quitter (sans TYPE = tous les types)\n"
 
 msgid "Use 24-hour clock format\n"
 msgstr "Format 24 heures\n"
@@ -321,8 +321,8 @@ msgstr "Garder la liste d'effets en ordre (par défaut)\n"
 msgid "Start the scenery (season, weather, effects) at a fixed point instead of a random one\n"
 msgstr "Démarrer le décor (saison, météo, effets) à un point fixe plutôt qu'au hasard\n"
 
-msgid "Show only these effects, in order, repeating. LIST is NAME[:KINDS][,NAME[:KINDS]...]\n\t\twhere KINDS is N, A-B, A- or all (NAME alone means all its kinds), e.g.\n\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects.\n\t\tThe flag is optional: a bare list (gluqlo retro:12) works too\n"
-msgstr "Montrer seulement ces effets, en ordre, en boucle. LISTE est NOM[:TYPES][,NOM[:TYPES]...]\n\t\toù TYPES est N, A-B, A- ou all (NOM seul = tous ses types), p. ex.\n\t\t-effect retro:0-3,hill_event:300,5. -effect list liste les effets.\n\t\tL'option est facultative : une liste nue (gluqlo retro:12) marche aussi\n"
+msgid "Show only these effects, in order, repeating. LIST is NAME[:KINDS][,NAME[:KINDS]...]\n\t\twhere KINDS is N, A-B, A- or all (NAME alone means all its kinds), e.g.\n\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects and kind\n\t\tranges; -info NAME lists every kind's name. The flag is optional: a bare\n\t\tlist (gluqlo retro:12) works too\n"
+msgstr "Montrer seulement ces effets, en ordre, en boucle. LISTE est NOM[:TYPES][,NOM[:TYPES]...]\n\t\toù TYPES est N, A-B, A- ou all (NOM seul = tous ses types), p. ex.\n\t\t-effect retro:0-3,hill_event:300,5. -effect list liste les effets et les\n\t\tplages de types ; -info NOM liste le nom de chaque type. L'option est\n\t\tfacultative : une liste nue (gluqlo retro:12) marche aussi\n"
 
 msgid "With -effect, the rest between events (default 4)\n"
 msgstr "Avec -effect, la pause entre les événements (défaut 4)\n"

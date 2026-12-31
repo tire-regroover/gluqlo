@@ -76,6 +76,7 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
     ./gluqlo -24h                          24-hour clock instead
     ./gluqlo -root                         fullscreen (for XScreenSaver)
     ./gluqlo -effect list                  list effect names and kind ranges
+                                           (for every kind's name, use -info NAME below)
     ./gluqlo retro:12                      the -effect flag is optional: a bare list works
                                            (gluqlo list lists the effects too)
     ./gluqlo -effect NAME:KIND             show one kind only, for its default duration with a
@@ -95,7 +96,9 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
     ./gluqlo -show-info -no-info-desc      ...without the kind descriptions
     ./gluqlo -show-info -no-info-next      ...without the next queued event
     ./gluqlo -info NAME[:KIND]             print an effect's kind names and descriptions,
-                                           then exit (the menu's kind detail, on the terminal)
+                                           then exit (the menu's kind detail, on the terminal);
+                                           without a kind, EVERY kind is listed — this is how
+                                           you enumerate them, e.g. -info life (kinds 0-578)
     ./gluqlo -seed N                       reproducible start point (-seed random clears it)
     ./gluqlo -lang fr                      everything in French: UI text AND dates
                                            (default: the system locale)

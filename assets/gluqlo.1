@@ -104,7 +104,9 @@ With the overlay shown, hide the next queued event.
 .TP
 .BI \-info " NAME\fR[\fP:KIND\fR]\fP"
 Print an effect's kind names and descriptions to the terminal, then exit.
-Without a kind, all of the effect's kinds are printed.
+Without a kind, all of the effect's kinds are printed; this is the way to
+enumerate every kind of an effect, e.g.
+.BR "\-info life" .
 .TP
 .BI \-seed " N"
 Start the scenery (season, weather, effect schedule) at a fixed point instead
@@ -122,7 +124,10 @@ NAME alone means all of its kinds. For example:
 or
 .BR "\-effect fish:0,kelp" .
 .B \-effect list
-lists the available effects and their kind ranges, then exits.
+lists the available effects and their kind ranges, then exits; for every
+kind's name use
+.B \-info NAME
+instead.
 The flag is optional: a bare list whose first token names a known effect
 is taken as the effect list, so
 .B gluqlo retro:12
