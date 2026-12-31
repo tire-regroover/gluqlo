@@ -1067,11 +1067,14 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
   } else if (kind >= LIFE_LIB_FIRST && !tiled) {
     life_seed = &LIFE_LIB_SEEDS[kind - LIFE_LIB_FIRST];
   }
-  // Rule kinds use finer cells than seeds, which are drawn large.
-  int cell_size = scale / (life_seed ? 96 : 160);
-  int min_cell = life_seed ? 4 : 3;
+  // Rule kinds use finer cells than seeds, which are drawn large. Tiled seed
+  // copies (tiled2/tiled3) use the SAME fine grid as the old tiled rule kinds:
+  // many small copies, high resolution, not one big stretched pattern.
+  const bool fine_grid = !life_seed || tiled2 || tiled3;
+  int cell_size = scale / (fine_grid ? 160 : 96);
+  int min_cell = fine_grid ? 3 : 4;
   if (cell_size < min_cell) cell_size = min_cell;
-  if (life_seed) {
+  if (life_seed && !fine_grid) {
     // Seeds are drawn large: the pattern spans about a third of the screen height, capped so
     // the grid stays within MAX_SIDE cells.
     int wanted = surface->h / (3 * life_seed->height);
