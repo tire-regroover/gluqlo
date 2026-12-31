@@ -1940,7 +1940,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   `1.2.8-11-g609009b` (11 commits past v1.2.8, commit 609009b) and gains
   `-dirty` when there are uncommitted edits. Exactly on the release tag it is
   the plain `1.2.8`; tarball/no-git builds use the fallback.
-- **`-version` / `--version`** prints `gluqlo X.Y.Z` and exits; **`-help`** now
+- **`-version`** prints `gluqlo X.Y.Z` and exits; **`-help`** now
   opens with the same version line above the usage summary.
 - **The menu header** shows the version in muted text beside the GLUQLO title
   (clipped away on narrow layouts rather than crowding Apply).

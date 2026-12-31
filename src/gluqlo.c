@@ -486,9 +486,16 @@ int main(int argc, char **argv) {
   }
 
   for (int i = 1; i < argc; i++) {
-    if (strcmp("--help", argv[i]) == 0 || strcmp("-help", argv[i]) == 0) {
+    if (strcmp("-help", argv[i]) == 0) {
       printf("gluqlo %s\n", GLUQLO_VERSION);
-      printf(i18n("Usage: %s [OPTION...]\nOptions:\n"), argv[0]);
+      printf("%s", i18n("A flip-clock screensaver with a living demoscene landscape.\n"));
+      printf("\n");
+      printf(i18n("Usage: %s [OPTION...] [LIST]\n"), argv[0]);
+      printf("%s", i18n("With no LIST, play the normal schedule. LIST forces effects in order,\n"
+                        "repeating: NAME[:KINDS][,NAME[:KINDS]...], e.g. retro:12 or life,fractal.\n"
+                        "The -effect flag is optional; 'list' alone lists the effects.\n"));
+      printf("\n");
+      printf("%s", i18n("Options:\n"));
       printf("  -help\t\t%s", i18n("Display this\n"));
       printf("  -version\t%s", i18n("Display the version and exit\n"));
       printf("  -root\t\t%s", i18n("Fullscreen\n"));
@@ -528,7 +535,7 @@ int main(int argc, char **argv) {
       printf("  -unreleased\t%s", i18n("Play only the kinds added since the last release; errors if there are none\n"));
       printf("  -lang LANG\t%s", i18n("Language for everything: UI text and dates (e.g. fr, en); default: the system locale\n"));
       return 0;
-    } else if (strcmp("--version", argv[i]) == 0 || strcmp("-version", argv[i]) == 0) {
+    } else if (strcmp("-version", argv[i]) == 0) {
       printf("gluqlo %s\n", GLUQLO_VERSION);
       return 0;
     } else if (strcmp("-lang", argv[i]) == 0) {
@@ -794,7 +801,7 @@ int main(int argc, char **argv) {
         }
       }
       diagnostic_error(i18n("Invalid option -- %s\n"), argv[i]);
-      diagnostic_error("%s", i18n("Try --help for more information.\n"));
+      diagnostic_error("%s", i18n("Try -help for more information.\n"));
       return 1;
     }
   }

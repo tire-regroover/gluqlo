@@ -222,8 +222,17 @@ msgid "Next: nothing queued"
 msgstr "Suivant : rien en file"
 
 # --- Command line help ---
-msgid "Usage: %s [OPTION...]\nOptions:\n"
-msgstr "Utilisation : %s [OPTION...]\nOptions :\n"
+msgid "A flip-clock screensaver with a living demoscene landscape.\n"
+msgstr "Un économiseur d'écran à horloge à volets, avec un paysage demoscene vivant.\n"
+
+msgid "Usage: %s [OPTION...] [LIST]\n"
+msgstr "Utilisation : %s [OPTION...] [LISTE]\n"
+
+msgid "With no LIST, play the normal schedule. LIST forces effects in order,\nrepeating: NAME[:KINDS][,NAME[:KINDS]...], e.g. retro:12 or life,fractal.\nThe -effect flag is optional; 'list' alone lists the effects.\n"
+msgstr "Sans LISTE, jouer la programmation normale. LISTE force des effets en ordre,\nen boucle : NOM[:TYPES][,NOM[:TYPES]...], p. ex. retro:12 ou life,fractal.\nL'option -effect est facultative ; « list » seul liste les effets.\n"
+
+msgid "Options:\n"
+msgstr "Options :\n"
 
 msgid "Display this\n"
 msgstr "Afficher cette aide\n"
@@ -370,8 +379,8 @@ msgstr "L'effet %s n'a pas de type %d\n"
 msgid "Invalid option -- %s\n"
 msgstr "Option invalide -- %s\n"
 
-msgid "Try --help for more information.\n"
-msgstr "Essaie --help pour plus d'information.\n"
+msgid "Try -help for more information.\n"
+msgstr "Essaie -help pour plus d'information.\n"
 
 msgid "Out of memory for the -effect list"
 msgstr "Plus de mémoire pour la liste -effect"

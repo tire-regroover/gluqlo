@@ -19,9 +19,7 @@ _gluqlo() {
   local -a opts
   opts=(
     '-help[print version and usage, then exit]'
-    '--help[print version and usage, then exit]'
     '-version[print version and exit]'
-    '--version[print version and exit]'
     '-root[fullscreen]'
     '-window[windowed mode]'
     '-window-id[draw into an existing window]:window id:'

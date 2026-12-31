@@ -115,12 +115,13 @@ run it directly — XScreenSaver is not yet fully compatible there.
     gluqlo life,fractal -shuffle    # a list, new random order each pass
     gluqlo -seed 3 hill_event:300   # reproducible: the stair walker
     gluqlo list                     # every effect and its kind ranges
-    gluqlo -version                 # the version (-help shows it too)
+    gluqlo -help                    # the version and every option
 
 A list is `NAME[:KINDS]` pieces separated by commas; KINDS is `N`, `A-B`, `A-` or
 `all`. Scenes play in order and repeat, 4 s apart (`-pause`, `-time`, `-shuffle`
 adjust). `-lang fr` switches everything — UI text and dates. Every menu setting
-has a launch flag; `gluqlo -help` lists them all.
+has a launch flag; `gluqlo -help` lists them all, and `man gluqlo` documents
+them once installed.
 
 **Space**, click or tap opens the menu: browse and play scenes, build lists,
 adjust settings. Every toggle has a direct key (**s** shuffle, **f** fullscreen,
