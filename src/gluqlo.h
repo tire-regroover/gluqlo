@@ -1,9 +1,14 @@
 #ifndef GLUQLO_H
 #define GLUQLO_H
 
-// The app version, shown by -version and at the top of -help.
-// Bump this when a release ships (keep it in step with the release tag).
+// The app version, shown by -version, at the top of -help, and in the menu
+// header. The Makefile overrides this with `git describe` when building from a
+// checkout, so between releases it reads e.g. "1.2.8-11-g609009b" (11 commits
+// past v1.2.8, commit 609009b; "-dirty" with uncommitted edits). This fallback
+// is what tarball/no-git builds show — bump it when a release ships.
+#ifndef GLUQLO_VERSION
 #define GLUQLO_VERSION "1.2.8"
+#endif
 
 #include <SDL3/SDL.h>
 #include <SDL3_ttf/SDL_ttf.h>

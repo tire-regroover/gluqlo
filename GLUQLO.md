@@ -137,7 +137,8 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
                                            then exit (the menu's kind detail, on the terminal)
     ./gluqlo -seed N                       reproducible start point (-seed random clears it)
     ./gluqlo -lang fr                      UI text in French (default: the system locale)
-    ./gluqlo -version                      print the version and exit
+    ./gluqlo -version                      print the version and exit (git builds show
+                                           e.g. 1.2.8-11-g609009b between releases)
     ./gluqlo -help                         the version and every option
 
 Other options: `-noflip`, `-leadingzero`, `-s SCALE`, `-r WxH` (the same as `-w` and `-h` together),
@@ -1926,8 +1927,12 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 
 ### 2026-12-31 — The version is visible: -version, -help banner, menu header
 
-- **`GLUQLO_VERSION`** (`src/gluqlo.h`) is the single source of truth for the
-  app version, bumped at each release alongside the tag.
+- **`GLUQLO_VERSION`** (`src/gluqlo.h`) is the fallback version, bumped at each
+  release alongside the tag. When building from a git checkout the Makefile
+  overrides it with `git describe`, so between releases the version reads e.g.
+  `1.2.8-11-g609009b` (11 commits past v1.2.8, commit 609009b) and gains
+  `-dirty` when there are uncommitted edits. Exactly on the release tag it is
+  the plain `1.2.8`; tarball/no-git builds use the fallback.
 - **`-version` / `--version`** prints `gluqlo X.Y.Z` and exits; **`-help`** now
   opens with the same version line above the usage summary.
 - **The menu header** shows the version in muted text beside the GLUQLO title

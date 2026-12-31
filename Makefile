@@ -4,9 +4,15 @@ DATE_FONT_PATH=/usr/share/gluqlo/ChakraPetch-Bold.ttf
 DATE_FONT_INSTALL_PATH=$(FONTDIR)/ChakraPetch-Bold.ttf
 DATE_FONT_PRIMARY_PATH=/usr/share/gluqlo/Audiowide-Regular.ttf
 DATE_FONT_PRIMARY_INSTALL_PATH=$(FONTDIR)/Audiowide-Regular.ttf
+# Build version: git describe when a checkout is available (e.g. 1.2.8 exactly
+# on the release tag, 1.2.8-11-g609009b between releases, -dirty with local
+# edits); tarball/no-git builds fall back to GLUQLO_VERSION in src/gluqlo.h.
+# Android tags are excluded so the desktop line is always described.
+GIT_VERSION=$(shell git describe --tags --match 'v[0-9]*' --exclude '*android*' --dirty 2>/dev/null | sed 's/^v//')
+VERSION_FLAGS=$(if $(GIT_VERSION),-DGLUQLO_VERSION='"$(GIT_VERSION)"',)
 # Source files use C++ features (bool, mixed declarations), so compile with -x c++.
 CXXFLAGS?=-O2
-CXXFLAGS+=-Wall -MMD -MP $(shell pkg-config --cflags sdl3 sdl3-ttf fontconfig pangocairo) \
+CXXFLAGS+=-Wall -MMD -MP $(VERSION_FLAGS) $(shell pkg-config --cflags sdl3 sdl3-ttf fontconfig pangocairo) \
 	-DFONT='"$(FONTDIR)/gluqlo.ttf"' -DDATE_FONT_PATH='"$(DATE_FONT_PATH)"' -DDATE_FONT_PRIMARY_PATH='"$(DATE_FONT_PRIMARY_PATH)"'
 LDFLAGS=$(shell pkg-config --libs sdl3 sdl3-ttf fontconfig pangocairo) -lm
 
