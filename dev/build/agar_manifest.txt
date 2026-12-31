@@ -1,0 +1,8 @@
+houndstooth: unit 4x4, 8 cells, tiled period 2
+SKIP chickenwire: no interior period found
+SKIP zebrastripes: no interior period found
+venetianblinds: unit 4x1, 2 cells, tiled period 2
+squaredance: unit 8x8, 16 cells, tiled period 2
+onionrings: unit 12x12, 72 cells, tiled period 1
+lonedotagar: unit 8x8, 12 cells, tiled period 2
+PERIODS:2,2,2,1,2

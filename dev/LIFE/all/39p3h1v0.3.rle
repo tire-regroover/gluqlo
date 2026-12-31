@@ -1,0 +1,6 @@
+#N 39p3h1v0.3.rle
+#C https://conwaylife.com/wiki/39P3H1V0.3
+#C https://www.conwaylife.com/patterns/39p3h1v0.3.rle
+x = 25, y = 11, rule = B3/S23
+19bo$17b3ob3o$16b2o6bo$11bo3bo2bo3b2o$10b4o$9bo3bo$7bo4bo2bo$5b3o6bo$b
+2ob2o3bo$b2o2bo2bo$o2bo!

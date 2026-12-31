@@ -1,0 +1,9 @@
+#N p14centuryhassler2.rle
+#C https://conwaylife.com/wiki/Century_hasslers
+#C https://www.conwaylife.com/patterns/p14centuryhassler2.rle
+x = 36, y = 23, rule = B3/S23
+b2o$b2o4b2o$6bob2ob2o$4b3obob4o13b2o$25b3o6b2o$4obob3o14bo4bo5bo$b2ob
+2obo16b5obob3o$5b2o4b2o12bo4bobo$11b2o11b3o2bobo$18bo4bob3o$17b3o6b2o
+5bo$16bo2bo2bo3b2o4bobo$16b2o4bo3b2o4bobo$6bo19b2o5bo$5bob2obob3o8bob
+3o$4bo2bobob4o9b3o2bobo$4b7obo12bo4bobo$8bobo13b5obob3o$3bob2obo3bo11b
+o4bo5bo$3b2obobob2obo11b3o6b2o$7bobo3bo13b2o$9bo3b2o$9b2o!

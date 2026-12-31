@@ -1,0 +1,13 @@
+#N 168p6h1v0.2.rle
+#O Matthias Merzenich, 2017
+#C https://conwaylife.com/wiki/168P6H1V0.2
+#C https://www.conwaylife.com/patterns/168p6h1v0.2.rle
+#C Another small odd-symmetric c/6 orthogonal spaceship.
+x = 19, y = 46, rule = B3/S23
+6bo5bo$bo3b2o5b2o3bo$bob2ob2o3b2ob2obo$bo2b2o7b2o2bo3$8b3o$9bo$bo3b2o
+2bo2b2o3bo$b2o2b2o5b2o2b2o$2b2o2b2obob2o2b2o$4bo9bo$6b2o3b2o$2bo13bo$
+2b2obo7bob2o$5bo7bo$4bo9bo$2bobo9bobo2$3bo11bo$2bobo9bobo$bo15bo$2bobo
+9bobo$2bobo9bobo$4bo9bo$3b2o9b2o$8b3o$b3o2bob3obo2b3o$5bo7bo$5bo7bo$5b
+2o5b2o$5b2o5b2o$4b2o7b2o2$3bo11bo$b3o11b3o$3bo11bo$5bo7bo$2bo2bo7bo2bo
+$bo2b2o7b2o2bo$o3bo9bo3bo$b2o13b2o$bo15bo$2bo13bo$o2bo11bo2bo$b2o13b2o
+!

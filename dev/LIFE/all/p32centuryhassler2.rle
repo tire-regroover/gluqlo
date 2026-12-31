@@ -1,0 +1,9 @@
+#N p32centuryhassler2.rle
+#C https://conwaylife.com/wiki/Century_hasslers
+#C https://www.conwaylife.com/patterns/p32centuryhassler2.rle
+x = 51, y = 22, rule = B3/S23
+10b2o$9b3o26bo3bo3bo3bo$8bobo2bo2b2o20bo2bobobobo2bo$8b2o2b2o2b2o24b2o
+b2o$12b2o$39bo2b2ob2o2bo$38bobo7bobo$20b2o17b2ob2ob2ob2o$18b2obo17b2o
+2bobo2b2o$18bo22bobobobo$18b3o21bo3bo$4bo3bo21b3o$3bobobobo22bo$b2o2b
+obo2b2o17bob2o$b2ob2ob2ob2o17b2o$obo7bobo$bo2b2ob2o2bo$37b2o$4b2ob2o24b
+2o2b2o2b2o$o2bobobobo2bo20b2o2bo2bobo$o3bo3bo3bo26b3o$39b2o!

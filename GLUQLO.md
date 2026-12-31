@@ -321,7 +321,7 @@ Times are in seconds. The duration is the base length; some effects add a random
 | `trees` | 300 | every slot | 60 | takeover | 3 | Ten whole-screen tree scenes, see [section 6b](#6b-tree-scenes) |
 | `fish` | 300 | every slot | per kind | takeover | 3 | Twenty-five whole-screen sea scenes, see [section 6c](#6c-fish-scenes) |
 | `moon` | 300 | every slot | per kind | takeover | 3 | Twelve whole-screen moon scenes, see [section 6d](#6d-moon-scenes) |
-| `stair_walk` | 1650 (27.5 min) | every slot | 50 | takeover | 0 | Timed walker, see [section 7](#7-hill-events-and-the-stair-walker) |
+| `stair_walk` | 2400 (40 min) | every slot | 50 | takeover | 0 | Timed walker, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `hill_event` | 120 | 1 in 2 | 36 | takeover | 4 | Runs 30 s or more, see [section 7](#7-hill-events-and-the-stair-walker) |
 | `fleet_battle` | 240 | 1 in 6 | 60 | sky | 0 | Six scenarios, see [section 9](#9-battles-and-ships) |
 | `background_battle` | 90 | 1 in 9 | 32 | sky | 1 | Five scenarios, see [section 9](#9-battles-and-ships) |
@@ -353,6 +353,12 @@ the family plays. Current weights and the shares they produce:
 | trees | 7 | ~8% |
 | fish | 14 | ~17% |
 | moon | 8 | ~10% |
+
+**Life never plays twice in a row.** However the dice fall, a life roll that directly follows the
+previous accepted life slot yields to the demoscene (`scheduled_visual_kind_slot()` in
+`src/scene_core.c`). Rejected slots don't count — two life rolls separated by empty slots are not
+back-to-back on screen. The rule is a pure function of the slot, so the Next box and the Left/Right
+tour see the same answer. The automata stay seasoning, never a run of courses.
 
 Life holds 579 of the 758 kinds (over a third of the kind space) but only ~5% of scenes — a rare
 treat, not the meal. The automata are seasoning: as the pattern library grows, Life's share stays
@@ -1496,7 +1502,8 @@ respected even during the cinematics.
 *Related:* [section 4](#4-effect-catalogue-and-scheduling) · [section 10](#10-atmosphere-foreground-long-scene-world-jump-alien-weather-and-screen-fade) · [section 11](#11-season-and-weather)
 
 - `hill_event` has 321 kinds, described in the generated table in [section 7a](#7a-hill-event-kinds-generated). Kind 300 is the stair walker.
-  When a hill event is picked, kind 300 is nine times as likely as each other kind.
+  The random hill pool deals the other 320 kinds uniformly; kind 300 keeps its own timed appointment below
+  (it still plays on demand with `-effect hill_event:300` or the menu).
 - The walker is a charcoal figure in one of 20 hat designs, chosen once per occurrence. The hat is all black,
   has no band, and is tilted 14 degrees. About one figure in five carries a brown walking cane.
 - The feet alternate, each planted on alternate treads and hovering above them, so the walk never touches the
@@ -1505,9 +1512,9 @@ respected even during the cinematics.
 - Stairs are orange (most often), mustard, blue or green, chosen once per occurrence, and darken as the sun sets.
   Pink is not used. The sun crosses the sky slowly, with a steady halo of six discs, 32 spikes, 16 rays,
   expanding rings, a ring of 24 dots and a shaded disc. Nothing pulses or flickers.
-- `stair_walk` is a separate timed effect: one run per 27.5-minute slot, starting at a random point in the slot,
-  lasting 50 seconds, at top priority so nothing blocks it. Its overall rate, including the random hill-event runs,
-  has not been measured over a long run.
+- `stair_walk` is a separate timed effect: one run per 40-minute slot, starting at a random point in the slot,
+  lasting 50 seconds, at top priority so nothing blocks it. This is the walker's only scheduled appearance —
+  the random hill pool no longer deals kind 300 — so it keeps about one appointment every 40 minutes.
 
 ### 7a. Hill event kinds (generated)
 
@@ -2455,6 +2462,18 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-31 — the walker keeps an appointment; life never doubles up
+
+- **Stair walker on a 40-minute slot**: `stair_walk` moved from 27.5 to 40 minutes, and kind 300 left
+  the random hill pool (the other 320 kinds now deal uniformly). One scheduled appearance per
+  40-minute window, random moment inside it, priority 0 — no more double walkings close together.
+  `-effect hill_event:300` and the menu still play it on demand.
+- **Life anti-clump**: a life roll directly after the previous accepted life slot yields to the
+  demoscene, so the automata never play back-to-back however the dice fall. Family weights unchanged
+  (life ~5%); the rule is pure in the slot, so Next and the tour agree with the screen.
+- Kind picking became slot-aware end to end (`scheduled_visual_kind_slot`, `scheduled_kind_for`,
+  `effect_base_duration` all take the slot); the tour walkers carry it through. Sweep tests green.
 
 ### 2026-12-31 — v1.3.0 released
 

@@ -1,0 +1,14 @@
+#N p75piheptominohassler7.rle
+#C https://conwaylife.com/wiki/Period-75_pi-heptomino_hasslers
+#C https://www.conwaylife.com/patterns/p75piheptominohassler7.rle
+x = 67, y = 68, rule = B3/S23
+29b3o2$28bo3bo$28bo3bo2$29b3o3$29b3o6b2o3bo2bo3b2o$38b5o4b5o$28bo3bo5b
+2o3bo2bo3b2o$28bo3bo$22bo$22b3o4b3o$25bo$24b2o$59b2o$58bo2bo$58bobo2b
+o2bo$42b2o13b2obob5o$40bo2bo11bo3b2o$39bo3bo14b2o2b3o$40bobo11bo3bobo
+2bobo$27b3o11bo16b2o2b2obo$26bo3bo24bo3b2o3bo$26b2o3bo25b2obob2o$32bo
+25bobobo$29bo2bo25bobo2bo$32bo26bo2b2o$26b2o3bo$26bo3bo$27b3o5$37b3o$
+36bo3bo$35bo3b2o$3b2o2bo26bo$3bo2bobo25bo2bo$4bobobo25bo$3b2obob2o25b
+o3b2o$2bo3b2o3bo24bo3bo$bob2o2b2o16bo11b3o$bobo2bobo3bo11bobo$2b3o2b2o
+14bo3bo$6b2o3bo11bo2bo$5obob2o13b2o$o2bo2bobo$5bo2bo$6b2o$41b2o$41bo$
+35b3o4b3o$44bo$34bo3bo$15b2o3bo2bo3b2o5bo3bo$15b5o4b5o$15b2o3bo2bo3b2o
+6b3o3$35b3o2$34bo3bo$34bo3bo2$35b3o!

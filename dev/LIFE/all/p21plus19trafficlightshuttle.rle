@@ -1,0 +1,13 @@
+#N p21plus19trafficlightshuttle.rle
+#C https://conwaylife.com/wiki/Period-40_traffic_light_hasslers
+#C https://www.conwaylife.com/patterns/p21plus19trafficlightshuttle.rle
+x = 52, y = 45, rule = B3/S23
+48b2o$44b2o2bo$43bo2bobo$39b2obo2bo2b2o$39bob2obobobo$44b3o3bo$40b4obo
+b3obo$13b2o24bo3bo3bo3bo$17bo22b3o5b3o$12b2o2bobo23bob3obo$11bo2b3obob
+o22b5o$12b6o2bo23b3o$13b2ob2o$10bo2b6o$10bobob3o2bo$12bobo2b2o31b2o$
+13bo34bo2bo$16b2o30b3o3$b2ob2o16bo$b2o3bo3bo10bobo$o8bobo10bo$bo2bobob
+o$3b3o3bobo7b2o$3bo2bo11bo2bo$4b2o7bobo3b3o$16bobobo2bo16b3o$2bo10bobo
+8bo3b3o8bo2bo$bobo10bo3bo3b2o4bobo8b2o$2bo16b2ob2o4b3o3$7b2o35b3o$11bo
+31b5o$6b2o2bobo29bob3obo$5bo2b3obobo25b3o5b3o$6b6o2bo24bo3bo3bo3bo$7b
+2ob2o27bob3obob4o$4bo2b6o27bo3b3o$4bobob3o2bo28bobobob2obo$6bobo2b2o
+28b2o2bo2bob2o$7bo34bobo2bo$10b2o30bo2b2o$41b2o!

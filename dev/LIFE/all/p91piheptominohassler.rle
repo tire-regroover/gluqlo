@@ -1,0 +1,10 @@
+#N p91piheptominohassler.rle
+#C https://conwaylife.com/wiki/Pi-heptomino_hasslers
+#C https://www.conwaylife.com/patterns/p91piheptominohassler.rle
+x = 44, y = 42, rule = B3/S23
+2b2o$b4o$obob2o$2o3b2o$5bo$7bo$4b3o18bo9bo$3b2o2b2o16b3o5b3o$2o2b2o22b
+o3bo$2b3o22b2o3b2o$bo$3bo35b2o$2b2o3b2o30bo$3b2obobo31bo$4b4o31b2o$5b
+2o2$42b2o$42b2o$12bobo$12bobo14b3o$12b3o14bobo$29bobo$2o$2o2$37b2o$3b
+2o31b4o$3bo31bobob2o$4bo30b2o3b2o$3b2o35bo$42bo$10b2o3b2o22b3o$11bo3b
+o22b2o2b2o$8b3o5b3o16b2o2b2o$8bo9bo18b3o$36bo$38bo$37b2o3b2o$38b2obob
+o$39b4o$40b2o!

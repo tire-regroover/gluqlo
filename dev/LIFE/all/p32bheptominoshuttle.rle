@@ -1,0 +1,7 @@
+#N p32bheptominoshuttle.rle
+#C https://conwaylife.com/wiki/B-heptomino_hasslers
+#C https://www.conwaylife.com/patterns/p32bheptominoshuttle.rle
+x = 16, y = 28, rule = B3/S23
+b2o$b2o$5b2o$6bo$3o3bobo$2o5bobo$3b2o3bo3b2o$2b3o7b2o$bobo$b2o4bo$6b3o
+$5bo2b2o4$3b2o2bo$4bo$5bo2bo$6bo6b2o$12bobo$2b2o7b3o$2b2o3bo3b2o$6bob
+o5b2o$7bobo3b3o$9bo$9b2o$13b2o$13b2o!

@@ -1,0 +1,6 @@
+#N pentominoes.rle
+#C https://conwaylife.com/wiki/Polyomino
+#C https://www.conwaylife.com/patterns/pentominoes.rle
+x = 71, y = 40, rule = B3/S23
+2o8b5o6bo$2o19bo$o20b3o7$21bo$3o7b4o7b2o$2b2o9bo8b2o8$69b2o$obo8b3o54b
+2o$3o9bo56bo$12bo7$2bo9bo$4o7b3o$12bo6$2o$bo$b2o!

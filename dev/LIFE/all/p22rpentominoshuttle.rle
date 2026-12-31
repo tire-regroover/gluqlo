@@ -1,0 +1,9 @@
+#N p22rpentominoshuttle.rle
+#C https://conwaylife.com/wiki/R-pentomino_hasslers
+#C https://www.conwaylife.com/patterns/p22rpentominoshuttle.rle
+x = 37, y = 25, rule = B3/S23
+8b2o4bo$8b2o3bobo10b2o4bo$8b2o4bo11b2o3bobo$9bo22bo$9b2o$10b2o17bo$9b
+2o16bo2bo$9bo17bo3bo$26bo4bo$o25bo4bo$3o27bo$3bo15bo7b3o$2b2o14bob2o11b
+2o$18bobo12bo$19bo5b3o6b3o$24bo11bo$9bo13bo4bo$8b2o13bo4bo$7b2o14bo3b
+o$8b2o14bo2bo$9bo15bo$4bo4b2o$3bobo3b2o11bo$4bo4b2o10bobo3b2o$22bo4b2o
+!

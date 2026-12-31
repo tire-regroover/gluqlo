@@ -1,0 +1,8 @@
+#N 50p116.rle
+#O Mitchell Riley, 2026
+#C https://conwaylife.com/wiki/50P116
+#C https://www.conwaylife.com/patterns/50p116.rle
+x = 37, y = 32, rule = B3/S23
+13b2o$13b2o2$7bo$6bobo$7bo5$31b2o$10b2o19b2o$2o8bobo$2o8bob2o$11b2o3$
+24b2o$23b2obo8b2o$24bobo8b2o$4b2o19b2o$4b2o5$29bo$28bobo$29bo2$22b2o$
+22b2o!

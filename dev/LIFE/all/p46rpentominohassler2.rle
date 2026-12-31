@@ -1,0 +1,9 @@
+#N p46rpentominohassler2.rle
+#C https://conwaylife.com/wiki/R-pentomino_hasslers
+#C https://www.conwaylife.com/patterns/p46rpentominohassler2.rle
+x = 64, y = 43, rule = B3/S23
+22b2o$23bo$23bob2ob2obo$24bobobob2o2$17b2o$2o15bobo$2o17bo$17b3o15bo$
+34bobo$35bo2$17b3o7b2o$2o17bo7b2o$2o15bobo$17b2o14b2o$32bo2bo10b2o$31b
+2ob2o10b2o$33bo6$30bo$16b2o10b2ob2o$16b2o10bo2bo$29b2o14b2o$44bobo15b
+2o$35b2o7bo17b2o$35b2o7b3o2$28bo$27bobo$28bo15b3o$44bo17b2o$44bobo15b
+2o$45b2o2$32b2obobobo$32bob2ob2obo$40bo$40b2o!

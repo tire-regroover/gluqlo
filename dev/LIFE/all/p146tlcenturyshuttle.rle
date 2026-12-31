@@ -1,0 +1,11 @@
+#N p146tlcenturyshuttle.rle
+#C https://conwaylife.com/wiki/Century_hasslers
+#C https://www.conwaylife.com/patterns/p146tlcenturyshuttle.rle
+x = 57, y = 43, rule = B3/S23
+37b3o$38b3o2$27bo26b3o$25b2o26b3o$27b2o$26bo2$53b3o$24bo18b3o8b3o$23b
+obo16bo2bo$23bobo16bo3bo$24bo16bo$42b2o3b2o5b2o$17bo26bo5bo2bobo$15b3o
+27bo4bo3bo$5b2o7bo29bo5bo$6bo7b2o26b2o3b2o$6bobo32bo11b2o$7b2o33bo3bo
+6b2o$42bo2bo$14b2o27b3o$2b2o10bo33b2o$2b2o19bobo22bobo$15bo8bo5b3o8b2o
+7bo$15bo14bobo9bo7b2o$2bo12b2o13b3o6b3o$bobo11b3o21bo$b2o13b2o$14bo3b
+o13bo$15b3o13bobo$bo14b2o13bobo$o2bo28bo$o2bo$2bo$29bo$2bo26bobo$o2bo
+24bobo$o2bo26bo$bo15bo$16bo2bo$16bo2bo$18bo!

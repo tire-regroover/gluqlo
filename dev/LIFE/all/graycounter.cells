@@ -1,0 +1,12 @@
+!Name: Gray counter
+!A period 4 oscillator.
+!https://www.conwaylife.com/wiki/Gray_counter
+......O
+.....O.O
+....O.O.O
+.O..O...O..O
+O.O.O...O.O.O
+.O..O...O..O
+....O.O.O
+.....O.O
+......O

@@ -6808,22 +6808,16 @@ void render_hill_event(RenderTarget *surface, Uint32 ticks, int scale) {
   event.duration_ms = window.duration;
   event.fade = window.fade;
   event.direction = (window.seed >> 6) & 1 ? 1 : -1;
-  // Kind 300 (the stair walker) is nine times as likely as each other hill kind.
-  const int walker_weight = 9;
-  const int kinds_total = HILL_EVENT_KINDS - 1 + walker_weight;  // 310 others at 1 each, 300 at 9
-  int pick = (int)((window.seed >> 10) % (Uint32)kinds_total);
-  int kind;
-  if (pick < walker_weight) {
-    kind = 300;
-  } else {
-    int other = pick - walker_weight;  // 0 .. HILL_EVENT_KINDS-2, every kind except 300
-    kind = other < 300 ? other : other + 1;
-  }
+  // The stair walker (kind 300) keeps its own timed appointment (stair_walk,
+  // once per 40-minute slot); the random hill pool deals the other 320 kinds
+  // uniformly so the walker never appears twice close together.
+  int other = (int)((window.seed >> 10) % (Uint32)(HILL_EVENT_KINDS - 1));
+  int kind = other < 300 ? other : other + 1;
   kind = effect_kind(&EFFECT_HILL_EVENT, kind);
   hill_event_kinds[kind](&event);
 }
 
-// The stair walker on its own timed slot, so it appears at least once every hour. It uses the
+// The stair walker on its own timed slot, so it appears about once every 40 minutes. It uses the
 // same drawing as hill_event kind 300.
 void render_stair_walk(RenderTarget *surface, Uint32 ticks, int scale) {
   EffectWindow window;

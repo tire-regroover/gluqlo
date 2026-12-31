@@ -1,0 +1,10 @@
+#N p80iheptominohassler.rle
+#C https://conwaylife.com/wiki/I-heptomino_hasslers
+#C https://www.conwaylife.com/patterns/p80iheptominohassler.rle
+x = 31, y = 37, rule = B3/S23
+21b2o$20bo2bo$23b2o$17bo5b3o$16bobo3bo2bo$17b2o3b3o2$17b2o3b3o$16bobo
+3bo2bo$o3bo3bo3bo4bo5b3o$o2bobobobo2bo10b2o$4b2ob2o11bo2bo$21b2o$bo2b
+2ob2o2bo$obo7bobo$b2ob2ob2ob2o$b2o2bobo2b2o$3bobobobo18bo$4bo3bo18bob
+o$26bo3bo$26bo2bo$26b2o$11b2o$10b4o$9b2ob3o$8b3o3bo$6bobo5b3o$5bob2ob
+3obo$6b2o3b2o2$6b2o3b2o$5bob2ob3obo$6bobo5b3o$8b3o3bo$9b2ob3o$10b4o$11b
+2o!

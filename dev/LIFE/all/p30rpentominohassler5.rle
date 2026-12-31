@@ -1,0 +1,9 @@
+#N p30rpentominohassler5.rle
+#C https://conwaylife.com/wiki/Period-30_R-pentomino_hasslers
+#C https://www.conwaylife.com/patterns/p30rpentominohassler5.rle
+x = 34, y = 43, rule = B3/S23
+7b2o$7b2o$7b2o$8bo$7bobo$7bobo$8bo3$5b2o3b2o$5bobobobo$6b5o$7b3o$8bo$
+14b2o$14b2o$20b2o3bo2bo3b2o$20b5o4b5o$20b2o3bo2bo3b2o2$7b2o$7b2o5bo$13b
+3o$15bo3$2o17bo$o2b2o13bobo$b2obo14bo$5bo$5bo6bo$b2obo7bo$o2b2o6bobo4b
+o$2o7bo8bo$9bobo5bobo$9bo4b2o5bo$19bobo$19bobo2$11bo$10bobo$11bo4bo2b
+o$17b2o!

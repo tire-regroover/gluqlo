@@ -1,0 +1,13 @@
+#N p140trafficlightshuttle.rle
+#C https://conwaylife.com/wiki/Traffic_light_hasslers
+#C https://www.conwaylife.com/patterns/p140trafficlightshuttle.rle
+x = 59, y = 40, rule = B3/S23
+13b2o29b2o$13bo31bo$14bo29bo$13b2o29b2o5$12bo33bo$11bobo31bobo$11bo2bo
+29bo2bo$12b2o16bo14b2o$30bo$10bo$9b3o35b3o$8bobobo33bo3bo$8bo3bo12bo
+20bo3bo$6b2o5b2o9bobo7bo2bo6b2o5b2o$5bo4bo4bo7bo3bo6b4o5bo4bo4bo$4b3o
+2bobo2b3o7bobo7bo2bo5bo3bobo3bo$4b2o4bo4bo9bo17bo4bo4bo$2b3ob2o5b2o29b
+2o5b2o2b2o$bobo4bo3bo33bo3bo4bobo$bo6bobobo33bo3bo6bo$2o7b3o18bo16b3o
+7b2o$10bo19bo2$10bo$8bo3bo34b3o$46b5o$7bo5bo31bob3obo$5b3ob3ob3o27b3o
+5b3o$4bo3b2ob2o3bo25bo3bo3bo3bo$4bob3obob4o27b4obob3obo$5bo41b3o3bo$7b
+obobob2obo25bob2obobobo$6b2ob3obob2o25b2obo2bo2b2o$7bobo2bo33bo2bobo$
+7bo2b2o35b2o2bo$6b2o43b2o!

@@ -1,0 +1,13 @@
+#N periodagnosticp110honeyfarmhassler.rle
+#C https://conwaylife.com/wiki/Period-110_honey_farm_hasslers
+#C https://www.conwaylife.com/patterns/periodagnosticp110honeyfarmhassler.rle
+x = 61, y = 53, rule = B3/S23
+50b2o$50bo$45b2o5bo$40bo5bo4b2o$39bobo4bob2o$39bobo3b2obob5o$38b2ob2ob
+o5bo4bo$37bo5b5obo2b3o$38b3ob2o4bobobo$40bobob8o$48b3o$56b2o$55bo2bo$
+34b2o19b2obo$35bo22b2o$35bobo8bo8b2o3bo$36b2o7b3o6bo2b3o$44bobobo4bob
+2o$43bo10bo2bo$24b3o20b2o7b2o$23bo3bo13b2o4b2o$22bo5bo18b2o$22bo5bo$
+22bo5bo$23bo3bo$24b3o2$34b3o$33bo3bo$32bo5bo$32bo5bo$12b2o18bo5bo$12b
+2o4b2o13bo3bo$3b2o7b2o20b3o$3bo2bo10bo$4b2obo4bobobo$b3o2bo6b3o7b2o$o
+3b2o8bo8bobo$b2o22bo$2bob2o19b2o$2bo2bo$3b2o$10b3o$9b8obobo$8bobobo4b
+2ob3o$6b3o2bob5o5bo$5bo4bo5bob2ob2o$6b5obob2o3bobo$11b2obo4bobo$8b2o4b
+o5bo$8bo5b2o$10bo$9b2o!

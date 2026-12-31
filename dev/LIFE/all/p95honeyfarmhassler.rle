@@ -1,0 +1,11 @@
+#N p95honeyfarmhassler.rle
+#C https://conwaylife.com/wiki/Honey_farm_hasslers
+#C https://www.conwaylife.com/patterns/p95honeyfarmhassler.rle
+x = 58, y = 33, rule = B3/S23
+21b2o$14b2o6bo$14bo5bo$15b3obob4o16bo$6b2o2b2o5bobobo2bo6bo7b3o$6bo2b
+obo8bo8b3o6bo$7bobo18bo9b2o10bo$6b2ob2o17b2o18b3o$2b2obo2bo2bo35bo$o2b
+ob2o2b2o36b2o$2obo$3bo$3b2o15b3o$19bo3bo$18bo5bo10b3o$18bo5bo9bo3bo11b
+2o$6b2o10bo5bo8bo5bo10b2o$6b2o11bo3bo9bo5bo$20b3o10bo5bo$34bo3bo$35b3o
+15b2o$54bo$54bob2o$9b2o36b2o2b2obo2bo$10bo35bo2bo2bob2o$7b3o18b2o17b2o
+b2o$7bo10b2o9bo18bobo$19bo6b3o8bo8bobo2bo$16b3o7bo6bo2bobobo5b2o2b2o$
+16bo16b4obob3o$37bo5bo$35bo6b2o$35b2o!
