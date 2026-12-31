@@ -235,6 +235,10 @@ closed:
 | **z** | Leading zero | **d** | Info descriptions |
 | **l** | Flip animation | **q** | Info next event |
 
+The **t** key also overrides the retro scenes' automatic date hiding: the framed game screens
+hide the date line by default, but once you press **t** your choice wins — toggle it on and the
+date shows even during a retro scene, toggle it off and it stays hidden everywhere.
+
 Action keys work while the menu is open: **p** play selected kind, **k** play all kinds,
 **e** play list, **n** normal scheduled mode, **b** previous scene, **g** next scene.
 **Left** and **Right** on the clock (menu closed) step to the previous / next item in a forced
@@ -930,7 +934,9 @@ original hand-placed 5×7 bitmap font (kept verbatim in `dev/tools/cine_font_5x7
 descender tail drawn below the `g` in the message; letters are spaced by their inked width plus 1 px (spaces 4 px) so they never touch, and the message wraps by pixel width); no
 typeface is loaded, so the app and the offscreen harnesses render identically. While a framed cinematic
 (kind 2 or 3) is on screen the clock cards stay but the date line hides and the bird flocks stay off screen —
-those scenes are framed game screens; the open-world reference kinds keep both.
+those scenes are framed game screens; the open-world reference kinds keep both. Pressing **t** (the date
+toggle) overrides the automatic hiding: once you have toggled the date yourself, your on/off choice is
+respected even during the cinematics.
 
 | Kind | Scene | Length | What it shows |
 | ---: | --- | ---: | --- |
@@ -1915,6 +1921,15 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-29 — The t key wins: date toggle overrides retro hiding
+
+- **Date toggle respects the user in retro scenes**: the framed game screens
+  still hide the date line by default (their parchment bar carries the text),
+  but pressing **t** now sets a `date_user_toggled` flag — after that your
+  explicit on/off choice is honoured even while a retro scene is showing.
+  Previously the render condition hid the date unconditionally during retro
+  scenes, so **t** appeared to do nothing there.
 
 ### 2026-12-29 — Retro kind 11: Pelham 1-2-3 (Factorio × the 1974 film)
 
