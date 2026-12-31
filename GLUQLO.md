@@ -2787,7 +2787,7 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
   other previews (software renderer on Xvfb, `-seed 3`, `-ampm`, faked clock). The bird flocks are hidden while a trees scene shows (`trees_event_kind()`).
 
 - **Command line cleanup and event lists.** `-effect` now takes a list: comma separated `NAME[:KINDS]` pieces
-  where KINDS is `N`, `A-B` (either way round), `A-` or `all`, a piece starting with a digit adds kinds to the
+  where KINDS is `N`, `A-B` (ascending, A ≤ B, like print ranges), `A-` or `all`, a piece starting with a digit adds kinds to the
   effect before it, and a bare `NAME` means all its kinds (`-effect retro:0-3,hill_event:5,300-302`). The events
   are shown in order, each for its own length, with `-pause SECONDS` of nothing between them (default 4), and the
   list repeats; `-time SECONDS` cuts each event off early and squeezes its fades to fit; `-shuffle` reshuffles the

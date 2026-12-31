@@ -391,6 +391,9 @@ msgstr "L'effet %s n'a aucun type"
 msgid "Invalid kind -- %s (expected N, A-B, A- or all)"
 msgstr "Type invalide -- %s (attendu N, A-B, A- ou all)"
 
+msgid "Invalid range -- %s (ranges count up: A-B with A <= B)"
+msgstr "Plage invalide -- %s (les plages montent : A-B avec A <= B)"
+
 msgid "Effect %s takes kinds from 0 to %ld"
 msgstr "L'effet %s prend des types de 0 à %ld"
 

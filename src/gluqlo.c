@@ -187,8 +187,8 @@ static bool item_list_add(ItemList *list, const EffectSpec *spec, int kind) {
 }
 
 
-// Parses the kinds of one effect: N, A-B (either way round), A- (to the last
-// kind) or all, and adds each in order.
+// Parses the kinds of one effect: N, A-B (ascending, A <= B, like print
+// ranges), A- (to the last kind) or all, and adds each in order.
 static bool add_kinds(ItemList *list, const EffectSpec *spec, const char *text) {
   if (spec->kind_count == 0) {
     effect_error(i18n("Effect %s has no kinds"), spec->name);
@@ -216,15 +216,17 @@ static bool add_kinds(ItemList *list, const EffectSpec *spec, const char *text) 
       effect_error(i18n("Invalid kind -- %s (expected N, A-B, A- or all)"), text);
       return false;
     }
+    if (final_kind < first) {
+      effect_error(i18n("Invalid range -- %s (ranges count up: A-B with A <= B)"), text);
+      return false;
+    }
   }
   if (first < 0 || first > last || final_kind < 0 || final_kind > last) {
     effect_error(i18n("Effect %s takes kinds from 0 to %ld"), spec->name, last);
     return false;
   }
-  long step = first <= final_kind ? 1 : -1;
-  for (long kind = first;; kind += step) {
+  for (long kind = first; kind <= final_kind; kind++) {
     if (!item_list_add(list, spec, (int)kind)) return false;
-    if (kind == final_kind) break;
   }
   return true;
 }
