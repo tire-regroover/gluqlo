@@ -331,6 +331,30 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 `effect_base_duration()`. Retro kinds carry their own scripted lengths through `retro_kind_duration_ms()` —
 40 s for the two reference scenes, 90 s for the later scenes — with no jitter on top.
 
+### Family weights: big galleries don't swallow the clock
+
+The main-scene slot picks a **family by weight first**, then a kind uniformly inside it
+(`scheduled_visual_kind()` in `src/scene_core.c`, `VISUAL_WEIGHT_*`). A family's share of scenes is
+its weight over the total — **independent of how many kinds it has**. Adding patterns to the Life
+library (or scenes to any gallery) changes *which* of that family's scenes play, never *how often*
+the family plays. Current weights and the shares they produce:
+
+| Family | Weight | Share of main scenes |
+| --- | ---: | ---: |
+| atmosphere | 2 | ~2% |
+| demoscene | 20 | ~21% |
+| fractal | 19 | ~20% |
+| life | 16 | ~17% |
+| retro | 9 | ~9% |
+| trees | 7 | ~7% |
+| fish | 14 | ~15% |
+| moon | 8 | ~8% |
+
+Life holds 97 of the 276 kinds (a third of the kind space) but only ~17% of scenes — the cap that
+keeps the cellular automata from becoming the dominant event type as the pattern library grows.
+The Next box and the Left/Right tour derive their answers from the same function, so they stay
+consistent automatically. Tune the weights in the one enum; nothing else needs to change.
+
 ### Effect counts (generated)
 
 <!-- CATALOGUE:START -->
@@ -1903,6 +1927,17 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - **Pelham's dispatch date draws UTF-8**: `pel_text` was byte-at-a-time, so
   the French date rendered as `d??c` garbage; it now goes through the same
   UTF-8 text path as the other retro bars (`jeu. 31 déc.`).
+
+### 2026-12-31 — Family weights: the schedule caps Life's share
+
+- **Weighted family picking** in `scheduled_visual_kind()`: the slot picks a
+  family by `VISUAL_WEIGHT_*` first, then a kind uniformly inside it. A
+  family's scene share is its weight over the total, independent of its kind
+  count — so growing the Life pattern library (8,794 patterns in `all.zip`,
+  44 Seeds patterns in `b2s.zip`, both now in `dev/LIFE/`) can never make the
+  cellular automata the dominant event type. Life: 97 kinds, ~17% of scenes.
+  The four duration-lookup mirrors now call the same function; Next and the
+  tour stay consistent (sweep test green). Shares documented in section 4.
 
 ### 2026-12-31 — Credits where due; Pipe Dream loses its narrator; help order matches the man page
 

@@ -114,8 +114,44 @@ enum {
   SCHEDULED_VISUAL_KINDS = MOON_START + MOON_GALLERY_KIND_COUNT
 };
 
+// Family schedule weights. The flat kind space alone would give each family
+// a share proportional to its kind count, so a big gallery (Life's pattern
+// library, above all) would swallow the clock as it grows. Instead the slot
+// first picks a FAMILY by weight, then a kind uniformly inside it: adding
+// kinds to a family changes which of its scenes play, never how often the
+// family plays. Weights are relative; tune them here, nowhere else.
+// Life is capped at roughly a sixth of scenes despite being a third of the
+// kind space; the demoscene and fractals keep their broad share; the long
+// cinematic families (retro/trees/fish/moon) keep theirs.
+enum {
+  VISUAL_WEIGHT_ATMOSPHERE = 2,
+  VISUAL_WEIGHT_DEMOSCENE = 20,
+  VISUAL_WEIGHT_FRACTAL = 19,
+  VISUAL_WEIGHT_LIFE = 16,
+  VISUAL_WEIGHT_RETRO = 9,
+  VISUAL_WEIGHT_TREES = 7,
+  VISUAL_WEIGHT_FISH = 14,
+  VISUAL_WEIGHT_MOON = 8,
+  VISUAL_WEIGHT_TOTAL = VISUAL_WEIGHT_ATMOSPHERE + VISUAL_WEIGHT_DEMOSCENE +
+                        VISUAL_WEIGHT_FRACTAL + VISUAL_WEIGHT_LIFE +
+                        VISUAL_WEIGHT_RETRO + VISUAL_WEIGHT_TREES +
+                        VISUAL_WEIGHT_FISH + VISUAL_WEIGHT_MOON
+};
+
 static int scheduled_visual_kind(Uint32 seed) {
-  return (seed >> 16) % SCHEDULED_VISUAL_KINDS;
+  // Two independent slices of the seed: the family pick and the kind pick.
+  int pick = (int)((seed >> 16) % VISUAL_WEIGHT_TOTAL);
+  int within = (int)((seed >> 4) & 0xfff);
+  int base, count;
+  if (pick < VISUAL_WEIGHT_ATMOSPHERE) { base = 0; count = ATMOSPHERE_KINDS; }
+  else if ((pick -= VISUAL_WEIGHT_ATMOSPHERE) < VISUAL_WEIGHT_DEMOSCENE) { base = DEMOSCENE_START; count = DEMOSCENE_KINDS; }
+  else if ((pick -= VISUAL_WEIGHT_DEMOSCENE) < VISUAL_WEIGHT_FRACTAL) { base = FRACTAL_START; count = FRACTAL_KIND_COUNT; }
+  else if ((pick -= VISUAL_WEIGHT_FRACTAL) < VISUAL_WEIGHT_LIFE) { base = LIFE_START; count = LIFE_GALLERY_KIND_COUNT; }
+  else if ((pick -= VISUAL_WEIGHT_LIFE) < VISUAL_WEIGHT_RETRO) { base = RETRO_START; count = RETRO_GALLERY_KIND_COUNT; }
+  else if ((pick -= VISUAL_WEIGHT_RETRO) < VISUAL_WEIGHT_TREES) { base = TREES_START; count = TREES_GALLERY_KIND_COUNT; }
+  else if ((pick -= VISUAL_WEIGHT_TREES) < VISUAL_WEIGHT_FISH) { base = FISH_START; count = FISH_GALLERY_KIND_COUNT; }
+  else { base = MOON_START; count = MOON_GALLERY_KIND_COUNT; }
+  return base + within % count;
 }
 
 
@@ -373,22 +409,22 @@ static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool for
   if (spec == &EFFECT_RETRO) {
     /* Each retro kind carries its own scripted length; the seed picks the kind
        the same way scheduled_visual_kind does. */
-    int kind = forced && forced_kind >= 0 ? forced_kind : (int)(((seed >> 16) % SCHEDULED_VISUAL_KINDS) - RETRO_START);
+    int kind = forced && forced_kind >= 0 ? forced_kind : scheduled_visual_kind(seed) - RETRO_START;
     if (kind < 0 || kind >= RETRO_GALLERY_KIND_COUNT) kind = 0;
     return retro_kind_duration_ms(kind);
   }
   if (spec == &EFFECT_TREES) {
-    int kind = forced && forced_kind >= 0 ? forced_kind : (int)(((seed >> 16) % SCHEDULED_VISUAL_KINDS) - TREES_START);
+    int kind = forced && forced_kind >= 0 ? forced_kind : scheduled_visual_kind(seed) - TREES_START;
     if (kind < 0 || kind >= TREES_GALLERY_KIND_COUNT) kind = 0;
     return trees_kind_duration_ms(kind);
   }
   if (spec == &EFFECT_FISH) {
-    int kind = forced && forced_kind >= 0 ? forced_kind : (int)(((seed >> 16) % SCHEDULED_VISUAL_KINDS) - FISH_START);
+    int kind = forced && forced_kind >= 0 ? forced_kind : scheduled_visual_kind(seed) - FISH_START;
     if (kind < 0 || kind >= FISH_GALLERY_KIND_COUNT) kind = 0;
     return fish_kind_duration_ms(kind);
   }
   if (spec == &EFFECT_MOON) {
-    int kind = forced && forced_kind >= 0 ? forced_kind : (int)(((seed >> 16) % SCHEDULED_VISUAL_KINDS) - MOON_START);
+    int kind = forced && forced_kind >= 0 ? forced_kind : scheduled_visual_kind(seed) - MOON_START;
     if (kind < 0 || kind >= MOON_GALLERY_KIND_COUNT) kind = 0;
     return moon_kind_duration_ms(kind);
   }
