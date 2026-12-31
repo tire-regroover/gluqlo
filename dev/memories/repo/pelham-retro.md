@@ -43,6 +43,13 @@ fixed offsets. The ONLY permitted disassembly is the deliberate run-over gag
 - Harness: rebuild /tmp/draw_retro with the draw_retro.sh objcopy+g++ line (it gets
   cleaned from /tmp); `SDL_VIDEODRIVER=dummy /tmp/draw_retro 11 11 OUT PHASE 640x480`.
 
+## OWED REWORK (owner asked 2026-12-31, NOT done — parked)
+- The train must become a SUBWAY train in a DENSE URBAN CITY — the whole scenery
+  rebuilt. Currently it's the pastoral Factorio mashup (olive grassland, desert sand,
+  teal pond, catenary poles). The no-glitch rigid-consist rule and the arc-length
+  sampler stay; the WORLD around the track changes to urban subway. Use subagents.
+- The cab cuts (Mr Blue, motorman, sneeze) and the split bar are the film half — keep.
+
 ## Owner asides parked for later
 - *Motorman* by David Ohle is a book the owner likes — candidate future source
   material; explicitly "save that for later", not this task.
