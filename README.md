@@ -181,12 +181,14 @@ The scenes are original code and art, homages to games and ideas we love. Credit
 - **Pipe Dream** (1989) — The Assembly Line (Amiga/Atari ST), published by Lucasfilm Games.
   The pipe-laying puzzle scene reimplements its mechanics.
 - **The Taking of Pelham One Two Three** — John Godey's 1973 novel and the 1974 film;
-  crossed with **Factorio** (Wube Software) for the rail-logistics scene.
+  crossed with **Factorio** (Tomáš Kožešník and Wube Software) for the rail-logistics scene.
 - **Dave the Diver** (2023) — Mintrocket. Dave, Bancho and Duff appear in the underwater ode.
 - **Conway's Game of Life** — John Horton Conway (1970). The glider gun is Bill Gosper's (1970);
   the Sir Robin knightship is Adam P. Goucher's (2018); the Snark reflector is Mike Playle's (2013).
 - **Fractals** — Benoît Mandelbrot, who named them and mapped the set that bears his name;
   the Julia sets are Gaston Julia's and Pierre Fatou's (1918).
+- **Eucalyptus** — C. L. L'Héritier de Brutelle, who named the genus in 1788.
+  For the trees.
 
 Released under the ISC licence, the same as upstream. See `LICENSE`.
 
