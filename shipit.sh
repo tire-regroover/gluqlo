@@ -107,7 +107,7 @@ echo "[version] versionCode $PREV_CODE → $NEW_CODE, versionName ${VERSION}-and
 ###############################################################################
 rm -rf android/app/build
 bash dev/android/build_apk.sh
-# bash dev/android/check_apk.sh # check disabled - SDL_main export is known to fail
+bash dev/android/check_apk.sh
 
 APK="$R/android/app/build/outputs/apk/debug/app-debug.apk"
 APK_SHA=$(sha256sum "$APK" | cut -d' ' -f1)
@@ -129,27 +129,41 @@ echo "[push] $ANDROID_TAG pushed"
 ###############################################################################
 # 6. BUILD CHANGELOG
 ###############################################################################
-CHANGELOG="## What changed since ${PREV_ANDROID_TAG:-initial}\n\n"
-CHANGELOG+="Merged l-space changes (auto-release).\n"
-CHANGELOG+="\n**Release**: versionCode ${NEW_CODE}, arm64-v8a debug APK $((APK_SIZE / 1024))KB."
+CHANGELOG="## What changed since ${PREV_ANDROID_TAG:-initial}
+
+Merged l-space changes (auto-release).
+
+**Release**: versionCode ${NEW_CODE}, arm64-v8a debug APK $((APK_SIZE / 1024))KB."
 
 ###############################################################################
 # 7. PUBLISH GITHUB RELEASE
 ###############################################################################
+RELEASE_NAME="$ANDROID_TAG"
+if [ "$TITLE" != "$ANDROID_TAG" ]; then
+  RELEASE_NAME="$ANDROID_TAG \"$TITLE\""
+fi
+RELEASE_PAYLOAD=$(python3 - "$ANDROID_TAG" "$RELEASE_NAME" "$CHANGELOG" <<'PY'
+import json
+import sys
+
+tag, name, body = sys.argv[1:]
+print(json.dumps({
+    "tag_name": tag,
+    "target_commitish": "android",
+    "name": name,
+    "body": body,
+    "draft": False,
+    "prerelease": False,
+}))
+PY
+)
 RELEASE_JSON=$(curl -s -X POST "https://api.github.com/repos/tire-regroover/gluqlo/releases" \
   -H "Authorization: token $GITHUB_TOKEN" \
   -H "Accept: application/vnd.github+json" \
-  -d "{
-    \"tag_name\": \"$ANDROID_TAG\",
-    \"target_commitish\": \"android\",
-    \"name\": \"$ANDROID_TAG \\\"$TITLE\\\"\",
-    \"body\": $(printf '%s' "$CHANGELOG" | python3 -c 'import sys,json; print(json.dumps(sys.stdin.read()))'),
-    \"draft\": false,
-    \"prerelease\": false
-  }")
+  -d "$RELEASE_PAYLOAD")
 
 RELEASE_ID=$(echo "$RELEASE_JSON" | python3 -c 'import sys,json; print(json.load(sys.stdin)["id"])')
-UPLOAD_URL=$(echo "$RELEASE_JSON" | python3 -c 'import sys,json; print(json.load(sys.stdin)["upload_url"])')
+UPLOAD_URL=$(echo "$RELEASE_JSON" | python3 -c 'import sys,json; print(json.load(sys.stdin)["upload_url"].split("{", 1)[0])')
 RELEASE_URL=$(echo "$RELEASE_JSON" | python3 -c 'import sys,json; print(json.load(sys.stdin)["html_url"])')
 
 echo "[release] id=$RELEASE_ID, url=$RELEASE_URL"

@@ -18,6 +18,10 @@
 #include <stdarg.h>
 #include <time.h>
 
+#ifdef __ANDROID__
+#include <SDL3/SDL_main.h>
+#endif
+
 const char *TITLE = "Gluqlo L-Space";
 const int DEFAULT_WIDTH = 1024;
 const int DEFAULT_HEIGHT = 768;

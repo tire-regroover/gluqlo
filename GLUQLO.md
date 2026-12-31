@@ -1882,6 +1882,17 @@ file, including `dev/build/`, `downloads/` and the Makefile.
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2026-12-31 — v1.3.2-android "Externalized: The Font Within"
+
+- **Android exports `SDL_main`**: `SDLActivity` looks up that exact symbol in `libmain.so`; the app
+  previously exported only `main`, so SDL could not invoke the application entry point. Include
+  SDL's Android main header for Android builds only.
+- **APK release gate restored**: `shipit.sh` runs `check_apk.sh` after the clean build, including
+  verification that `SDL_main` is exported. Release titles no longer repeat the tag by default,
+  and changelog newlines are encoded as actual line breaks.
+- **versionCode 38 / versionName 1.3.2-android.** Translation catalogue loading uses SDL I/O for APK assets.
+- **Verified**: clean arm64 debug APK build and `check_apk.sh` pass. Not run on a physical Android device.
+
 ### 2026-12-27 — The font lives in the binary; the bitmap tables retire to test oracle
 
 - **The TTF is embedded**: `dev/font/tools/embed_cine_ttf.py` turns `assets/LSpaceCine5x7.ttf`
