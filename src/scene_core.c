@@ -407,6 +407,13 @@ int effect_kind(const EffectSpec *spec, int kind) {
 
 static Uint32 effect_base_duration(const EffectSpec *spec, Uint32 seed, bool forced) {
   if (spec == &EFFECT_DEMOSCENE || spec == &EFFECT_FRACTAL) return LONG_VISUAL_DURATION;
+  if (spec == &EFFECT_LIFE) {
+    /* Seed patterns run long enough to show their interesting phase; rule
+       kinds and tiled copies keep the base 18 s. */
+    int kind = forced && forced_kind >= 0 ? forced_kind : scheduled_visual_kind(seed) - LIFE_START;
+    if (kind < 0 || kind >= LIFE_GALLERY_KIND_COUNT) kind = 0;
+    return life_kind_duration_ms(kind);
+  }
   if (spec == &EFFECT_RETRO) {
     /* Each retro kind carries its own scripted length; the seed picks the kind
        the same way scheduled_visual_kind does. */

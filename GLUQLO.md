@@ -313,7 +313,7 @@ Times are in seconds. The duration is the base length; some effects add a random
 | `atmosphere` | 90 | every slot | 6.5 | takeover | 3 | Aurora, flash, eclipse, solar flare |
 | `demoscene` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene) |
 | `fractal` | 90 | every slot | 6.5 | takeover | 3 | Runs 28–32 s, see [section 5](#5-demoscene) |
-| `life` | 90 | every slot | 18 | takeover | 3 | Runs about 18–24 s, see [section 6](#6-conways-game-of-life) |
+| `life` | 90 | every slot | per kind | takeover | 3 | Seed patterns run 18–90 s (400 generations at their own speed, so slow oscillators complete their cycles); rule kinds and tiled copies keep 18–24 s. See [section 6](#6-conways-game-of-life) |
 | `retro` | 300 | every slot | per kind | takeover | 3 | Scripted scenes with their own lengths; alert kinds 5–8 never scheduled, see [section 6a](#6a-retro-game-scenes) |
 | `trees` | 300 | every slot | 60 | takeover | 3 | Ten whole-screen tree scenes, see [section 6b](#6b-tree-scenes) |
 | `fish` | 300 | every slot | per kind | takeover | 3 | Twenty-five whole-screen sea scenes, see [section 6c](#6c-fish-scenes) |
@@ -2464,6 +2464,15 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - **Pelham's dispatch date draws UTF-8**: `pel_text` was byte-at-a-time, so
   the French date rendered as `d??c` garbage; it now goes through the same
   UTF-8 text path as the other retro bars (`jeu. 31 déc.`).
+
+### 2026-12-31 — Life scenes run long enough to finish their story
+
+- **Per-kind Life durations** (`life_kind_duration_ms()`): seed patterns now
+  run 400 generations at their own speed (floor 18 s, cap 90 s) instead of a
+  fixed 18 s that cut slow oscillators off before the interesting thing
+  happened — a period-240 hassler needs 21.6 s for ONE cycle at 90 ms/gen.
+  Rule kinds and tiled copies keep the base 18-24 s. Wired through
+  `effect_base_duration()` like the retro/trees/fish/moon per-kind lengths.
 
 ### 2026-12-31 — Apply flashes; tiled copies get the fine grid
 

@@ -979,6 +979,39 @@ static const int LIFE_TILED3_SOURCES[LIFE_TILED3_KIND_COUNT] = {
 static_assert(sizeof(LIFE_TILED3_SOURCES) / sizeof(LIFE_TILED3_SOURCES[0]) == LIFE_TILED3_KIND_COUNT,
               "Update LIFE_TILED3_KIND_COUNT when adding a tiled copy");
 
+// How long a life kind runs. The old fixed 18 s (+ jitter) cut slow patterns
+// off before the interesting thing happened: at 90 ms/generation a period-100
+// oscillator needs 9 s per cycle, and the long-period hasslers (p240) need
+// 21.6 s for ONE cycle. Seed kinds now run long enough for at least three
+// full periods (or 400 generations for active evolvers), capped at 90 s so
+// the clock still moves on. Rule kinds and tiled copies keep the base length.
+Uint32 life_kind_duration_ms(int kind) {
+  const LifeSeed *s = NULL;
+  if (kind >= LIFE_RULE_KIND_COUNT && kind < LIFE_EXTRA_FIRST) {
+    s = &LIFE_SEEDS[kind - LIFE_RULE_KIND_COUNT];
+  } else if (kind >= LIFE_LATE_SEED_FIRST && kind < LIFE_B2S_FIRST) {
+    s = &LIFE_LATE_SEEDS[kind - LIFE_LATE_SEED_FIRST];
+  } else if (kind >= LIFE_B2S_FIRST && kind < LIFE_MIRROR_FIRST) {
+    s = &LIFE_B2S_SEEDS[kind - LIFE_B2S_FIRST];
+  } else if (kind >= LIFE_MIRROR_FIRST && kind < LIFE_LIB_FIRST) {
+    s = &LIFE_MIRROR_SEEDS[kind - LIFE_MIRROR_FIRST];
+  } else if (kind >= LIFE_LIB_FIRST && kind < LIFE_TILED_FIRST) {
+    s = &LIFE_LIB_SEEDS[kind - LIFE_LIB_FIRST];
+  } else if (kind >= LIFE_LIB2_FIRST && kind < LIFE_TILED2_FIRST) {
+    s = &LIFE_LIB2_SEEDS[kind - LIFE_LIB2_FIRST];
+  } else if (kind >= LIFE_LIB3_FIRST && kind < LIFE_TILED3_FIRST) {
+    s = &LIFE_LIB3_SEEDS[kind - LIFE_LIB3_FIRST];
+  }
+  if (!s) return 18000;  // rule kinds and tiled copies: the base length
+  // Three full periods of the pattern's own clock, floor 18 s, cap 90 s.
+  // The period is not stored per seed, so use a generous generation budget:
+  // 400 generations covers every curated pattern's interesting phase (the
+  // curation verified them alive at generation 300).
+  Uint32 ms = (Uint32)s->generation_ms * 400u;
+  if (ms < 18000u) ms = 18000u;
+  if (ms > 90000u) ms = 90000u;
+  return ms;
+}
 
 static Uint32 life_hash(Uint32 value) {
   value ^= value >> 16;

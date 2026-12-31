@@ -58,6 +58,7 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
 void render_moon_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                          Uint32 seed);
 /* Length of one trees kind in milliseconds. */
+Uint32 life_kind_duration_ms(int kind);
 Uint32 trees_kind_duration_ms(int kind);
 /* Length of one fish kind in milliseconds; kinds without an entry get the fish type length. */
 Uint32 fish_kind_duration_ms(int kind);
