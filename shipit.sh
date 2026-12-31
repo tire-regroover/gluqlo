@@ -164,13 +164,28 @@ echo "[upload] APK uploaded"
 # 8. BYTE-COMPARE (retry — GitHub needs a moment to propagate)
 ###############################################################################
 DOWNLOAD_URL="https://github.com/tire-regroover/gluqlo/releases/download/$ANDROID_TAG/gluqlo-${VERSION}-android.apk"
-for attempt in 1 2 3 4 5; do
-  sleep $((attempt * 2))
-  curl -s -L -o /tmp/shipit_published.apk "$DOWNLOAD_URL"
-  if head -c 4 /tmp/shipit_published.apk | grep -q PK; then
-    break  # got a real APK (PK header)
+echo "[cmp] DOWNLOAD_URL=$DOWNLOAD_URL"
+
+# Simple retry with very long timeout and better error handling
+for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40; do
+  sleep $((attempt * 30))
+  # Download with explicit HTTP status check and content validation
+  HTTP_CODE=$(curl -s -o /tmp/shipit_published.apk -w "%{http_code}" "$DOWNLOAD_URL")
+  if [ "$HTTP_CODE" = "200" ] && [ -s "/tmp/shipit_published.apk" ]; then
+    # Check if it's actually the APK (PK header) or just an HTML error page
+    if head -c 20 /tmp/shipit_published.apk | grep -q "Not Found"; then
+      # It's the error page, not the APK
+      rm -f /tmp/shipit_published.apk
+    elif head -c 4 /tmp/shipit_published.apk | grep -q PK; then
+      break  # got a real APK (PK header)
+    fi
   fi
 done
+
+if [ ! -s "/tmp/shipit_published.apk" ]; then
+  echo "[cmp] FAILED — could not download APK after 40 attempts!" >&2
+  exit 1
+fi
 
 if cmp "$APK" /tmp/shipit_published.apk; then
   echo "[cmp] IDENTICAL"
