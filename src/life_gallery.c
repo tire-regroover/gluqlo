@@ -979,6 +979,240 @@ static const int LIFE_TILED3_SOURCES[LIFE_TILED3_KIND_COUNT] = {
 static_assert(sizeof(LIFE_TILED3_SOURCES) / sizeof(LIFE_TILED3_SOURCES[0]) == LIFE_TILED3_KIND_COUNT,
               "Update LIFE_TILED3_KIND_COUNT when adding a tiled copy");
 
+// Peak generations for the oscillator kinds, recovered from the curation
+// manifests (the period was already measured there — no re-simulation).
+// An oscillator shows its full character within one period; two periods
+// plus a margin guarantees the peak lands on screen. Active evolvers keep
+// the 400-generation budget below.
+static const struct { int kind; int gens; } LIFE_PEAK_GENS[] = {
+    {141, 220},
+    {142, 32},
+    {143, 230},
+    {145, 98},
+    {146, 208},
+    {147, 116},
+    {149, 52},
+    {150, 24},
+    {151, 26},
+    {154, 290},
+    {155, 98},
+    {156, 24},
+    {158, 256},
+    {159, 84},
+    {160, 258},
+    {162, 116},
+    {163, 24},
+    {164, 276},
+    {167, 30},
+    {168, 24},
+    {169, 28},
+    {170, 132},
+    {173, 24},
+    {175, 26},
+    {176, 30},
+    {177, 454},
+    {178, 260},
+    {179, 104},
+    {180, 78},
+    {181, 28},
+    {184, 24},
+    {186, 110},
+    {187, 482},
+    {188, 124},
+    {190, 90},
+    {191, 24},
+    {193, 36},
+    {194, 24},
+    {195, 26},
+    {196, 26},
+    {197, 84},
+    {198, 296},
+    {199, 78},
+    {200, 24},
+    {201, 204},
+    {202, 184},
+    {203, 144},
+    {204, 212},
+    {205, 108},
+    {206, 26},
+    {207, 24},
+    {208, 84},
+    {209, 44},
+    {210, 98},
+    {211, 152},
+    {212, 110},
+    {213, 24},
+    {215, 106},
+    {216, 24},
+    {217, 40},
+    {218, 24},
+    {219, 312},
+    {220, 86},
+    {221, 188},
+    {222, 332},
+    {223, 32},
+    {225, 110},
+    {226, 140},
+    {228, 160},
+    {229, 52},
+    {231, 100},
+    {232, 48},
+    {233, 284},
+    {234, 276},
+    {235, 40},
+    {237, 26},
+    {238, 68},
+    {240, 40},
+    {241, 24},
+    {242, 64},
+    {243, 28},
+    {244, 420},
+    {245, 80},
+    {246, 24},
+    {248, 392},
+    {249, 24},
+    {251, 156},
+    {252, 184},
+    {256, 104},
+    {258, 492},
+    {259, 64},
+    {262, 24},
+    {264, 140},
+    {265, 110},
+    {267, 24},
+    {268, 268},
+    {269, 132},
+    {270, 68},
+    {272, 116},
+    {273, 44},
+    {274, 24},
+    {275, 148},
+    {276, 116},
+    {277, 72},
+    {278, 28},
+    {279, 32},
+    {280, 40},
+    {281, 24},
+    {282, 26},
+    {283, 24},
+    {285, 140},
+    {286, 284},
+    {287, 296},
+    {288, 24},
+    {289, 56},
+    {290, 552},
+    {291, 70},
+    {292, 24},
+    {293, 48},
+    {294, 84},
+    {295, 188},
+    {297, 30},
+    {299, 46},
+    {300, 26},
+    {301, 26},
+    {302, 24},
+    {303, 274},
+    {304, 30},
+    {305, 108},
+    {306, 50},
+    {307, 100},
+    {308, 26},
+    {309, 114},
+    {310, 80},
+    {311, 28},
+    {313, 80},
+    {314, 470},
+    {315, 58},
+    {316, 30},
+    {317, 56},
+    {318, 30},
+    {319, 32},
+    {320, 48},
+    {323, 34},
+    {325, 24},
+    {326, 130},
+    {327, 224},
+    {329, 30},
+    {330, 244},
+    {331, 66},
+    {332, 48},
+    {333, 24},
+    {334, 52},
+    {337, 42},
+    {341, 160},
+    {342, 80},
+    {344, 24},
+    {345, 328},
+    {351, 116},
+    {352, 28},
+    {353, 24},
+    {356, 108},
+    {357, 512},
+    {358, 104},
+    {359, 176},
+    {360, 172},
+    {361, 308},
+    {363, 204},
+    {364, 116},
+    {365, 32},
+    {366, 212},
+    {367, 116},
+    {368, 24},
+    {372, 24},
+    {373, 148},
+    {375, 44},
+    {377, 512},
+    {378, 26},
+    {379, 340},
+    {380, 152},
+    {381, 60},
+    {382, 36},
+    {384, 32},
+    {385, 176},
+    {386, 242},
+    {387, 92},
+    {388, 116},
+    {390, 300},
+    {392, 62},
+    {393, 208},
+    {395, 96},
+    {396, 50},
+    {397, 100},
+    {398, 24},
+    {399, 84},
+    {400, 40},
+    {401, 108},
+    {403, 26},
+    {404, 30},
+    {405, 62},
+    {406, 78},
+    {407, 24},
+    {408, 34},
+    {409, 76},
+    {410, 180},
+    {411, 76},
+    {415, 92},
+    {416, 44},
+    {417, 60},
+    {419, 52},
+    {420, 66},
+    {421, 228},
+    {423, 72},
+    {424, 80},
+    {425, 178},
+    {427, 24},
+    {428, 104},
+    {429, 118},
+    {430, 202},
+    {432, 28},
+    {434, 84},
+    {435, 70},
+    {436, 24},
+    {437, 24},
+    {439, 58},
+    {440, 300},
+};
+
 // How long a life kind runs. The old fixed 18 s (+ jitter) cut slow patterns
 // off before the interesting thing happened: at 90 ms/generation a period-100
 // oscillator needs 9 s per cycle, and the long-period hasslers (p240) need
@@ -1003,11 +1237,13 @@ Uint32 life_kind_duration_ms(int kind) {
     s = &LIFE_LIB3_SEEDS[kind - LIFE_LIB3_FIRST];
   }
   if (!s) return 18000;  // rule kinds and tiled copies: the base length
-  // Three full periods of the pattern's own clock, floor 18 s, cap 90 s.
-  // The period is not stored per seed, so use a generous generation budget:
-  // 400 generations covers every curated pattern's interesting phase (the
-  // curation verified them alive at generation 300).
-  Uint32 ms = (Uint32)s->generation_ms * 400u;
+  // Oscillators: two full periods + margin, so the peak is never missed.
+  // Active evolvers: 400 generations (verified alive at 300 in curation).
+  int gens = 400;
+  for (size_t i = 0; i < sizeof(LIFE_PEAK_GENS) / sizeof(LIFE_PEAK_GENS[0]); i++) {
+    if (LIFE_PEAK_GENS[i].kind == kind) { gens = LIFE_PEAK_GENS[i].gens; break; }
+  }
+  Uint32 ms = (Uint32)s->generation_ms * (Uint32)gens;
   if (ms < 18000u) ms = 18000u;
   if (ms > 90000u) ms = 90000u;
   return ms;
@@ -1154,8 +1390,39 @@ void render_life_gallery(RenderTarget *surface, int kind, Uint32 phase, int scal
         }
       }
     } else if (life_seed) {
-      life_seed_rle(board, columns, rows, (columns - life_seed->width) / 2,
-                    (rows - life_seed->height) / 2, life_seed->rle);
+      // Center the pattern's ACTUAL ink, not its declared box: some RLE
+      // headers carry empty margin rows/columns (one lib3 pattern has 12
+      // empty columns on the right), which would push the ink off-center.
+      int min_x = life_seed->width, min_y = life_seed->height, max_x = -1, max_y = -1;
+      {
+        int x = 0, y = 0, run = 0;
+        for (const char *cursor = life_seed->rle; *cursor; cursor++) {
+          char ch = *cursor;
+          if (isdigit((unsigned char)ch)) {
+            run = run * 10 + (ch - '0');
+          } else if (ch == 'b' || ch == 'o') {
+            int count = run ? run : 1;
+            if (ch == 'o') {
+              if (x < min_x) min_x = x;
+              if (x + count - 1 > max_x) max_x = x + count - 1;
+              if (y < min_y) min_y = y;
+              if (y > max_y) max_y = y;
+            }
+            x += count;
+            run = 0;
+          } else if (ch == '$') {
+            y += run ? run : 1;
+            x = 0;
+            run = 0;
+          } else if (ch == '!') {
+            break;
+          }
+        }
+      }
+      if (max_x < 0) { min_x = 0; min_y = 0; max_x = life_seed->width - 1; max_y = life_seed->height - 1; }
+      int ink_w = max_x - min_x + 1, ink_h = max_y - min_y + 1;
+      life_seed_rle(board, columns, rows, (columns - ink_w) / 2 - min_x,
+                    (rows - ink_h) / 2 - min_y, life_seed->rle);
     } else if (start && tiled) {
       // Tile copies of the pattern across the grid, with a gap between copies.
       enum { TILE_GAP = 4 };
