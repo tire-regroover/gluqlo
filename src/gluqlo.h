@@ -7,7 +7,7 @@
 // past v1.2.8, commit 609009b; "-dirty" with uncommitted edits). This fallback
 // is what tarball/no-git builds show — bump it when a release ships.
 #ifndef GLUQLO_VERSION
-#define GLUQLO_VERSION "1.2.9"
+#define GLUQLO_VERSION "1.3.0"
 #endif
 
 #include <SDL3/SDL.h>
@@ -29,6 +29,7 @@
 // v1.2.4 "Clockwork Jollo" shipped everything: sky 0-325, hill 0-320, fish 0-22, retro 0-8.
 #define RARE_SKY_NEW_KINDS RARE_SKY_KINDS
 #define HILL_EVENT_NEW_KINDS HILL_EVENT_KINDS
+#define LIFE_NEW_KINDS 97  // kinds 97-126 (30 more Conway patterns) new since v1.2.9
 #define FISH_NEW_KINDS FISH_GALLERY_KIND_COUNT  // v1.2.9: fish 23-25 (cucumbers, painted angler) shipped
 #define RETRO_NEW_KINDS RETRO_GALLERY_KIND_COUNT  // v1.2.9 shipped retro 9-12 (Bozo x2, Pelham, Pipe Dream)
 #define MOON_NEW_KINDS MOON_GALLERY_KIND_COUNT  // v1.2.9: the whole moon gallery shipped (v1.2.5+)
@@ -46,6 +47,7 @@
 // equal their counts.
 #define RARE_SKY_PREV_NEW_KINDS RARE_SKY_KINDS
 #define HILL_EVENT_PREV_NEW_KINDS HILL_EVENT_KINDS
+#define LIFE_PREV_NEW_KINDS LIFE_GALLERY_KIND_COUNT  // v1.2.9: no new life kinds then
 #define FISH_PREV_NEW_KINDS FISH_GALLERY_KIND_COUNT
 #define RETRO_PREV_NEW_KINDS 9
 #define MOON_PREV_NEW_KINDS 0

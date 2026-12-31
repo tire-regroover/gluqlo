@@ -725,7 +725,7 @@ int main(int argc, char **argv) {
       static char list[256];
       // Append "name:first-" for each family whose first-new kind is below its
       // count; a family with nothing new is left out.
-      auto add_ranges = [&](int sky, int hill, int fish, int retro, int moon) {
+      auto add_ranges = [&](int sky, int hill, int life, int fish, int retro, int moon) {
         list[0] = '\0';
         char piece[40];
         if (sky < RARE_SKY_KINDS) {
@@ -735,6 +735,11 @@ int main(int argc, char **argv) {
         if (hill < HILL_EVENT_KINDS) {
           if (list[0]) SDL_strlcat(list, ",", sizeof(list));
           SDL_snprintf(piece, sizeof(piece), "hill_event:%d-", hill);
+          SDL_strlcat(list, piece, sizeof(list));
+        }
+        if (life < LIFE_GALLERY_KIND_COUNT) {
+          if (list[0]) SDL_strlcat(list, ",", sizeof(list));
+          SDL_snprintf(piece, sizeof(piece), "life:%d-", life);
           SDL_strlcat(list, piece, sizeof(list));
         }
         if (fish < FISH_GALLERY_KIND_COUNT) {
@@ -753,8 +758,8 @@ int main(int argc, char **argv) {
           SDL_strlcat(list, piece, sizeof(list));
         }
       };
-      add_ranges(RARE_SKY_NEW_KINDS, HILL_EVENT_NEW_KINDS, FISH_NEW_KINDS,
-                 RETRO_NEW_KINDS, MOON_NEW_KINDS);
+      add_ranges(RARE_SKY_NEW_KINDS, HILL_EVENT_NEW_KINDS, LIFE_NEW_KINDS,
+                 FISH_NEW_KINDS, RETRO_NEW_KINDS, MOON_NEW_KINDS);
       if (want_new && CHANGED_KINDS_SINCE_RELEASE[0]) {
         if (list[0]) SDL_strlcat(list, ",", sizeof(list));
         SDL_strlcat(list, CHANGED_KINDS_SINCE_RELEASE, sizeof(list));
@@ -762,7 +767,8 @@ int main(int argc, char **argv) {
       if (want_new && !list[0]) {
         // Just released: nothing new/changed yet — show the previous release.
         add_ranges(RARE_SKY_PREV_NEW_KINDS, HILL_EVENT_PREV_NEW_KINDS,
-                   FISH_PREV_NEW_KINDS, RETRO_PREV_NEW_KINDS, MOON_PREV_NEW_KINDS);
+                   LIFE_PREV_NEW_KINDS, FISH_PREV_NEW_KINDS, RETRO_PREV_NEW_KINDS,
+                   MOON_PREV_NEW_KINDS);
         if (CHANGED_KINDS_PREV_RELEASE[0]) {
           if (list[0]) SDL_strlcat(list, ",", sizeof(list));
           SDL_strlcat(list, CHANGED_KINDS_PREV_RELEASE, sizeof(list));

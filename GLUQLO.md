@@ -148,8 +148,8 @@ What's-new flags (in `-help`, the man page, and tab completion like every other 
                                            when a release ships — derived from the release markers,
                                            not a hand-curated reel. Right after a release (nothing
                                            new/changed yet) it falls back to that release's novelties
-                                           (the *_PREV_NEW_KINDS markers). Currently: fish:23-25,
-                                           retro:9-10, moon:0-11 new; fish:20,23 changed
+                                           (the *_PREV_NEW_KINDS markers). Currently: life:97-126 new
+                                           (the 30 curated Conway patterns)
 
 Both accept the usual `-pause`, `-time`, `-shuffle` and `-seed` modifiers.
 
