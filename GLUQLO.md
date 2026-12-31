@@ -30,48 +30,7 @@ organised, every effect and every kind, how releases are made, and the change hi
 
 [Back to contents](#contents)
 
-*Related:* [section 2](#2-building-installing-and-running) · [section 3](#3-how-it-works) · [section 4](#4-effect-catalogue-and-scheduling) · [section 15](#15-change-history) · [section 16](#16-known-issues-and-open-items)
-
-L-Space is a flip clock that sits inside a night landscape. Behind the clock, things happen: the seasons and
-the weather change, rare events cross the sky, figures walk on the hills, ships fight, demoscene effects run,
-fractals and Conway's Game of Life play out, and leaves and blossoms fall.
-
-![A rotating Menger sponge](assets/preview_menger.png)
-*The Menger sponge (`demoscene:31`) at 4:05 PM.*
-
-![The kaleidoscope](assets/preview_kaleidoscope.png)
-*The kaleidoscope (`demoscene:18`) at 4:20 PM.*
-
-![The ancient hollow tree](assets/preview_trees_hollow.png)
-*The ancient hollow tree (`trees:7`) at 4:35 PM.*
-
-![The moonlit oak](assets/preview_trees_moonoak.png)
-*The moonlit oak (`trees:0`) at 4:50 PM.*
-
-![Game of Life behind the cards](assets/preview.png)
-*Game of Life: a tiled rule kind (kinds 86–96).*
-
-![The date in Japanese](assets/preview_japanese.png)
-*The date in Japanese (`LC_TIME=ja_JP.UTF-8`) over the procedural-fire effect, drawn with the script fallback.*
-
-![The date in French](assets/preview_french.png)
-*The date in French (`LC_TIME=fr_FR.UTF-8`) over the Maze rule (life:5), drawn with the bundled font.*
-
-![The date in Tibetan, with the stair walker](assets/preview_tibetan_stairs.png)
-*The date in Tibetan (`LC_TIME=bo_CN.UTF-8`) while the stair walker descends.*
-
-![The retro cinematic: the hero talking to a villager](assets/preview_faery.png)
-*The Amiga-RPG cinematic (`retro:2`): you stop on the cobbled road to chat with a villager, framed as a game
-screen with the parchment message box, verb buttons and date.*
-
-![Gluqlo L-Space: the menu](assets/preview_menu.png)
-*Space menu.*
-
-![The Batman '89 parade scene with the date in French](assets/preview_batman_fr.png)
-*The Joker Money (`retro:4`): the Batman parade scene with the Bat-Signal and Joker bills, showing the date in French (`LC_TIME=fr_CA.UTF-8`) with the Ocean-style Batman UI panel.*
-
-![Gluqlo L-Space: Yo it's the taking of the Pelham](assets/preview_pelham.png)
-*(`retro:11`)*
+L-Space is a flip clock that sits inside a night landscape. Behind the clock, things happen.
 
 L-Space is a fork of [Gluqlo](https://github.com/alexanderk23/gluqlo) by Alexander Kovalenko, an SDL remake of
 the [Fliqlo screensaver](http://9031.com/goodies/#fliqlo). Gluqlo is based on
@@ -117,6 +76,8 @@ Install system-wide with `sudo make install`. Distribution notes (Arch, openSUSE
     ./gluqlo -24h                          24-hour clock instead
     ./gluqlo -root                         fullscreen (for XScreenSaver)
     ./gluqlo -effect list                  list effect names and kind ranges
+    ./gluqlo retro:12                      the -effect flag is optional: a bare list works
+                                           (gluqlo list lists the effects too)
     ./gluqlo -effect NAME:KIND             show one kind only, for its default duration with a
                                            4 s pause before it repeats
     ./gluqlo -effect NAME                  every kind of NAME in turn
@@ -383,7 +344,7 @@ The rare-sky fractal torus runs 28–31 s instead of 4.2 s, and demoscene kinds 
 | `demoscene` | 58 |
 | `fractal` | 56 |
 | `life` | 97 |
-| `retro` | 12 |
+| `retro` | 13 |
 | `trees` | 10 |
 | `fish` | 26 |
 | `moon` | 12 |
@@ -905,7 +866,7 @@ and leave off the screen edges — nothing teleports.
 
 ## 6a. Retro game scenes
 
-_Retro: 11 kinds (0–10)._
+_Retro: 13 kinds (0–12)._
 
 [Back to contents](#contents)
 
@@ -960,6 +921,7 @@ respected even during the cinematics.
 | 9 | Bozo's Night Out | 90 s | An original C64-style night out in the spirit of the 1984 Taskset game — our hero is Reg, not Bozo. True VIC-II palette on the shared 320×200 framebuffer, with the game's signature beer-mug meter up top (PLAYER 1, a pint count fixed within each beat that only ever climbs as he gets drunker — 5 at the pub, 17 on the street, 28 in the park, 40 at the collision, and only the hospital resets it to 2 — with four rows of mugs that fill to match). Five narrated beats typed in the bottom bar: Reg at the pub bar with the winking fruit machine, then the stagger home past Gibbo's Joint (lit windows, the sign, pedestrians passing the other way on their own paving row), then the park where a pink elephant falls into step beside him (only Reg sees it — and at the end of the beat it walks off the right edge, it does not vanish), then the collision with a pedestrian (both tip and drop into their down positions across a second — no pose-snap) and the circling stars, and finally the hospital bed under a GET WELL SOON banner with the drip beeping and the pint meter reset to 2. Sprites never overlap — boots move with the legs, lanes stay apart, the stars circle above the fallen. The narration is dry and fond — "He has seen worse on a number 38 bus." The bottom bar carries the typed narration with the local date at bottom right, like the other retro scenes. Loops over 90 s and blends over the backdrop at the scheduler's fade. Preview: `dev/captures/bozo-beats/shot2-stagger.gif`. |
 | 10 | Bozo's Night Out: The Taxi Home | 150 s | The sequel, a cinematic in two movements. Movement one (0–90 s): a YELLOW cab heads north up a straight road, shot like the retro:2 cinematic — the camera tracks the road in depth, tarmac and verge stream toward the viewer, lamp posts pop over the horizon and slide past. Reg is in the back; the cabbie talks; the pink elephant rides the roof rack (only Reg sees it, and the cabbie charges two pounds for it). The elephant leaves by moving: it hops off the roof beside the cab and ambles out of frame before the camera switches — nothing flashes out of existence. Movement two (90–150 s): the cab pulls up outside home and the camera SWITCHES to the street — Reg, fed on chicken and kimchi and at peace with the world, deals the damage in a scrap (the bloke walks in from off-screen, tips and drops across two seconds, and LIES on the pavement to the end), and the dazed BIRDS fly in from the right edge and circle the OTHER guy's head (the dazed-one rule; this time Reg is the dealer), then freeze at their exact circling positions, wings still. Reg walks to the door, stands in the lit doorway, and goes in — the door light dies with him and the top window goes off. FARE meter header (fixed per beat), dry narration in the bottom bar with the local date at bottom right like the other retro scenes, VIC-II palette, 320×200 framebuffer, nothing overlaps. The narration is specific and human — "the elephant, a captive audience, says nothing, which is the correct review." Loops over 150 s. Preview: `dev/captures/bozo-taxi/all-beats.png`. |
 | 11 | Pelham 1-2-3 | 90 s | A mashup of Factorio rail logistics and The Taking of Pelham 1 2 3 (1974), drawn against the reference shots in `dev/captures/pelham/` (muted olive grassland, desert sand, a teal pond, a maroon locomotive with a red cab, grey-brown wagons, tan catenary wire). A closed rail loop with one dead-end spur carries a consist that is ONE rigid body: every car is sampled from the same arc-length parameterisation at a fixed spacing behind the head, so cars can never separate, overlap or come apart. Six beats: the train waits at the PELHAM 1-2-3 stop and runs the loop; a monochrome 1974-film cab cut (Mr Blue in bowler, round glasses, bow tie and houndstooth coat levelling a gun at the capped motorman beside a "73" board, with film grain and a scratch); a desert stretch with catenary poles and a purple inserter junction; a hostage wagon sitting on the dead-end spur under a red NO PATH; a second cab cut where Mr Blue sneezes and the dead man's handle does exactly what it was built to do; then the run home, where a runner crossing the line is struck, comes apart, reassembles and tips his cap — the only permitted disassembly in the scene. The bottom bar is split: a Factorio stop panel on the left (stop name, WAIT countdown, cargo chips, signal lamps) and an MTA dispatch board on the right (train ID, occupied-block strip, the $1M T-minus clock, the local date). Loops over 90 s and blends over the backdrop at the scheduler's fade. |
+| 12 | Pipe Dream | 90 s | The Assembly Line / Lucas Arts puzzle (1989), played to a win on the shared 320×200 framebuffer in an Amiga blue-grey palette: a 10×7 grid, an amber start tap at the west edge, a red drain at the east, and a Workbench-grey side panel with the five-piece NEXT queue, score, level and a green flow meter. A player's white corner-bracket cursor lays sixteen pieces — straights and elbows, flanged steel tubes with lit edges — always four cells ahead of the toxic green ooze, which flows from the tap through every placed piece to the drain. The route is scripted and verified connected: every piece joins the chain, nothing ever leaks (the no-glitch rule). Six narrated beats: the empty board and the cold tap; the first pieces land as the tap starts to drip; the ooze flows while the player builds ahead; a near-miss where the queue offers a wrong piece, the cursor pulls back, discards it and the right one lands; the home stretch with the drain in sight; then the drain fills green and a LEVEL COMPLETE requester tallies the bonus while the cursor rests. The bottom bar types the narration with the local date at bottom right, like the other retro scenes. Loops over 90 s and blends over the backdrop at the scheduler's fade. |
 
 ---
 
@@ -1929,6 +1891,32 @@ GitHub drops the Intel runners in 2027. See [section 16](#16-known-issues-and-op
 *Related:* [section 1](#1-overview) · [section 16](#16-known-issues-and-open-items)
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
+
+### 2026-12-31 — Bare effect lists: -effect is the default option
+
+- **`gluqlo retro:12`** now means `gluqlo -effect retro:12`: any argument
+  whose first comma-token names a known effect (NAME, NAME:KINDS) is taken
+  as the effect list, and a bare `list` lists the effects. The `-effect`
+  flag still works exactly as before; anything that is not a known effect
+  name is still an invalid option (exit 1). Help, man page and the French
+  catalogue document the shorthand.
+- **Pelham's dispatch date draws UTF-8**: `pel_text` was byte-at-a-time, so
+  the French date rendered as `d??c` garbage; it now goes through the same
+  UTF-8 text path as the other retro bars (`jeu. 31 déc.`).
+
+### 2026-12-31 — Retro kind 12: Pipe Dream, played to a win
+
+- **New retro kind 12, "Pipe Dream"**: the Assembly Line / Lucas Arts puzzle
+  (1989) played end-to-end on the shared 320×200 framebuffer. A 10×7 board,
+  amber start tap, red drain, Workbench-grey side panel with the five-piece
+  NEXT queue, score, level and flow meter. A white corner-bracket cursor lays
+  sixteen flanged steel pieces always four cells ahead of the green ooze;
+  the route is scripted and verified connected — every piece joins the
+  chain, nothing leaks (the no-glitch rule). Six beats over 90 s: the cold
+  tap, first pieces, the flow, a wrong-piece discard (the one tension beat),
+  the home stretch, and a LEVEL COMPLETE requester with a climbing bonus.
+  Appended at the end so no kind number moves; narration typed in the bottom
+  bar with the local date, French translations included.
 
 ### 2026-12-31 — -lang controls the whole locale, dates included
 

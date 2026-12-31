@@ -36,7 +36,7 @@ A flip clock that sits inside a night landscape. Things happen behind it while i
 *The Joker Money (`retro:4`): the Batman parade with the Bat-Signal and Joker bills, in French (`LC_TIME=fr_CA.UTF-8`).*
 
 ![Gluqlo L-Space: Bozo's Night Out, Reg at the pub bar](assets/preview_bozo.png)
-*Bozo's Night Out (`retro:9`): an original C64-style night out — Reg at the pub, the beer-mug meter up top, narration typed below. "Reg said one pint. That was four pints ago."*
+*Bozo's Night Out (`retro:9-10`)*
 
 ![Gluqlo L-Space: Yo it's the taking of the Pelham](assets/preview_pelham.png)
 *(`retro:11`)*

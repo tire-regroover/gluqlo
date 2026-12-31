@@ -519,7 +519,8 @@ int main(int argc, char **argv) {
       printf("  -seed N\t%s", i18n("Start the scenery (season, weather, effects) at a fixed point instead of a random one\n"));
       printf("  -effect LIST\t%s", i18n("Show only these effects, in order, repeating. LIST is NAME[:KINDS][,NAME[:KINDS]...]\n"
           "\t\twhere KINDS is N, A-B, A- or all (NAME alone means all its kinds), e.g.\n"
-          "\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects\n"));
+          "\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects.\n"
+          "\t\tThe flag is optional: a bare list (gluqlo retro:12) works too\n"));
       printf("  -pause SECONDS\t%s", i18n("With -effect, the rest between events (default 4)\n"));
       printf("  -time SECONDS\t%s", i18n("With -effect, cut each event off after SECONDS (0 = default length)\n"));
       printf("  -shuffle\t%s", i18n("With -effect, show the events in a new random order each pass\n"));
@@ -762,6 +763,36 @@ int main(int argc, char **argv) {
       }
       effect_list = list;
     } else {
+      // Bare effect lists are the default option: `gluqlo retro:12` means
+      // `gluqlo -effect retro:12`. Anything whose first comma-token names a
+      // known effect (NAME, NAME:KINDS, or "list") is taken as the list;
+      // -effect still works and wins if both are given. Anything else is
+      // still an invalid option.
+      char head[64];
+      const char *comma = strchr(argv[i], ',');
+      const char *colon = strchr(argv[i], ':');
+      const char *end = comma ? comma : argv[i] + strlen(argv[i]);
+      if (colon && colon < end) end = colon;
+      size_t n = (size_t)(end - argv[i]);
+      if (n > 0 && n < sizeof(head)) {
+        memcpy(head, argv[i], n);
+        head[n] = '\0';
+        if (strcmp(head, "list") == 0 && !comma && !colon) {
+          for (size_t effect = 0; effect < effect_count; effect++) {
+            if (effect_table[effect]->kind_count > 0) {
+              printf(i18n("%s (kinds 0-%d)\n"), effect_table[effect]->name,
+                     effect_table[effect]->kind_count - 1);
+            } else {
+              printf("%s\n", effect_table[effect]->name);
+            }
+          }
+          return 0;
+        }
+        if (find_effect(head)) {
+          effect_list = argv[i];
+          continue;
+        }
+      }
       diagnostic_error(i18n("Invalid option -- %s\n"), argv[i]);
       diagnostic_error("%s", i18n("Try --help for more information.\n"));
       return 1;

@@ -123,6 +123,14 @@ or
 .BR "\-effect fish:0,kelp" .
 .B \-effect list
 lists the available effects and their kind ranges, then exits.
+The flag is optional: a bare list whose first token names a known effect
+is taken as the effect list, so
+.B gluqlo retro:12
+is the same as
+.BR "gluqlo \-effect retro:12" ,
+and a bare
+.B list
+lists the effects. Anything else is still an invalid option.
 .TP
 .BI \-pause " SECONDS"
 With
