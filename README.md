@@ -168,6 +168,26 @@ The macOS Intel packages still in [`downloads/l-space/`](https://github.com/tire
 - L-Space © 2026 tire-regroover, developed with AI assistance (GitHub Copilot: Claude, Gemini, GPT, Kimi,
   DeepSeek, Qwen, Z.ai GLM, Brave). Directed and reviewed by tire-regroover.
 
+### The works we tip our hats to
+
+The scenes are original code and art, homages to games and ideas we love. Credit where it's due:
+
+- **The Faery Tale Adventure** (1987) — David Joiner, MicroIllusions. The island, Tambry and the
+  crossroads scenes are built from its screenshots.
+- **Bozo's Night Out** (1984, C64) — Tony Gibson and the Taskset team. Our Reg's night out owes
+  its beer-mug meter and its heart to theirs.
+- **Batman: The Movie** (1989, Amiga) — Ocean Software; Batman created by Bob Kane with Bill Finger.
+  The Joker Money parade is modelled on Ocean's panel and Gotham.
+- **Pipe Dream** (1989) — The Assembly Line (Amiga/Atari ST), published by Lucasfilm Games.
+  The pipe-laying puzzle scene reimplements its mechanics.
+- **The Taking of Pelham One Two Three** — John Godey's 1973 novel and the 1974 film;
+  crossed with **Factorio** (Wube Software) for the rail-logistics scene.
+- **Dave the Diver** (2023) — Mintrocket. Dave, Bancho and Duff appear in the underwater ode.
+- **Conway's Game of Life** — John Horton Conway (1970). The glider gun is Bill Gosper's (1970);
+  the Sir Robin knightship is Adam P. Goucher's (2018); the Snark reflector is Mike Playle's (2013).
+- **Fractals** — Benoît Mandelbrot, who named them and mapped the set that bears his name;
+  the Julia sets are Gaston Julia's and Pierre Fatou's (1918).
+
 Released under the ISC licence, the same as upstream. See `LICENSE`.
 
 

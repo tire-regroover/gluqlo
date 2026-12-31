@@ -626,25 +626,6 @@ msgstr "Les oiseaux arrivent comme dans les images, tournant autour de la tête 
 msgid "Reg puts the cap back on, nods at the birds like colleagues, and goes in. The birds have stopped. They sit in the air, quiet, the way they do when it is over. The light in the top window goes off. Someone who waited up has decided he is home, and is right."
 msgstr "Reg remet sa casquette, fait un signe de tête aux oiseaux comme à des collègues, et rentre. Les oiseaux se sont arrêtés. Ils restent en l'air, silencieux, comme ils font quand c'est fini. La lumière de la fenêtre du haut s'éteint. Quelqu'un qui a veillé a décidé qu'il était rentré, et a raison."
 
-# --- Retro: Pipe Dream (sec, précis, le joueur et la vase) ---
-msgid "The board is empty and the tap is cold. Five pieces wait in the queue. The player studies the route before the first click."
-msgstr "La grille est vide et le robinet est froid. Cinq pièces attendent dans la file. Le joueur étudie le trajet avant le premier clic."
-
-msgid "Click. Click. The first pipes land true, elbow to straight. The tap starts to drip - the ooze is coming, and it does not wait."
-msgstr "Clic. Clic. Les premiers tuyaux tombent juste, coude après droit. Le robinet se met à goutter - la vase arrive, et elle n'attend pas."
-
-msgid "The ooze is in the pipe. The player builds four cells ahead, no faster, no slower. Every piece joins the chain; nothing leaks."
-msgstr "La vase est dans le tuyau. Le joueur construit quatre cases d'avance, ni plus vite, ni plus lentement. Chaque pièce rejoint la chaîne ; rien ne fuit."
-
-msgid "The queue offers a straight where an elbow belongs. The cursor pulls back. One wrong piece would end it - discard, and the right one lands."
-msgstr "La file offre un droit là qu'il faut un coude. Le curseur recule. Une seule mauvaise pièce et c'est fini - on écarte, et la bonne tombe."
-
-msgid "The home stretch. The ooze is two cells behind the cursor and gaining nothing. The drain is in sight, and the route has never leaked."
-msgstr "La dernière ligne droite. La vase est deux cases derrière le curseur et ne gagne rien. Le drain est en vue, et le trajet n'a jamais fui."
-
-msgid "The drain fills green. LEVEL COMPLETE - the bonus tallies, the cursor rests. Somewhere a 1989 modem hums its approval."
-msgstr "Le drain se remplit de vert. LEVEL COMPLETE - le bonus s'additionne, le curseur se repose. Quelque part, un modem de 1989 fredonne son approbation."
-
 # --- i18n runtime messages ---
 msgid "Language for everything: UI text and dates (e.g. fr, en); default: the system locale\n"
 msgstr "Langue de tout : texte de l'interface et dates (p. ex. fr, en) ; par défaut : la locale du système\n"

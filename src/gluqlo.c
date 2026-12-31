@@ -500,33 +500,34 @@ int main(int argc, char **argv) {
                         "retro:12 or life,fractal; 'list' alone lists the effects.\n"));
       printf("\n");
       printf("%s", i18n("Options:\n"));
+      // Same order as the man page: meta, display, clock, info, playback.
+      // Each toggle pair sits together, positive (default) form first.
       printf("  -help\t\t%s", i18n("Display this\n"));
       printf("  -version\t%s", i18n("Display the version and exit\n"));
       printf("  -root\t\t%s", i18n("Fullscreen\n"));
+      printf("  -window\t%s", i18n("Windowed mode (the default)\n"));
       printf("  -window-id ID\t%s", i18n("Draw into an existing window (XScreenSaver)\n"));
       printf("  -w WIDTH\t%s", i18n("Window width\n"));
       printf("  -h HEIGHT\t%s", i18n("Window height\n"));
       printf("  -r WxH\t%s", i18n("Window resolution, e.g. 1280x720 (same as -w and -h together)\n"));
       printf("  -s SCALE\t%s", i18n("Display scale factor\n"));
+      printf("  -flip\t\t%s", i18n("Enable the flip animation (the default)\n"));
       printf("  -noflip\t%s", i18n("Disable the flip animation (change time in one frame)\n"));
       printf("  -anykeyclose\t%s", i18n("Close app when mouse move or any key pressed\n"));
       printf("  -ampm\t\t%s", i18n("Use 12-hour clock format (AM/PM) (the default)\n"));
+      printf("  -24h\t\t%s", i18n("Use 24-hour clock format\n"));
       printf("  -leadingzero\t%s", i18n("Always display hour with two digits\n"));
+      printf("  -noleadingzero\t%s", i18n("Do not pad the hour (the default)\n"));
+      printf("  -clock\t%s", i18n("Display the clock (the default)\n"));
       printf("  -noclock\t%s", i18n("Do not display the clock\n"));
+      printf("  -date\t\t%s", i18n("Display the date (the default)\n"));
       printf("  -nodate\t%s", i18n("Do not display the date\n"));
       printf("  -show-info\t%s", i18n("Show the running event and kind information (i toggles it)\n"));
-      printf("  -no-info-desc\t%s", i18n("With -show-info, hide the kind descriptions (d toggles them)\n"));
-      printf("  -no-info-next\t%s", i18n("With -show-info, hide the next queued event (q toggles it)\n"));
-      printf("  -info-next\t%s", i18n("With -show-info, show the next queued event (the default)\n"));
-      printf("  -info NAME[:KIND]\t%s", i18n("Print an effect's kind names and descriptions, then exit\n"));
-      printf("  -24h\t\t%s", i18n("Use 24-hour clock format\n"));
-      printf("  -noleadingzero\t%s", i18n("Do not pad the hour (the default)\n"));
-      printf("  -flip\t\t%s", i18n("Enable the flip animation (the default)\n"));
-      printf("  -clock\t%s", i18n("Display the clock (the default)\n"));
-      printf("  -date\t\t%s", i18n("Display the date (the default)\n"));
       printf("  -hide-info\t%s", i18n("Hide the event information overlay (the default)\n"));
-      printf("  -window\t%s", i18n("Windowed mode (the default)\n"));
-      printf("  -noshuffle\t%s", i18n("Keep the effect list in order (the default)\n"));
+      printf("  -no-info-desc\t%s", i18n("With -show-info, hide the kind descriptions (d toggles them)\n"));
+      printf("  -info-next\t%s", i18n("With -show-info, show the next queued event (the default)\n"));
+      printf("  -no-info-next\t%s", i18n("With -show-info, hide the next queued event (q toggles it)\n"));
+      printf("  -info NAME[:KIND]\t%s", i18n("Print an effect's kind names and descriptions, then exit\n"));
       printf("  -seed N\t%s", i18n("Start the scenery (season, weather, effects) at a fixed point instead of a random one\n"));
       printf("  -effect LIST\t%s", i18n("Show only these effects, in order, repeating. LIST is NAME[:KINDS][,NAME[:KINDS]...]\n"
           "\t\twhere KINDS is N, A-B, A- or all (NAME alone means all its kinds), e.g.\n"
@@ -535,6 +536,7 @@ int main(int argc, char **argv) {
       printf("  -pause SECONDS\t%s", i18n("With -effect, the rest between events (default 4)\n"));
       printf("  -time SECONDS\t%s", i18n("With -effect, cut each event off after SECONDS (0 = default length)\n"));
       printf("  -shuffle\t%s", i18n("With -effect, show the events in a new random order each pass\n"));
+      printf("  -noshuffle\t%s", i18n("Keep the effect list in order (the default)\n"));
       printf("  -new\t\t%s", i18n("Play the scenes new and updated since the last release (falls back to the previous release's novelties right after a release)\n"));
       printf("  -unreleased\t%s", i18n("Play only the kinds added since the last release; errors if there are none\n"));
       printf("  -lang LANG\t%s", i18n("Language for everything: UI text and dates (e.g. fr, en); default: the system locale\n"));

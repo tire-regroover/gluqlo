@@ -6280,34 +6280,12 @@ static void draw_retro_pipe_dream(RenderTarget *surface, Uint32 phase, int scale
   pd_panel(time, placed, score, discard_flash);
   pd_win(time);
 
-  // Narration beats, typed in the bottom bar like the other retro scenes.
-  const char *message;
-  double beat_start;
-  if (time < 12.0) {
-    message = i18n("The board is empty and the tap is cold. Five pieces wait in the queue. The player studies the route before the first click.");
-    beat_start = 0.0;
-  } else if (time < 24.0) {
-    message = i18n("Click. Click. The first pipes land true, elbow to straight. The tap starts to drip - the ooze is coming, and it does not wait.");
-    beat_start = 12.0;
-  } else if (time < 40.0) {
-    message = i18n("The ooze is in the pipe. The player builds four cells ahead, no faster, no slower. Every piece joins the chain; nothing leaks.");
-    beat_start = 24.0;
-  } else if (time < 56.0) {
-    message = i18n("The queue offers a straight where an elbow belongs. The cursor pulls back. One wrong piece would end it - discard, and the right one lands.");
-    beat_start = 40.0;
-  } else if (time < 74.0) {
-    message = i18n("The home stretch. The ooze is two cells behind the cursor and gaining nothing. The drain is in sight, and the route has never leaked.");
-    beat_start = 56.0;
-  } else {
-    message = i18n("The drain fills green. LEVEL COMPLETE - the bonus tallies, the cursor rests. Somewhere a 1989 modem hums its approval.");
-    beat_start = 74.0;
-  }
-  // The bar: reuse the C64 bar's typewriter + date layout but in PD colours.
+  // The bottom bar: no narration - the game speaks for itself. Just the
+  // local date at the right, dim, same ladder as the other retro bars.
   {
     int y0 = CINE_PLAY_H;
     cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_PD_BG_DARK);
     cine_fill(0, y0, CINE_W, 1, CP_PD_PANEL_LIT);
-    // Date, bottom right, dim - same ladder as the Batman panel.
     static char dline[48];
     static int cached_yday = -1;
     static unsigned cached_epoch = 0;
@@ -6324,54 +6302,7 @@ static void draw_retro_pipe_dream(RenderTarget *surface, Uint32 phase, int scale
       }
     }
     int dw = cine_text_w_utf8(dline, -1);
-    int dx = CINE_W - dw - 6;
-    cine_text_utf8(dx, y0 + 36, dline, CP_PD_TEXT_DIM);
-    // Typewriter narration, pixel-width WORD wrap like the Batman bar:
-    // precompute line ends by codepoint advance, back up to the last space,
-    // last line short of the date. Words never split across lines.
-    double bt = time - beat_start;
-    int cps[512];
-    int len = cine_decode(message, cps, 512);
-    int shown = (int)(bt * 28.0);
-    if (shown > len) shown = len;
-    const int tx0 = 6, max_w = CINE_W - 12;
-    const int last_w = dx - 4 - tx0;
-    int wrap_at[4];
-    int lines = 1, at = 0;
-    while (at < len && lines < 4) {
-      int lim = lines == 3 ? last_w : max_w;
-      int end = at, w = 0;
-      while (end < len && w + cine_adv_cp(cps[end]) - 1 <= lim)
-        w += cine_adv_cp(cps[end++]);
-      if (end < len) {
-        int sp = end;
-        while (sp > at && cps[sp - 1] != ' ') sp--;
-        if (sp > at + 1) end = sp;
-      }
-      wrap_at[lines - 1] = end;
-      at = end;
-      while (at < len && cps[at] == ' ') at++;
-      lines++;
-    }
-    wrap_at[lines - 1] = len;
-    int ty = y0 + 4, cx = tx0, cy = ty;
-    for (int ln = 0; ln < lines; ln++) {
-      int start = ln ? wrap_at[ln - 1] : 0;
-      while (start < len && cps[start] == ' ') start++;
-      int end = wrap_at[ln];
-      int n = shown - start;
-      if (n <= 0) break;
-      if (n > end - start) n = end - start;
-      int tx = tx0;
-      for (int i = 0; i < n; i++) {
-        cine_glyph_cp(tx, ty, cps[start + i], CP_PD_TEXT);
-        tx += cine_adv_cp(cps[start + i]);
-      }
-      cx = tx; cy = ty;
-      ty += 10;
-    }
-    if (shown < len && (((int)(bt * 2.0)) & 1))
-      cine_fill(cx, cy, 4, 7, CP_PD_CURSOR);
+    cine_text_utf8(CINE_W - dw - 6, y0 + 18, dline, CP_PD_TEXT_DIM);
   }
 
   SDL_Texture *tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA8888,
