@@ -184,7 +184,7 @@ The scenes are original code and art, homages to games and ideas we love. Credit
 - **Factorio** (2020) - Tomáš Kožešník and Wube Software, for the rail-logistics.
 - **Dave the Diver** (2023) — Mintrocket. Dave, Bancho and Duff.
 - **Conway's Game of Life** — John Horton Conway (1970). The glider gun is Bill Gosper's (1970);
-  the Sir Robin knightship is Adam P. Goucher's (2018); the Snark reflector is Mike Playle's (2013).
+  the Sir Robin knightship is Adam P. Goucher's (2018); the Snark reflector is Mike Playle's (2013).  Eventually this program will have ~9000 automata patterns, impossible to credit everyone by name.  They are in [here](dev/LIFE).
 - **Fractals** — Benoît Mandelbrot, who named them and mapped the set that bears his name;
   the Julia sets are Gaston Julia's and Pierre Fatou's (1918).
 - **Eucalyptus** — C. L. L'Héritier de Brutelle, who named the genus in 1788.
