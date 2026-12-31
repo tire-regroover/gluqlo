@@ -1,0 +1,31 @@
+97: max127: CROSSED at gen 0
+98: p52piheptominohassler: TILED OK (46x43)
+99: doublebulldozertagalong: CROSSED at gen 0
+100: brainperturbingglider: CROSSED at gen 0
+101: lumpsofmuckhitsblock: CROSSED at gen 1
+102: p29prepulsarshuttleeater4: TILED OK (52x25)
+103: wasp: CROSSED at gen 2
+104: p92piheptominohassler: TILED OK (59x46)
+105: p82lomhassler: CROSSED at gen 0
+106: p62honeyfarmhassler: CROSSED at gen 1
+107: 66p42: TILED OK (29x23)
+108: p50lumpsofmuckhassler7: TILED OK (46x52)
+109: 38p4h1v1.1: CROSSED at gen 0
+110: hivenudgerwithfourlwss: CROSSED at gen 0
+111: beehivestopper: CROSSED at gen 124
+112: 54p12h6v0: CROSSED at gen 0
+113: twirlingttetsons2stable: TILED OK (40x40)
+114: tetraplets: CROSSED at gen 0
+115: loafflipper2: TILED OK (59x55)
+116: cl48cloop: TILED OK (40x40)
+117: boatstretcher1: CROSSED at gen 3
+118: p58piheptominohassler3: TILED OK (45x26)
+119: p9honeyfarmhassler5: TILED OK (33x32)
+120: omnibuspredecessor: CROSSED at gen 0
+121: p20lumpsofmuckhassler2: TILED OK (36x45)
+122: ccsemicenark: CROSSED at gen 142
+123: p822hdreflector: CROSSED at gen 63
+124: p84bfactory: TILED OK (51x52)
+125: moldon41p7.2: TILED OK (15x14)
+126: 58cellchampagneglass: TILED OK (15x17)
+// 14 of 30 pass

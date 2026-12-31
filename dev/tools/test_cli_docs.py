@@ -69,7 +69,7 @@ def main():
     zsh_opts = set(re.findall(r"'(-[a-z][a-z0-9-]*)\[",
                               (REPO / "assets" / "_gluqlo").read_text()))
     for name, offered in (("bash completion", bash_opts), ("zsh completion", zsh_opts)):
-        extra = sorted(offered - real - {"--help"})
+        extra = sorted(offered - real)
         if extra:
             print(f"FAIL: {name} offers unknown flags: {' '.join(extra)}")
             bad += 1

@@ -36,6 +36,9 @@ typedef struct MenuState {
      box turns it on. */
   bool custom_timing;
   char error[512];
+  /* Apply feedback: ticks when Apply settings last succeeded; the button
+     flashes bright for a moment so the press visibly did something. */
+  Uint64 apply_flash_ticks;
 
   /* Private UI state; initialize and release through the functions below. */
   SDL_Window *window;

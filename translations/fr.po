@@ -222,11 +222,26 @@ msgid "Next: nothing queued"
 msgstr "Suivant : rien en file"
 
 # --- Command line help ---
-msgid "Usage: %s [OPTION...]\nOptions:\n"
-msgstr "Utilisation : %s [OPTION...]\nOptions :\n"
+msgid "A flip-clock screensaver with a living demoscene landscape.\n"
+msgstr "Un économiseur d'écran à horloge à volets, avec un paysage demoscene vivant.\n"
+
+msgid "Usage: %s [OPTION...] [LIST]\n"
+msgstr "Utilisation : %s [OPTION...] [LISTE]\n"
+
+msgid "  or:  %s -effect LIST [OPTION...]\n"
+msgstr "  ou : %s -effect LISTE [OPTION...]\n"
+
+msgid "The -effect flag is optional: a bare LIST works the same (gluqlo retro:12).\nWith no LIST, play the normal schedule; with one, play those effects\nin order, repeating. LIST is NAME[:KINDS][,NAME[:KINDS]...], e.g.\nretro:12 or life,fractal; 'list' alone lists the effects.\n"
+msgstr "L'option -effect est facultative : une LISTE nue marche pareil (gluqlo retro:12).\nSans LISTE, jouer la programmation normale ; avec une, jouer ces effets\nen ordre, en boucle. LISTE est NOM[:TYPES][,NOM[:TYPES]...], p. ex.\nretro:12 ou life,fractal ; « list » seul liste les effets.\n"
+
+msgid "Options:\n"
+msgstr "Options :\n"
 
 msgid "Display this\n"
 msgstr "Afficher cette aide\n"
+
+msgid "Display the version and exit\n"
+msgstr "Afficher la version et quitter\n"
 
 msgid "Fullscreen\n"
 msgstr "Plein écran\n"
@@ -276,8 +291,8 @@ msgstr "Avec -show-info, cacher le prochain événement (q le bascule)\n"
 msgid "With -show-info, show the next queued event (the default)\n"
 msgstr "Avec -show-info, montrer le prochain événement (par défaut)\n"
 
-msgid "Print an effect's kind names and descriptions, then exit\n"
-msgstr "Afficher les noms et descriptions des types d'un effet, puis quitter\n"
+msgid "Print an effect's kind names and descriptions, then exit (no KIND = every kind)\n"
+msgstr "Afficher les noms et descriptions des types d'un effet, puis quitter (sans TYPE = tous les types)\n"
 
 msgid "Use 24-hour clock format\n"
 msgstr "Format 24 heures\n"
@@ -306,8 +321,8 @@ msgstr "Garder la liste d'effets en ordre (par défaut)\n"
 msgid "Start the scenery (season, weather, effects) at a fixed point instead of a random one\n"
 msgstr "Démarrer le décor (saison, météo, effets) à un point fixe plutôt qu'au hasard\n"
 
-msgid "Show only these effects, in order, repeating. LIST is NAME[:KINDS][,NAME[:KINDS]...]\n\t\twhere KINDS is N, A-B, A- or all (NAME alone means all its kinds), e.g.\n\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects\n"
-msgstr "Montrer seulement ces effets, en ordre, en boucle. LISTE est NOM[:TYPES][,NOM[:TYPES]...]\n\t\toù TYPES est N, A-B, A- ou all (NOM seul = tous ses types), p. ex.\n\t\t-effect retro:0-3,hill_event:300,5. -effect list liste les effets\n"
+msgid "Show only these effects, in order, repeating. LIST is NAME[:KINDS][,NAME[:KINDS]...]\n\t\twhere KINDS is N, A-B, A- or all (NAME alone means all its kinds), e.g.\n\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects and kind\n\t\tranges; -info NAME lists every kind's name. The flag is optional: a bare\n\t\tlist (gluqlo retro:12) works too\n"
+msgstr "Montrer seulement ces effets, en ordre, en boucle. LISTE est NOM[:TYPES][,NOM[:TYPES]...]\n\t\toù TYPES est N, A-B, A- ou all (NOM seul = tous ses types), p. ex.\n\t\t-effect retro:0-3,hill_event:300,5. -effect list liste les effets et les\n\t\tplages de types ; -info NOM liste le nom de chaque type. L'option est\n\t\tfacultative : une liste nue (gluqlo retro:12) marche aussi\n"
 
 msgid "With -effect, the rest between events (default 4)\n"
 msgstr "Avec -effect, la pause entre les événements (défaut 4)\n"
@@ -367,8 +382,8 @@ msgstr "L'effet %s n'a pas de type %d\n"
 msgid "Invalid option -- %s\n"
 msgstr "Option invalide -- %s\n"
 
-msgid "Try --help for more information.\n"
-msgstr "Essaie --help pour plus d'information.\n"
+msgid "Try -help for more information.\n"
+msgstr "Essaie -help pour plus d'information.\n"
 
 msgid "Out of memory for the -effect list"
 msgstr "Plus de mémoire pour la liste -effect"
@@ -378,6 +393,9 @@ msgstr "L'effet %s n'a aucun type"
 
 msgid "Invalid kind -- %s (expected N, A-B, A- or all)"
 msgstr "Type invalide -- %s (attendu N, A-B, A- ou all)"
+
+msgid "Invalid range -- %s (ranges count up: A-B with A <= B)"
+msgstr "Plage invalide -- %s (les plages montent : A-B avec A <= B)"
 
 msgid "Effect %s takes kinds from 0 to %ld"
 msgstr "L'effet %s prend des types de 0 à %ld"
@@ -583,7 +601,7 @@ msgstr "Un passant surgit de nulle part. Reg ne peut pas s'arrêter ; lui non pl
 msgid "Reg wakes in a clean bed with a drip and a banner. Two pints left on the meter. The nurse says he was singing. He does not remember."
 msgstr "Reg se réveille dans un lit propre, avec une perfusion et une banderole. Deux pintes restantes au compteur. L'infirmière dit qu'il chantait. Il ne s'en souvient pas."
 
-# --- Retro: Bozo's Night Out — The Taxi Home (Reg, dry and fond) ---
+# --- Retro: Bozo's Night Out - The Taxi Home (Reg, dry and fond) ---
 msgid "Discharged at last. Reg folds into the back of a yellow cab outside the hospital. The driver asks where to. Reg says north, which is not a destination, and the driver, who has heard worse, starts the meter."
 msgstr "Enfin sorti. Reg se plie à l'arrière d'un taxi jaune devant l'hôpital. Le chauffeur demande où aller. Reg dit nord, ce qui n'est pas une destination, et le chauffeur, qui a entendu pire, met le compteur en marche."
 
@@ -609,8 +627,8 @@ msgid "Reg puts the cap back on, nods at the birds like colleagues, and goes in.
 msgstr "Reg remet sa casquette, fait un signe de tête aux oiseaux comme à des collègues, et rentre. Les oiseaux se sont arrêtés. Ils restent en l'air, silencieux, comme ils font quand c'est fini. La lumière de la fenêtre du haut s'éteint. Quelqu'un qui a veillé a décidé qu'il était rentré, et a raison."
 
 # --- i18n runtime messages ---
-msgid "Language for the UI text (e.g. fr, en); default: the system locale\n"
-msgstr "Langue du texte de l'interface (p. ex. fr, en) ; par défaut : la locale du système\n"
+msgid "Language for everything: UI text and dates (e.g. fr, en); default: the system locale\n"
+msgstr "Langue de tout : texte de l'interface et dates (p. ex. fr, en) ; par défaut : la locale du système\n"
 
 msgid "No translation file found for '%s'; using English. Run from the build directory or set GLUQLO_LOCALEDIR.\n"
 msgstr "Aucun fichier de traduction trouvé pour « %s » ; anglais utilisé. Lancez depuis le dossier de compilation ou définissez GLUQLO_LOCALEDIR.\n"

@@ -6,3 +6,12 @@
 - CLI (2026-12-21): AM/PM 12-hour is the DEFAULT; `-24h` opts into 24-hour. `-ampm` and `-r WxH` were REMOVED (`-r` was redundant with `-w`/`-h`, which stay for XScreenSaver compat). Android getArguments() now passes no flags.
 - ALWAYS `git fetch` + check `branch -vv` BEFORE editing (2026-12-21): local android was 25 commits behind origin/android (v1.2.2f); upstream had already added `-24h` and full menu-CLI parity. Had to ff and re-apply edits. README conflict markers (android vs l-space) resolved keeping the android side per its own merge rule.
 - Desktop build here: `cmake -B dev/build/cmake && cmake --build dev/build/cmake` works (pkg-config sdl3/sdl3-ttf/fontconfig/pangocairo all present); the CMake Tools extension itself fails to configure (no kit). test_effect_info builds WITHOUT src/menu.c (test stubs it) but WITH src/clock_render.c.
+
+## Menu / interaction (2026-12-31)
+- Apply button FLASHES bright green ~350ms on a successful apply_menu_settings, fading
+  back to resting teal (menu.c apply_col block; menu.apply_flash_ticks; ambient ticks
+  repaint while menu_open). Failed apply shows error text, no flash. Verified live.
+- OWED (owner asked, parked): lossless pause for retro scenes — freeze the scene clock
+  while paused so Pelham/Pipe Dream resume mid-progress, not from phase 0. NOT built.
+  (Owner clarified "pause" once meant pause the AI working, not a feature — but the
+  scene-pause idea itself was a real earlier ask; confirm scope before building.)

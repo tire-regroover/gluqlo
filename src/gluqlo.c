@@ -17,11 +17,6 @@
 #include <signal.h>
 #include <stdarg.h>
 #include <time.h>
-#ifdef __ANDROID__
-// SDL.h deliberately does not pull in SDL_main.h, and on Android the header renames
-// main() to SDL_main(), which is what SDLActivity's native thread calls.
-#include <SDL3/SDL_main.h>
-#endif
 
 const char *TITLE = "Gluqlo L-Space";
 const int DEFAULT_WIDTH = 1024;
@@ -79,7 +74,6 @@ static void alert_signal_handler(int sig) {
 
 void render_application_overlay(void) {
   if (show_effect_info) effect_info_render();
-  // menu_render() also advances the fling coast, once per drawn frame.
   if (menu_open) menu_render(&menu);
 }
 
@@ -193,8 +187,8 @@ static bool item_list_add(ItemList *list, const EffectSpec *spec, int kind) {
 }
 
 
-// Parses the kinds of one effect: N, A-B (either way round), A- (to the last
-// kind) or all, and adds each in order.
+// Parses the kinds of one effect: N, A-B (ascending, A <= B, like print
+// ranges), A- (to the last kind) or all, and adds each in order.
 static bool add_kinds(ItemList *list, const EffectSpec *spec, const char *text) {
   if (spec->kind_count == 0) {
     effect_error(i18n("Effect %s has no kinds"), spec->name);
@@ -222,15 +216,17 @@ static bool add_kinds(ItemList *list, const EffectSpec *spec, const char *text) 
       effect_error(i18n("Invalid kind -- %s (expected N, A-B, A- or all)"), text);
       return false;
     }
+    if (final_kind < first) {
+      effect_error(i18n("Invalid range -- %s (ranges count up: A-B with A <= B)"), text);
+      return false;
+    }
   }
   if (first < 0 || first > last || final_kind < 0 || final_kind > last) {
     effect_error(i18n("Effect %s takes kinds from 0 to %ld"), spec->name, last);
     return false;
   }
-  long step = first <= final_kind ? 1 : -1;
-  for (long kind = first;; kind += step) {
+  for (long kind = first; kind <= final_kind; kind++) {
     if (!item_list_add(list, spec, (int)kind)) return false;
-    if (kind == final_kind) break;
   }
   return true;
 }
@@ -287,9 +283,6 @@ static bool parse_effect_list(const char *text, ItemList *list) {
 static void close_menu(Uint32 wid) {
   menu_destroy(&menu);
   menu_open = false;
-  // Resume the per-frame orientation snapshot the menu suspended; the next
-  // drawn frame captures a fresh one so a rotation can fade again.
-  orientation_transition_resume();
   if (fullscreen || wid) SDL_HideCursor();
 }
 
@@ -315,11 +308,6 @@ static void open_menu(void) {
       diagnostic_error(i18n("Cannot read window size: %s\n"), SDL_GetError());
   }
   menu_open = true;
-  // The menu needs 60 fps for drags and flings. On Android every visible frame
-  // otherwise pays a full-screen SDL_RenderReadPixels + texture upload for the
-  // rotation snapshot — a synchronous GPU stall that made scrolling lag. The
-  // menu covers the scene, so the snapshot is worthless while it is open.
-  orientation_transition_suspend();
   SDL_ShowCursor();
   render_clock(20, 19, true);
 }
@@ -410,6 +398,7 @@ static bool apply_menu_settings(Uint32 wid, double *scale, bool *seed_given, Uin
   info_next_event = menu.info_next;
   layout_clock(*scale);
   menu.error[0] = '\0';
+  menu.apply_flash_ticks = SDL_GetTicks();
   return true;
 }
 
@@ -500,42 +489,62 @@ int main(int argc, char **argv) {
   }
 
   for (int i = 1; i < argc; i++) {
-    if (strcmp("--help", argv[i]) == 0 || strcmp("-help", argv[i]) == 0) {
-      printf(i18n("Usage: %s [OPTION...]\nOptions:\n"), argv[0]);
+    if (strcmp("-help", argv[i]) == 0) {
+      printf("gluqlo %s\n", GLUQLO_VERSION);
+      printf("%s", i18n("A flip-clock screensaver with a living demoscene landscape.\n"));
+      printf("\n");
+      printf(i18n("Usage: %s [OPTION...] [LIST]\n"), argv[0]);
+      printf(i18n("  or:  %s -effect LIST [OPTION...]\n"), argv[0]);
+      printf("%s", i18n("The -effect flag is optional: a bare LIST works the same (gluqlo retro:12).\n"
+                        "With no LIST, play the normal schedule; with one, play those effects\n"
+                        "in order, repeating. LIST is NAME[:KINDS][,NAME[:KINDS]...], e.g.\n"
+                        "retro:12 or life,fractal; 'list' alone lists the effects.\n"));
+      printf("\n");
+      printf("%s", i18n("Options:\n"));
+      // Same order as the man page: meta, display, clock, info, playback.
+      // Each toggle pair sits together, positive (default) form first.
       printf("  -help\t\t%s", i18n("Display this\n"));
+      printf("  -version\t%s", i18n("Display the version and exit\n"));
       printf("  -root\t\t%s", i18n("Fullscreen\n"));
+      printf("  -window\t%s", i18n("Windowed mode (the default)\n"));
       printf("  -window-id ID\t%s", i18n("Draw into an existing window (XScreenSaver)\n"));
       printf("  -w WIDTH\t%s", i18n("Window width\n"));
       printf("  -h HEIGHT\t%s", i18n("Window height\n"));
+      printf("  -r WxH\t%s", i18n("Window resolution, e.g. 1280x720 (same as -w and -h together)\n"));
       printf("  -s SCALE\t%s", i18n("Display scale factor\n"));
+      printf("  -flip\t\t%s", i18n("Enable the flip animation (the default)\n"));
       printf("  -noflip\t%s", i18n("Disable the flip animation (change time in one frame)\n"));
       printf("  -anykeyclose\t%s", i18n("Close app when mouse move or any key pressed\n"));
+      printf("  -ampm\t\t%s", i18n("Use 12-hour clock format (AM/PM) (the default)\n"));
+      printf("  -24h\t\t%s", i18n("Use 24-hour clock format\n"));
       printf("  -leadingzero\t%s", i18n("Always display hour with two digits\n"));
+      printf("  -noleadingzero\t%s", i18n("Do not pad the hour (the default)\n"));
+      printf("  -clock\t%s", i18n("Display the clock (the default)\n"));
       printf("  -noclock\t%s", i18n("Do not display the clock\n"));
+      printf("  -date\t\t%s", i18n("Display the date (the default)\n"));
       printf("  -nodate\t%s", i18n("Do not display the date\n"));
       printf("  -show-info\t%s", i18n("Show the running event and kind information (i toggles it)\n"));
-      printf("  -no-info-desc\t%s", i18n("With -show-info, hide the kind descriptions (d toggles them)\n"));
-      printf("  -no-info-next\t%s", i18n("With -show-info, hide the next queued event (q toggles it)\n"));
-      printf("  -info-next\t%s", i18n("With -show-info, show the next queued event (the default)\n"));
-      printf("  -info NAME[:KIND]\t%s", i18n("Print an effect's kind names and descriptions, then exit\n"));
-      printf("  -24h\t\t%s", i18n("Use 24-hour clock format (12-hour AM/PM is the default)\n"));
-      printf("  -noleadingzero\t%s", i18n("Do not pad the hour (the default)\n"));
-      printf("  -flip\t\t%s", i18n("Enable the flip animation (the default)\n"));
-      printf("  -clock\t%s", i18n("Display the clock (the default)\n"));
-      printf("  -date\t\t%s", i18n("Display the date (the default)\n"));
       printf("  -hide-info\t%s", i18n("Hide the event information overlay (the default)\n"));
-      printf("  -window\t%s", i18n("Windowed mode (the default)\n"));
-      printf("  -noshuffle\t%s", i18n("Keep the effect list in order (the default)\n"));
+      printf("  -no-info-desc\t%s", i18n("With -show-info, hide the kind descriptions (d toggles them)\n"));
+      printf("  -info-next\t%s", i18n("With -show-info, show the next queued event (the default)\n"));
+      printf("  -no-info-next\t%s", i18n("With -show-info, hide the next queued event (q toggles it)\n"));
+      printf("  -info NAME[:KIND]\t%s", i18n("Print an effect's kind names and descriptions, then exit (no KIND = every kind)\n"));
       printf("  -seed N\t%s", i18n("Start the scenery (season, weather, effects) at a fixed point instead of a random one\n"));
       printf("  -effect LIST\t%s", i18n("Show only these effects, in order, repeating. LIST is NAME[:KINDS][,NAME[:KINDS]...]\n"
           "\t\twhere KINDS is N, A-B, A- or all (NAME alone means all its kinds), e.g.\n"
-          "\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects\n"));
+          "\t\t-effect retro:0-3,hill_event:300,5. -effect list lists the effects and kind\n"
+          "\t\tranges; -info NAME lists every kind's name. The flag is optional: a bare\n"
+          "\t\tlist (gluqlo retro:12) works too\n"));
       printf("  -pause SECONDS\t%s", i18n("With -effect, the rest between events (default 4)\n"));
       printf("  -time SECONDS\t%s", i18n("With -effect, cut each event off after SECONDS (0 = default length)\n"));
       printf("  -shuffle\t%s", i18n("With -effect, show the events in a new random order each pass\n"));
+      printf("  -noshuffle\t%s", i18n("Keep the effect list in order (the default)\n"));
       printf("  -new\t\t%s", i18n("Play the scenes new and updated since the last release (falls back to the previous release's novelties right after a release)\n"));
       printf("  -unreleased\t%s", i18n("Play only the kinds added since the last release; errors if there are none\n"));
-      printf("  -lang LANG\t%s", i18n("Language for the UI text (e.g. fr, en); default: the system locale\n"));
+      printf("  -lang LANG\t%s", i18n("Language for everything: UI text and dates (e.g. fr, en); default: the system locale\n"));
+      return 0;
+    } else if (strcmp("-version", argv[i]) == 0) {
+      printf("gluqlo %s\n", GLUQLO_VERSION);
       return 0;
     } else if (strcmp("-lang", argv[i]) == 0) {
       const char *value = option_value(argc, argv, &i);
@@ -551,6 +560,8 @@ int main(int argc, char **argv) {
       animate = true;
     } else if (strcmp("-anykeyclose", argv[i]) == 0) {
       anykeyclose = true;
+    } else if (strcmp("-ampm", argv[i]) == 0) {
+      twentyfourh = false;
     } else if (strcmp("-24h", argv[i]) == 0) {
       twentyfourh = true;
     } else if (strcmp("-leadingzero", argv[i]) == 0) {
@@ -575,6 +586,18 @@ int main(int argc, char **argv) {
       info_next_event = false;
     } else if (strcmp("-info-next", argv[i]) == 0) {
       info_next_event = true;
+    } else if (strcmp("-r", argv[i]) == 0) {
+      const char *value = option_value(argc, argv, &i);
+      if (!value) return 1;
+      int parsed_width, parsed_height;
+      char trailing;
+      if (sscanf(value, "%dx%d%c", &parsed_width, &parsed_height, &trailing) != 2 ||
+          parsed_width < 1 || parsed_width > 16384 || parsed_height < 1 || parsed_height > 16384) {
+        diagnostic_error(i18n("Invalid resolution -- %s (expected WxH, e.g. 1280x720)\n"), value);
+        return 1;
+      }
+      width = parsed_width;
+      height = parsed_height;
     } else if (strcmp("-w", argv[i]) == 0 || strcmp("-h", argv[i]) == 0) {
       bool is_width = argv[i][1] == 'w';
       const char *value = option_value(argc, argv, &i);
@@ -704,7 +727,7 @@ int main(int argc, char **argv) {
       static char list[256];
       // Append "name:first-" for each family whose first-new kind is below its
       // count; a family with nothing new is left out.
-      auto add_ranges = [&](int sky, int hill, int fish, int retro, int moon) {
+      auto add_ranges = [&](int sky, int hill, int life, int fish, int retro, int moon) {
         list[0] = '\0';
         char piece[40];
         if (sky < RARE_SKY_KINDS) {
@@ -714,6 +737,11 @@ int main(int argc, char **argv) {
         if (hill < HILL_EVENT_KINDS) {
           if (list[0]) SDL_strlcat(list, ",", sizeof(list));
           SDL_snprintf(piece, sizeof(piece), "hill_event:%d-", hill);
+          SDL_strlcat(list, piece, sizeof(list));
+        }
+        if (life < LIFE_GALLERY_KIND_COUNT) {
+          if (list[0]) SDL_strlcat(list, ",", sizeof(list));
+          SDL_snprintf(piece, sizeof(piece), "life:%d-", life);
           SDL_strlcat(list, piece, sizeof(list));
         }
         if (fish < FISH_GALLERY_KIND_COUNT) {
@@ -732,8 +760,8 @@ int main(int argc, char **argv) {
           SDL_strlcat(list, piece, sizeof(list));
         }
       };
-      add_ranges(RARE_SKY_NEW_KINDS, HILL_EVENT_NEW_KINDS, FISH_NEW_KINDS,
-                 RETRO_NEW_KINDS, MOON_NEW_KINDS);
+      add_ranges(RARE_SKY_NEW_KINDS, HILL_EVENT_NEW_KINDS, LIFE_NEW_KINDS,
+                 FISH_NEW_KINDS, RETRO_NEW_KINDS, MOON_NEW_KINDS);
       if (want_new && CHANGED_KINDS_SINCE_RELEASE[0]) {
         if (list[0]) SDL_strlcat(list, ",", sizeof(list));
         SDL_strlcat(list, CHANGED_KINDS_SINCE_RELEASE, sizeof(list));
@@ -741,7 +769,8 @@ int main(int argc, char **argv) {
       if (want_new && !list[0]) {
         // Just released: nothing new/changed yet — show the previous release.
         add_ranges(RARE_SKY_PREV_NEW_KINDS, HILL_EVENT_PREV_NEW_KINDS,
-                   FISH_PREV_NEW_KINDS, RETRO_PREV_NEW_KINDS, MOON_PREV_NEW_KINDS);
+                   LIFE_PREV_NEW_KINDS, FISH_PREV_NEW_KINDS, RETRO_PREV_NEW_KINDS,
+                   MOON_PREV_NEW_KINDS);
         if (CHANGED_KINDS_PREV_RELEASE[0]) {
           if (list[0]) SDL_strlcat(list, ",", sizeof(list));
           SDL_strlcat(list, CHANGED_KINDS_PREV_RELEASE, sizeof(list));
@@ -755,8 +784,38 @@ int main(int argc, char **argv) {
       }
       effect_list = list;
     } else {
+      // Bare effect lists are the default option: `gluqlo retro:12` means
+      // `gluqlo -effect retro:12`. Anything whose first comma-token names a
+      // known effect (NAME, NAME:KINDS, or "list") is taken as the list;
+      // -effect still works and wins if both are given. Anything else is
+      // still an invalid option.
+      char head[64];
+      const char *comma = strchr(argv[i], ',');
+      const char *colon = strchr(argv[i], ':');
+      const char *end = comma ? comma : argv[i] + strlen(argv[i]);
+      if (colon && colon < end) end = colon;
+      size_t n = (size_t)(end - argv[i]);
+      if (n > 0 && n < sizeof(head)) {
+        memcpy(head, argv[i], n);
+        head[n] = '\0';
+        if (strcmp(head, "list") == 0 && !comma && !colon) {
+          for (size_t effect = 0; effect < effect_count; effect++) {
+            if (effect_table[effect]->kind_count > 0) {
+              printf(i18n("%s (kinds 0-%d)\n"), effect_table[effect]->name,
+                     effect_table[effect]->kind_count - 1);
+            } else {
+              printf("%s\n", effect_table[effect]->name);
+            }
+          }
+          return 0;
+        }
+        if (find_effect(head)) {
+          effect_list = argv[i];
+          continue;
+        }
+      }
       diagnostic_error(i18n("Invalid option -- %s\n"), argv[i]);
-      diagnostic_error("%s", i18n("Try --help for more information.\n"));
+      diagnostic_error("%s", i18n("Try -help for more information.\n"));
       return 1;
     }
   }
@@ -789,24 +848,6 @@ int main(int argc, char **argv) {
     }
   }
 
-#ifdef __ANDROID__
-  // SDL_HINT_ORIENTATIONS is read at window creation but documented as "set before SDL is
-  // initialized", so it is set here rather than next to the window properties below. Naming
-  // all four axes is what lets the activity rotate: SDLActivity.setOrientationBis() promotes a
-  // hint that allows both landscape and portrait to SCREEN_ORIENTATION_FULL_USER when the
-  // window is resizable, which follows the device and still honours the user's own orientation
-  // lock. With no hint at all SDL locks the activity to the aspect ratio of the requested
-  // window size instead, which is why the first device runs stayed portrait on a phone and
-  // landscape on a tablet.
-  //
-  // Trap the back key so it reaches the event loop as SDLK_AC_BACK rather than being handled
-  // by the system. SDLActivity.onBackPressed() returns without calling super when this hint is
-  // set, so the activity is not torn down behind the native loop's back; it quits through the
-  // done flag instead, and SDLMain.run() finishes the activity once SDL_main() returns.
-  SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown");
-  SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
-#endif
-
   if (!SDL_Init(SDL_INIT_VIDEO)) {
     diagnostic_error(i18n("Unable to init SDL: %s\n"), SDL_GetError());
     return 1;
@@ -819,45 +860,11 @@ int main(int argc, char **argv) {
   }
   atexit(TTF_Quit);
 
-#ifdef __ANDROID__
-  // There is no windowed mode and no X11 window to embed in: the SDL surface fills the
-  // activity, and fullscreen is forced. Ask for the real display size so the first frame has
-  // the right render resolution. The requested size is not cosmetic on Android: SDL passes it
-  // to SDLActivity.setOrientationBis(), which for a fixed window derives the locked
-  // orientation from its aspect ratio (w > h means SENSOR_LANDSCAPE). Rotation is unlocked by
-  // the SDL_HINT_ORIENTATIONS set above plus the resizable flag below, not by changing this.
-  fullscreen = true;
-  int android_display_count = 0;
-  SDL_DisplayID *android_displays = SDL_GetDisplays(&android_display_count);
-  if (android_displays) {
-    SDL_Rect android_bounds;
-    if (android_display_count > 0 && SDL_GetDisplayBounds(android_displays[0], &android_bounds)) {
-      width = android_bounds.w;
-      height = android_bounds.h;
-    }
-    SDL_free(android_displays);
-  }
-  if (width <= 1 || height <= 1) {
-    width = DEFAULT_WIDTH;
-    height = DEFAULT_HEIGHT;
-  }
-#endif
-
   SDL_PropertiesID props = SDL_CreateProperties();
   SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, TITLE);
   SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, width);
   SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, height);
-#ifdef __ANDROID__
-  // The hint alone is not enough. SDLActivity.setOrientationBis() only promotes to
-  // SCREEN_ORIENTATION_FULL_USER when the window is resizable *and* the hint allows both
-  // landscape and portrait; a fixed window picks one axis from the requested aspect ratio no
-  // matter what the hint says. Here the flag is purely that lever: the Android backend
-  // overwrites window->w/h with the surface size at creation and there are no decorations to
-  // drag, so nothing about the window actually becomes user-resizable.
-  SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true);
-#else
   SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, !fullscreen && wid == 0);
-#endif
   SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, true);
   if (fullscreen && wid == 0) {
     SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, true);
@@ -880,12 +887,6 @@ int main(int argc, char **argv) {
   }
   SDL_SetRenderVSync(renderer, 1);
   screen_target.renderer = renderer;
-
-  // A screensaver that lets the display blank is useless. SDL only inhibits the
-  // screen saver when asked, and the Android driver routes this to FLAG_KEEP_SCREEN_ON.
-  if (!SDL_DisableScreenSaver()) {
-    fprintf(stderr, "Unable to keep the display awake: %s\n", SDL_GetError());
-  }
 
   if (fullscreen || wid) {
     SDL_HideCursor();
@@ -943,7 +944,6 @@ int main(int argc, char **argv) {
     menu.effect_list[0] = '\0';
     SDL_strlcpy(menu.error, i18n("The launch effect list is too long to edit here."), sizeof(menu.error));
   }
-  orientation_transition_arm();
   render_clock(20, 19, false);
 
   // main loop
@@ -969,19 +969,7 @@ int main(int argc, char **argv) {
   float mouse_x = -1.0f;
   float mouse_y = -1.0f;
 
-  while (!done) {
-    // While a touch drag/fling or an orientation crossfade is in progress the
-    // app needs ~60 fps frames even when no events arrive; otherwise keep the
-    // idle SDL_WaitEvent path.
-    bool menu_animating = menu_open && (menu.touch_active || menu.fling_velocity != 0);
-    if (menu_animating || orientation_transition_active()) {
-      if (!SDL_WaitEventTimeout(&event, 16)) {
-        render_clock(20, 19, true);
-        continue;
-      }
-    } else if (!SDL_WaitEvent(&event)) {
-      break;
-    }
+  while (!done && SDL_WaitEvent(&event)) {
 #ifdef SIGUSR1
     if (event.type == alert_event_type) {
       // SIGUSR1 = red alert (retro:5), SIGUSR2 = yellow lower-level alert
@@ -1015,11 +1003,17 @@ int main(int argc, char **argv) {
         continue;
       }
       bool time_changed = current_time.tm_hour != past_h || current_time.tm_min != past_m;
+      // The Apply flash animates on the ambient ticks while the menu is open.
+      bool flash_active = menu_open && menu.apply_flash_ticks &&
+                          SDL_GetTicks() - menu.apply_flash_ticks < 350;
       if (event_sequence_active()) {
         // A forced sequence (signal alert or -effect list) animates every
         // tick; alert_hold_tick inside the render path steps the alert
         // stages down and releases them on time.
         render_clock(20, 19, false);
+      } else if (flash_active) {
+        // Just the flash: a plain repaint each ambient tick, no flip cascade.
+        render_clock(20, 19, true);
       } else if (time_changed) {
         render_animation();
       } else {
@@ -1039,11 +1033,7 @@ int main(int argc, char **argv) {
         // Toggle shortcuts apply at once; other menu changes still wait for
         // Apply settings / Play.
         if (!handled && event.type == SDL_EVENT_KEY_DOWN) apply_menu_toggles(display_scale_factor);
-        // Touch motion can change the list without producing an action; key
-        // shortcuts also need an immediate redraw after applying their toggle.
-        if (handled || event.type == SDL_EVENT_KEY_DOWN || menu.touch_active ||
-            menu.fling_velocity != 0 || !menu_open)
-          render_clock(20, 19, true);
+        render_clock(20, 19, true);
       }
       continue;
     }
@@ -1051,26 +1041,11 @@ int main(int argc, char **argv) {
       case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
       case SDL_EVENT_WINDOW_RESIZED:
       case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
-        // Crossfade from the last composed frame into the new layout instead
-        // of snapping. begin() is a no-op when no snapshot exists (first
-        // resize, readback unsupported), so the old instant path remains.
-        orientation_transition_begin();
         layout_clock(display_scale_factor);
         render_clock(20, 19, true);
         break;
       case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
         render_clock(20, 19, true);
-        break;
-      case SDL_EVENT_WINDOW_EXPOSED:
-      case SDL_EVENT_WINDOW_SHOWN:
-      case SDL_EVENT_WINDOW_RESTORED:
-        // Visible again: keep a fresh snapshot so the next rotation can fade.
-        orientation_transition_arm();
-        render_clock(20, 19, true);
-        break;
-      case SDL_EVENT_WINDOW_HIDDEN:
-      case SDL_EVENT_WINDOW_MINIMIZED:
-        orientation_transition_pause();
         break;
 
       case SDL_EVENT_KEY_DOWN:
@@ -1150,15 +1125,6 @@ int main(int argc, char **argv) {
           case SDLK_X:
             done = true;
             break;
-#ifdef __ANDROID__
-          case SDLK_AC_BACK:
-            // Only reachable because SDL_HINT_ANDROID_TRAP_BACK_BUTTON is set above; without
-            // it SDLActivity.onBackPressed() would finish the activity from the Java thread
-            // while SDL_main() was still rendering. Quitting here instead unwinds the normal
-            // cleanup path, and SDLMain.run() calls finish() once SDL_main() returns.
-            done = true;
-            break;
-#endif
           default:
             break;
         }
@@ -1195,7 +1161,6 @@ int main(int argc, char **argv) {
 
   menu_destroy(&menu);
   effect_info_shutdown();
-  orientation_transition_end();
   destroy_clock_caches();
   if (backdrop_base) SDL_DestroyTexture(backdrop_base);
   if (ship_target_tex) SDL_DestroyTexture(ship_target_tex);

@@ -18,10 +18,18 @@ enum {
   LIFE_LIB_SEED_KIND_COUNT = 25, /* kinds 61-85: famous Conway-rule patterns from all.zip */
   LIFE_TILED_FIRST = LIFE_LIB_FIRST + LIFE_LIB_SEED_KIND_COUNT, /* 86 */
   LIFE_TILED_KIND_COUNT = 11, /* kinds 86-96: tiled copies of the curated rule kinds, appended */
-  LIFE_GALLERY_KIND_COUNT = LIFE_TILED_FIRST + LIFE_TILED_KIND_COUNT,
+  LIFE_LIB2_FIRST = LIFE_TILED_FIRST + LIFE_TILED_KIND_COUNT, /* 97 */
+  LIFE_LIB2_SEED_KIND_COUNT = 30, /* kinds 97-126: 30 more Conway patterns from all.zip, appended */
+  LIFE_TILED2_FIRST = LIFE_LIB2_FIRST + LIFE_LIB2_SEED_KIND_COUNT, /* 127 */
+  LIFE_TILED2_KIND_COUNT = 14, /* kinds 127-140: tiled copies of the tile-safe lib2 patterns */
+  LIFE_LIB3_FIRST = LIFE_TILED2_FIRST + LIFE_TILED2_KIND_COUNT, /* 141 */
+  LIFE_LIB3_SEED_KIND_COUNT = 300, /* kinds 141-440: 300 more verified Conway patterns from all.zip */
+  LIFE_TILED3_FIRST = LIFE_LIB3_FIRST + LIFE_LIB3_SEED_KIND_COUNT, /* 441 */
+  LIFE_TILED3_KIND_COUNT = 138, /* kinds 441-578: tiled copies of the tile-safe lib3 patterns */
+  LIFE_GALLERY_KIND_COUNT = LIFE_TILED3_FIRST + LIFE_TILED3_KIND_COUNT,
   DEMOSCENE_GALLERY_KIND_COUNT = 26, /* line-art gallery, shown as demoscene kinds 32-57 */
   FRACTAL_KIND_COUNT = 56, /* fractal effect kinds 0-55 */
-  RETRO_GALLERY_KIND_COUNT = 12, /* retro effect kinds: classic game scenes, appended */
+  RETRO_GALLERY_KIND_COUNT = 13, /* retro effect kinds: classic game scenes, appended */
   TREES_2D_KIND_COUNT = 5,      /* trees kinds 0-4: 2D scenes */
   TREES_3D_KIND_COUNT = 5,      /* trees kinds 5-9: 3D scenes */
   TREES_GALLERY_KIND_COUNT = TREES_2D_KIND_COUNT + TREES_3D_KIND_COUNT,
@@ -50,6 +58,7 @@ bool render_fish_photo_scene(RenderTarget *surface, int kind, Uint32 phase, int 
 void render_moon_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                          Uint32 seed);
 /* Length of one trees kind in milliseconds. */
+Uint32 life_kind_duration_ms(int kind);
 Uint32 trees_kind_duration_ms(int kind);
 /* Length of one fish kind in milliseconds; kinds without an entry get the fish type length. */
 Uint32 fish_kind_duration_ms(int kind);

@@ -15,7 +15,12 @@ void i18n_cleanup(void);
 const char *i18n(const char *key);
 
 /* Force a specific locale (e.g., "fr_FR.UTF-8", "en_US.UTF-8").
-   Useful for testing. If NULL, uses LC_MESSAGES environment variable. */
+   Controls the WHOLE locale: UI catalogue plus LC_TIME/LC_CTYPE, so date
+   lines switch language too. If NULL, uses the environment. */
 void i18n_set_locale(const char *locale);
+
+/* Changes every time i18n_set_locale() runs. Date caches compare against it
+   so a language switch rebuilds them even mid-day. */
+unsigned i18n_locale_epoch(void);
 
 #endif

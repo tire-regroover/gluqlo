@@ -73,6 +73,8 @@ else
   # Content conflicts: README + GLUQLO keep android, everything else takes l-space
   git checkout --ours README.md GLUQLO.md 2>/dev/null || true
   git checkout --theirs src/ dev/ android/ assets/*.ttf assets/*.mo assets/*.txt assets/*.png 2>/dev/null || true
+  # Force gluqlo.c to l-space version to avoid conflict markers
+  git show origin/l-space:src/gluqlo.c > src/gluqlo.c
   git add -A
 
   # Purge desktop-only files the merge re-added

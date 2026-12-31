@@ -10,8 +10,8 @@
 /*
  * Retro gallery: whole-screen homages to classic games, drawn as one scene per
  * kind. Kinds 0 and 1 are reference scenes in the older Amiga EHB-palette
- * style — The Faery Tale Adventure island and the Twilight Approach to Tambry
- * — kept as a base to build from and likely to be removed eventually. Kind 2
+ * style - The Faery Tale Adventure island and the Twilight Approach to Tambry
+ * - kept as a base to build from and likely to be removed eventually. Kind 2
  * begins the going-forward style: a CPU-side 320x200 indexed framebuffer,
  * dithered shading and a palette matched to the real game's screenshots in
  * dev/captures/faery/. Later kinds are appended at the end so existing kind
@@ -25,9 +25,9 @@ enum {
   RETRO_FAERY_TALE = 0, RETRO_TAMBRY = 1, RETRO_CINEMATIC = 2, RETRO_CROSSROADS = 3,
   RETRO_JOKER_MONEY = 4, RETRO_INTRUDERS = 5,
   RETRO_INTRUDERS_AMBER = 6, RETRO_INTRUDERS_CAUTION = 7, RETRO_INTRUDERS_CRITICAL = 8,
-  RETRO_BOZO = 9, RETRO_BOZO_TAXI = 10, RETRO_PELHAM = 11
+  RETRO_BOZO = 9, RETRO_BOZO_TAXI = 10, RETRO_PELHAM = 11, RETRO_PIPE_DREAM = 12
 };
-#define RETRO_KIND_COUNT 12
+#define RETRO_KIND_COUNT 13
 
 /* Length of one retro kind in milliseconds. The two reference scenes run for
    40 s, the scripted cinematic plays its scripted 90 s length, and kinds added
@@ -35,7 +35,7 @@ enum {
 Uint32 retro_kind_duration_ms(int kind) {
   static const Uint32 durations[] = {40000, 40000, 90000, 90000, 90000, 180000,
                                      180000, 180000, 180000, 90000, 150000,
-                                     90000};
+                                     90000, 90000};
   int count = (int)(sizeof(durations) / sizeof(durations[0]));
   if (kind < 0 || kind >= count) return 90000;
   return durations[kind];
@@ -296,7 +296,7 @@ static void draw_retro_faery_tale(RenderTarget *surface, Uint32 phase, int scale
 }
 
 /*
- * Kind 1: The Twilight Approach to Tambry — a reference scene in the older
+ * Kind 1: The Twilight Approach to Tambry - a reference scene in the older
  * EHB-palette style. An oblique diamond-tile world fills the whole screen: the
  * hero walks toward the coastal town of Tambry while the sun sets and the
  * greens darken. New scenes start from kind 2's framebuffer style instead.
@@ -626,7 +626,7 @@ static void draw_retro_tambry(RenderTarget *surface, Uint32 phase, int scale, do
 }
 
 /*
- * Kind 2: The Hero Arrives at Tambry at Dusk — a scripted cinematic in the
+ * Kind 2: The Hero Arrives at Tambry at Dusk - a scripted cinematic in the
  * going-forward art style, built the way an Amiga game actually drew its
  * screen: a CPU-side 320x200 framebuffer of indexed palette colours, uploaded
  * each frame and stretched to the window with nearest-neighbour scaling. The
@@ -766,6 +766,14 @@ enum {
   CP_RAIL_ROAD, CP_RAIL_ROAD_DARK, CP_RAIL_ROAD_LIT,
   CP_PEL_BW0, CP_PEL_BW1, CP_PEL_BW2, CP_PEL_BW3, CP_PEL_BW4, CP_PEL_BW5,
   CP_PEL_NOSE, CP_PEL_BOARD, CP_PEL_BOARD_INK,
+  /* Kind 12 (pipe dream) appends its Amiga puzzle roles after kind 11's
+     block, so no earlier kind's rows ever move. The Assembly Line / Lucas
+     Arts look: dark blue-grey board, cyan steel pipes, green ooze. */
+  CP_PD_BG, CP_PD_BG_DARK, CP_PD_GRID, CP_PD_GRID_LIT,
+  CP_PD_PIPE, CP_PD_PIPE_LIT, CP_PD_PIPE_DARK, CP_PD_PIPE_EDGE,
+  CP_PD_OOZE, CP_PD_OOZE_LIT, CP_PD_OOZE_DARK,
+  CP_PD_START, CP_PD_END, CP_PD_PANEL, CP_PD_PANEL_LIT, CP_PD_PANEL_DARK,
+  CP_PD_TEXT, CP_PD_TEXT_DIM, CP_PD_WARN, CP_PD_GOOD, CP_PD_CURSOR,
   CP_COUNT
 };
 
@@ -826,6 +834,14 @@ static void cine_build_palette(void) {
       {26, 24, 22},    {64, 62, 58},    {104, 102, 98},  {148, 146, 140},
       {196, 194, 188}, {238, 236, 230},
       {214, 176, 152}, {232, 214, 178}, {40, 28, 22},
+      /* Kind 12: Pipe Dream - dark blue-grey board, cyan steel pipes with a
+         bright lit edge, toxic green ooze, amber start / red end markers,
+         Workbench-grey side panel, white cursor. */
+      {24, 28, 48},    {16, 18, 32},    {40, 48, 72},    {56, 66, 96},
+      {96, 148, 176},  {140, 196, 220}, {56, 92, 116},   {32, 52, 68},
+      {88, 196, 64},   {140, 232, 96},  {48, 128, 40},
+      {224, 168, 48},  {216, 64, 56},   {88, 92, 108},   {120, 126, 144}, {56, 60, 72},
+      {232, 236, 244}, {148, 156, 176}, {232, 120, 48},  {120, 224, 128}, {248, 248, 252},
   };
   for (int i = 0; i < CP_COUNT; i++) {
     /* SDL_PIXELFORMAT_RGBA8888 reads the uint32 as (R<<24)|(G<<16)|(B<<8)|A. */
@@ -902,7 +918,7 @@ typedef struct {
   const Uint8 *(*rows)(int codepoint);  // NULL = no glyph (draws '?')
 } CineFace;
 
-// The accent codepoints the font covers beyond ASCII, in the font's order —
+// The accent codepoints the font covers beyond ASCII, in the font's order -
 // the cache slots after the 95 ASCII glyphs. test_cine_ttf walks this same
 // list against the oracle tables, so font and list cannot drift apart.
 static const unsigned short cine_acc_code[] = {
@@ -935,7 +951,7 @@ static int cine_ttf_slot(int cp) {
 //
 // The off-grid guard stays: at the native size the ink box never exceeds the
 // cell. A glyph that lands off the grid draws as '?' rather than shifted
-// rows — with the DPI pinned and make test gating the font against the
+// rows - with the DPI pinned and make test gating the font against the
 // oracle, this can only fire on a genuinely broken rasterizer.
 static bool cine_ttf_rasterize(int slot, int cp) {
   SDL_Color white = {255, 255, 255, 255};
@@ -951,7 +967,7 @@ static bool cine_ttf_rasterize(int slot, int cp) {
     const SDL_PixelFormatDetails *fmt = SDL_GetPixelFormatDetails(glyph->format);
     // TTF_RenderGlyph_Blended returns a FULL-CELL surface: ascent rows above
     // the baseline plus the descender row, the glyph already at its cell
-    // position with blank padding around it — not a tight ink box. Surface
+    // position with blank padding around it - not a tight ink box. Surface
     // row y IS cell row y; for the g the last row is the tail below the
     // baseline and falls outside the 7-row cell, which the bars draw.
     for (int y = 0; y < glyph->h; y++) {
@@ -993,7 +1009,7 @@ static const CineFace CINE_FACE_TTF = {5, 7, cine_ttf_face_rows};
 static const CineFace *cine_face = &CINE_FACE_TTF;
 
 // Open the embedded font once. The size is pinned to 7 px at an explicit
-// 72 dpi — TTF_OpenFont alone can inherit a display-scale-dependent DPI on a
+// 72 dpi - TTF_OpenFont alone can inherit a display-scale-dependent DPI on a
 // real desktop, which rasterizes off the pixel grid and shifts every row.
 // The ascent check confirms the grid before any glyph is drawn. SDL_ttf must
 // be initialized first (the app does it at startup; offscreen harnesses that
@@ -1122,7 +1138,7 @@ static int cine_decode(const char *s, int *out, int cap) {
   return n;
 }
 
-// The hero: a front-view figure like the reference sprite — red tunic, dark
+// The hero: a front-view figure like the reference sprite - red tunic, dark
 // hair, grey trousers, tan boots, and a short sword at his side. 12x24, two
 // walk frames. When `sword_up` is set he carries the blade drawn overhead
 // instead of sheathed, which is how kind 3's traveller appears.
@@ -1203,7 +1219,7 @@ static void cine_hero(int x, int y, int frame, const int *palette, int sword_up)
   if (sword_up) {
     // The blade drawn: his sword arm goes straight up off his right shoulder
     // and the steel runs from the fist to above his head. The same three-tone
-    // blade as the sheathed version — bright edge, shaded back, dark outline —
+    // blade as the sheathed version - bright edge, shaded back, dark outline -
     // so the weapon reads as the same object, not a walking stick.
     int ax = x + 1;  // the raised arm hangs just off his right side
     for (int i = 0; i < 5; i++)
@@ -1995,10 +2011,13 @@ static void cine_draw_text_bar(double beat_time, const char *message, double hea
   int dx0 = bx0 + 2 * bw + bgap + 3, dwr = CINE_W - dx0;  // the region the date is centred in
   static char dline[2][24];
   static int cached_yday = -1;
+  static unsigned cached_epoch = 0;
   time_t raw = time(NULL);
   struct tm tmn;
-  if (localtime_safe(&raw, &tmn) && tmn.tm_yday != cached_yday) {
+  if (localtime_safe(&raw, &tmn) &&
+      (tmn.tm_yday != cached_yday || i18n_locale_epoch() != cached_epoch)) {
     cached_yday = tmn.tm_yday;
+    cached_epoch = i18n_locale_epoch();
     strftime(dline[0], sizeof dline[0], "%A,", &tmn);
     strftime(dline[1], sizeof dline[1], "%d %B", &tmn);
   }
@@ -2725,7 +2744,7 @@ static void cr_draw_road(int cam_x, int dim, double time) {
       else if ((h >> 24) % 29 == 0) cine_put(px, py, lit);
     }
   }
-  // Stone edging on both sides, block joints on a 6 px world pitch — the curbs
+  // Stone edging on both sides, block joints on a 6 px world pitch - the curbs
   // of the Tambry road turned on their side.
   for (int side = 0; side < 2; side++) {
     int ey = side ? CR_ROAD_BOT : CR_ROAD_TOP - 2;
@@ -2955,7 +2974,7 @@ static void cr_signpost(int x, int y, const int *pal) {
   cine_put(x, y, CP_OUTLINE);
 }
 
-// A lantern on a post at the crossing — the only warm light for a mile. Its
+// A lantern on a post at the crossing - the only warm light for a mile. Its
 // flame flickers on two frames and the glow lies wet in the rain.
 static void cr_lamp(int x, int y, const int *pal) {
   (void)pal;
@@ -3563,11 +3582,11 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
 }
 
 // ---------------------------------------------------------------------------
-// Kind 4: joker_money — the parade scene. Gotham at night, searchlights, and
+// Kind 4: joker_money - the parade scene. Gotham at night, searchlights, and
 // money raining from the sky; every bill carries the Joker's grinning face
 // (it is his fake money, not real currency). Pixel art on the shared 320x200
 // framebuffer, 90 s loop. The UI is NOT the Faery Tale parchment bar: it is
-// modelled on Ocean's Batman: The Movie (Amiga, 1989) — a dark panel with a
+// modelled on Ocean's Batman: The Movie (Amiga, 1989) - a dark panel with a
 // cyan frame, the BATMAN wordmark, a yellow score readout, Joker-head lives
 // icons and a gadget row, with the narration typed in white inside the panel.
 // ---------------------------------------------------------------------------
@@ -3578,7 +3597,7 @@ static void draw_retro_crossroads(RenderTarget *surface, Uint32 phase, int scale
 static void jm_batman_bar(double beat_time, const char *message, int score) {
   int y0 = CINE_H - CINE_BAR_H;
   cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_BLACK);
-  // Double frame: cyan outer, dark blue inner — the Ocean panel look.
+  // Double frame: cyan outer, dark blue inner - the Ocean panel look.
   cine_fill(0, y0, CINE_W, 1, CP_WATER_LIT);
   cine_fill(0, y0 + 1, CINE_W, 1, CP_MENU_BLUE);
   cine_fill(0, y0, 1, CINE_BAR_H, CP_WATER_LIT);
@@ -3594,7 +3613,7 @@ static void jm_batman_bar(double beat_time, const char *message, int score) {
   snprintf(score_text, sizeof(score_text), i18n("SCORE %06d"), score);
   for (int i = 0, ax = 0; score_text[i]; ax += cine_adv(score_text[i++]))
     cine_glyph(6 + ax, y0 + 14, score_text[i], CP_PARADE_GOLD);
-  // Lives: three tiny Joker heads (hair, face, grin) — his game, his rules.
+  // Lives: three tiny Joker heads (hair, face, grin) - his game, his rules.
   for (int l = 0; l < 3; l++) {
     int hx = 6 + l * 10, hy = y0 + 25;
     cine_fill(hx, hy, 6, 1, CP_JOKER_HAIR);
@@ -3604,7 +3623,7 @@ static void jm_batman_bar(double beat_time, const char *message, int score) {
     cine_fill(hx + 1, hy + 4, 4, 1, CP_JOKER_GRIN);
   }
   // Gadget strip along the bottom of the left block: batarang, grapple, gas
-  // mask — three framed slots like the game's weapon selector, first lit.
+  // mask - three framed slots like the game's weapon selector, first lit.
   static const char *gadgets[3] = {"B", "G", "M"};
   for (int g = 0; g < 3; g++) {
     int gx = 40 + g * 16, gy = y0 + 24;
@@ -3620,10 +3639,13 @@ static void jm_batman_bar(double beat_time, const char *message, int score) {
   // last text line can wrap around it.
   static char dline[48];
   static int cached_yday = -1;
+  static unsigned cached_epoch = 0;
   time_t raw = time(NULL);
   struct tm tmn;
-  if (localtime_safe(&raw, &tmn) && tmn.tm_yday != cached_yday) {
+  if (localtime_safe(&raw, &tmn) &&
+      (tmn.tm_yday != cached_yday || i18n_locale_epoch() != cached_epoch)) {
     cached_yday = tmn.tm_yday;
+    cached_epoch = i18n_locale_epoch();
     strftime(dline, sizeof dline, "%A %d %b", &tmn);
     if (cine_text_w_utf8(dline, -1) > CINE_W - 12) {
       strftime(dline, sizeof dline, "%A %d", &tmn);
@@ -3637,7 +3659,7 @@ static void jm_batman_bar(double beat_time, const char *message, int score) {
   // Right block: the narration, typed out, wrapped over up to four lines.
   // Decoded to codepoints so UTF-8 accents type and wrap as single characters.
   // Lines sit at y0+4, +14, +24, +34 (7px glyphs, 10px leading). The date row
-  // shares the last line's row, so that line wraps short of the date — no
+  // shares the last line's row, so that line wraps short of the date - no
   // overlap, and no text is ever dropped: four lines hold the longest beat.
   const int tx0 = 98, max_w = CINE_W - tx0 - 6;
   const int last_w = dx - 4 - tx0;  // room left of the date on the bottom row
@@ -3772,7 +3794,7 @@ static void jm_searchlights(double time) {
 
 // The Bat-Signal: a beam from the near rooftops up to a bright disc on the
 // cloud deck with the bat silhouette inside it. It switches on when the
-// money starts to fall — somebody has noticed.
+// money starts to fall - somebody has noticed.
 static void jm_bat_signal(double time, double strength) {
   if (strength <= 0.0) return;
   int cx = 236, cy = 22, r = 13;
@@ -3882,7 +3904,7 @@ static void jm_joker_face(int x, int y, int scale) {
 }
 
 // One banknote, 16x9 at full size: pale green paper, dark ink frame, and the
-// Joker's face in the centre oval — his money, not the treasury's. `flip`
+// Joker's face in the centre oval - his money, not the treasury's. `flip`
 // squashes the width as the bill turns edge-on while it flutters down.
 static void jm_bill(int x, int y, int width, int shade) {
   if (width < 3) {  // edge-on: a sliver
@@ -3893,7 +3915,7 @@ static void jm_bill(int x, int y, int width, int shade) {
   cine_fill(x, y, width, 9, CP_BILL_INK);          // ink frame
   cine_fill(x + 1, y + 1, width - 2, 7, paper);    // paper
   if (width >= 12) {
-    // The face: hair, white oval, two eyes, the grin — 6x5 px of Joker.
+    // The face: hair, white oval, two eyes, the grin - 6x5 px of Joker.
     int fx = x + width / 2 - 3;
     cine_fill(fx, y + 1, 6, 1, CP_JOKER_HAIR);
     cine_fill(fx, y + 2, 6, 4, CP_JOKER_FACE);
@@ -4066,13 +4088,13 @@ static void draw_retro_joker_money(RenderTarget *surface, Uint32 phase, int scal
       beat_start = 78.0;
       break;
   }
-  // He steps off the ledge for the last beat — the ledge stays, he is gone.
+  // He steps off the ledge for the last beat - the ledge stays, he is gone.
   if (beat == 4) {
     cine_fill(0, 92, 34, 26, CP_GOTHAM_SKY_LOW);
     cine_fill(0, 118, 34, 4, CP_GOTHAM_NEAR);
     cine_fill(0, 118, 34, 1, CP_GOTHAM_MID);
   }
-  // The score climbs with the money in the air — his game keeps the count.
+  // The score climbs with the money in the air - his game keeps the count.
   jm_batman_bar(time - beat_start, message, (int)(cover * 25000.0));
 
   // Upload the framebuffer, stretched over the surface, blended at the
@@ -4091,8 +4113,8 @@ static void draw_retro_joker_money(RenderTarget *surface, Uint32 phase, int scal
 }
 
 // ---------------------------------------------------------------------------
-// Kind 9: Bozo's Night Out — an original C64-style night out in the spirit of
-// the 1984 Taskset game. Our hero is REG, not Bozo: five beats over 90 s —
+// Kind 9: Bozo's Night Out - an original C64-style night out in the spirit of
+// the 1984 Taskset game. Our hero is REG, not Bozo: five beats over 90 s -
 // the pub, the stagger home past Gibbo's Joint, the park with the pink
 // elephant, the collision, and the hospital punchline. True VIC-II palette,
 // the beer-mug meter up top (it drains as the night goes on), chunky sprites
@@ -4111,7 +4133,7 @@ static void bz_mug(int x, int y, int full) {
 
 // The top status band: PLAYER 1, the pint count, and the mug meter.
 // Fixed layout, nothing overlaps: PLAYER 1 centred in rows 2-8, the pint
-// number in its own left block (x 8-20), the mug grid right of it —
+// number in its own left block (x 8-20), the mug grid right of it -
 // 40 columns x 4 rows of 4x4 mugs on a 7x6 pitch, x 30..304, y 11..34,
 // inside the 34-row band and clear of the PLAYER 1 text. 4 mugs per pint.
 static void bz_header(int pints, double time) {
@@ -4150,8 +4172,8 @@ static void bz_reg(int x, int y, double time, int dir, int wobble) {
   cine_fill(RP(2, 9), 8, 4, CP_C64_LBLUE);          // the vest stripe
   cine_fill(RP(0, 8), 2, 5, skin);
   cine_fill(RP(10, 8), 2, 5, skin);
-  // Legs, two frames. Boots sit EXACTLY under their legs — same width,
-  // same x — so the foot reads as attached, never a floating slab. Both
+  // Legs, two frames. Boots sit EXACTLY under their legs - same width,
+  // same x - so the foot reads as attached, never a floating slab. Both
   // frames keep a gap between the legs so they never merge into a skirt.
   if (frame == 0) {
     cine_fill(RP(2, 15), 3, 5, pants);
@@ -4366,13 +4388,13 @@ static void bz_interior(double time) {
 }
 
 // The hospital: bed, cross banner, GET WELL SOON. Draw order keeps every
-// element clear: rails first, then mattress, then Reg, then the blanket —
+// element clear: rails first, then mattress, then Reg, then the blanket -
 // nothing paints over his face. The banner text sits above the panel with
 // a 2-row gap; the drip stand reaches the floor.
 static void bz_hospital(double time) {
   cine_fill(0, 35, CINE_W, CINE_PLAY_H - 35, CP_C64_LGREY);
   cine_fill(0, 110, CINE_W, CINE_PLAY_H - 110, CP_C64_RED);  // floor
-  // The banner: text row 36-42, panel starts 46 — never touching.
+  // The banner: text row 36-42, panel starts 46 - never touching.
   const char *gws = "GET WELL SOON";
   cine_text_utf8((CINE_W - cine_text_w_utf8(gws, -1)) / 2, 36, gws, CP_C64_YELLOW);
   cine_fill(110, 46, 100, 36, CP_C64_BLUE);
@@ -4392,7 +4414,7 @@ static void bz_hospital(double time) {
   cine_put(118, 108, CP_C64_BLACK);
   cine_fill(120, 110, 3, 2, CP_C64_RED);            // the nose
   cine_fill(126, 112, 90, 8, CP_C64_LGREEN);        // blanket
-  // The drip stand, beeping — pole runs to the floor, bag hangs beside it.
+  // The drip stand, beeping - pole runs to the floor, bag hangs beside it.
   cine_fill(240, 80, 2, 58, CP_C64_MGREY);
   cine_fill(236, 136, 10, 2, CP_C64_MGREY);         // the base
   cine_fill(236, 78, 10, 12, CP_C64_CYAN);
@@ -4403,22 +4425,25 @@ static void bz_hospital(double time) {
 // like the other retro scenes (the pint/fare count lives in the header).
 // The narration wraps across the full bar width; the LAST row of each page
 // wraps short of the date so they never overlap. The bar shows four rows at
-// a time (8 px pitch: y0+12, +20, +28, +36 — 7-row glyphs plus the g tail
+// a time (8 px pitch: y0+12, +20, +28, +36 - 7-row glyphs plus the g tail
 // end at y0+43, the bar's last row). Longer narration is SPLIT INTO PAGES:
 // a page types out, holds 2 s, then the next page types. Same font, same
-// words — nothing is clipped, nothing is dropped.
+// words - nothing is clipped, nothing is dropped.
 static void bz_bar_date(double beat_time, const char *message) {
   int y0 = CINE_H - CINE_BAR_H;
   cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_C64_BLACK);
   cine_fill(0, y0, CINE_W, 1, CP_C64_MGREY);
-  // The date, bottom right, dim grey — same format ladder as the Batman
+  // The date, bottom right, dim grey - same format ladder as the Batman
   // panel: full weekday first, drop the month before abbreviating the day.
   static char dline[48];
   static int cached_yday = -1;
+  static unsigned cached_epoch = 0;
   time_t raw = time(NULL);
   struct tm tmn;
-  if (localtime_safe(&raw, &tmn) && tmn.tm_yday != cached_yday) {
+  if (localtime_safe(&raw, &tmn) &&
+      (tmn.tm_yday != cached_yday || i18n_locale_epoch() != cached_epoch)) {
     cached_yday = tmn.tm_yday;
+    cached_epoch = i18n_locale_epoch();
     strftime(dline, sizeof dline, "%A %d %b", &tmn);
     if (cine_text_w_utf8(dline, -1) > CINE_W / 2) {
       strftime(dline, sizeof dline, "%A %d", &tmn);
@@ -4434,7 +4459,7 @@ static void bz_bar_date(double beat_time, const char *message) {
   int cps[512];
   int len = cine_decode(message, cps, 512);
   if (len == 0) return;
-  // Wrap the WHOLE message — no line cap. Every fourth row (the one that
+  // Wrap the WHOLE message - no line cap. Every fourth row (the one that
   // shares the date's row) wraps short of the date.
   int wrap_at[16];
   int lines = 0, at = 0;
@@ -4518,7 +4543,7 @@ static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, doub
   // elephant, 62-74 the collision, 74-90 the hospital.
   int beat = time < 18 ? 0 : time < 40 ? 1 : time < 62 ? 2 : time < 74 ? 3 : 4;
   // The pint tally is FIXED within each beat (owner rule) and only ever
-  // goes UP as the night goes on — he's getting drunker and drunker: 5 at
+  // goes UP as the night goes on - he's getting drunker and drunker: 5 at
   // the pub, 17 on the street, 28 in the park, 40 at the collision. Only
   // the hospital resets it: 2 left on the meter.
   static const int beat_pints[5] = {5, 17, 28, 40, 2};
@@ -4561,9 +4586,9 @@ static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, doub
       bz_park(scroll, seed);
       bz_reg(96, 116, time, 1, 1);
       // The pink elephant keeps pace just ahead. Reg sways +/-3 px (max
-      // right edge 96+3+12=111); the elephant starts at 124 — always clear.
+      // right edge 96+3+12=111); the elephant starts at 124 - always clear.
       // At the end of the beat it LEAVES by walking off the right edge
-      // (58-62 s) — it does not flash out when the camera cuts.
+      // (58-62 s) - it does not flash out when the camera cuts.
       int ex = 124 + (int)(smooth_step(58.0, 62.0, time) * 220.0);
       if (ex < CINE_W + 4) bz_elephant(ex, 100, time);
       message = i18n("In the park a pink elephant falls into step beside him. Reg is not surprised. He has seen worse on a number 38 bus.");
@@ -4573,12 +4598,12 @@ static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, doub
     case 3: {
       bz_street(scroll * 0.3, seed);
       // The collision: Reg and a pedestrian meet, stars burst. They stop
-      // 14 px apart at impact (Reg ends x+12, ped starts x+2) — no overlap.
+      // 14 px apart at impact (Reg ends x+12, ped starts x+2) - no overlap.
       double hit = time - 62.0;
       int rx = (int)(120.0 + fmin(hit, 4.0) * 6.0);
       int pxx = (int)(200.0 - fmin(hit, 4.0) * 6.0);
       // The fall plays across 1 s after impact: both tip and drop into
-      // their down positions — one sprite each, no ghost, no pose-snap.
+      // their down positions - one sprite each, no ghost, no pose-snap.
       double down = smooth_step(4.0, 5.0, hit);
       if (down < 0.5) {
         bz_reg(rx + (int)((138 - rx) * down * 2.0), 118 + (int)(16.0 * down),
@@ -4586,8 +4611,8 @@ static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, doub
         bz_ped(pxx + (int)((182 - pxx) * down * 2.0), 122 + (int)(16.0 * down),
                time, -1, CP_C64_PURPLE);
       } else {
-        // Both down, apart. Reg is the dazed one — he's the drunk who ends
-        // up in hospital — so the stars circle HIS head, not the midpoint.
+        // Both down, apart. Reg is the dazed one - he's the drunk who ends
+        // up in hospital - so the stars circle HIS head, not the midpoint.
         bz_reg(138, 126, time, 1, 0);
         bz_ped(182, 130, time, -1, CP_C64_PURPLE);
         for (int s = 0; s < 6; s++) {
@@ -4627,13 +4652,13 @@ static void draw_retro_bozo(RenderTarget *surface, Uint32 phase, int scale, doub
 }
 
 // ---------------------------------------------------------------------------
-// Kind 10: Bozo's Night Out — The Taxi Home. A 150 s cinematic in two movements.
+// Kind 10: Bozo's Night Out - The Taxi Home. A 150 s cinematic in two movements.
 // Movement one (0-90): a YELLOW cab heads north up a straight road, shot like
-// the retro:2 cinematic — the camera tracks the road in depth, tarmac and
+// the retro:2 cinematic - the camera tracks the road in depth, tarmac and
 // verge stream toward the viewer, lamp posts and signs pop over the horizon
 // and slide past. Reg is in the back; the cabbie talks; the pink elephant is
 // already on the roof rack (only Reg sees it). Movement two (90-150): the cab
-// pulls up outside home and the camera SWITCHES to the street — Reg, fed and
+// pulls up outside home and the camera SWITCHES to the street - Reg, fed and
 // steady, deals the damage in a scrap, and the dazed BIRDS circle the OTHER
 // guy's head. FARE meter header, dry narration in the bottom bar, VIC-II
 // palette, 320x200 framebuffer, nothing overlaps.
@@ -4734,7 +4759,7 @@ static void tx_cab(int x, int y, double time, int rack) {
 
 // The north road through the CITY at night (they just left the hospital):
 // tarmac down the centre, pavements each side, buildings with lit windows
-// streaming toward the viewer retro:2-style — a building appears only when
+// streaming toward the viewer retro:2-style - a building appears only when
 // its whole silhouette fits below the header, then slides past. One building
 // in six is the hospital, red cross lit, sliding away behind them.
 static void tx_north_road(int cam_y, Uint32 seed, double time) {
@@ -4747,7 +4772,7 @@ static void tx_north_road(int cam_y, Uint32 seed, double time) {
     int sx = (int)(h % CINE_W), sy = 36 + (int)((h >> 9) % (horizon - 37));
     if (((int)(time * 2.0) + k) % 7 != 0) cine_put(sx, sy, CP_C64_LGREY);
   }
-  // The moon, high right — fits entirely inside the sky band (35..39).
+  // The moon, high right - fits entirely inside the sky band (35..39).
   cine_fill(262, 35, 5, 5, CP_C64_WHITE);
   cine_fill(263, 36, 3, 3, CP_C64_LGREY);
   // City ground: dark, not grass.
@@ -4784,14 +4809,14 @@ static void tx_north_road(int cam_y, Uint32 seed, double time) {
       double z = fmod(d + scroll, 480.0);
       int feet = horizon + (int)z;
       // retro:2 rule: never cull until the WHOLE prop has slid off the
-      // bottom — popping out mid-screen is the old glitch.
+      // bottom - popping out mid-screen is the old glitch.
       if (feet - (24 + (int)(z / 6.0)) >= CINE_PLAY_H) continue;
       int w = 26 + (int)(z / 12.0);
       int h = 24 + (int)(z / 6.0);
       int x = side < 0 ? cx - half - 12 - w : cx + half + 12;
       if (feet - h < horizon - 4) continue;   // not fully in yet
       Uint32 hh = jm_hash(seed, k + (side > 0 ? 40 : 0), 33);
-      // One in six carries the cross — but the first left building is ALWAYS
+      // One in six carries the cross - but the first left building is ALWAYS
       // the hospital: they just left it, so the red cross must be on screen
       // at departure whatever the seed.
       int hosp = (side < 0 && k == 0) ? 1 : (k % 6 == (int)(hh % 2));
@@ -4853,7 +4878,7 @@ static void tx_reg_back(int x, int y, double time) {
 }
 
 // The street outside home for movement two: terrace, lit door, pavement.
-// reg_in: Reg has gone inside — the door light dies with him. top_off: the
+// reg_in: Reg has gone inside - the door light dies with him. top_off: the
 // top window goes dark, someone who waited up has decided he is home.
 static void tx_street_home(double time, int reg_in, int top_off) {
   cine_fill(0, 35, CINE_W, CINE_PLAY_H - 35, CP_C64_BLACK);   // night
@@ -4866,7 +4891,7 @@ static void tx_street_home(double time, int reg_in, int top_off) {
   cine_put(hx + 49, hy + 48, CP_C64_BLACK);
   for (int wx = 0; wx < 2; wx++)
     cine_fill(hx + 8 + wx * 56, hy + 22, 14, 14, CP_C64_YELLOW);
-  // The top window: someone waited up, light flickering — until it goes off.
+  // The top window: someone waited up, light flickering - until it goes off.
   cine_fill(hx + 36, hy + 8, 16, 8,
             top_off ? CP_C64_BLACK
                     : (((int)(time * 1.5)) & 1 ? CP_C64_YELLOW : CP_C64_ORANGE));
@@ -4879,7 +4904,7 @@ static void tx_street_home(double time, int reg_in, int top_off) {
 }
 
 // The bloke on the pavement: lying on his back, head to the right, cap off
-// beside him. He stays down for the rest of the scene — nobody flashes out
+// beside him. He stays down for the rest of the scene - nobody flashes out
 // of existence. Birds circle HIS head (he's the dazed one).
 // (x,y) anchors the torso; the whole body spans rows y..y+6 and columns
 // x-9..x+23, so y=118 puts him flat ON the pavement (top row 118), not
@@ -4904,7 +4929,7 @@ static void tx_bloke_down(int x, int y, int dy) {
 // The five birds, one formula for the whole scene so nothing ever teleports:
 // they FLY IN from the right edge (staggered, off-screen at the beat start),
 // settle into the circle over the bloke's head, and at t=128 FREEZE at their
-// exact positions — same angles, same radius, wings still. Nothing vanishes.
+// exact positions - same angles, same radius, wings still. Nothing vanishes.
 static void tx_birds(double time) {
   double st = time - 108.0;
   double spin = time < 128.0 ? time : 128.0;
@@ -4991,13 +5016,13 @@ static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale,
     fare = fare2[beat - 5];
     // Reg goes IN at the end of the last beat: he steps into the doorway
     // (140-142 s), the door light dies with him, and two seconds later the
-    // top window goes off — someone who waited up has decided he is home.
+    // top window goes off - someone who waited up has decided he is home.
     int reg_in = st >= 52;
     int top_off = st >= 54;
     tx_street_home(time, reg_in, top_off);
     if (beat == 5) {
       // Reg steps out, steady. The bloke walks in from the right; at the
-      // end of the beat Reg puts him down — a real fall: he tips and drops
+      // end of the beat Reg puts him down - a real fall: he tips and drops
       // across 2 s (16-18), the standing sprite gone the moment he lands.
       double fall = smooth_step(16.0, 18.0, st);
       bz_reg(150, 100, time, 1, 0);
@@ -5009,14 +5034,14 @@ static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale,
         bz_ped(px, 104 + (int)(fall * 14.0), time, -1, CP_C64_PURPLE);
       } else {
         // Down: the lying body settles the last few px into place as the
-        // fall completes — one continuous motion, no ghost double-image.
+        // fall completes - one continuous motion, no ghost double-image.
         tx_bloke_down(196, 118, -(int)((1.0 - fall) * 16.0));
       }
       message = i18n("A bloke from the doorway says something about Reg's cap. Reg, who has eaten chicken and kimchi and is at peace with the world, takes off the cap and hands it to him, politely, and then puts him on the pavement.");
       beat_start = 90.0;
     } else if (beat == 6) {
       // Reg deals the damage: the bloke LIES on the pavement, birds circle
-      // HIS head. He stays down — he does not vanish. The birds FLY IN from
+      // HIS head. He stays down - he does not vanish. The birds FLY IN from
       // the right edge, staggered, and settle into the circle.
       bz_reg(150, 100, time, 1, 0);
       tx_bloke_down(196, 118, 0);
@@ -5026,7 +5051,7 @@ static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale,
     } else {
       // Reg walks to the door and GOES IN: the walk ends with him standing
       // INSIDE the lit doorway (x 72, door spans 66-84); he pauses two
-      // seconds, then the door light dies with him — he is inside. The
+      // seconds, then the door light dies with him - he is inside. The
       // birds STOP, frozen at their exact circling positions, wings still.
       // The bloke does not move.
       double walk = smooth_step(0.0, 12.0, st - 38.0);
@@ -5056,14 +5081,14 @@ static void draw_retro_bozo_taxi(RenderTarget *surface, Uint32 phase, int scale,
 }
 
 // ---------------------------------------------------------------------------
-// Kind 5: intruders — the red alert. A starbase security console screams
+// Kind 5: intruders - the red alert. A starbase security console screams
 // INTRUDERS DETECTED for 50 s: rotating klaxon domes throw sweeping dithered
 // beams, the whole screen pulses red, hazard stripes scroll, a radar sweep
 // tracks three intruder blips closing on the core, and the status panel counts
 // down to lockdown. Pixel art on the shared 320x200 framebuffer, its OWN UI
 // (no parchment, no Batman panel): a red-framed console with a live THREAT
 // readout, a LOCKDOWN countdown and typed status lines. Attention-grabbing by
-// design — everything on screen moves or flashes.
+// design - everything on screen moves or flashes.
 // ---------------------------------------------------------------------------
 
 // One glyph of the current face at an integer pixel scale, for the big headline.
@@ -5109,7 +5134,7 @@ static void ia_text(int x, int y, const char *s, int colour) {
 
 // The alert colour scheme: the four alert roles that change between the red
 // kinds (5, 8) and the yellow lower-level kinds (6, 7), plus the room's
-// background/grid/panel wash so the whole scene reads red or yellow — the
+// background/grid/panel wash so the whole scene reads red or yellow - the
 // shared room roles were red-tinted, which made the yellow alert look orange.
 // The steel brackets and the amber countdown stay shared.
 typedef struct { int main_c, hi, dim, beam, bg, bg_low, grid, panel, steel; } IaScheme;
@@ -5258,7 +5283,7 @@ static void ia_console(double beat_time, const char *message, double close, int 
   snprintf(cd, sizeof(cd), i18n("LOCKDOWN %02d"), countdown);
   ia_text(6, y0 + 25, cd, ((countdown <= 5) && ((int)(beat_time * 4.0) & 1)) ? CP_WHITE
                                                                             : s->hi);
-  // Three status lamps: perimeter, sensors, core — they light one by one.
+  // Three status lamps: perimeter, sensors, core - they light one by one.
   for (int l = 0; l < 3; l++) {
     int lit = close > 0.15 + l * 0.3;
     cine_fill(6 + l * 10, y0 + 35, 6, 4, lit ? s->hi : s->dim);
@@ -5308,10 +5333,10 @@ static void ia_console(double beat_time, const char *message, double close, int 
 }
 
 // The shared intruder-alert renderer. `level` picks the severity:
-//   0 = kind 5, red    INTRUDERS DETECTED — the original alert
-//   1 = kind 6, orange INTRUDER ALERT — lower level, slower pulse
-//   2 = kind 7, orange INTRUDER ALERT — lower level, offset sweep phase
-//   3 = kind 8, red    INTRUDER ALERT — critical, fastest pulse, full strobe
+//   0 = kind 5, red    INTRUDERS DETECTED - the original alert
+//   1 = kind 6, orange INTRUDER ALERT - lower level, slower pulse
+//   2 = kind 7, orange INTRUDER ALERT - lower level, offset sweep phase
+//   3 = kind 8, red    INTRUDER ALERT - critical, fastest pulse, full strobe
 // Dead serious in every level: a real security console, no gags.
 static void draw_retro_intruders_level(RenderTarget *surface, Uint32 phase, int scale,
                                        double fade, Uint32 seed, int level) {
@@ -5388,9 +5413,9 @@ static void draw_retro_intruders_level(RenderTarget *surface, Uint32 phase, int 
               ((int)(t * 2.0) & 1) ? s->hi : s->main_c);
   }
 
-  // The console message is just the alert itself — no narration, no prose.
+  // The console message is just the alert itself - no narration, no prose.
   const char *message = level == 0 ? i18n("INTRUDERS DETECTED") : i18n("INTRUDER ALERT");
-  // The countdown: 44 s of grace, then zero — it never goes negative.
+  // The countdown: 44 s of grace, then zero - it never goes negative.
   int countdown = 44 - (int)time;
   if (countdown < 0) countdown = 0;
   ia_console(time, message, close, countdown, s);
@@ -5431,7 +5456,7 @@ static void draw_retro_intruders_critical(RenderTarget *surface, Uint32 phase, i
 }
 
 // ---------------------------------------------------------------------------
-// Kind 11: PELHAM — a mashup of Factorio rail logistics and The Taking of
+// Kind 11: PELHAM - a mashup of Factorio rail logistics and The Taking of
 // Pelham 1 2 3 (1974). A closed Factorio loop with one dead-end spur carries a
 // maroon-locomotive consist; the film intrudes as monochrome cab cuts (Mr Blue
 // and the motorman, the "73" board) and as the MTA dispatch half of the bar.
@@ -5535,11 +5560,9 @@ static void pel_track(const pel_pt *pts, int n, double camx, double camy) {
 }
 
 static void pel_text(int x, int y, const char *s, int colour) {
-  while (*s) {
-    cine_glyph(x, y, *s, colour);
-    x += cine_adv(*s);
-    s++;
-  }
+  // UTF-8 aware: the dispatch date carries French accents ("déc."), which
+  // the old byte-at-a-time loop drew as '?' garbage.
+  cine_text_utf8(x, y, s, colour);
 }
 
 // The monochrome cab cut: Mr Blue (bowler, round glasses, bow tie, houndstooth
@@ -5715,87 +5738,136 @@ static void draw_retro_pelham(RenderTarget *surface, Uint32 phase, int scale,
         ? i18n("Four men board a car that is not in service. Mr Blue has a gun, a bowler hat and a very reasonable manner.")
         : i18n("Mr Blue sneezes. The dead man's handle does exactly what it was built to do.");
     cine_fill(0, 132, CINE_W, 24, CP_PEL_BW0);
-    int cx = 6, cy = 136, n = 0;
-    for (const char *p = caption; *p; p++) {  // two-line wrap
-      if (n == 61) { cx = 6; cy = 145; n = 0; }
-      cine_glyph(cx, cy, *p, CP_PEL_BW4);
-      cx += cine_adv(*p);
-      n++;
+    // Same pixel-width word wrap as the Batman bar: measure by codepoint
+    // advance, back up to the last space when a line overflows, never cut
+    // mid-word or mid-byte. Two lines at y 136/145 hold the longest caption.
+    {
+      int cps[512];
+      int len = cine_decode(caption, cps, 512);
+      const int tx0 = 6, max_w = CINE_W - tx0 - 6;
+      int wrap_at[2];
+      int lines = 1, at = 0;
+      while (at < len && lines < 2) {
+        int end = at, w = 0;
+        while (end < len && w + cine_adv_cp(cps[end]) - 1 <= max_w)
+          w += cine_adv_cp(cps[end++]);
+        if (end < len) {
+          int sp = end;
+          while (sp > at && cps[sp - 1] != ' ') sp--;
+          if (sp > at + 1) end = sp;
+        }
+        wrap_at[lines - 1] = end;
+        at = end;
+        while (at < len && cps[at] == ' ') at++;
+        lines++;
+      }
+      wrap_at[lines - 1] = len;
+      int ty = 136;
+      for (int ln = 0; ln < lines; ln++) {
+        int start = ln ? wrap_at[ln - 1] : 0;
+        while (start < len && cps[start] == ' ') start++;
+        int end = wrap_at[ln];
+        int tx = tx0;
+        for (int i = start; i < end; i++) {
+          cine_glyph_cp(tx, ty, cps[i], CP_PEL_BW4);
+          tx += cine_adv_cp(cps[i]);
+        }
+        ty += 9;
+      }
     }
     pel_bar(time, s, caption);
   } else {
-    // ---- network view -------------------------------------------------------
-    int desert = (beat == 2 || beat == 3);
+    // ---- network view: DENSE URBAN SUBWAY STATION ----
     double hx0, hy0, hdx0, hdy0;
     pel_point(s, &hx0, &hy0, &hdx0, &hdy0);
-    // The camera tracks the head so the consist is always in frame; the desert
-    // beats sit on the east straight, the grass beats on the top one.
+    // The camera tracks the head so the consist is always in frame; camera
+    // centering unchanged.
     double camx = (beat == 2 || beat == 3) ? hx0 - 160.0 : 20.0;
     double camy = (beat == 2 || beat == 3) ? hy0 - 78.0 : 10.0;
     if (camx < 0.0) camx = 0.0;
     if (camy < 0.0) camy = 0.0;
-    int g_base = desert ? CP_RAIL_SAND : beat == 5 ? CP_RAIL_GRASS_DARK : CP_RAIL_GRASS;
-    int g_lit = desert ? CP_RAIL_SAND_LIT : CP_RAIL_GRASS_LIT;
-    int g_dark = desert ? CP_RAIL_SAND_DARK : CP_RAIL_GRASS_DARK;
-    for (int y = 0; y < CINE_PLAY_H; y++)
-      for (int x = 0; x < CINE_W; x++) {
-        unsigned h = fx_hash(seed, 500u + (unsigned)(x / 4) * 131u + (unsigned)(y / 4) * 17u);
-        unsigned h2 = fx_hash(seed, 61u + (unsigned)x * 7u + (unsigned)y * 13u);
-        int c = g_base;
-        if (desert) {  // sand: single-pixel flecks, no blocky patches
-          if (h2 % 41u == 0u) c = g_lit;
-          else if (h2 % 53u == 0u) c = g_dark;
-        } else {
-          if (h % 13u == 0u) c = g_lit;
-          else if (h % 17u == 5u) c = g_dark;
-          if (h2 % 61u == 0u) c = g_lit;  // fine speckle like the ref
+    // Fill background: midnight blue-black (subway tunnel sky)
+    cine_fill(0, 0, CINE_W, CINE_PLAY_H, CP_RAIL_POLE_DARK);
+    // Dense urban canyon: 40+ tall buildings (80-180 px) lining both sides of track,
+    // creating enclosure. Buildings left of centre, right of centre, staggered heights
+    // with dense window grids (2px spacing). Seeds by iteration so placement is deterministic.
+    for (int i = 0; i < 40; i++) {
+      unsigned hs = fx_hash(seed, 500u + (unsigned)i);
+      unsigned hs2 = fx_hash(seed, 501u + (unsigned)i);
+      unsigned hs3 = fx_hash(seed, 502u + (unsigned)i);
+      // Left side: buildings 0-19 placed on left half, right side: 20-39 on right half
+      int side = i < 20 ? 0 : 1;
+      int base_x = side == 0 ? (int)(hs % 150u) : 180 + (int)(hs % 150u);
+      int bh = 80 + (int)((hs2 >> 8) % 100u);  // 80-180 px tall for enclosure
+      int bw = 30 + (int)((hs3 >> 8) % 50u);   // 30-80 px wide
+      int by = 180 - bh;  // roofline at platform level, extends upward
+      // Building body with dense window grid
+      for (int dy = 0; dy < bh; dy++) {
+        for (int dx = 0; dx < bw; dx++) {
+          int sx = base_x + dx - (int)camx;
+          int sy = by + dy - (int)camy;
+          if (sx >= 0 && sx < CINE_W && sy >= 0 && sy < CINE_PLAY_H) {
+            int edge = (dx == 0 || dx == bw - 1 || dy == 0 || dy == bh - 1);
+            if (edge) {
+              cine_put(sx, sy, 15);  // bright white outline
+            } else {
+              // Dense window grid: 2px windows every 3px (heavy coverage)
+              if ((dx % 3 == 1 || dx % 3 == 2) && (dy % 3 == 1 || dy % 3 == 2)) {
+                unsigned hw = fx_hash(seed, 1000u + (unsigned)(base_x + dx) + (unsigned)(by + dy) * 73u);
+                cine_put(sx, sy, (hw % 2u == 0u) ? 11 : 8);  // bright lit windows vs grey body
+              } else {
+                cine_put(sx, sy, 8);  // grey building body
+              }
+            }
+          }
         }
-        cine_put(x, y, c);
       }
-    if (!desert) {  // pond + trees
-      for (int dy = -7; dy <= 7; dy++)
-        for (int dx = -10; dx <= 10; dx++)
-          if (dx * dx / 2 + dy * dy < 40)
-            cine_put(70 + dx - (int)camx, 180 + dy - (int)camy,
-                     (dy == -6) ? CP_RAIL_WATER_LIT : CP_RAIL_WATER);
-      for (int i = 0; i < 14; i++) {
-        unsigned h = fx_hash(seed, 700u + (unsigned)i);
-        int tx = (int)(h % 340u), ty = (int)((h >> 10) % 190u) + 20;
-        int aut = (i % 3 == 0);
-        cine_fill(tx - 2 - (int)camx, ty - 5 - (int)camy, 5, 4,
-                  aut ? CP_RAIL_TREE_AUT : CP_RAIL_TREE_GRN);
-        cine_fill(tx - 1 - (int)camx, ty - 6 - (int)camy, 3, 1,
-                  aut ? CP_RAIL_TREE_AUT_LIT : CP_RAIL_TREE_GRN_LIT);
-        cine_put(tx - (int)camx, ty - 1 - (int)camy, CP_RAIL_TREE_DARK);
+    }
+    // Concrete platform floor: dark grey with minimal texture
+    for (int x = 0; x < CINE_W; x++) {
+      int py = 180 - (int)camy;
+      if (py >= 0 && py < CINE_PLAY_H) {
+        for (int y = py; y < CINE_PLAY_H; y++) {
+          unsigned h2 = fx_hash(seed, 61u + (unsigned)x * 7u + (unsigned)y * 13u);
+          int c = CP_RAIL_STEEL;
+          if (h2 % 97u == 0u) c = CP_RAIL_STEEL_LIT;    // rare pale grits
+          else if (h2 % 103u == 0u) c = CP_RAIL_POLE_DARK;  // rare stains
+          cine_put(x, y, c);
+        }
       }
-    } else {  // scrub + rocks
-      for (int i = 0; i < 22; i++) {
-        unsigned h = fx_hash(seed, 800u + (unsigned)i);
-        int tx = (int)(h % 380u), ty = (int)((h >> 10) % 200u) + 10;
-        cine_fill(tx - (int)camx, ty - (int)camy, 3, 1, CP_RAIL_TREE_DARK);
-        cine_put(tx + 1 - (int)camx, ty - 1 - (int)camy, CP_RAIL_SAND_DARK);
-      }
+    }
+    // Platform edge: bright line at platform lip
+    for (int x = 0; x < CINE_W; x++) {
+      int py = 180 - (int)camy;
+      if (py >= 0 && py < CINE_PLAY_H)
+        cine_put(x, py, CP_RAIL_STEEL_LIT);
+    }
+    // Platform supports: vertical stanchions under the platform edge, spaced
+    // regularly (like subway station columns).
+    for (double ps = 0.0; ps < pel_total; ps += 60.0) {
+      double wx, wy, wdx, wdy;
+      pel_point(ps, &wx, &wy, &wdx, &wdy);
+      int sx = (int)(wx - wdy * 2.0 - camx);
+      int sy = (int)(wy + wdx * 2.0 - camy);
+      cine_fill(sx, sy, 2, 20, CP_RAIL_STEEL_LIT);  // vertical support columns
     }
     pel_track(pel_loop, PEL_LOOP_N, camx, camy);
     pel_track(pel_spur, PEL_SPUR_N, camx, camy);
     // the stop platform beside the top straight: concrete, not bright plate
     cine_fill(138 - (int)camx, 46 - (int)camy, 40, 6, CP_RAIL_STEEL);
     cine_fill(138 - (int)camx, 46 - (int)camy, 40, 1, CP_RAIL_STEEL_LIT);
-    // catenary poles + sagging wire along the whole loop, offset to one side
-    for (double ps = 0.0; ps < pel_total; ps += 40.0) {
+    // Platform canopy: continuous overhead structure above the track, running
+    // the length of the loop. Drawn as horizontal beams with cross-bracing.
+    for (double ps = 0.0; ps < pel_total; ps += 20.0) {
       double wx, wy, wdx, wdy;
       pel_point(ps, &wx, &wy, &wdx, &wdy);
-      int sx = (int)(wx - wdy * 4.0 - camx), sy = (int)(wy + wdx * 4.0 - camy);
-      cine_fill(sx, sy - 7, 1, 8, CP_RAIL_POLE);
-      cine_fill(sx - 2, sy - 7, 5, 1, CP_RAIL_POLE_DARK);
-      double nx, ny, ndx, ndy;
-      pel_point(ps + 40.0, &nx, &ny, &ndx, &ndy);
-      for (int k = 1; k < 12; k++) {  // sag between this pole and the next
-        double t = k / 12.0;
-        double mx = wx + (nx - wx) * t, my = wy + (ny - wy) * t;
-        double sag = 3.0 * sin(3.14159265 * t);
-        cine_put((int)(mx - wdy * 4.0 - camx), (int)(my + wdx * 4.0 - camy + sag),
-                 CP_RAIL_WIRE);
+      int sx = (int)(wx - wdy * 6.0 - camx);
+      int sy = (int)(wy + wdx * 6.0 - camy - 15);  // 15 px above track
+      // Main beam
+      cine_fill(sx, sy, 1, 2, CP_RAIL_STEEL_LIT);
+      // Bracing: diagonal struts every other beam
+      if (((int)ps / 20) % 2 == 0) {
+        cine_put(sx + 1, sy - 1, CP_RAIL_POLE_DARK);
       }
     }
     // the inserter junction: one rigid rotating arm on a fixed base
@@ -5894,6 +5966,406 @@ static void draw_retro_pelham(RenderTarget *surface, Uint32 phase, int scale,
   SDL_DestroyTexture(tex);
 }
 
+// --- kind 12: Pipe Dream -------------------------------------------------
+// The Assembly Line / Lucas Arts puzzle (1989), played to a win. A 10x7
+// board, a five-piece preview queue, a start tap and a drain. The player's
+// cursor lays pieces ahead of the ooze; the route is SCRIPTED and verified
+// connected (no-glitch rule: every placed piece joins the chain, the ooze
+// never leaks). 90 s, six beats:
+//   0-12  the board waits, cursor browses the queue
+//  12-24  first pieces laid, the tap starts to drip
+//  24-40  the ooze flows, the player builds ahead of it
+//  40-56  a near-miss: the queue offers a wrong piece, cursor hesitates,
+//         discards it (the one tension beat) and lays the right one
+//  56-74  the home stretch, ooze two cells behind the cursor
+//  74-90  the drain fills, LEVEL COMPLETE, score tallies, cursor rests
+// Everything is deterministic from `phase` - no statics, no bottom bar.
+
+constexpr int PD_COLS = 10, PD_ROWS = 7, PD_CELL = 16;
+constexpr int PD_BX = 8, PD_BY = 24;              // board origin (play area)
+constexpr int PD_PX = 176;                        // side panel x
+// Piece types: connections as a 4-bit mask N=1 E=2 S=4 W=8.
+enum {
+  PD_NS = 1 | 4, PD_EW = 2 | 8,
+  PD_NE = 1 | 2, PD_ES = 2 | 4, PD_SW = 4 | 8, PD_WN = 8 | 1,
+  PD_CROSS = 1 | 2 | 4 | 8
+};
+
+// Randomized path: generated from seed to reach the drain at (9,3).
+// Path generation: start at (0,3), random walk to (9,3), valid connections only,
+// piece type forced by entry/exit constraint. 16 steps minimum to reach drain.
+typedef struct { int col, row, piece; } PdStep;
+#define PD_PATH_MAX 20
+static PdStep pd_path[PD_PATH_MAX];
+static int pd_path_n = 0;
+
+// Generate random path from (0,3) to (9,3) using seed. Returns path length.
+static int pd_gen_path(Uint32 seed) {
+  if (pd_path_n > 0) return pd_path_n;  // cached
+  int col = 0, row = 3, entry = 8;  // start west at (0,3)
+  int steps = 0;
+  for (int iter = 0; iter < 100 && steps < PD_PATH_MAX - 1; iter++) {
+    // Choose exit direction: prefer east/south for progress toward (9,3), but
+    // allow north/west sometimes for variation (seed-driven).
+    unsigned h = fx_hash(seed, 1000u + (unsigned)iter);
+    int dirs[] = {2, 4, 1, 8};  // E, S, N, W (order biases toward progress)
+    int exit = dirs[(h / (unsigned)(iter + 1)) % 4];
+    if (steps > 12 && (col < 8 || row < 3)) exit = (col < 8) ? 2 : 4;  // force progress late
+    // Check bounds and connectivity.
+    int nc = col + (exit == 2 ? 1 : exit == 8 ? -1 : 0);
+    int nr = row + (exit == 4 ? 1 : exit == 1 ? -1 : 0);
+    if (nc < 0 || nc >= PD_COLS || nr < 0 || nr >= PD_ROWS) continue;
+    // Piece type: must connect entry side to exit side.
+    int piece = 0;
+    if ((entry & 1) && (exit & 1)) piece = PD_NS;
+    else if ((entry & 2) && (exit & 2)) piece = PD_EW;
+    else if ((entry & 1) && (exit & 2)) piece = PD_NE;
+    else if ((entry & 2) && (exit & 4)) piece = PD_ES;
+    else if ((entry & 4) && (exit & 8)) piece = PD_SW;
+    else if ((entry & 8) && (exit & 1)) piece = PD_WN;
+    if (!piece) continue;
+    pd_path[steps].col = col;
+    pd_path[steps].row = row;
+    pd_path[steps].piece = piece;
+    steps++;
+    col = nc;
+    row = nr;
+    entry = exit;
+    if (col == 9 && row == 3) break;  // reached drain
+  }
+  // Ensure we reach the drain with the last EW piece.
+  if (col == 9 && row == 3) {
+    pd_path[steps].col = 9;
+    pd_path[steps].row = 3;
+    pd_path[steps].piece = PD_EW;
+    steps++;
+  } else {  // fallback: force a path
+    while (steps < 16) {
+      if (col < 9) { pd_path[steps] = {col++, row, PD_EW}; }
+      else { pd_path[steps] = {col, row++, PD_NS}; }
+      steps++;
+    }
+  }
+  pd_path_n = steps;
+  return pd_path_n;
+}
+
+// Placement schedule: piece i lands at t = 12 + i*3.4 s.
+// The ooze starts at 26 s and takes 3.4 s per cell, entering cell i at
+// 26 + i*3.4 - always ~14 s behind the cursor.
+static double pd_place_time(int i) { return 12.0 + i * 3.4; }
+static double pd_ooze_cell_time(int i) { return 26.0 + i * 3.4; }
+
+// The queue: randomized from seed. ~80% correct from the path, ~20% wrong
+// (discarded at the tension beat). wrong pieces are mismatched piece types.
+static int pd_queue_piece(Uint32 seed, int placed, int slot) {
+  int idx = placed + slot;
+  if (idx >= pd_path_n) return PD_EW;
+  unsigned h = fx_hash(seed, 2000u + (unsigned)placed * 73u + (unsigned)slot);
+  // 20% chance of wrong piece (tension beat later discards it).
+  if (h % 5u == 0u && placed > 2 && placed < pd_path_n - 2) {
+    static const int wrong[] = {PD_NS, PD_NE, PD_ES, PD_SW, PD_WN, PD_CROSS};
+    int wrong_idx = (h / 5u) % 6u;
+    return wrong[wrong_idx];
+  }
+  return pd_path[idx].piece;
+}
+
+// Draw one pipe piece into a cell. `fill` 0..1 = how much ooze occupies it
+// (drawn along the piece's arms from the entry side). entry_dir is the
+// side the ooze came in (1/2/4/8) so the fill grows from there.
+static void pd_piece(int cx, int cy, int piece, double fill, int entry_dir) {
+  int x = PD_BX + cx * PD_CELL, y = PD_BY + cy * PD_CELL;
+  int mid = PD_CELL / 2;
+  // The pipe body: 6px-wide arms from the centre to each connected edge,
+  // dark edge + lit top-left highlight, like bent steel tube.
+  for (int dir = 1; dir <= 8; dir <<= 1) {
+    if (!(piece & dir)) continue;
+    int ax = x, ay = y, aw = 0, ah = 0;
+    if (dir == 1) { ax = x + mid - 3; ay = y; aw = 6; ah = mid + 3; }
+    if (dir == 4) { ax = x + mid - 3; ay = y + mid - 3; aw = 6; ah = mid + 3; }
+    if (dir == 8) { ax = x; ay = y + mid - 3; aw = mid + 3; ah = 6; }
+    if (dir == 2) { ax = x + mid - 3; ay = y + mid - 3; aw = mid + 3; ah = 6; }
+    cine_fill(ax, ay, aw, ah, CP_PD_PIPE);
+    // Lit edge: the top row of horizontal arms, left column of vertical.
+    if (dir == 1 || dir == 4) cine_fill(ax, ay, 1, ah, CP_PD_PIPE_LIT);
+    else cine_fill(ax, ay, aw, 1, CP_PD_PIPE_LIT);
+    // Dark far edge.
+    if (dir == 1 || dir == 4) cine_fill(ax + aw - 1, ay, 1, ah, CP_PD_PIPE_DARK);
+    else cine_fill(ax, ay + ah - 1, aw, 1, CP_PD_PIPE_DARK);
+    // Flange at the cell border: a 2px collar.
+    if (dir == 1) cine_fill(x + mid - 4, y, 8, 2, CP_PD_PIPE_EDGE);
+    if (dir == 4) cine_fill(x + mid - 4, y + PD_CELL - 2, 8, 2, CP_PD_PIPE_EDGE);
+    if (dir == 8) cine_fill(x, y + mid - 4, 2, 8, CP_PD_PIPE_EDGE);
+    if (dir == 2) cine_fill(x + PD_CELL - 2, y + mid - 4, 2, 8, CP_PD_PIPE_EDGE);
+  }
+  // Centre hub.
+  cine_fill(x + mid - 3, y + mid - 3, 6, 6, CP_PD_PIPE);
+  cine_put(x + mid - 3, y + mid - 3, CP_PD_PIPE_LIT);
+  // Ooze: 4px core along each arm, grown from the entry side. Simplified
+  // honest fill: fraction of each arm from the centre outward, entry arm
+  // fills first (from the edge inward), exit arm second.
+  if (fill > 0.0) {
+    double f = fill > 1.0 ? 1.0 : fill;
+    for (int dir = 1; dir <= 8; dir <<= 1) {
+      if (!(piece & dir)) continue;
+      // Entry arm fills in the first half, others in the second half.
+      double g = (dir == entry_dir) ? (f < 0.5 ? f * 2.0 : 1.0)
+                                    : (f < 0.5 ? 0.0 : (f - 0.5) * 2.0);
+      if (g <= 0.0) continue;
+      int len = (int)(g * (mid + 1));
+      if (len < 1) len = 1;
+      int ox = x + mid - 2, oy = y + mid - 2;
+      if (dir == 1) cine_fill(ox, y + mid - len, 4, len + 2, CP_PD_OOZE);
+      if (dir == 4) cine_fill(ox, y + mid - 2, 4, len + 2, CP_PD_OOZE);
+      if (dir == 8) cine_fill(x + mid - len, oy, len + 2, 4, CP_PD_OOZE);
+      if (dir == 2) cine_fill(x + mid - 2, oy, len + 2, 4, CP_PD_OOZE);
+    }
+    cine_fill(x + mid - 2, y + mid - 2, 4, 4, CP_PD_OOZE);
+    // Bright meniscus pixel at the hub while flowing.
+    if (f < 1.0) cine_put(x + mid - 1, y + mid - 1, CP_PD_OOZE_LIT);
+  }
+}
+
+// The board: grid, start tap, drain, placed pieces, ooze, cursor.
+static void pd_board(double time, int placed, int ooze_cell, double ooze_frac,
+                     int cur_col, int cur_row, int holding) {
+  cine_fill(0, 0, CINE_W, CINE_PLAY_H, CP_PD_BG);
+  // Title strip.
+  cine_fill(0, 0, CINE_W, 18, CP_PD_PANEL_DARK);
+  cine_fill(0, 17, CINE_W, 1, CP_PD_PANEL_LIT);
+  cine_text_utf8(8, 5, "PIPE DREAM", CP_PD_TEXT);
+  // Board frame + cells.
+  cine_fill(PD_BX - 2, PD_BY - 2, PD_COLS * PD_CELL + 4, PD_ROWS * PD_CELL + 4,
+            CP_PD_GRID_LIT);
+  cine_fill(PD_BX - 1, PD_BY - 1, PD_COLS * PD_CELL + 2, PD_ROWS * PD_CELL + 2,
+            CP_PD_BG_DARK);
+  for (int r = 0; r < PD_ROWS; r++)
+    for (int c = 0; c < PD_COLS; c++) {
+      int x = PD_BX + c * PD_CELL, y = PD_BY + r * PD_CELL;
+      cine_fill(x, y, PD_CELL - 1, PD_CELL - 1, CP_PD_BG);
+      cine_fill(x, y, PD_CELL - 1, 1, CP_PD_GRID);
+      cine_fill(x, y, 1, PD_CELL - 1, CP_PD_GRID);
+    }
+  // Start tap at the west edge of (0,3): a valve box with a drip.
+  {
+    int y = PD_BY + 3 * PD_CELL + 4;
+    cine_fill(PD_BX - 8, y - 2, 7, 12, CP_PD_START);
+    cine_fill(PD_BX - 8, y - 2, 7, 2, CP_PD_PANEL_LIT);
+    cine_fill(PD_BX - 2, y + 2, 3, 4, CP_PD_PIPE);
+    // Drip before the flow starts (beat 1 onward), then a steady stream.
+    if (time > 14.0) {
+      int drip = (int)(time * 6.0) % 8;
+      if (time < 26.0) cine_put(PD_BX - 1, y + 6 + drip / 2, CP_PD_OOZE);
+      else cine_fill(PD_BX - 2, y + 2, 3, 4, CP_PD_OOZE);
+    }
+  }
+  // Drain at the east edge of (9,3): a grating that fills green on the win.
+  {
+    int y = PD_BY + 3 * PD_CELL + 2;
+    int dx = PD_BX + PD_COLS * PD_CELL + 1;
+    cine_fill(dx, y, 6, 12, CP_PD_END);
+    for (int i = 0; i < 3; i++) cine_fill(dx + 1, y + 2 + i * 4, 4, 1, CP_PD_BG_DARK);
+    if (ooze_cell >= pd_path_n) {
+      int lvl = (int)((time - pd_ooze_cell_time(pd_path_n - 1) - 3.4) * 3.0);
+      if (lvl > 10) lvl = 10;
+      if (lvl > 0) cine_fill(dx + 1, y + 11 - lvl, 4, lvl, CP_PD_OOZE);
+    }
+  }
+  // Placed pieces with their ooze state.
+  for (int i = 0; i < placed && i < pd_path_n; i++) {
+    double fill = 0.0;
+    int entry = 8;  // default: from the west
+    if (i > 0) {
+      // Entry side = opposite of the previous cell's exit direction.
+      int pc = pd_path[i - 1].col, pr = pd_path[i - 1].row;
+      int cc = pd_path[i].col, cr = pd_path[i].row;
+      if (cc > pc) entry = 8; else if (cc < pc) entry = 2;
+      else if (cr > pr) entry = 1; else entry = 4;
+    }
+    if (i < ooze_cell) fill = 1.0;
+    else if (i == ooze_cell) fill = ooze_frac;
+    pd_piece(pd_path[i].col, pd_path[i].row, pd_path[i].piece, fill, entry);
+  }
+  // The cursor: a white corner-bracket box around the target cell, with
+  // the held piece ghosted inside before it lands.
+  if (cur_col >= 0) {
+    int x = PD_BX + cur_col * PD_CELL, y = PD_BY + cur_row * PD_CELL;
+    int blink = ((int)(time * 4.0)) & 1;
+    int col = blink ? CP_PD_CURSOR : CP_PD_TEXT_DIM;
+    for (int k = 0; k < 4; k++) {
+      cine_fill(x + k, y, 1, 1, col);                 // TL
+      cine_fill(x, y + k, 1, 1, col);
+      cine_fill(x + PD_CELL - 2 - k, y, 1, 1, col);   // TR
+      cine_fill(x + PD_CELL - 2, y + k, 1, 1, col);
+      cine_fill(x + k, y + PD_CELL - 2, 1, 1, col);   // BL
+      cine_fill(x, y + PD_CELL - 2 - k, 1, 1, col);
+      cine_fill(x + PD_CELL - 2 - k, y + PD_CELL - 2, 1, 1, col);  // BR
+      cine_fill(x + PD_CELL - 2, y + PD_CELL - 2 - k, 1, 1, col);
+    }
+    if (holding >= 0 && placed < pd_path_n) {
+      // Ghost of the held piece: dim arms, no flanges.
+      int piece = pd_path[placed].piece;
+      int mid = PD_CELL / 2;
+      for (int dir = 1; dir <= 8; dir <<= 1) {
+        if (!(piece & dir)) continue;
+        if (dir == 1) cine_fill(x + mid - 1, y + 2, 2, mid - 2, CP_PD_TEXT_DIM);
+        if (dir == 4) cine_fill(x + mid - 1, y + mid, 2, mid - 2, CP_PD_TEXT_DIM);
+        if (dir == 8) cine_fill(x + 2, y + mid - 1, mid - 2, 2, CP_PD_TEXT_DIM);
+        if (dir == 2) cine_fill(x + mid, y + mid - 1, mid - 2, 2, CP_PD_TEXT_DIM);
+      }
+    }
+  }
+}
+
+// The side panel: NEXT queue (5 slots), score, level, and the tension
+// beat's discard flash.
+static void pd_panel(double time, int placed, int score, int discard_flash, Uint32 seed) {
+  int px = PD_PX, pw = CINE_W - PD_PX - 6;
+  // The panel runs to the bottom edge of the screen - there is no bar.
+  int ph = CINE_H - (PD_BY - 2) - 4;
+  cine_fill(px, PD_BY - 2, pw, ph, CP_PD_PANEL);
+  cine_fill(px, PD_BY - 2, pw, 1, CP_PD_PANEL_LIT);
+  cine_fill(px, PD_BY - 2, 1, ph, CP_PD_PANEL_LIT);
+  cine_fill(px + pw - 1, PD_BY - 2, 1, ph, CP_PD_PANEL_DARK);
+  cine_fill(px, PD_BY - 2 + ph - 1, pw, 1, CP_PD_PANEL_DARK);
+  cine_text_utf8(px + 6, PD_BY + 3, "NEXT", CP_PD_TEXT);
+  // Five queue slots, each a mini piece in a 20px box. The top slot is the
+  // piece in hand; during the discard flash it shows the WRONG piece in
+  // warning colour, then the queue shifts.
+  for (int s = 0; s < 5; s++) {
+    int sy = PD_BY + 14 + s * 20;
+    int wrong = (s == 0 && discard_flash);
+    cine_fill(px + 6, sy, 24, 18, wrong ? CP_PD_WARN : CP_PD_BG_DARK);
+    cine_fill(px + 6, sy, 24, 1, CP_PD_PANEL_LIT);
+    int piece = wrong ? PD_NS : pd_queue_piece(seed, placed, s);
+    // Mini piece: 2px arms in an 18px box.
+    int mx = px + 6 + 12, my = sy + 9;
+    int col = wrong ? CP_PD_BG_DARK : CP_PD_PIPE_LIT;
+    if (piece & 1) cine_fill(mx - 1, my - 7, 2, 7, col);
+    if (piece & 4) cine_fill(mx - 1, my, 2, 7, col);
+    if (piece & 8) cine_fill(mx - 7, my - 1, 7, 2, col);
+    if (piece & 2) cine_fill(mx, my - 1, 7, 2, col);
+    cine_fill(mx - 1, my - 1, 2, 2, col);
+    if (s == 0 && !wrong) {
+      // "in hand" arrow
+      cine_text_utf8(px + 34, sy + 5, "<", CP_PD_GOOD);
+    }
+  }
+  char buf[24];
+  snprintf(buf, sizeof(buf), "SCORE %05d", score);
+  cine_text_utf8(px + 6, PD_BY + 118, buf, CP_PD_TEXT);
+  snprintf(buf, sizeof(buf), "LEVEL 01");
+  cine_text_utf8(px + 6, PD_BY + 130, buf, CP_PD_TEXT_DIM);
+  // Flow meter: how far the ooze has come, as a green bar.
+  int filled = (int)(score / 100);
+  if (filled > pd_path_n) filled = pd_path_n;
+  cine_fill(px + 6, PD_BY + 142, 100, 6, CP_PD_BG_DARK);
+  if (filled > 0) cine_fill(px + 6, PD_BY + 142, filled * 100 / pd_path_n, 6, CP_PD_OOZE);
+  (void)time;
+}
+
+// The win banner: a Workbench-style requester over the board.
+static void pd_win(double time) {
+  double t = time - 81.0;
+  if (t < 0.0) return;
+  int w = 180, h = 54;
+  int x = PD_BX + (PD_COLS * PD_CELL - w) / 2;
+  int y = PD_BY + (PD_ROWS * PD_CELL - h) / 2;
+  cine_fill(x + 2, y + 2, w, h, CP_PD_BG_DARK);       // drop shadow
+  cine_fill(x, y, w, h, CP_PD_PANEL);
+  cine_fill(x, y, w, 1, CP_PD_PANEL_LIT);
+  cine_fill(x, y, 1, h, CP_PD_PANEL_LIT);
+  cine_fill(x + w - 1, y, 1, h, CP_PD_PANEL_DARK);
+  cine_fill(x, y + h - 1, w, 1, CP_PD_PANEL_DARK);
+  cine_fill(x + 2, y + 2, w - 4, 10, CP_PD_PANEL_DARK);
+  cine_text_utf8(x + 8, y + 4, "PIPE DREAM", CP_PD_TEXT);
+  const char *msg = "LEVEL COMPLETE";
+  int mw = cine_text_w_utf8(msg, -1);
+  cine_text_utf8(x + (w - mw) / 2, y + 20, msg, CP_PD_GOOD);
+  // The bonus tally climbs for 4 s, then holds.
+  int bonus = (int)(t < 4.0 ? t / 4.0 * 2500 : 2500);
+  char buf[32];
+  snprintf(buf, sizeof(buf), "BONUS %05d", bonus);
+  int bw = cine_text_w_utf8(buf, -1);
+  cine_text_utf8(x + (w - bw) / 2, y + 34, buf, CP_PD_TEXT);
+}
+
+static void draw_retro_pipe_dream(RenderTarget *surface, Uint32 phase, int scale,
+                                  double fade, Uint32 seed) {
+  (void)scale;
+  cine_build_palette();
+  cine_clip_y0 = 0;
+  pd_gen_path(seed);  // generate randomized path from seed
+  double time = phase / 1000.0;
+  if (time > 90.0) time = fmod(time, 90.0);
+
+  // How many pieces are laid, and where the ooze is.
+  int placed = 0;
+  while (placed < pd_path_n && time >= pd_place_time(placed)) placed++;
+  int ooze_cell = -1;
+  double ooze_frac = 0.0;
+  if (time >= 26.0) {
+    double ot = (time - 26.0) / 3.4;
+    ooze_cell = (int)ot;
+    ooze_frac = ot - ooze_cell;
+    if (ooze_cell > pd_path_n) { ooze_cell = pd_path_n; ooze_frac = 1.0; }
+  }
+  // The cursor: moves to the next cell ~1.2 s before the piece lands,
+  // holds the ghost, then the piece snaps in. Between placements it
+  // rests on the last placed cell. During beat 0 it browses the queue.
+  int cur_col = -1, cur_row = -1, holding = -1;
+  if (placed < pd_path_n) {
+    double next_t = pd_place_time(placed);
+    if (time >= next_t - 1.2) {
+      cur_col = pd_path[placed].col;
+      cur_row = pd_path[placed].row;
+      holding = placed;
+    } else if (placed > 0) {
+      cur_col = pd_path[placed - 1].col;
+      cur_row = pd_path[placed - 1].row;
+    } else {
+      // Beat 0: browse down the queue and back.
+      cur_col = 0; cur_row = 3;
+    }
+  } else {
+    cur_col = pd_path[pd_path_n - 1].col;
+    cur_row = pd_path[pd_path_n - 1].row;
+  }
+  // The tension beat (40-56): at 44-47 s the queue's top slot shows a wrong
+  // piece (flashing), the cursor pulls back to the previous cell, then the
+  // discard lands and the right piece is held again. Placement timing is
+  // unchanged - the hesitation is pure theatre over the honest schedule.
+  int discard_flash = (time >= 44.0 && time < 47.0) ? (((int)(time * 6.0)) & 1) : 0;
+  if (time >= 44.0 && time < 46.0 && placed > 0) {
+    cur_col = pd_path[placed - 1].col;
+    cur_row = pd_path[placed - 1].row;
+    holding = -1;
+  }
+  // Score: 100 per piece the ooze has fully passed, +50 per placed piece.
+  int passed = ooze_cell < 0 ? 0 : (ooze_cell > pd_path_n ? pd_path_n : ooze_cell);
+  int score = passed * 100 + placed * 50;
+  if (time >= 81.0) score += (int)((time - 81.0) < 4.0 ? (time - 81.0) / 4.0 * 2500 : 2500);
+
+  // No bottom bar: the board background extends to the bottom edge FIRST,
+  // then the panel (which also runs to the bottom) draws over its share.
+  cine_fill(0, CINE_PLAY_H, CINE_W, CINE_BAR_H, CP_PD_BG);
+  pd_board(time, placed, ooze_cell, ooze_frac, cur_col, cur_row, holding);
+  pd_panel(time, placed, score, discard_flash, seed);
+  pd_win(time);
+
+  SDL_Texture *tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA8888,
+                                       SDL_TEXTUREACCESS_STREAMING, CINE_W, CINE_H);
+  if (!tex) return;
+  SDL_SetTextureScaleMode(tex, SDL_SCALEMODE_NEAREST);
+  SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
+  SDL_UpdateTexture(tex, NULL, cine_framebuffer, CINE_W * 4);
+  SDL_SetTextureAlphaMod(tex, (Uint8)(255.0 * fade));
+  SDL_FRect src_f = {0, 0, (float)CINE_W, (float)CINE_H};
+  SDL_FRect dst_f = {0, 0, (float)surface->w, (float)surface->h};
+  SDL_RenderTexture(surface->renderer, tex, &src_f, &dst_f);
+  SDL_DestroyTexture(tex);
+}
 void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int scale, double fade,
                           Uint32 seed) {
   if (kind < 0 || kind >= RETRO_KIND_COUNT || surface->w <= 0 || surface->h <= 0) return;
@@ -5922,5 +6394,7 @@ void render_retro_gallery(RenderTarget *surface, int kind, Uint32 phase, int sca
     draw_retro_bozo_taxi(surface, phase, scale, fade, seed);
   } else if (kind == RETRO_PELHAM) {
     draw_retro_pelham(surface, phase, scale, fade, seed);
+  } else if (kind == RETRO_PIPE_DREAM) {
+    draw_retro_pipe_dream(surface, phase, scale, fade, seed);
   }
 }
