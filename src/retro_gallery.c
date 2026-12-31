@@ -5960,7 +5960,7 @@ static void draw_retro_pelham(RenderTarget *surface, Uint32 phase, int scale,
 //         discards it (the one tension beat) and lays the right one
 //  56-74  the home stretch, ooze two cells behind the cursor
 //  74-90  the drain fills, LEVEL COMPLETE, score tallies, cursor rests
-// Everything is deterministic from `phase` - no statics but the date cache.
+// Everything is deterministic from `phase` - no statics, no bottom bar.
 
 constexpr int PD_COLS = 10, PD_ROWS = 7, PD_CELL = 16;
 constexpr int PD_BX = 8, PD_BY = 24;              // board origin (play area)
@@ -6153,10 +6153,13 @@ static void pd_board(double time, int placed, int ooze_cell, double ooze_frac,
 // beat's discard flash.
 static void pd_panel(double time, int placed, int score, int discard_flash) {
   int px = PD_PX, pw = CINE_W - PD_PX - 6;
-  cine_fill(px, PD_BY - 2, pw, PD_ROWS * PD_CELL + 4, CP_PD_PANEL);
+  // The panel runs to the bottom edge of the screen - there is no bar.
+  int ph = CINE_H - (PD_BY - 2) - 4;
+  cine_fill(px, PD_BY - 2, pw, ph, CP_PD_PANEL);
   cine_fill(px, PD_BY - 2, pw, 1, CP_PD_PANEL_LIT);
-  cine_fill(px, PD_BY - 2, 1, PD_ROWS * PD_CELL + 4, CP_PD_PANEL_LIT);
-  cine_fill(px + pw - 1, PD_BY - 2, 1, PD_ROWS * PD_CELL + 4, CP_PD_PANEL_DARK);
+  cine_fill(px, PD_BY - 2, 1, ph, CP_PD_PANEL_LIT);
+  cine_fill(px + pw - 1, PD_BY - 2, 1, ph, CP_PD_PANEL_DARK);
+  cine_fill(px, PD_BY - 2 + ph - 1, pw, 1, CP_PD_PANEL_DARK);
   cine_text_utf8(px + 6, PD_BY + 3, "NEXT", CP_PD_TEXT);
   // Five queue slots, each a mini piece in a 20px box. The top slot is the
   // piece in hand; during the discard flash it shows the WRONG piece in
@@ -6224,8 +6227,6 @@ static void draw_retro_pipe_dream(RenderTarget *surface, Uint32 phase, int scale
   (void)scale; (void)seed;
   cine_build_palette();
   cine_clip_y0 = 0;
-  // The wall clock is sampled BEFORE `time` shadows time() below.
-  time_t raw_clock = time(NULL);
   double time = phase / 1000.0;
   if (time > 90.0) time = fmod(time, 90.0);
 
@@ -6276,34 +6277,12 @@ static void draw_retro_pipe_dream(RenderTarget *surface, Uint32 phase, int scale
   int score = passed * 100 + placed * 50;
   if (time >= 81.0) score += (int)((time - 81.0) < 4.0 ? (time - 81.0) / 4.0 * 2500 : 2500);
 
+  // No bottom bar: the board background extends to the bottom edge FIRST,
+  // then the panel (which also runs to the bottom) draws over its share.
+  cine_fill(0, CINE_PLAY_H, CINE_W, CINE_BAR_H, CP_PD_BG);
   pd_board(time, placed, ooze_cell, ooze_frac, cur_col, cur_row, holding);
   pd_panel(time, placed, score, discard_flash);
   pd_win(time);
-
-  // The bottom bar: no narration - the game speaks for itself. Just the
-  // local date at the right, dim, same ladder as the other retro bars.
-  {
-    int y0 = CINE_PLAY_H;
-    cine_fill(0, y0, CINE_W, CINE_BAR_H, CP_PD_BG_DARK);
-    cine_fill(0, y0, CINE_W, 1, CP_PD_PANEL_LIT);
-    static char dline[48];
-    static int cached_yday = -1;
-    static unsigned cached_epoch = 0;
-    struct tm tmn;
-    if (localtime_safe(&raw_clock, &tmn) &&
-        (tmn.tm_yday != cached_yday || i18n_locale_epoch() != cached_epoch)) {
-      cached_yday = tmn.tm_yday;
-      cached_epoch = i18n_locale_epoch();
-      strftime(dline, sizeof dline, "%A %d %b", &tmn);
-      if (cine_text_w_utf8(dline, -1) > CINE_W / 2) {
-        strftime(dline, sizeof dline, "%A %d", &tmn);
-        if (cine_text_w_utf8(dline, -1) > CINE_W / 2)
-          strftime(dline, sizeof dline, "%a %d", &tmn);
-      }
-    }
-    int dw = cine_text_w_utf8(dline, -1);
-    cine_text_utf8(CINE_W - dw - 6, y0 + 18, dline, CP_PD_TEXT_DIM);
-  }
 
   SDL_Texture *tex = SDL_CreateTexture(surface->renderer, SDL_PIXELFORMAT_RGBA8888,
                                        SDL_TEXTUREACCESS_STREAMING, CINE_W, CINE_H);
