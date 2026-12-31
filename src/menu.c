@@ -1243,8 +1243,19 @@ void menu_render(MenuState *m) {
               (float)(l.x + l.padding + title_w + l.padding / 2), title_y, muted);
     }
     set_clip(m, &head);
-    fill(m, (float)apply.x, (float)apply.y, (float)apply.w, (float)apply.h,
-         (SDL_Color){38, 77, 91, 255});
+    /* Apply flashes bright for ~350 ms after a successful apply, then fades
+       back to its resting teal — the press visibly did something. */
+    SDL_Color apply_col = {38, 77, 91, 255};
+    if (m->apply_flash_ticks) {
+      Uint64 age = SDL_GetTicks() - m->apply_flash_ticks;
+      if (age < 350) {
+        double k = 1.0 - (double)age / 350.0;
+        apply_col.r = (Uint8)(38 + (120 - 38) * k);
+        apply_col.g = (Uint8)(77 + (220 - 77) * k);
+        apply_col.b = (Uint8)(91 + (160 - 91) * k);
+      }
+    }
+    fill(m, (float)apply.x, (float)apply.y, (float)apply.w, (float)apply.h, apply_col);
     fill(m, (float)close.x, (float)close.y, (float)close.w, (float)close.h,
          (SDL_Color){72, 83, 104, 255});
     SDL_Rect apply_clip;

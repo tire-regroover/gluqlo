@@ -398,6 +398,7 @@ static bool apply_menu_settings(Uint32 wid, double *scale, bool *seed_given, Uin
   info_next_event = menu.info_next;
   layout_clock(*scale);
   menu.error[0] = '\0';
+  menu.apply_flash_ticks = SDL_GetTicks();
   return true;
 }
 
@@ -1001,11 +1002,17 @@ int main(int argc, char **argv) {
         continue;
       }
       bool time_changed = current_time.tm_hour != past_h || current_time.tm_min != past_m;
+      // The Apply flash animates on the ambient ticks while the menu is open.
+      bool flash_active = menu_open && menu.apply_flash_ticks &&
+                          SDL_GetTicks() - menu.apply_flash_ticks < 350;
       if (event_sequence_active()) {
         // A forced sequence (signal alert or -effect list) animates every
         // tick; alert_hold_tick inside the render path steps the alert
         // stages down and releases them on time.
         render_clock(20, 19, false);
+      } else if (flash_active) {
+        // Just the flash: a plain repaint each ambient tick, no flip cascade.
+        render_clock(20, 19, true);
       } else if (time_changed) {
         render_animation();
       } else {

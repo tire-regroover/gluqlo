@@ -179,7 +179,8 @@ all other sky effects (rain, snow, stars, battles, rare sky events) keep running
 Space, a mouse click or a screen tap opens the menu. The header shows the app version beside the
 GLUQLO title (the same string `-version` prints). Browse the effect and kind catalogue, edit an
 effect list, and play a selection or return to normal scheduling. The menu also edits clock, display
-and playback settings; choose **Apply settings** to apply them without starting an effect. Space or
+and playback settings; choose **Apply settings** to apply them without starting an effect — the
+Apply button flashes bright green for a moment so the press visibly landed. Space or
 Escape closes the menu. `-show-info` starts the event information overlay, which can also be toggled
 in the menu (**Info**) or with the **i** key at any time; the kind descriptions toggle in the menu
 (**Info descriptions**) or with the **d** key (or start with `-no-info-desc`), and the
@@ -2463,6 +2464,16 @@ Newest first. Earlier work is grouped by topic, because the session log did not 
 - **Pelham's dispatch date draws UTF-8**: `pel_text` was byte-at-a-time, so
   the French date rendered as `d??c` garbage; it now goes through the same
   UTF-8 text path as the other retro bars (`jeu. 31 déc.`).
+
+### 2026-12-31 — Apply flashes; tiled copies get the fine grid
+
+- **Apply feedback**: a successful Apply settings flashes the header button
+  bright green for ~350 ms, fading back to its resting teal, so the press
+  visibly did something. Verified live (flash vs rest captures in
+  `dev/captures/apply_flash*`).
+- **Tiled seed copies use the fine rule-kind grid** (`scale/160`, min 3 px
+  cells) — the same high resolution as the old tiled kinds 86-96, not the
+  coarse seed grid they first rendered on.
 
 ### 2026-12-31 — The big Life library: 579 kinds, tiled high-res copies
 
