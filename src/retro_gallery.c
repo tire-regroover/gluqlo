@@ -5786,52 +5786,61 @@ static void draw_retro_pelham(RenderTarget *surface, Uint32 phase, int scale,
     double camy = (beat == 2 || beat == 3) ? hy0 - 78.0 : 10.0;
     if (camx < 0.0) camx = 0.0;
     if (camy < 0.0) camy = 0.0;
-    // Urban subway: dark concrete floor, platform structure, building silhouettes
-    // above (lit and unlit variants for depth and texture).
-    for (int y = 0; y < CINE_PLAY_H; y++)
-      for (int x = 0; x < CINE_W; x++) {
-        unsigned h = fx_hash(seed, 500u + (unsigned)(x / 4) * 131u + (unsigned)(y / 4) * 17u);
-        unsigned h2 = fx_hash(seed, 61u + (unsigned)x * 7u + (unsigned)y * 13u);
-        // Concrete platform: base dark grey, sparse fine texture
-        int c = CP_RAIL_STEEL;  // dark urban grey
-        if (h2 % 73u == 0u) c = CP_RAIL_STEEL_LIT;    // pale grits
-        else if (h2 % 89u == 0u) c = CP_RAIL_POLE_DARK;  // darker stains
-        cine_put(x, y, c);
-      }
-    // Platform edge: thick line marking the boundary (y ~180, solid platform below)
-    for (int x = 0; x < CINE_W; x++) {
-      int py = 180 - (int)camy;
-      if (py >= 0 && py < CINE_PLAY_H)
-        cine_put(x, py, CP_RAIL_STEEL_LIT);  // bright platform lip
-    }
-    // Building silhouettes: tall structures above the platform, randomly placed,
-    // with lit windows to show urban density and depth. Each building is a
-    // procedurally positioned block with window grid.
-    for (int i = 0; i < 12; i++) {
-      unsigned h = fx_hash(seed, 700u + (unsigned)i);
-      int bx = (int)(h % 380u);
-      int bh = 20 + (int)((h >> 10) % 60u);  // building height 20-80 px
-      int bw = 20 + (int)((h >> 16) % 40u);  // building width 20-60 px
-      int by = 180 - bh;  // roofline at platform level
-      // Building body: dark outline
-      for (int dy = 0; dy < bh; dy++)
+    // Fill background: midnight blue-black (subway tunnel sky)
+    cine_fill(0, 0, CINE_W, CINE_PLAY_H, CP_RAIL_POLE_DARK);
+    // Dense urban canyon: 40+ tall buildings (80-180 px) lining both sides of track,
+    // creating enclosure. Buildings left of centre, right of centre, staggered heights
+    // with dense window grids (2px spacing). Seeds by iteration so placement is deterministic.
+    for (int i = 0; i < 40; i++) {
+      unsigned hs = fx_hash(seed, 500u + (unsigned)i);
+      unsigned hs2 = fx_hash(seed, 501u + (unsigned)i);
+      unsigned hs3 = fx_hash(seed, 502u + (unsigned)i);
+      // Left side: buildings 0-19 placed on left half, right side: 20-39 on right half
+      int side = i < 20 ? 0 : 1;
+      int base_x = side == 0 ? (int)(hs % 150u) : 180 + (int)(hs % 150u);
+      int bh = 80 + (int)((hs2 >> 8) % 100u);  // 80-180 px tall for enclosure
+      int bw = 30 + (int)((hs3 >> 8) % 50u);   // 30-80 px wide
+      int by = 180 - bh;  // roofline at platform level, extends upward
+      // Building body with dense window grid
+      for (int dy = 0; dy < bh; dy++) {
         for (int dx = 0; dx < bw; dx++) {
-          int sx = bx + dx - (int)camx;
+          int sx = base_x + dx - (int)camx;
           int sy = by + dy - (int)camy;
           if (sx >= 0 && sx < CINE_W && sy >= 0 && sy < CINE_PLAY_H) {
             int edge = (dx == 0 || dx == bw - 1 || dy == 0 || dy == bh - 1);
-            if (edge) cine_put(sx, sy, CP_RAIL_POLE_DARK);
-            else {
-              // Windows: lit and unlit in a regular grid (4px spacing)
-              if ((dx % 5 == 2 || dx % 5 == 3) && (dy % 5 == 2 || dy % 5 == 3)) {
-                unsigned hw = fx_hash(seed, 1000u + (unsigned)(bx + dx) + (unsigned)(by + dy) * 73u);
-                cine_put(sx, sy, (hw % 3u == 0u) ? CP_RAIL_STEEL_LIT : CP_RAIL_POLE_DARK);
+            if (edge) {
+              cine_put(sx, sy, CP_RAIL_STEEL);  // dark outline
+            } else {
+              // Dense window grid: 2px windows every 3px (heavy coverage)
+              if ((dx % 3 == 1 || dx % 3 == 2) && (dy % 3 == 1 || dy % 3 == 2)) {
+                unsigned hw = fx_hash(seed, 1000u + (unsigned)(base_x + dx) + (unsigned)(by + dy) * 73u);
+                cine_put(sx, sy, (hw % 2u == 0u) ? CP_RAIL_STEEL_LIT : CP_RAIL_POLE_DARK);
               } else {
                 cine_put(sx, sy, CP_RAIL_STEEL);
               }
             }
           }
         }
+      }
+    }
+    // Concrete platform floor: dark grey with minimal texture
+    for (int x = 0; x < CINE_W; x++) {
+      int py = 180 - (int)camy;
+      if (py >= 0 && py < CINE_PLAY_H) {
+        for (int y = py; y < CINE_PLAY_H; y++) {
+          unsigned h2 = fx_hash(seed, 61u + (unsigned)x * 7u + (unsigned)y * 13u);
+          int c = CP_RAIL_STEEL;
+          if (h2 % 97u == 0u) c = CP_RAIL_STEEL_LIT;    // rare pale grits
+          else if (h2 % 103u == 0u) c = CP_RAIL_POLE_DARK;  // rare stains
+          cine_put(x, y, c);
+        }
+      }
+    }
+    // Platform edge: bright line at platform lip
+    for (int x = 0; x < CINE_W; x++) {
+      int py = 180 - (int)camy;
+      if (py >= 0 && py < CINE_PLAY_H)
+        cine_put(x, py, CP_RAIL_STEEL_LIT);
     }
     // Platform supports: vertical stanchions under the platform edge, spaced
     // regularly (like subway station columns).
