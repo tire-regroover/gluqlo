@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # gluqlo build facts (master codespace)
 - **NEVER push to master** (user rule, 2026-12-20). Work goes to `android` (or `l-space`
   for desktop). Committing locally on master is fine; pushing is not. On 2026-12-20 master
@@ -30,10 +29,10 @@
   sha 04fc57e6e0897136a700105dbddc803583d6ade2e998f2d7bb9a9433d09a58c8,
   release id 502192972, cmp IDENTICAL. Merged l-space v1.2.7→v1.2.8 (66 commits).
   Title: "There are only Five Months Left".
-=======
-# Gluqlo Release Build Facts
 
-## v1.3.1 "The walker keeps an appointment"
+## Desktop releases (from l-space memory, merged 2027-01-01)
+
+### v1.3.1 "The walker keeps an appointment"
 
 - **Tag**: v1.3.1 on commit 63bb6b97 (Scheduler: stair walker on a 40-min appointment)
 - **Published**: 2026-12-31 (created 2026-12-31T15:55:26Z, published auto 2026-12-31T14:47:06Z, finalized 2026-12-31T16:04:30Z)
@@ -49,4 +48,22 @@
 - **Published**: 2026-12-28 (auto-published by CI workflow)
 - **Release URL**: https://github.com/tire-regroover/gluqlo/releases/tag/v1.3.0
 - **Status**: PUBLISHED
->>>>>>> origin/l-space
+
+## Android regression + fix (2027-01-01)
+- v1.3.0/1.3.1/1.3.2-android shipped BROKEN: shipit.sh's conflict path did
+  `git show origin/l-space:src/gluqlo.c > src/gluqlo.c`, and l-space carries NONE of the
+  android wiring. Lost: fullscreen force + display bounds, ORIENTATIONS/TRAP_BACK hints,
+  AC_BACK quit, DisableScreenSaver, orientation arm/begin/pause/suspend/resume, and the
+  SDL_WaitEventTimeout(16) animation loop. Symptoms on phone: menu lag, not fullscreen,
+  back button broken. All restored by hand 2027-01-01; tests pass.
+- The v1.3.0-android TAG points at ca67f3a3 ("k") whose tree still says 1.2.25 — the real
+  v1.3.0 release commit is f231cc10. Don't trust that tag's tree.
+- VERSION RULE (user 2027-01-01): android versionName = latest l-space version EXACTLY;
+  re-releases on the same l-space version take letter suffixes (1.3.1b, c, ...). No
+  independent android patch counter (that invented 1.3.1/1.3.2 with no l-space counterpart).
+  shipit.sh now derives this; GLUQLO_VERSION fallback in gluqlo.h must be bumped to the
+  l-space release too (phone About showed 1.3.0 because it stayed stale).
+- Guards added: shipit.sh aborts post-merge if android markers are missing from gluqlo.c;
+  check_apk.sh section 5 greps the same markers (release gate).
+- Test harnesses need i18n.c, fish_photo.c, moon_gallery.c in the link line and a
+  date_user_toggled stub (test_orientation.cpp) after the v1.3.x merges.

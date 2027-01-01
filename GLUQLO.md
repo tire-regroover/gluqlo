@@ -1882,6 +1882,30 @@ file, including `dev/build/`, `downloads/` and the Makefile.
 
 Newest first. Earlier work is grouped by topic, because the session log did not keep dates. Kind numbers in entries before the fractal split (2026-12-15) use the older numbering, so they may not match the current kinds.
 
+### 2027-01-01 — Android regression fix: the merge had stripped the port's wiring
+
+- **Root cause**: `shipit.sh`'s conflict path overwrote `src/gluqlo.c` wholesale with l-space's
+  copy, which carries none of the Android-only wiring. v1.3.0 through v1.3.2 shipped without
+  it, so on-device the menu lagged again (per-frame orientation readback at menu 60 fps, and
+  flings only advanced on events), the app no longer forced fullscreen/followed rotation, and
+  the back button quit through the Java path instead of the native cleanup path.
+- **Restored in `gluqlo.c`**: `SDL_HINT_ORIENTATIONS` + `SDL_HINT_ANDROID_TRAP_BACK_BUTTON`
+  before `SDL_Init`; forced fullscreen with real display bounds and the resizable-window lever;
+  `SDLK_AC_BACK` → clean quit; `SDL_DisableScreenSaver()`; orientation snapshot arm/begin/pause
+  on window events; `orientation_transition_suspend()/resume()` around menu open/close; the
+  `SDL_WaitEventTimeout(16)` loop while a drag/fling/crossfade is animating.
+- **Version rule (user)**: the Android versionName tracks l-space exactly — no independent
+  patch counter. Hotfixes on the same l-space version take a letter suffix (1.3.1b, c, …),
+  like the old desktop 1.2.2b/c/d line. `shipit.sh` now derives that instead of bumping patch.
+  `GLUQLO_VERSION` fallback in `src/gluqlo.h` bumped to 1.3.1 (it had stayed 1.3.0, which is
+  what the phone's About showed).
+- **Guards so it cannot recur**: `shipit.sh` aborts after a conflict merge if any Android
+  marker is missing from `gluqlo.c`; `check_apk.sh` gained a wiring check for the same markers
+  (fails the release gate). Test harnesses updated for the merged sources (`i18n.c`,
+  `fish_photo.c`, `moon_gallery.c`, `date_user_toggled` stub).
+- **Verified**: full binary builds clean; `test_menu_fling.sh` and `test_orientation.sh`
+  ALL PASS (including suspend/resume); `-version` reports 1.3.1.
+
 ### 2026-12-31 — v1.3.2-android "Externalized: The Font Within"
 
 - **Android exports `SDL_main`**: `SDLActivity` looks up that exact symbol in `libmain.so`; the app

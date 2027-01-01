@@ -158,6 +158,16 @@ non-negotiables:
   Incremental rebuilds have rewritten libmain.so in place and left ~3.5 MB of dead bytes in the APK.
 - Bump `versionCode` every release (v0.0.1 and v0.0.1b were both 1; `adb install -r` refuses to
   upgrade over the same code). Set `versionName` to match the tag.
+- **versionName tracks l-space EXACTLY** (user rule 2027-01-01): latest l-space tag version, and
+  if that already shipped as android, a letter suffix (1.3.1b, c, ...) — never an independent
+  android patch number. Also bump the GLUQLO_VERSION fallback in src/gluqlo.h to the l-space
+  version (the phone's About reads it; it sat at 1.3.0 through the 1.3.2 release).
+- **NEVER take l-space's src/gluqlo.c wholesale in a merge** (regression 2027-01-01): l-space
+  carries none of the android wiring — fullscreen force + display bounds, ORIENTATIONS and
+  TRAP_BACK hints, AC_BACK quit, DisableScreenSaver, orientation arm/begin/pause/suspend/resume,
+  SDL_WaitEventTimeout(16) animation loop. v1.3.0–v1.3.2-android shipped without them (menu lag,
+  not fullscreen, back broken). shipit.sh now aborts if the markers are missing post-merge, and
+  check_apk.sh §5 greps them as a release gate.
 - After any merge that adds a src/ file, re-check `GLUQLO_SOURCES` in CMakeLists.txt — l-space has no
   CMakeLists.txt, so the merge will not update it and the link fails on undefined gallery symbols.
 - Commit message on a code push needs `[skip ci]`; never push l-space from the android codespace;

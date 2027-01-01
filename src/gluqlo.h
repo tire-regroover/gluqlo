@@ -7,7 +7,7 @@
 // past v1.2.8, commit 609009b; "-dirty" with uncommitted edits). This fallback
 // is what tarball/no-git builds show — bump it when a release ships.
 #ifndef GLUQLO_VERSION
-#define GLUQLO_VERSION "1.3.0"
+#define GLUQLO_VERSION "1.3.1"
 #endif
 
 #include <SDL3/SDL.h>

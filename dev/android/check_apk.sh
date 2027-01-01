@@ -121,6 +121,28 @@ for f in gluqlo.ttf Audiowide-Regular.ttf ChakraPetch-Bold.ttf; do
 done
 case " $assets " in *preview_*) bad "a desktop preview capture leaked into the APK" ;; *) good "no desktop captures in the APK" ;; esac
 
+# 5. Android wiring in src/gluqlo.c. l-space does not carry these blocks, and a
+#    merge that took l-space's gluqlo.c wholesale shipped v1.3.0 with fullscreen,
+#    back-button and the menu-lag fix silently stripped out (2027-01-01). Each
+#    marker below is a fix that must survive every merge. Positive-control first:
+#    the file must exist and be non-trivial, so a missing file cannot pass.
+src="$repo/src/gluqlo.c"
+if [ ! -s "$src" ]; then
+    bad "src/gluqlo.c missing or empty — wiring check cannot run"
+else
+    for marker in SDL_HINT_ANDROID_TRAP_BACK_BUTTON SDLK_AC_BACK \
+                  SDL_HINT_ORIENTATIONS SDL_DisableScreenSaver \
+                  orientation_transition_suspend orientation_transition_resume \
+                  orientation_transition_arm orientation_transition_begin \
+                  SDL_WaitEventTimeout; do
+        if grep -q "$marker" "$src"; then
+            good "gluqlo.c keeps $marker"
+        else
+            bad "gluqlo.c lost $marker — android wiring stripped by a merge; restore before shipping"
+        fi
+    done
+fi
+
 note ""
 if [ "$fail" -eq 0 ]; then
     note "PASS. Before uploading, compare the size against the previous release's asset:

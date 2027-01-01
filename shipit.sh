@@ -38,12 +38,19 @@ PREV_ANDROID_VER="${PREV_ANDROID_VER%-android}"
 if [ $# -ge 1 ]; then
   VERSION="$1"
 else
-  # Use l-space version, bumping patch until we find one not yet shipped as android
+  # Match l-space exactly (user rule 2027-01-01: the android version tracks
+  # l-space, no independent patch counter). If that version already shipped
+  # as android, append a letter suffix (b, c, ...) like the desktop hotfix
+  # line (1.2.2b/c/d). The l-space base version never moves on its own.
   VERSION="$LATEST_LS_VER"
-  while git tag -l "v${VERSION}-android" | grep -q .; do
-    PATCH=$(echo "$VERSION" | cut -d. -f3)
-    VERSION="$(echo "$VERSION" | cut -d. -f1-2).$((PATCH + 1))"
-  done
+  if git tag -l "v${VERSION}-android" | grep -q .; then
+    for SUFFIX in {b..z}; do
+      if ! git tag -l "v${VERSION}${SUFFIX}-android" | grep -q .; then
+        VERSION="${VERSION}${SUFFIX}"
+        break
+      fi
+    done
+  fi
 fi
 
 if [ $# -ge 2 ]; then
@@ -73,8 +80,22 @@ else
   # Content conflicts: README + GLUQLO keep android, everything else takes l-space
   git checkout --ours README.md GLUQLO.md 2>/dev/null || true
   git checkout --theirs src/ dev/ android/ assets/*.ttf assets/*.mo assets/*.txt assets/*.png 2>/dev/null || true
-  # Force gluqlo.c to l-space version to avoid conflict markers
+  # gluqlo.c: l-space does NOT carry the android-only wiring (fullscreen force,
+  # back-button trap, orientation suspend/resume, 60fps fling loop). A blind
+  # overwrite here shipped v1.3.0 with those fixes stripped out (regression
+  # found 2027-01-01). Take l-space's file, then verify the wiring survived;
+  # if not, STOP — the blocks must be re-applied by hand before shipping.
   git show origin/l-space:src/gluqlo.c > src/gluqlo.c
+  for marker in SDL_HINT_ANDROID_TRAP_BACK_BUTTON SDLK_AC_BACK \
+                orientation_transition_suspend orientation_transition_resume \
+                SDL_DisableScreenSaver SDL_WaitEventTimeout; do
+    if ! grep -q "$marker" src/gluqlo.c; then
+      echo "[merge] FATAL: src/gluqlo.c lost android wiring ($marker)." >&2
+      echo "        Re-apply the __ANDROID__ blocks / orientation calls from the" >&2
+      echo "        last good android tag, then re-run shipit. NOT shipping." >&2
+      exit 1
+    fi
+  done
   git add -A
 
   # Purge desktop-only files the merge re-added

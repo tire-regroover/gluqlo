@@ -287,6 +287,9 @@ static bool parse_effect_list(const char *text, ItemList *list) {
 static void close_menu(Uint32 wid) {
   menu_destroy(&menu);
   menu_open = false;
+  // Resume the per-frame orientation snapshot the menu suspended; the next
+  // drawn frame captures a fresh one so a rotation can fade again.
+  orientation_transition_resume();
   if (fullscreen || wid) SDL_HideCursor();
 }
 
@@ -312,6 +315,11 @@ static void open_menu(void) {
       diagnostic_error(i18n("Cannot read window size: %s\n"), SDL_GetError());
   }
   menu_open = true;
+  // The menu needs 60 fps for drags and flings. On Android every visible frame
+  // otherwise pays a full-screen SDL_RenderReadPixels + texture upload for the
+  // rotation snapshot — a synchronous GPU stall that made scrolling lag. The
+  // menu covers the scene, so the snapshot is worthless while it is open.
+  orientation_transition_suspend();
   SDL_ShowCursor();
   render_clock(20, 19, true);
 }
@@ -852,6 +860,11 @@ int main(int argc, char **argv) {
     }
   }
 
+#ifdef __ANDROID__
+  SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown");
+  SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+#endif
+
   if (!SDL_Init(SDL_INIT_VIDEO)) {
     diagnostic_error(i18n("Unable to init SDL: %s\n"), SDL_GetError());
     return 1;
@@ -864,11 +877,33 @@ int main(int argc, char **argv) {
   }
   atexit(TTF_Quit);
 
+#ifdef __ANDROID__
+  fullscreen = true;
+  int android_display_count = 0;
+  SDL_DisplayID *android_displays = SDL_GetDisplays(&android_display_count);
+  if (android_displays) {
+    SDL_Rect android_bounds;
+    if (android_display_count > 0 && SDL_GetDisplayBounds(android_displays[0], &android_bounds)) {
+      width = android_bounds.w;
+      height = android_bounds.h;
+    }
+    SDL_free(android_displays);
+  }
+  if (width <= 1 || height <= 1) {
+    width = DEFAULT_WIDTH;
+    height = DEFAULT_HEIGHT;
+  }
+#endif
+
   SDL_PropertiesID props = SDL_CreateProperties();
   SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, TITLE);
   SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, width);
   SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, height);
+#ifdef __ANDROID__
+  SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true);
+#else
   SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, !fullscreen && wid == 0);
+#endif
   SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, true);
   if (fullscreen && wid == 0) {
     SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, true);
@@ -891,6 +926,12 @@ int main(int argc, char **argv) {
   }
   SDL_SetRenderVSync(renderer, 1);
   screen_target.renderer = renderer;
+
+  // A screensaver that lets the display blank is useless. SDL only inhibits the
+  // screen saver when asked, and the Android driver routes this to FLAG_KEEP_SCREEN_ON.
+  if (!SDL_DisableScreenSaver()) {
+    fprintf(stderr, "Unable to keep the display awake: %s\n", SDL_GetError());
+  }
 
   if (fullscreen || wid) {
     SDL_HideCursor();
@@ -948,6 +989,7 @@ int main(int argc, char **argv) {
     menu.effect_list[0] = '\0';
     SDL_strlcpy(menu.error, i18n("The launch effect list is too long to edit here."), sizeof(menu.error));
   }
+  orientation_transition_arm();
   render_clock(20, 19, false);
 
   // main loop
@@ -973,7 +1015,19 @@ int main(int argc, char **argv) {
   float mouse_x = -1.0f;
   float mouse_y = -1.0f;
 
-  while (!done && SDL_WaitEvent(&event)) {
+  while (!done) {
+    // While a touch drag/fling or an orientation crossfade is in progress the
+    // app needs ~60 fps frames even when no events arrive; otherwise keep the
+    // idle SDL_WaitEvent path.
+    bool menu_animating = menu_open && (menu.touch_active || menu.fling_velocity != 0);
+    if (menu_animating || orientation_transition_active()) {
+      if (!SDL_WaitEventTimeout(&event, 16)) {
+        render_clock(20, 19, true);
+        continue;
+      }
+    } else if (!SDL_WaitEvent(&event)) {
+      break;
+    }
 #ifdef SIGUSR1
     if (event.type == alert_event_type) {
       // SIGUSR1 = red alert (retro:5), SIGUSR2 = yellow lower-level alert
@@ -1045,11 +1099,26 @@ int main(int argc, char **argv) {
       case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
       case SDL_EVENT_WINDOW_RESIZED:
       case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+        // Crossfade from the last composed frame into the new layout instead
+        // of snapping. begin() is a no-op when no snapshot exists (first
+        // resize, readback unsupported), so the old instant path remains.
+        orientation_transition_begin();
         layout_clock(display_scale_factor);
         render_clock(20, 19, true);
         break;
       case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
         render_clock(20, 19, true);
+        break;
+      case SDL_EVENT_WINDOW_EXPOSED:
+      case SDL_EVENT_WINDOW_SHOWN:
+      case SDL_EVENT_WINDOW_RESTORED:
+        // Visible again: keep a fresh snapshot so the next rotation can fade.
+        orientation_transition_arm();
+        render_clock(20, 19, true);
+        break;
+      case SDL_EVENT_WINDOW_HIDDEN:
+      case SDL_EVENT_WINDOW_MINIMIZED:
+        orientation_transition_pause();
         break;
 
       case SDL_EVENT_KEY_DOWN:
@@ -1129,6 +1198,11 @@ int main(int argc, char **argv) {
           case SDLK_X:
             done = true;
             break;
+#ifdef __ANDROID__
+          case SDLK_AC_BACK:
+            done = true;
+            break;
+#endif
           default:
             break;
         }
@@ -1165,6 +1239,7 @@ int main(int argc, char **argv) {
 
   menu_destroy(&menu);
   effect_info_shutdown();
+  orientation_transition_end();
   destroy_clock_caches();
   if (backdrop_base) SDL_DestroyTexture(backdrop_base);
   if (ship_target_tex) SDL_DestroyTexture(ship_target_tex);
