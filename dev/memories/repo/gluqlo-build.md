@@ -76,3 +76,5 @@
   body, so the byte-compare never saw the APK and aborted AFTER a successful
   publish (release+asset were fine; only the memory write-back was skipped).
   Now: -L + authenticated API asset fallback; message says 12 attempts, not 40.
+- v1.3.1b-android DEVICE-VERIFIED by the user 2027-01-01 ("looks good"): menu lag,
+  fullscreen launch and back button all fixed on the phone. Regression closed.
