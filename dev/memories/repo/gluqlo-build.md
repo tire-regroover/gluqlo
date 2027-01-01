@@ -67,3 +67,12 @@
   check_apk.sh section 5 greps the same markers (release gate).
 - Test harnesses need i18n.c, fish_photo.c, moon_gallery.c in the link line and a
   date_user_toggled stub (test_orientation.cpp) after the v1.3.x merges.
+- v1.3.1b-android released 2027-01-01: tag on a1cdbad7, versionCode 40, APK 4207KB
+  sha df88dbbd3c57…, release id 506124942, cmp IDENTICAL (authenticated API asset
+  download AND anonymous public URL both verified). Title: "The Back Button Returns".
+  First release under the l-space-tracking version rule. Fixes the v1.3.0-1.3.2
+  regressions (menu lag, fullscreen, back button).
+- shipit.sh cmp step bug fixed 2027-01-01: curl without -L saved the 302 redirect
+  body, so the byte-compare never saw the APK and aborted AFTER a successful
+  publish (release+asset were fine; only the memory write-back was skipped).
+  Now: -L + authenticated API asset fallback; message says 12 attempts, not 40.

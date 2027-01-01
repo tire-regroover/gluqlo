@@ -212,8 +212,22 @@ for attempt in {1..12}; do
     sleep $wait_time
   fi
   
-  # Download with explicit HTTP status check and content validation
-  HTTP_CODE=$(curl -s -o /tmp/shipit_published.apk -w "%{http_code}" "$DOWNLOAD_URL")
+  # Download with explicit HTTP status check and content validation.
+  # -L follows the redirect to objects.githubusercontent.com (without it curl
+  # saves the 302 body and the check never sees the APK). If the public URL is
+  # still propagating, fall back to the authenticated API asset endpoint,
+  # which serves the bytes immediately after upload.
+  HTTP_CODE=$(curl -sL -o /tmp/shipit_published.apk -w "%{http_code}" "$DOWNLOAD_URL")
+  if [ "$HTTP_CODE" != "200" ] || ! head -c 4 /tmp/shipit_published.apk 2>/dev/null | grep -q PK; then
+    ASSET_ID=$(curl -s -H "Authorization: token $GITHUB_TOKEN" \
+      "https://api.github.com/repos/tire-regroover/gluqlo/releases/$RELEASE_ID/assets" \
+      | python3 -c "import sys,json; a=[x for x in json.load(sys.stdin) if x['name']=='gluqlo-${VERSION}-android.apk']; print(a[0]['id'] if a else '')")
+    if [ -n "$ASSET_ID" ]; then
+      HTTP_CODE=$(curl -sL -o /tmp/shipit_published.apk -w "%{http_code}" \
+        -H "Authorization: token $GITHUB_TOKEN" -H "Accept: application/octet-stream" \
+        "https://api.github.com/repos/tire-regroover/gluqlo/releases/assets/$ASSET_ID")
+    fi
+  fi
   if [ "$HTTP_CODE" = "200" ] && [ -s "/tmp/shipit_published.apk" ]; then
     # Check if it's actually the APK (PK header) or just an HTML error page
     if head -c 4 /tmp/shipit_published.apk | grep -q PK; then
@@ -224,7 +238,7 @@ for attempt in {1..12}; do
 done
 
 if [ ! -s "/tmp/shipit_published.apk" ]; then
-  echo "[cmp] FAILED — could not download APK after 40 attempts!" >&2
+  echo "[cmp] FAILED — could not download APK after 12 attempts!" >&2
   exit 1
 fi
 
